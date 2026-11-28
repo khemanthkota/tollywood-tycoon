@@ -297,8 +297,11 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
         resultPopup?.let { film ->
             val animatedGross by animateIntAsState(targetValue = film.gross, animationSpec = tween(1200))
-            AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text("Premiere • ${film.title}") },
-                text = { Text("Box office ₹${animatedGross} lakh\nProfit/loss ₹${film.profit} lakh\nQuality ${film.quality}/100") },
+            AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text("Premiere") },
+                text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EmpirePremierePoster(film)
+                    Text("Box office ₹${animatedGross} lakh\nProfit/loss ₹${film.profit} lakh\nQuality ${film.quality}/100")
+                } },
                 confirmButton = { Button(onClick = { resultPopup = null }) { Text("Continue") } })
         }
         key(tab) {
@@ -390,29 +393,23 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val stage = save.stage.coerceIn(0,3)
             val earliestRelease = maxOf(save.gameDay, save.stageReadyDay) + listOf(65,20,0,0)[stage]
             val forecastRelease = maxOf(earliestRelease, save.releaseDay ?: earliestRelease)
-            val duration = listOf(15,45,20,0)[stage]
-            val remaining = (save.stageReadyDay - save.gameDay).coerceIn(0,duration)
-            val elapsed = duration - remaining
-            val fraction = if (duration == 0) 1f else elapsed.toFloat()/duration
-            val overall = (listOf(0,15,60,80)[stage] + elapsed)/80f
-            val palette = listOf(
-                listOf(Color(0xFF392719),Color(0xFF98633D)),
-                listOf(Color(0xFF172C39),Color(0xFF477A85)),
-                listOf(Color(0xFF211D43),Color(0xFF6455A0)),
-                listOf(Color(0xFF460F25),Color(0xFFAC7138))
-            )[stage]
+            val baseDuration = listOf(15, 45, 20, 0)[stage]
+            val stageEvents = ProductionEventSchedule.stages(stage)
+            val addedDays = p.eventLedger.decisions.sumOf { decision ->
+                if (EmpireEventCatalog.find(decision.eventId)?.stage in stageEvents) decision.delay else 0
+            }
+            val duration = baseDuration + addedDays
+            val remaining = (save.stageReadyDay - save.gameDay).coerceAtLeast(0)
+            val elapsed = (duration - remaining).coerceIn(0, duration)
+            val fraction = if (duration == 0) 1f else elapsed.toFloat() / duration
+            val overall = (listOf(0, 15, 60, 80)[stage] + baseDuration * fraction) / 80f
             Box(Modifier.fillMaxWidth().heightIn(min = 180.dp)) {
-                Canvas(Modifier.matchParentSize()) {
-                    drawRect(brush = androidx.compose.ui.graphics.Brush.verticalGradient(palette))
-                    for (i in 0..5) {
-                        val x = size.width * i / 5f
-                        drawLine(Color.White.copy(alpha = .09f), Offset(x,0f), Offset(size.width/2f,size.height), strokeWidth = 3f)
-                    }
-                }
+                EmpireStageScene(stage)
                 Column(Modifier.padding(16.dp)) {
                     Text(p.plan.title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
                     Text("Stage ${stage+1} of 4 • ${stages[stage]}", color = Color.White)
-                    Text("Game day ${save.gameDay} • " + if (remaining > 0) "$remaining days remaining" else "Ready for your decision", color = Color.White)
+                    Text("Game day ${save.gameDay + 1}", color = Color.White)
+                    if (remaining > 0) Text("$remaining game days remaining", color = Color.White)
                     val activities = listOf(
                         listOf("Script development","Casting discussions","Location scouting","Crew and schedule preparation"),
                         listOf("Set preparation","Principal photography","Action and dialogue scenes","Final scenes and pickups"),
@@ -421,8 +418,14 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     )[stage]
                     val activityIndex = (fraction * activities.size).toInt().coerceIn(0, activities.lastIndex)
                     Text("Now: ${activities[activityIndex]}", color = Color.White)
-                    if (remaining > 0) Text("Stage ready on game day ${save.stageReadyDay}", color = Color.White)
-                    else Text("Your next production decision is available", color = Color.White)
+                    val activity = when {
+                        queuedEvent != null -> queuedEvent.title
+                        remaining > 0 -> "Stage ready on game day ${save.stageReadyDay + 1}"
+                        stage == 3 && save.releaseDay == null -> "Choose a release date"
+                        stage == 3 && forecastRelease > save.gameDay -> "Release booked for game day ${forecastRelease + 1}"
+                        else -> "Ready to continue"
+                    }
+                    Text(activity, color = Color.White)
                     Spacer(Modifier.height(8.dp))
                     Text("Production work: ${(overall*100).toInt()}%", color = Color.White)
                     LinearProgressIndicator(progress = overall, modifier = Modifier.fillMaxWidth())
