@@ -344,7 +344,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if(showMilestones) AlertDialog(onDismissRequest={showMilestones=false},title={Text("Studio milestones")},text={Column {
             listOf(1 to "First premiere",5 to "Established producer",10 to "Studio veteran",25 to "Film mogul",50 to "Industry legend",100 to "Cinema empire").forEach { (goal,label) -> Text("$label • ${minOf(c.completed,goal)}/$goal ${if(c.completed>=goal) "✓" else ""}") }
         }},confirmButton={TextButton(onClick={showMilestones=false}) { Text("Close") }})
-        StudioEvents.birthdays(save.gameDay).forEach { Text("Birthday today: ${it.name}") }
+        StudioEvents.birthdays(save.gameDay).filter { it in castRoster }.forEach { Text("Birthday today: ${it.displayName}") }
         Text("Business arrears: ₹${save.accounts.arrears}L • Last annual tax: ₹${save.accounts.lastTax}L")
         val canSelectDifficulty = save.gameDay == 0 && c.completed == 0 &&
             c.cash == c.difficulty.openingCash && save.pending == null && save.slots.movies.isEmpty() &&

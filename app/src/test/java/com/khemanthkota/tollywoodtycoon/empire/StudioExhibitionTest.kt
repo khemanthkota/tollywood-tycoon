@@ -38,12 +38,12 @@ class StudioExhibitionTest {
         assertEquals(2, privateForecast.availableScreens)
         assertEquals(2, privateForecast.studioScreens)
         assertTrue(privateForecast.occupancy > 0)
-        val publicRelease = EmpireEngine.finishWithRights(career, production, rightsBook = RightsBook(), forecast = publicForecast).second
-        val privateRelease = EmpireEngine.finishWithRights(career, production, rightsBook = RightsBook(), forecast = privateForecast).second
+        val publicRelease = EmpireEngine.finishWithRights(career, production, null, emptyMap(), rightsBook = RightsBook(), forecast = publicForecast).second
+        val privateRelease = EmpireEngine.finishWithRights(career, production, null, emptyMap(), rightsBook = RightsBook(), forecast = privateForecast).second
         assertEquals(0, publicRelease.gross)
         assertTrue(privateRelease.gross > 0)
         assertEquals(publicRelease.cost, privateRelease.cost)
         val streaming = RightsBook().accept(RightsOffer("Platform", RightsCategory.OTT, 150, directStreaming = true))
-        assertEquals(0, EmpireEngine.finishWithRights(career, production, rightsBook = streaming, forecast = privateForecast).second.gross)
+        assertEquals(0, EmpireEngine.finishWithRights(career, production, null, emptyMap(), rightsBook = streaming, forecast = privateForecast).second.gross)
     }
 }
