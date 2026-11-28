@@ -54,6 +54,30 @@ class CareerStoreTest {
         }
     }
 
+    @Test fun franchiseLinksSurviveSaveAndLoad() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
+        val original = prefs.getString("career", null)
+        try {
+            val studio = CareerStore(context)
+            val released = FilmResult("Original", 80, 400, 100, 350, 200, 0, actualReleaseDay = 30)
+            val franchise = requireNotNull(listOf(released).develop(0, FollowUpKind.SEQUEL))
+            val sequel = released.copy(title = "Sequel", actualReleaseDay = 60, franchise = franchise)
+            val remakeLink = requireNotNull(listOf(released, sequel).develop(1, FollowUpKind.REMAKE))
+            val remake = Production(FilmPlan("Remake", Genre.DRAMA, Talent.NEWCOMER, Director.DEBUT,
+                200, franchise = remakeLink), false, 42)
+            assertTrue(studio.write(Save(history = listOf(released, sequel), pending = remake)))
+            val restored = studio.load()
+            assertNull(restored.history.first().franchise)
+            assertEquals(franchise, restored.history.last().franchise)
+            assertEquals(remakeLink, restored.pending?.plan?.franchise)
+        } finally {
+            val editor = prefs.edit()
+            if (original == null) editor.remove("career") else editor.putString("career", original)
+            editor.commit()
+        }
+    }
+
     @Test fun activeAndParkedDatesSurviveReload() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
