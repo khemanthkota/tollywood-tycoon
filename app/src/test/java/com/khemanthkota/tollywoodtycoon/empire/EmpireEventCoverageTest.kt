@@ -72,6 +72,35 @@ class EmpireEventCoverageTest {
         EventStage.values().forEach { stage -> assertTrue(stages.count { it == stage } > 1) }
     }
 
+    @Test fun everyEventCanSurfaceThroughTheProductionSchedule() {
+        val reached = mutableSetOf<String>()
+        for (seed in 0 until 120) {
+            var movie = Production(
+                FilmPlan("Scheduled film", Genre.ACTION, Talent.NEWCOMER, Director.DEBUT, 800),
+                event = false,
+                seed = seed
+            )
+            var deadline = 15
+            for (stage in 0..3) {
+                var remaining = EmpireEventFrequency.target(
+                    ProductionEventSchedule.stages(stage).first(), movie.plan.budget, seed
+                )
+                if (stage == 3) remaining += EmpireEventFrequency.target(EventStage.DISTRIBUTION, movie.plan.budget, seed)
+                repeat(remaining) {
+                    val event = requireNotNull(ProductionEventSchedule.due(stage, movie, deadline, deadline, deadline))
+                    val choice = event.choices.first { it.cost == 0 }
+                    val ledger = movie.eventLedger.queue(event).resolve(event, choice.id, deadline, 0)
+                    movie = movie.copy(eventLedger = ledger)
+                    deadline += choice.delay
+                    reached += event.id
+                }
+                assertTrue(ProductionEventSchedule.complete(stage, movie))
+                deadline += when (stage) { 0 -> 45; 1 -> 20; else -> 0 }
+            }
+        }
+        assertEquals(EmpireEventCatalog.all.map { it.id }.toSet(), reached)
+    }
+
     @Test fun matchingManagerOnlyRecommendsAnAffordableChoice() {
         val event = EmpireEventCatalog.all.first { it.stage == EventStage.SHOOTING }
         val manager = StudioManager("line-producer", Department.PRODUCTION, 80, 80, 10)
