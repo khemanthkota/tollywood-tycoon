@@ -5,8 +5,22 @@ import kotlin.math.roundToInt
 
 // All money is in lakh rupees. Fictional talent and simulated outcomes.
 enum class Genre { ACTION, COMEDY, ROMANCE, THRILLER, DRAMA }
-enum class Talent(val fee: Int, val skill: Int, val appeal: Int) {
-    NEWCOMER(35, 72, 30), ESTABLISHED(120, 78, 65), STAR(280, 82, 90)
+enum class Talent(
+    val fee: Int,
+    val skill: Int,
+    val appeal: Int,
+    private val stageName: String? = null,
+) {
+    NEWCOMER(35, 72, 30),
+    ESTABLISHED(120, 78, 65),
+    STAR(280, 82, 90),
+    ANIKA_VELURI(58, 88, 39, "Anika Veluri"),
+    DEV_MARLAPUDI(72, 74, 56, "Dev Marlapudi"),
+    MEERA_VANAM(48, 84, 33, "Meera Vanam"),
+    KIRAN_TELAGAM(84, 79, 62, "Kiran Telagam");
+
+    val requiresScouting get() = stageName != null
+    val displayName get() = stageName ?: name
 }
 enum class Director(val fee: Int, val skill: Int) {
     DEBUT(20, 68), EXPERIENCED(75, 82), PREMIUM(150, 91)

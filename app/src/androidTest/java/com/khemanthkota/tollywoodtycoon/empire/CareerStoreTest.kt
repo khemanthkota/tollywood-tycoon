@@ -8,6 +8,26 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CareerStoreTest {
+    @Test fun scoutingRosterAndScoutedFilmSurviveReload() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
+        val original = prefs.getString("career", null)
+        try {
+            val roster = TalentRoster(setOf(Talent.ANIKA_VELURI), nextScoutingDay = 28)
+            val film = Production(FilmPlan("Debut", Genre.DRAMA, Talent.ANIKA_VELURI, Director.DEBUT, 160), false, 42)
+            val store = CareerStore(context)
+            assertTrue(store.write(Save(career = Career(cash = 988), pending = film, talentRoster = roster)))
+            val restored = store.load()
+            assertEquals(roster, restored.talentRoster)
+            assertEquals(Talent.ANIKA_VELURI, restored.pending?.plan?.cast)
+            assertEquals(988, restored.career.cash)
+        } finally {
+            val editor = prefs.edit()
+            if (original == null) editor.remove("career") else editor.putString("career", original)
+            editor.commit()
+        }
+    }
+
     @Test fun activeAndParkedDatesSurviveReload() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("cinema_empire_v1", 0)

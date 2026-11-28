@@ -6,7 +6,7 @@ object EmpireAutonomousStudio {
     fun plan(r:RivalCareer,seed:Int):RivalCareer {
         if(r.pending!=null || r.studio.cash<215) return r
         val budget=(r.studio.cash.toLong()*r.studio.ambition/100).toInt().coerceIn(115,r.studio.cash-100)
-        val cast=Talent.values().filter { it.fee+Director.DEBUT.fee+60<=budget }.maxByOrNull { it.appeal } ?: return r
+        val cast=Talent.values().filter { !it.requiresScouting && it.fee+Director.DEBUT.fee+60<=budget }.maxByOrNull { it.appeal } ?: return r
         val director=Director.values().filter { cast.fee+it.fee+60<=budget }.maxByOrNull { it.skill } ?: return r
         val film=FilmPlan("${r.studio.name} Production ${r.films+1}",r.studio.preferredGenre,cast,director,budget)
         return r.copy(pending=EmpireEngine.start(career(r,seed),film))
