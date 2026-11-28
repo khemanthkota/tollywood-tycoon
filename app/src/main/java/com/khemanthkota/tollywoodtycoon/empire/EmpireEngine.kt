@@ -26,7 +26,7 @@ enum class Director(val fee: Int, val skill: Int) {
     DEBUT(20, 68), EXPERIENCED(75, 82), PREMIUM(150, 91)
 }
 data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
-    val director: Director, val budget: Int, val hybrid: HybridFilm? = null) {
+    val director: Director, val budget: Int, val hybrid: HybridFilm? = null, val market: StudioMarket = StudioMarket.TELUGU) {
     val minimumCost get() = cast.fee + director.fee + 60
 }
 enum class EconomicDifficulty(
@@ -66,7 +66,7 @@ enum class Response(val cost: Int, val quality: Int, val delay: Int) {
 }
 data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger())
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
-    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList()) {
+    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val market: StudioMarket = StudioMarket.TELUGU) {
     val profit get() = revenue - cost
 }
 object EmpireEngine {
@@ -122,7 +122,7 @@ object EmpireEngine {
         val revenue = (gross * (career.difficulty.boxOfficeSharePercent / 100.0)).roundToInt() + rights
         val result = FilmResult(p.title, quality, gross, rights, revenue, cost,
             (choice?.delay ?: 0) + production.eventLedger.delayDays, genre = p.genre,
-            productionDecisions = production.eventLedger.decisions)
+            productionDecisions = production.eventLedger.decisions, market = p.market)
         val next = career.copy(cash = career.cash + result.profit, completed = career.completed + 1,
             credibility = (career.credibility + if (result.profit >= 0) 4 else -5).coerceIn(0, 100),
             audience = (career.audience + (quality - 60) / 5).coerceIn(0, 100), seed = rng.nextInt(), rivals = EmpireMarket.settle(career.rivals, market), genreHits = if (EmpireMastery.isHit(result)) career.genreHits + (p.genre to ((career.genreHits[p.genre] ?: 0) + 1)) else career.genreHits)
