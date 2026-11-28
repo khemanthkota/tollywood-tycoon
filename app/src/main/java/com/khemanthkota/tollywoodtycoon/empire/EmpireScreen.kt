@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -72,7 +73,7 @@ private fun encodeTalentRoster(roster: TalentRoster) = JSONObject()
     .put("discovered", JSONArray(roster.discovered.map { it.name }))
     .put("nextScoutingDay", roster.nextScoutingDay)
 
-internal data class Save(val career: Career = Career(seed = kotlin.random.Random.nextInt()), val history: List<FilmResult> = emptyList(), val pending: Production? = null, val owned: List<StudioAsset> = emptyList(), val research: Set<String> = emptySet(), val stage: Int = 0, val response: Response? = null, val crafts: Map<FilmCraft,CraftInvestment> = emptyMap(), val contracts: List<TalentContract> = emptyList(), val loans: List<StudioLoan> = emptyList(), val overdue: Int = 0, val managers: List<StudioManager> = emptyList(), val slots: ProductionSlots = ProductionSlots(), val releaseDay: Int? = null, val gameDay: Int = 0, val stageReadyDay: Int = 0, val ottDeal: RightsOffer? = null, val ottOffers: List<RightsNegotiation> = emptyList(), val streamingPayments: List<StreamingPayment> = emptyList(), val accounts: BusinessAccounts = BusinessAccounts(), val theaters: List<StudioTheater> = emptyList(), val relationships: StudioRelationships = StudioRelationships(), val talentRoster: TalentRoster = TalentRoster())
+internal data class Save(val career: Career = Career(seed = kotlin.random.Random.nextInt()), val history: List<FilmResult> = emptyList(), val pending: Production? = null, val owned: List<StudioAsset> = emptyList(), val research: Set<String> = emptySet(), val stage: Int = 0, val response: Response? = null, val crafts: Map<FilmCraft,CraftInvestment> = emptyMap(), val contracts: List<TalentContract> = emptyList(), val loans: List<StudioLoan> = emptyList(), val overdue: Int = 0, val managers: List<StudioManager> = emptyList(), val slots: ProductionSlots = ProductionSlots(), val releaseDay: Int? = null, val gameDay: Int = 0, val stageReadyDay: Int = 0, val ottDeal: RightsOffer? = null, val ottOffers: List<RightsNegotiation> = emptyList(), val streamingPayments: List<StreamingPayment> = emptyList(), val accounts: BusinessAccounts = BusinessAccounts(), val theaters: List<StudioTheater> = emptyList(), val relationships: StudioRelationships = StudioRelationships(), val talentRoster: TalentRoster = TalentRoster(), val inbox: NoticeInbox = NoticeInbox())
 internal class CareerStore(context: Context) {
     private val prefs = context.getSharedPreferences("cinema_empire_v1", Context.MODE_PRIVATE)
     fun load(): Save {
@@ -103,7 +104,7 @@ internal class CareerStore(context: Context) {
             genreHits = Genre.values().associateWith { g -> j.optJSONObject("genreHits")?.optInt(g.name, 0) ?: 0 },
             difficulty = EconomicDifficulty.fromSave(j.optString("economicDifficulty"))
         )
-        return Save(career, history, pending, j.optJSONArray("owned")?.let { arr -> (0 until arr.length()).map { i -> val x = arr.getJSONObject(i); StudioAsset(x.getString("id"), x.getString("technology"), x.optString("owner","player"), x.getInt("value"), x.optInt("debt",0), x.optString("renter","").takeIf { it.isNotEmpty() }, x.optInt("bookedUntil",0), x.optBoolean("auction",false)) } } ?: emptyList(), j.optJSONArray("research")?.let { arr -> (0 until arr.length()).map { arr.getString(it) }.toSet() } ?: emptySet(), j.optInt("stage",0), j.optString("response","").takeIf { it.isNotEmpty() }?.let { Response.valueOf(it) }, FilmCraft.values().mapNotNull { craft -> j.optJSONObject("crafts")?.optString(craft.name)?.takeIf { it.isNotEmpty() }?.let { craft to CraftInvestment.valueOf(it) } }.toMap(), j.optJSONArray("contracts")?.let { arr -> (0 until arr.length()).map { i -> val t = arr.getJSONObject(i); TalentContract(t.getString("id"),t.getString("talent"),"player",ContractType.valueOf(t.getString("type")),t.getInt("remaining"),t.getInt("fee"),t.getInt("advance"),t.getInt("share"),t.getInt("expires")) } } ?: emptyList(), j.optJSONArray("loans")?.let { arr -> (0 until arr.length()).map { i -> val l=arr.getJSONObject(i); StudioLoan(l.getString("id"),l.getInt("principal"),l.getInt("outstanding"),l.getInt("rate"),l.getInt("months")) } } ?: emptyList(), j.optInt("overdue",0), j.optJSONArray("managers")?.let { arr -> (0 until arr.length()).map { i -> val m=arr.getJSONObject(i); StudioManager(m.getString("id"),Department.valueOf(m.getString("department")),m.getInt("skill"),m.getInt("reliability"),m.getInt("salary"),m.optInt("experience")) } } ?: emptyList(), decodeSlots(j), j.optInt("releaseDay",-1).takeIf { it >= 0 }, j.optInt("gameDay", j.getInt("completed")*30), j.optInt("stageReadyDay",0), decodeOtt(j.optJSONObject("ottDeal")), decodeNegotiations(j.optJSONArray("ottOffers")), j.optJSONArray("streamingPayments")?.let { arr -> (0 until arr.length()).map { i -> val t=arr.getJSONObject(i); StreamingPayment(t.getString("film"),t.getString("buyer"),t.getInt("day"),t.getInt("amount")) } } ?: emptyList(), BusinessAccounts(j.optLong("taxableProfit"),j.optLong("businessArrears"),j.optLong("lastTax")), j.optJSONArray("theaters")?.let { a -> (0 until a.length()).map { i -> val t=a.getJSONObject(i); StudioTheater(t.getString("id"),TheaterAcquisition.valueOf(t.getString("type")),t.getInt("opening")) } } ?: emptyList(), StudioRelationships(j.optJSONObject("relationships")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } } ?: emptyMap()), decodeTalentRoster(j.optJSONObject("talentRoster")))
+        return Save(career, history, pending, j.optJSONArray("owned")?.let { arr -> (0 until arr.length()).map { i -> val x = arr.getJSONObject(i); StudioAsset(x.getString("id"), x.getString("technology"), x.optString("owner","player"), x.getInt("value"), x.optInt("debt",0), x.optString("renter","").takeIf { it.isNotEmpty() }, x.optInt("bookedUntil",0), x.optBoolean("auction",false)) } } ?: emptyList(), j.optJSONArray("research")?.let { arr -> (0 until arr.length()).map { arr.getString(it) }.toSet() } ?: emptySet(), j.optInt("stage",0), j.optString("response","").takeIf { it.isNotEmpty() }?.let { Response.valueOf(it) }, FilmCraft.values().mapNotNull { craft -> j.optJSONObject("crafts")?.optString(craft.name)?.takeIf { it.isNotEmpty() }?.let { craft to CraftInvestment.valueOf(it) } }.toMap(), j.optJSONArray("contracts")?.let { arr -> (0 until arr.length()).map { i -> val t = arr.getJSONObject(i); TalentContract(t.getString("id"),t.getString("talent"),"player",ContractType.valueOf(t.getString("type")),t.getInt("remaining"),t.getInt("fee"),t.getInt("advance"),t.getInt("share"),t.getInt("expires")) } } ?: emptyList(), j.optJSONArray("loans")?.let { arr -> (0 until arr.length()).map { i -> val l=arr.getJSONObject(i); StudioLoan(l.getString("id"),l.getInt("principal"),l.getInt("outstanding"),l.getInt("rate"),l.getInt("months")) } } ?: emptyList(), j.optInt("overdue",0), j.optJSONArray("managers")?.let { arr -> (0 until arr.length()).map { i -> val m=arr.getJSONObject(i); StudioManager(m.getString("id"),Department.valueOf(m.getString("department")),m.getInt("skill"),m.getInt("reliability"),m.getInt("salary"),m.optInt("experience")) } } ?: emptyList(), decodeSlots(j), j.optInt("releaseDay",-1).takeIf { it >= 0 }, j.optInt("gameDay", j.getInt("completed")*30), j.optInt("stageReadyDay",0), decodeOtt(j.optJSONObject("ottDeal")), decodeNegotiations(j.optJSONArray("ottOffers")), j.optJSONArray("streamingPayments")?.let { arr -> (0 until arr.length()).map { i -> val t=arr.getJSONObject(i); StreamingPayment(t.getString("film"),t.getString("buyer"),t.getInt("day"),t.getInt("amount")) } } ?: emptyList(), BusinessAccounts(j.optLong("taxableProfit"),j.optLong("businessArrears"),j.optLong("lastTax")), j.optJSONArray("theaters")?.let { a -> (0 until a.length()).map { i -> val t=a.getJSONObject(i); StudioTheater(t.getString("id"),TheaterAcquisition.valueOf(t.getString("type")),t.getInt("opening")) } } ?: emptyList(), StudioRelationships(j.optJSONObject("relationships")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } } ?: emptyMap()), decodeTalentRoster(j.optJSONObject("talentRoster")), StudioNoticePersistence.decode(j.optJSONArray("noticeInbox")))
     }
     fun write(s: Save): Boolean {
         val c = s.career
@@ -120,7 +121,8 @@ internal class CareerStore(context: Context) {
         s.owned.forEach { x -> owned.put(JSONObject().put("id",x.id).put("technology",x.technologyId).put("value",x.value).put("debt",x.debt).put("owner",x.owner).put("renter",x.renter ?: "").put("bookedUntil",x.bookedUntil).put("auction",x.auction)) }
         return prefs.edit().putString("career", JSONObject().put("talentRoster", encodeTalentRoster(s.talentRoster)).put("theaters",JSONArray().apply { s.theaters.forEach { t -> put(JSONObject().put("id",t.id).put("type",t.acquisition.name).put("opening",t.openingDay)) } }).put("relationships",JSONObject().apply { s.relationships.scores.forEach { (k,v) -> put(k,v) } }).put("taxableProfit",s.accounts.taxableProfit).put("businessArrears",s.accounts.arrears).put("lastTax",s.accounts.lastTax).put("streamingPayments",JSONArray().apply { s.streamingPayments.forEach { t -> put(JSONObject().put("film",t.film).put("buyer",t.buyer).put("day",t.dueDay).put("amount",t.amount)) } }).put("ottOffers",encodeNegotiations(s.ottOffers)).put("ottDeal",encodeOtt(s.ottDeal)).put("stageReadyDay",s.stageReadyDay).put("gameDay",s.gameDay).put("releaseDay",s.releaseDay ?: -1).put("movieSlots",encodeSlots(s.slots)).put("selectedMovie",s.slots.selectedId ?: "").put("managers",JSONArray().apply { s.managers.forEach { m -> put(JSONObject().put("id",m.id).put("department",m.department.name).put("skill",m.skill).put("reliability",m.reliability).put("salary",m.salary).put("experience",m.experience)) } }).put("overdue",s.overdue).put("loans",JSONArray().apply { s.loans.forEach { l -> put(JSONObject().put("id",l.id).put("principal",l.principal).put("outstanding",l.outstanding).put("rate",l.annualRateBps).put("months",l.monthsRemaining)) } }).put("contracts",JSONArray().apply { s.contracts.forEach { t -> put(JSONObject().put("id",t.id).put("talent",t.talent).put("type",t.type.name).put("remaining",t.remainingFilms).put("fee",t.fee).put("advance",t.advance).put("share",t.profitShare).put("expires",t.expiresDay)) } }).put("crafts",JSONObject().apply { s.crafts.forEach { (k,v) -> put(k.name,v.name) } }).put("stage",s.stage).put("response",s.response?.name ?: "").put("research",JSONArray(s.research.toList())).put("owned",owned).put("genreHits", JSONObject().apply { c.genreHits.forEach { (g, hits) -> put(g.name, hits) } }).put("pending", pending ?: JSONObject.NULL).put("rivals", rivals).put("version", 1).put("cash", c.cash)
             .put("completed", c.completed).put("credibility", c.credibility).put("audience", c.audience)
-            .put("seed", c.seed).put("economicDifficulty", c.difficulty.name).put("history", a).toString()).commit()
+            .put("seed", c.seed).put("economicDifficulty", c.difficulty.name).put("history", a)
+            .put("noticeInbox", StudioNoticePersistence.encode(s.inbox)).toString()).commit()
     }
 }
 
@@ -198,24 +200,15 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val ownFilm = save.history.any { it.actualReleaseDay >= 0 && day-it.actualReleaseDay in 1..28 && it.gross > 0 }
             val forecast = ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",60,100)
             val occupancy = StudioEvents.occupancy(forecast.occupancy,ownFilm,forecast.rivals.size)
-            val birthdays = StudioEvents.birthdays(day).filter { it in save.talentRoster.available }
-            var relations = save.relationships
-            var gifts = 0
-            if(save.managers.isNotEmpty()) birthdays.forEach { talent ->
-                if(StudioEvents.managerGift(save.career.cash-gifts,reserved,relations.score(talent.name))) {
-                    gifts += 5
-                    relations = relations.gift(talent.name,5)
-                }
-            }
             val theaterNet = save.theaters.sumOf { t -> t.dailyMargin(day,occupancy,ownFilm) - if(BusinessCalendar.monthBoundary(day) && t.operating(day)) t.acquisition.monthly else 0 }
-            val business = BusinessCalendar.closeDay(day,Math.addExact(Math.addExact(save.career.cash,settlement.received),theaterNet-gifts),save.accounts.record(theaterNet.toLong()),save.managers.sumOf { it.salary },reserved)
+            val business = BusinessCalendar.closeDay(day,Math.addExact(Math.addExact(save.career.cash,settlement.received),theaterNet),save.accounts.record(theaterNet.toLong()),save.managers.sumOf { it.salary },reserved)
             val finance = FinanceLedger(business.cash,save.loans,save.overdue)
             val monthly = if(BusinessCalendar.monthBoundary(day)) {
                 val available = (business.cash.toLong()-reserved).coerceAtLeast(0).toInt()
                 val paid = FinanceLedger(available,save.loans,save.overdue).month()
                 FinanceLedger(Math.addExact(business.cash-available,paid.cash),paid.loans,paid.overdue)
             } else finance
-            val updated = save.copy(relationships=relations, gameDay = day, streamingPayments = settlement.remaining, accounts = business.accounts, loans = monthly.loans, overdue = monthly.overdue, career = save.career.copy(cash = monthly.cash, rivals = if(BusinessCalendar.monthBoundary(day)) StudioEvents.rivalMonth(save.career.rivals,day,save.career.seed) else save.career.rivals))
+            val updated = save.copy(gameDay = day, streamingPayments = settlement.remaining, accounts = business.accounts, loans = monthly.loans, overdue = monthly.overdue, career = save.career.copy(cash = monthly.cash, rivals = if(BusinessCalendar.monthBoundary(day)) StudioEvents.rivalMonth(save.career.rivals,day,save.career.seed) else save.career.rivals)).processBirthdays()
             if (store.write(updated)) save = updated else { clockSpeed = 0; error = "Clock save failed." }
         }
     }
@@ -225,10 +218,18 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val loanReserve = (c.cash.toLong() - FinanceLedger(c.cash,save.loans,save.overdue).month().cash).coerceAtLeast(0L)
     val otherMovieReserve = save.slots.movies.sumOf { it.commitment().total + monthlyPayroll.toLong() + loanReserve }
     val productionCash = (c.cash.toLong() - loanReserve - otherMovieReserve).coerceIn(0L,Int.MAX_VALUE.toLong()).toInt()
-    val studioSpendingCash = productionCash.toLong() - monthlyPayroll - (save.pending?.let { movie ->
-        movie.plan.budget.toLong() + movie.eventLedger.totalCost +
-            EmpireProductionCrafts.assess(save.crafts).extraCost + movie.crisisReserve(save.response)
-    } ?: 0L)
+    val studioSpendingCash = save.studioSpendingCash(monthlyPayroll, loanReserve)
+    var showInbox by remember { mutableStateOf(false) }
+    var inboxError by remember { mutableStateOf("") }
+    fun openInbox() {
+        val inbox = save.inbox.markSeen(save.gameDay)
+        inboxError = ""
+        if (inbox != save.inbox) {
+            val updated = save.copy(inbox = inbox)
+            if (store.write(updated)) save = updated else inboxError = "Notifications could not be marked as read."
+        }
+        showInbox = true
+    }
     if (queuedEvent != null) {
         val movie = save.pending
         if (movie != null) {
@@ -310,7 +311,30 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             confirmButton = { TextButton(onClick = { audioSettings = false }) { Text("Done") } }
         )
         Text("Cinema Empire", style = MaterialTheme.typography.headlineMedium)
-        Text("Game day ${save.gameDay+1} • Year ${2026+save.gameDay/365}")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Game day ${save.gameDay + 1} • Year ${2026 + save.gameDay / 365}")
+            if (loaded.isSuccess) {
+                val unseen = save.inbox.unseen(save.gameDay)
+                TextButton(onClick = { openInbox() }) {
+                    Text(if (unseen == 0) "Inbox" else "Inbox • $unseen new")
+                }
+            }
+        }
+        if (showInbox && !incidentPending && resultPopup == null) {
+            StudioInboxDialog(save.inbox, save.gameDay, studioSpendingCash.coerceAtLeast(0L), inboxError,
+                onRespond = { notice, action ->
+                    val current = save.inbox.due(save.gameDay).firstOrNull { it.id == notice.id }
+                    if (current != null && action.costLakh <= save.studioSpendingCash().coerceAtLeast(0L)) {
+                        val updated = save.respondToBirthday(current, action)
+                        if (store.write(updated)) {
+                            save = updated
+                            inboxError = ""
+                        } else inboxError = "Birthday response could not be saved."
+                    }
+                },
+                onDismiss = { showInbox = false }
+            )
+        }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(0,1,2,5,10).forEach { speed -> FilterChip(selected = clockSpeed == speed, onClick = { clockSpeed = speed }, label = { Text(if (speed == 0) "Pause" else "${speed}×") }) }
         }
@@ -344,7 +368,6 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if(showMilestones) AlertDialog(onDismissRequest={showMilestones=false},title={Text("Studio milestones")},text={Column {
             listOf(1 to "First premiere",5 to "Established producer",10 to "Studio veteran",25 to "Film mogul",50 to "Industry legend",100 to "Cinema empire").forEach { (goal,label) -> Text("$label • ${minOf(c.completed,goal)}/$goal ${if(c.completed>=goal) "✓" else ""}") }
         }},confirmButton={TextButton(onClick={showMilestones=false}) { Text("Close") }})
-        StudioEvents.birthdays(save.gameDay).filter { it in castRoster }.forEach { Text("Birthday today: ${it.displayName}") }
         Text("Business arrears: ₹${save.accounts.arrears}L • Last annual tax: ₹${save.accounts.lastTax}L")
         val canSelectDifficulty = save.gameDay == 0 && c.completed == 0 &&
             c.cash == c.difficulty.openingCash && save.pending == null && save.slots.movies.isEmpty() &&
@@ -744,10 +767,15 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         Text("Celebrity relationships", style = MaterialTheme.typography.titleLarge)
         castRoster.forEach { talent ->
-            OutlinedButton(enabled=studioSpendingCash>=5,onClick={
-                val updated=save.copy(relationships=save.relationships.gift(talent.name,5),career=c.copy(cash=c.cash-5))
-                if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("Gift ${talent.displayName} • ₹5L • Trust ${save.relationships.score(talent.name)}") }
+            val birthday = BirthdayNotices.current(save.inbox, talent, save.gameDay)
+            if (birthday != null) {
+                OutlinedButton(onClick = { openInbox() }) { Text("Birthday notice for ${talent.displayName}") }
+            } else {
+                OutlinedButton(enabled = studioSpendingCash >= 5, onClick = {
+                    val updated = save.copy(relationships = save.relationships.gift(talent.name, 5), career = c.copy(cash = c.cash - 5))
+                    if (store.write(updated)) save = updated else error = "Save failed."
+                }) { Text("Gift ${talent.displayName} • ₹5L • Trust ${save.relationships.score(talent.name)}") }
+            }
         }
         Text("Asset marketplace", style = MaterialTheme.typography.titleLarge)
         val year = 2026 + c.completed / 4

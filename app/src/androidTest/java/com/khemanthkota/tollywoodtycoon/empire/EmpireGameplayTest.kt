@@ -13,6 +13,36 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun birthdayGiftIsChargedOnceAndBadgeClears() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
+        val original = prefs.getString("career", null)
+        val store = CareerStore(context)
+        try {
+            assertTrue(store.write(Save(career = Career(seed = 42), gameDay = 34)))
+            compose.setContent { androidx.compose.material3.MaterialTheme { EmpireScreen(onBack = {}) } }
+            compose.onNodeWithText("10×").performClick()
+            compose.waitUntil(timeoutMillis = 15_000) { store.load().inbox.unseen(store.load().gameDay) == 1 }
+            compose.onNodeWithText("Pause").performClick()
+            val before = store.load()
+            compose.onNodeWithText("Inbox • 1 new").performClick()
+            assertEquals(0, store.load().inbox.unseen(before.gameDay))
+            compose.onNodeWithText("Send birthday gift • ₹5L").performClick()
+            compose.onNodeWithText("Birthday gift sent").assertIsDisplayed()
+            val after = store.load()
+            assertEquals(before.career.cash - 5, after.career.cash)
+            assertEquals(52, after.relationships.score(Talent.NEWCOMER.name))
+            compose.onNodeWithText("Close inbox").performClick()
+            compose.onNodeWithText("Inbox").performClick()
+            compose.onNodeWithText("Send birthday gift • ₹5L").assertDoesNotExist()
+            assertEquals(after.career.cash, store.load().career.cash)
+        } finally {
+            val editor = prefs.edit()
+            if (original == null) editor.remove("career") else editor.putString("career", original)
+            editor.commit()
+        }
+    }
+
     @Test fun produceAndPremiereFirstFilm() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
