@@ -6,21 +6,29 @@ internal data class MarketHoliday(val day: Int,val name: String,val region: Stri
 internal data class AnnouncedRelease(val id: String,val title: String,val day: Int,val region: String,val appeal: Int,val requestedScreens: Int) {
     init { require(id.isNotBlank() && day >= 0 && appeal in 0..100 && requestedScreens > 0) }
 }
-internal data class ReleaseForecast(val day: Int,val holidays: List<String>,val rivals: List<AnnouncedRelease>,val demandMultiplier: Double,val availableScreens: Int,val occupancy: Double, val studioScreens: Int = 0)
+internal data class ReleaseForecast(val day: Int,val holidays: List<String>,val rivals: List<AnnouncedRelease>,val demandMultiplier: Double,val availableScreens: Int,val occupancy: Double, val studioScreens: Int = 0, val genreTrend: Double = 1.0)
 internal data class ReleaseMarketCalendar(val holidays: List<MarketHoliday> = emptyList(),val releases: List<AnnouncedRelease> = emptyList(),val startWeekday: Int = 0) {
     init { require(startWeekday in 0..6) }
-    fun forecast(day: Int, region: String, appeal: Int, totalScreens: Int, studioScreens: Int = 0): ReleaseForecast {
+    fun forecast(
+        day: Int,
+        region: String,
+        appeal: Int,
+        totalScreens: Int,
+        studioScreens: Int = 0,
+        genre: Genre? = null,
+    ): ReleaseForecast {
         require(day >= 0 && appeal in 0..100 && totalScreens >= 0 && studioScreens >= 0)
         val weekday = (day.toLong()+startWeekday)%7
         val events = holidays.filter { it.day == day && (it.region == region || it.region == "ALL") }
         val weekend = when(weekday) { 4L -> .15; 5L,6L -> .35; else -> 0.0 }
-        val boost = 1.0+weekend+events.sumOf { it.demandBoost }.coerceAtMost(1.0)
+        val genreTrend = genre?.let { AudienceTrends.multiplier(it, day) } ?: 1.0
+        val boost = (1.0 + weekend + events.sumOf { it.demandBoost }.coerceAtMost(1.0)) * genreTrend
         val rivals = releases.filter { it.region == region && day.toLong()-it.day in 0L..6L }
         val publicScreens = (totalScreens.toLong() - rivals.sumOf { it.requestedScreens.toLong() }).coerceAtLeast(0)
         val free = (publicScreens + studioScreens).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val competition = 1.0+rivals.sumOf { it.appeal/100.0 }*.35
         val occupancy = if(free == 0) 0.0 else ((.15+appeal*.006)*boost/competition).coerceIn(0.0,1.0)
-        return ReleaseForecast(day,events.map { it.name },rivals, boost, free, occupancy, studioScreens)
+        return ReleaseForecast(day,events.map { it.name },rivals, boost, free, occupancy, studioScreens, genreTrend)
     }
     fun dailyAudience(openingOccupancy: Double,quality: Int,daysSinceRelease: Int): Double {
         require(openingOccupancy in 0.0..1.0 && quality in 0..100 && daysSinceRelease >= 0)
