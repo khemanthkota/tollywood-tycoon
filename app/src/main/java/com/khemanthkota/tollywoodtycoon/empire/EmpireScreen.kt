@@ -688,7 +688,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Text("Talent scouting", style = MaterialTheme.typography.titleLarge)
             val roster = save.talentRoster
             val prospect = roster.prospect(c.seed, save.gameDay)
-            val scoutingCash = studioSpendingCash.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            val scoutingCash = studioSpendingCash
             if (prospect == null) Text("All scouting prospects are available for casting.")
             else if (save.gameDay < roster.nextScoutingDay) Text("Next scouting session opens on day ${roster.nextScoutingDay + 1}.")
             else {
