@@ -4,11 +4,17 @@ data class StudioLoan(val id:String,val principal:Int,val outstanding:Int,val an
     init { require(principal>0 && outstanding in 0..principal && annualRateBps>=0 && monthsRemaining>=0) }
 }
 data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),val overdue:Int=0) {
-    fun borrow(id:String,amount:Int,months:Int,credibility:Int):FinanceLedger {
+    fun borrow(
+        id: String,
+        amount: Int,
+        months: Int,
+        credibility: Int,
+        difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD
+    ): FinanceLedger {
         require(id !in loans.map { it.id } && months in 3..60 && credibility in 0..100 && credibility>=40)
         val limit=(cash.coerceAtLeast(0).toLong()*credibility/100-loans.sumOf { it.outstanding.toLong() }).coerceAtLeast(0)
         require(amount>0 && amount<=limit && cash.toLong()+amount<=Int.MAX_VALUE)
-        return copy(cash=cash+amount,loans=loans+StudioLoan(id,amount,amount,1800-credibility*10,months))
+        return copy(cash=cash+amount,loans=loans+StudioLoan(id,amount,amount,difficulty.loanRateBps(credibility),months))
     }
     fun month():FinanceLedger {
         var balance=cash
