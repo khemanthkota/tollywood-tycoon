@@ -13,6 +13,16 @@ internal data class StudioTheater(val id: String, val acquisition: TheaterAcquis
         return gross * 55 / 100 + occupancy * 2 / 100 - 2
     }
 }
+internal object StudioExhibition {
+    fun availableScreens(day: Int, theaters: List<StudioTheater>, history: List<FilmResult>, directStreaming: Boolean): Int {
+        if (directStreaming || theaters.isEmpty()) return 0
+        val booked = history.any { film ->
+            film.gross > 0 && film.actualReleaseDay >= 0 && day.toLong() - film.actualReleaseDay in 0L..6L
+        }
+        return if (booked) 0 else theaters.count { it.operating(day) }
+    }
+}
+
 internal data class StudioRelationships(val scores: Map<String, Int> = emptyMap()) {
     fun score(person: String) = scores[person] ?: 50
     fun change(person: String, delta: Int): StudioRelationships {
