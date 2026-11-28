@@ -2,12 +2,38 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CareerStoreTest {
+    @Test fun economicDifficultySurvivesReloadAndLegacySavesUseStandardTerms() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
+        val original = prefs.getString("career", null)
+        try {
+            val store = CareerStore(context)
+            val career = Career.newStudio(42, EconomicDifficulty.EXPERT).copy(cash = 600)
+            assertTrue(store.write(Save(career = career)))
+            val restored = store.load().career
+            assertEquals(EconomicDifficulty.EXPERT, restored.difficulty)
+            assertEquals(600, restored.cash)
+
+            val legacy = JSONObject(requireNotNull(prefs.getString("career", null)))
+            legacy.remove("economicDifficulty")
+            assertTrue(prefs.edit().putString("career", legacy.toString()).commit())
+            val restoredLegacy = store.load().career
+            assertEquals(EconomicDifficulty.STANDARD, restoredLegacy.difficulty)
+            assertEquals(600, restoredLegacy.cash)
+        } finally {
+            val editor = prefs.edit()
+            if (original == null) editor.remove("career") else editor.putString("career", original)
+            editor.commit()
+        }
+    }
+
     @Test fun activeAndParkedDatesSurviveReload() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
