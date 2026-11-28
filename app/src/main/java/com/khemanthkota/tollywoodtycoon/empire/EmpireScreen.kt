@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
+import kotlin.math.roundToInt
 import org.json.JSONArray
 
 internal fun productionFundsAvailable(cash: Int, budget: Int, payroll: Int, craft: Int = 0, contingency: Int = 0): Long =
@@ -264,7 +265,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val forecast = save.releaseDay?.let {
                 val day = save.gameDay
                 ReleaseSeasonPlanner.year(day / 365, "Telugu", 0)
-                    .forecast(day, "Telugu", p.releaseAppeal(), 100, studioScreensOnDay(day))
+                    .forecast(day, "Telugu", p.releaseAppeal(), 100, studioScreensOnDay(day), p.plan.genre)
             }
             val rights = save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook()
             val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, rights, forecast)
@@ -643,7 +644,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 val year = earliest / 365
                 val first = ReleaseSeasonPlanner.year(year,"Telugu",0)
                 val second = ReleaseSeasonPlanner.year(year+1,"Telugu",0)
-                ReleaseDatePicker(ReleaseMarketCalendar(first.holidays+second.holidays,first.releases+second.releases),earliest, "Telugu", p.releaseAppeal(), 100, save.releaseDay, ::studioScreensOnDay) { day ->
+                ReleaseDatePicker(
+                    ReleaseMarketCalendar(first.holidays + second.holidays, first.releases + second.releases),
+                    earliest, "Telugu", p.releaseAppeal(), 100, save.releaseDay, p.plan.genre, ::studioScreensOnDay,
+                ) { day ->
                     val updated = save.copy(releaseDay=day)
                     if (store.write(updated)) save=updated else error="Save failed."
                 }
@@ -722,13 +726,18 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }) { Text("Scout ${prospect.displayName} • ₹${TalentRoster.SCOUT_COST}L") }
             }
         }
-        if (tab == "Market" && c.completed < 2) Text("Industry reports unlock after two films.")
+        if (tab == "Market") {
+            Text("Audience trends • Game day ${save.gameDay + 1}", style = MaterialTheme.typography.titleLarge)
+            Genre.entries.map { it to AudienceTrends.multiplier(it, save.gameDay) }
+                .sortedByDescending { it.second }
+                .forEach { (genre, trend) ->
+                    Text("${genre.name}: ${(trend * 100).roundToInt()}% of normal demand")
+                }
+        }
+        if (tab == "Market" && c.completed < 2) Text("Rival reports unlock after two films.")
         if (tab == "Market" && c.completed >= 2) {
             Text("Industry market", style = MaterialTheme.typography.titleLarge)
             val market = EmpireMarket.round(c.seed, c.rivals)
-            market.demand.entries.sortedByDescending { it.value }.forEach { (g, d) ->
-                Text("${g.name}: ${(d * 100).toInt()}% demand")
-            }
             c.rivals.sortedByDescending { it.cash }.forEach { s ->
                 Text("${s.name} • ₹${s.cash} lakh • ${s.preferredGenre.name}")
                 Text("Target release: day ${StudioEvents.targetDay(s,save.gameDay)+1}")

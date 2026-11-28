@@ -18,12 +18,13 @@ internal fun ReleaseDatePicker(
     appeal: Int,
     screens: Int,
     selectedDay: Int?,
+    genre: Genre,
     studioScreensOnDay: (Int) -> Int = { 0 },
     onSelect: (Int) -> Unit
 ) {
     var offset by remember(earliestDay) { mutableStateOf(0) }
     val dates = (0..27).map { earliestDay + offset + it }
-    val forecasts = dates.associateWith { calendar.forecast(it, region, appeal, screens, studioScreensOnDay(it)) }
+    val forecasts = dates.associateWith { calendar.forecast(it, region, appeal, screens, studioScreensOnDay(it), genre) }
     val best = dates.sortedByDescending { forecasts.getValue(it).let { f -> f.occupancy * f.availableScreens } }.take(3)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Plan your release", style = MaterialTheme.typography.titleMedium)
@@ -57,11 +58,12 @@ internal fun ReleaseDatePicker(
             }
         }
         selectedDay?.let { day ->
-            val f = calendar.forecast(day, region, appeal, screens, studioScreensOnDay(day))
+            val f = calendar.forecast(day, region, appeal, screens, studioScreensOnDay(day), genre)
             Text("Game day ${day+1} • Expected occupancy ${(f.occupancy*100).roundToInt()}%")
             Text("Available screens: ${f.availableScreens}")
             if (f.studioScreens > 0) Text("Studio screens included: ${f.studioScreens}")
-            Text("Demand: ${(f.demandMultiplier*100).roundToInt()}% of normal")
+            Text("Demand: ${(f.demandMultiplier * 100).roundToInt()}% of normal")
+            Text("${genre.name} audience trend: ${(f.genreTrend * 100).roundToInt()}% of normal")
             f.holidays.forEach { Text(it) }
             f.rivals.forEach { Text("Competitor: ${it.title} • Appeal ${it.appeal}") }
         }
