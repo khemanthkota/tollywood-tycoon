@@ -75,7 +75,11 @@ object EmpireEngine {
         val demand = rng.nextInt(65, 136) / 100.0 * genreDemand * market.multiplier(p.genre) * EmpireMastery.multiplier(career.genreHits[p.genre] ?: 0)
         val opening = (30 + p.cast.appeal * 2 + career.audience) * demand
         val surprise = ReleaseSurprises.outcome(production.seed xor 0x5A17, quality)
-        val releaseFactor = forecast?.let { it.occupancy / (.15 + p.cast.appeal * .006) * (it.availableScreens / 100.0).coerceIn(0.0,1.0) } ?: 1.0
+        val releaseFactor = forecast?.let {
+            val publicScreens = (it.availableScreens - it.studioScreens).coerceIn(0, 100)
+            val screenCapacity = (publicScreens.toLong() + it.studioScreens) / 100.0
+            it.occupancy / (.15 + p.cast.appeal * .006) * screenCapacity
+        } ?: 1.0
         val gross = if (rightsBook?.directStreaming == true) 0 else (opening * (0.8 + 5 * (quality / 100.0) * (quality / 100.0)) * surprise.multiplier * releaseFactor).roundToInt()
         val rights = rightsBook?.totalRevenue(gross)?.let { Math.toIntExact(it) } ?: (p.cast.appeal * 1.2 + quality * .8).roundToInt()
         val revenue = (gross * .45).roundToInt() + rights

@@ -180,10 +180,16 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val loanReserve = (c.cash.toLong() - FinanceLedger(c.cash,save.loans,save.overdue).month().cash).coerceAtLeast(0L)
     val otherMovieReserve = save.slots.movies.sumOf { it.commitment().total + monthlyPayroll.toLong() + loanReserve }
     val productionCash = (c.cash.toLong() - loanReserve - otherMovieReserve).coerceIn(0L,Int.MAX_VALUE.toLong()).toInt()
+    fun studioScreensOnDay(day: Int): Int =
+        StudioExhibition.availableScreens(day, save.theaters, save.history, save.ottDeal?.directStreaming == true)
     fun finish(p: Production, response: Response? = null) {
         try {
             require(productionFundsAvailable(productionCash, p.plan.budget, monthlyPayroll, EmpireProductionCrafts.assess(save.crafts).extraCost, response?.cost ?: 0) >= 0) { "Insufficient reserved funds for production and payroll." }
-            val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook(), save.releaseDay?.let { day -> ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",p.plan.cast.appeal,100) })
+            val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook(), save.releaseDay?.let { bookedDay ->
+                val day = if (save.theaters.isEmpty()) bookedDay else save.gameDay
+                ReleaseSeasonPlanner.year(day / 365, "Telugu", 0)
+                    .forecast(day, "Telugu", p.plan.cast.appeal, 100, studioScreensOnDay(day))
+            })
             val agreement = save.contracts.firstOrNull { it.talent == p.plan.cast.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
             val discount = agreement?.let { (p.plan.cast.fee-it.fee).coerceAtLeast(0) } ?: 0
             val film = rawFilm.copy(cost=rawFilm.cost-discount, actualReleaseDay=save.gameDay, ottSold=save.ottDeal != null)
@@ -451,7 +457,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 val year = earliest / 365
                 val first = ReleaseSeasonPlanner.year(year,"Telugu",0)
                 val second = ReleaseSeasonPlanner.year(year+1,"Telugu",0)
-                ReleaseDatePicker(ReleaseMarketCalendar(first.holidays+second.holidays,first.releases+second.releases),earliest,"Telugu",p.plan.cast.appeal,100,save.releaseDay) { day ->
+                ReleaseDatePicker(ReleaseMarketCalendar(first.holidays+second.holidays,first.releases+second.releases),earliest, "Telugu", p.plan.cast.appeal, 100, save.releaseDay, ::studioScreensOnDay) { day ->
                     val updated = save.copy(releaseDay=day)
                     if (store.write(updated)) save=updated else error="Save failed."
                 }
@@ -523,8 +529,13 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if (tab == "Assets" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing assets.") }
         if (tab == "Assets" && pending == null && save.slots.movies.isEmpty()) {
         Text("Theater business", style = MaterialTheme.typography.titleLarge)
+        if (save.theaters.isNotEmpty()) {
+            val open = save.theaters.count { it.operating(save.gameDay) }
+            val available = StudioExhibition.availableScreens(save.gameDay, save.theaters, save.history, false)
+            Text("$available of $open open studio screens available for a premiere")
+        }
         save.theaters.forEach { t ->
-            Text("${t.id} • ${t.acquisition.name} • ${if(t.operating(save.gameDay)) "Open" else "Opens day ${t.openingDay}"}")
+            Text("${t.id} • ${t.acquisition.name} • ${if(t.operating(save.gameDay)) "Open" else "Opens day ${t.openingDay + 1}"}")
             OutlinedButton(onClick={
                 val updated=save.copy(theaters=save.theaters.filterNot { it.id==t.id },career=c.copy(cash=Math.addExact(c.cash,StudioEvents.resale(t))))
                 if(store.write(updated)) save=updated else error="Save failed."
