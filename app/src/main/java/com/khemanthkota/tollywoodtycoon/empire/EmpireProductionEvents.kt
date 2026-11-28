@@ -49,10 +49,76 @@ object EmpireEventFrequency {
         }
         val rng = kotlin.random.Random(seed xor (stage.ordinal * 7919))
         val range = ranges[tier]
-        return if (rng.nextInt(20) == 0) 0 else rng.nextInt(range.first, range.last + 1)
+        return rng.nextInt(range.first, range.last + 1)
     }
     fun remaining(stage: EventStage, ledger: EventLedger, budget: Int, seed: Int): Int =
         (target(stage, budget, seed) - ledger.decisions.count {
             EmpireEventCatalog.find(it.eventId)?.stage == stage
         }).coerceAtLeast(0)
+}
+
+internal object ProductionEventSchedule {
+    fun stages(stage: Int): List<EventStage> = when (stage) {
+        0 -> listOf(EventStage.PREPRODUCTION)
+        1 -> listOf(EventStage.SHOOTING)
+        2 -> listOf(EventStage.POSTPRODUCTION)
+        3 -> listOf(EventStage.MARKETING, EventStage.DISTRIBUTION)
+        else -> emptyList()
+    }
+
+    fun complete(stage: Int, production: Production): Boolean =
+        stages(stage).all { remaining(it, production) == 0 }
+
+    fun due(stage: Int, production: Production, day: Int, readyDay: Int, releaseDay: Int? = null): ProductionEvent? {
+        val eventStage = stages(stage).firstOrNull { remaining(it, production) > 0 } ?: return null
+        if (eventStage == EventStage.DISTRIBUTION && (releaseDay == null || day < releaseDay)) return null
+        val target = EmpireEventFrequency.target(eventStage, production.plan.budget, production.seed)
+        val duration = when (stage) { 0 -> 15; 1 -> 45; 2 -> 20; else -> 0 }
+        val dueDay = readyDay - duration * remaining(eventStage, production) / (target + 1)
+        if (day < dueDay) return null
+        return EmpireEventCatalog.next(eventStage, production.eventLedger, production.seed, day)
+    }
+
+    private fun remaining(stage: EventStage, production: Production): Int =
+        EmpireEventFrequency.remaining(stage, production.eventLedger, production.plan.budget, production.seed)
+}
+
+internal fun EventLedger.ottQualityFactor(): Int = (100 + qualityDelta * 2).coerceIn(50, 150)
+
+internal fun Production.releaseAppeal(): Int = (plan.cast.appeal + eventLedger.qualityDelta).coerceIn(0, 100)
+
+internal fun Production.crisisReserve(response: Response?): Int =
+    response?.cost ?: if (event) Response.values().minOf { it.cost } else 0
+
+internal fun ProductionEvent.managerChoice(managers: List<StudioManager>, available: Int): EventChoice? {
+    val departments = when (stage) {
+        EventStage.PREPRODUCTION -> setOf(Department.CREATIVE, Department.TALENT, Department.PRODUCTION)
+        EventStage.SHOOTING -> setOf(Department.PRODUCTION)
+        EventStage.POSTPRODUCTION -> setOf(Department.TECHNICAL, Department.CREATIVE)
+        EventStage.MARKETING -> setOf(Department.MARKETING)
+        EventStage.DISTRIBUTION -> setOf(Department.MARKETING, Department.FINANCE)
+    }
+    val manager = managers.filter { it.department in departments }
+        .maxByOrNull { it.skill + it.reliability } ?: return null
+    val limit = minOf(available, (manager.skill + manager.reliability) * 30 / 200)
+    return choices.filter { it.cost <= limit }
+        .maxByOrNull { it.quality * 4 - it.delay * 2 - it.cost }
+}
+
+internal fun Save.resolveProductionEvent(event: ProductionEvent, choice: EventChoice, available: Int): Save {
+    val movie = requireNotNull(pending)
+    val ledger = movie.eventLedger.resolve(event, choice.id, gameDay, available)
+    val decision = ledger.decisions.last()
+    val offers = if (ottDeal != null) ottOffers else ottOffers.map { deal ->
+        if (deal.status != DealStatus.OPEN) deal else deal.copy(offer = deal.offer.copy(
+            guaranteedLakh = (deal.offer.guaranteedLakh.toLong() * ledger.ottQualityFactor() /
+                movie.eventLedger.ottQualityFactor()).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+        ))
+    }
+    return copy(
+        pending = movie.copy(eventLedger = ledger),
+        ottOffers = offers,
+        stageReadyDay = if (decision.delay == 0) stageReadyDay else maxOf(stageReadyDay, gameDay) + decision.delay,
+        releaseDay = releaseDay?.let { if (decision.delay == 0) it else maxOf(it, gameDay) + decision.delay }
+    )
 }

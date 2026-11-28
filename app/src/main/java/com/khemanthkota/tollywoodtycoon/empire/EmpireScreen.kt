@@ -53,6 +53,13 @@ private fun encodeSlots(slots: ProductionSlots): JSONArray = JSONArray().apply {
     slots.movies.forEach { slot -> put(JSONObject().put("id",slot.id).put("ottOffers",encodeNegotiations(slot.ottOffers)).put("ottDeal",encodeOtt(slot.ottDeal)).put("stageReadyDay",slot.stageReadyDay).put("releaseDay",slot.releaseDay ?: -1).put("production",encodeProduction(slot.production)).put("stage",slot.stage).put("response",slot.response?.name ?: "").put("crafts",JSONObject().apply { slot.crafts.forEach { (k,v) -> put(k.name,v.name) } })) }
 }
 
+private fun Save.hasBlockingProductionEvent(): Boolean {
+    val movie = pending ?: return false
+    return movie.eventLedger.pendingId != null ||
+        ProductionEventSchedule.due(stage, movie, gameDay, stageReadyDay, releaseDay) != null ||
+        (movie.event && stage == 1 && response == null && gameDay >= stageReadyDay)
+}
+
 internal data class Save(val career: Career = Career(seed = kotlin.random.Random.nextInt()), val history: List<FilmResult> = emptyList(), val pending: Production? = null, val owned: List<StudioAsset> = emptyList(), val research: Set<String> = emptySet(), val stage: Int = 0, val response: Response? = null, val crafts: Map<FilmCraft,CraftInvestment> = emptyMap(), val contracts: List<TalentContract> = emptyList(), val loans: List<StudioLoan> = emptyList(), val overdue: Int = 0, val managers: List<StudioManager> = emptyList(), val slots: ProductionSlots = ProductionSlots(), val releaseDay: Int? = null, val gameDay: Int = 0, val stageReadyDay: Int = 0, val ottDeal: RightsOffer? = null, val ottOffers: List<RightsNegotiation> = emptyList(), val streamingPayments: List<StreamingPayment> = emptyList(), val accounts: BusinessAccounts = BusinessAccounts(), val theaters: List<StudioTheater> = emptyList(), val relationships: StudioRelationships = StudioRelationships())
 internal class CareerStore(context: Context) {
     private val prefs = context.getSharedPreferences("cinema_empire_v1", Context.MODE_PRIVATE)
@@ -63,7 +70,7 @@ internal class CareerStore(context: Context) {
         val a = j.getJSONArray("history")
         val history = (0 until a.length()).map {
             val f = a.getJSONObject(it)
-            FilmResult(f.getString("title"), f.getInt("quality"), f.getInt("gross"), f.getInt("rights"), f.getInt("revenue"), f.getInt("cost"), f.getInt("delay"), f.optInt("actualReleaseDay",-1), f.optBoolean("ottSold",true), f.optInt("ottRound",-1), f.optString("ottNegotiationJson",""), Genre.values().firstOrNull { it.name == f.optString("genre") })
+            FilmResult(f.getString("title"), f.getInt("quality"), f.getInt("gross"), f.getInt("rights"), f.getInt("revenue"), f.getInt("cost"), f.getInt("delay"), f.optInt("actualReleaseDay",-1), f.optBoolean("ottSold",true), f.optInt("ottRound",-1), f.optString("ottNegotiationJson",""), Genre.values().firstOrNull { it.name == f.optString("genre") }, EmpireEventPersistence.decodeDecisions(f.optJSONArray("productionDecisions")))
         }
         val rivals = j.optJSONArray("rivals")?.let { arr ->
             (0 until arr.length()).map { i ->
@@ -81,7 +88,8 @@ internal class CareerStore(context: Context) {
         val a = JSONArray()
         s.history.forEach { f ->
             a.put(JSONObject().put("genre",f.genre?.name ?: "").put("actualReleaseDay",f.actualReleaseDay).put("ottSold",f.ottSold).put("ottRound",f.ottRound).put("ottNegotiationJson",f.ottNegotiationJson).put("title", f.title).put("quality", f.quality).put("gross", f.gross)
-                .put("rights", f.rights).put("revenue", f.revenue).put("cost", f.cost).put("delay", f.delay))
+                .put("rights", f.rights).put("revenue", f.revenue).put("cost", f.cost).put("delay", f.delay)
+                .put("productionDecisions", EmpireEventPersistence.encodeDecisions(f.productionDecisions)))
         }
         val rivals = JSONArray()
         c.rivals.forEach { s -> rivals.put(JSONObject().put("name", s.name).put("cash", s.cash).put("genre", s.preferredGenre.name).put("ambition", s.ambition)) }
@@ -146,30 +154,25 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
     var clockSpeed by remember { mutableStateOf(0) }
     val queuedEvent = save.pending?.eventLedger?.pendingId?.let(EmpireEventCatalog::find)
-    LaunchedEffect(save.pending, save.stage, save.gameDay, save.stageReadyDay) {
+    LaunchedEffect(save.pending, save.stage, save.gameDay, save.stageReadyDay, save.releaseDay) {
         val movie = save.pending ?: return@LaunchedEffect
-        val stage = if (save.stage == 3 && movie.eventLedger.decisions.any { EmpireEventCatalog.find(it.eventId)?.stage == EventStage.MARKETING }) EventStage.DISTRIBUTION else EventStage.values().getOrNull(save.stage) ?: return@LaunchedEffect
-        if (save.gameDay >= save.stageReadyDay && movie.eventLedger.pendingId == null &&
-            movie.eventLedger.decisions.none { EmpireEventCatalog.find(it.eventId)?.stage == stage }) {
-            val event = EmpireEventCatalog.next(stage, movie.eventLedger, movie.seed, save.gameDay)
-            if (event != null) {
-                val updated = save.copy(pending = movie.copy(eventLedger = movie.eventLedger.queue(event)))
-                if (store.write(updated)) { save = updated; pending = updated.pending; tab = "Produce" }
-                else { clockSpeed = 0; error = "Event save failed." }
-            }
-        }
+        val event = ProductionEventSchedule.due(save.stage, movie, save.gameDay, save.stageReadyDay, save.releaseDay)
+            ?: return@LaunchedEffect
+        val updated = save.copy(pending = movie.copy(eventLedger = movie.eventLedger.queue(event)))
+        if (store.write(updated)) { save = updated; pending = updated.pending; tab = "Produce" }
+        else { clockSpeed = 0; error = "Event save failed." }
     }
-    val incidentPending = queuedEvent != null || (save.pending?.event == true && save.stage == 1 && save.response == null && save.gameDay >= save.stageReadyDay)
+    val incidentPending = queuedEvent != null || save.hasBlockingProductionEvent()
     LaunchedEffect(incidentPending) {
         if (incidentPending) tab = "Produce"
     }
     LaunchedEffect(clockSpeed, foreground, incidentPending) {
         while (clockSpeed > 0 && foreground && loaded.isSuccess && !incidentPending) {
             kotlinx.coroutines.delay(4000L / clockSpeed)
-            if (save.pending?.eventLedger?.pendingId != null || (save.pending?.event == true && save.stage == 1 && save.response == null && save.gameDay >= save.stageReadyDay)) break
+            if (save.hasBlockingProductionEvent()) break
             val day = save.gameDay + 1
             val settlement = settleStreaming(save.streamingPayments,day)
-            val reserved = save.slots.movies.sumOf { it.commitment().total } + (save.pending?.let { it.plan.budget.toLong() + it.eventLedger.totalCost + EmpireProductionCrafts.assess(save.crafts).extraCost + (save.response?.cost ?: 0) } ?: 0L)
+            val reserved = save.slots.movies.sumOf { it.commitment().total } + (save.pending?.let { it.plan.budget.toLong() + it.eventLedger.totalCost + EmpireProductionCrafts.assess(save.crafts).extraCost + it.crisisReserve(save.response) } ?: 0L)
             val ownFilm = save.history.any { it.actualReleaseDay >= 0 && day-it.actualReleaseDay in 1..28 && it.gross > 0 }
             val forecast = ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",60,100)
             val occupancy = StudioEvents.occupancy(forecast.occupancy,ownFilm,forecast.rivals.size)
@@ -199,29 +202,31 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val loanReserve = (c.cash.toLong() - FinanceLedger(c.cash,save.loans,save.overdue).month().cash).coerceAtLeast(0L)
     val otherMovieReserve = save.slots.movies.sumOf { it.commitment().total + monthlyPayroll.toLong() + loanReserve }
     val productionCash = (c.cash.toLong() - loanReserve - otherMovieReserve).coerceIn(0L,Int.MAX_VALUE.toLong()).toInt()
+    val studioSpendingCash = productionCash.toLong() - monthlyPayroll - (save.pending?.let { movie ->
+        movie.plan.budget.toLong() + movie.eventLedger.totalCost +
+            EmpireProductionCrafts.assess(save.crafts).extraCost + movie.crisisReserve(save.response)
+    } ?: 0L)
     if (queuedEvent != null) {
         val movie = save.pending
         if (movie != null) {
-            val available = (productionCash.toLong() - movie.plan.budget - movie.eventLedger.totalCost - EmpireProductionCrafts.assess(save.crafts).extraCost.toLong()).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            val available = studioSpendingCash.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            val recommended = queuedEvent.managerChoice(save.managers, available)
+            fun resolveEvent(choice: EventChoice) {
+                val current = save.pending ?: return
+                if (current.eventLedger.pendingId != queuedEvent.id || choice.cost > available) return
+                val updated = save.resolveProductionEvent(queuedEvent, choice, available)
+                if (store.write(updated)) { save = updated; pending = updated.pending; error = "" }
+                else error = "Decision save failed."
+            }
             AlertDialog(onDismissRequest = {}, title = { Text(queuedEvent.title) },
                 text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("Cash available for this decision: ₹${available}L")
+                    if (error.isNotEmpty()) Text(error)
                     queuedEvent.choices.forEach { choice ->
-                        Button(enabled = choice.cost <= available, onClick = {
-                            val current = save.pending
-                            if (current != null && current.eventLedger.pendingId == queuedEvent.id) {
-                                val ledger = current.eventLedger.resolve(queuedEvent, choice.id, save.gameDay, available)
-                                val oldFactor = (100 + current.eventLedger.qualityDelta * 2).coerceIn(50,150)
-                                val newFactor = (100 + ledger.qualityDelta * 2).coerceIn(50,150)
-                                val offers = save.ottOffers.map { deal ->
-                                    if (save.ottDeal != null || deal.status != DealStatus.OPEN) deal else deal.copy(offer = deal.offer.copy(guaranteedLakh = (deal.offer.guaranteedLakh.toLong() * newFactor / oldFactor).coerceIn(1L,Int.MAX_VALUE.toLong()).toInt()))
-                                }
-                                val updated = save.copy(pending = current.copy(eventLedger = ledger), ottOffers = offers,
-                                    stageReadyDay = maxOf(save.stageReadyDay, save.gameDay) + choice.delay,
-                                    releaseDay = save.releaseDay?.plus(choice.delay))
-                                if (store.write(updated)) { save = updated; pending = updated.pending; error = "" }
-                                else error = "Decision save failed."
-                            }
-                        }) { Text("${choice.label} • ₹${choice.cost}L • Quality ${choice.quality} • ${choice.delay} days") }
+                        Button(enabled = choice.cost <= available, onClick = { resolveEvent(choice) }) {
+                            val recommendation = if (choice == recommended) " • Manager recommends" else ""
+                            Text("${choice.label} • ₹${choice.cost}L • Quality ${choice.quality} • ${choice.delay} days$recommendation")
+                        }
                     }
                 } }, confirmButton = {})
         }
@@ -229,7 +234,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     fun finish(p: Production, response: Response? = null) {
         try {
             require(productionFundsAvailable(productionCash, p.plan.budget, monthlyPayroll, EmpireProductionCrafts.assess(save.crafts).extraCost + p.eventLedger.totalCost, response?.cost ?: 0) >= 0) { "Insufficient reserved funds for production and payroll." }
-            val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook(), save.releaseDay?.let { day -> ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",p.plan.cast.appeal,100) })
+            val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook(), save.releaseDay?.let { val day = save.gameDay; ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",p.releaseAppeal(),100) })
             val agreement = save.contracts.firstOrNull { it.talent == p.plan.cast.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
             val discount = agreement?.let { (p.plan.cast.fee-it.fee).coerceAtLeast(0) } ?: 0
             val film = rawFilm.copy(cost=rawFilm.cost-discount, actualReleaseDay=save.gameDay, ottSold=save.ottDeal != null)
@@ -431,11 +436,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Text(listOf("Finalize cast and production budget.","Shoot the movie on set.","Complete editing and prepare the release.","Release the film and reveal box office results.")[stage])
                 Text("Committed budget: ₹${p.plan.budget} lakh")
             } }
-            val extra = EmpireProductionCrafts.assess(save.crafts).extraCost
-            val payrollReserve = save.managers.sumOf { it.salary }
-            val responseReserve = save.response?.cost ?: if (p.event) Response.values().minOf { it.cost } else 0
+            val extra = EmpireProductionCrafts.assess(save.crafts).extraCost + p.eventLedger.totalCost
+            val payrollReserve = monthlyPayroll
+            val responseReserve = p.crisisReserve(save.response)
             Text("Payroll reserve: ₹$payrollReserve lakh • Available: ₹${productionCash-p.plan.budget-extra-payrollReserve-responseReserve} lakh")
-            Text("Craft upgrades: ₹$extra lakh")
             val assessment = EmpireProductionCrafts.assess(save.crafts)
             // Reprice only open negotiations using the change in committed craft investment.
             fun repriceCraftOffers(choices: Map<FilmCraft,CraftInvestment>): List<RightsNegotiation> {
@@ -455,6 +459,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     Text("Base film: ₹${p.plan.budget}L • Craft investment: ₹${assessment.extraCost}L")
                     Text("Payroll: ₹${payrollReserve}L • Crisis reserve: ₹${responseReserve}L")
                     Text("Uncommitted cash: ₹${productionFundsAvailable(productionCash,p.plan.budget,payrollReserve,extra,responseReserve)}L")
+                    Text("Event commitments: ₹${p.eventLedger.totalCost}L")
                     Text("Selected craft decisions: ${save.crafts.size}")
                     save.crafts.entries.forEach { (craft, investment) ->
                         Text("${craft.name.replace('_',' ')}: ${investment.name} (+₹${investment.cost}L)")
@@ -467,7 +472,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     var choices=save.crafts
                     val available=EmpireProductionCrafts.available(c.completed,CraftStage.values()[stage])
                     save.managers.forEach { manager ->
-                        val remaining=(productionCash-p.plan.budget-responseReserve-payrollReserve-EmpireProductionCrafts.assess(choices).extraCost).coerceAtLeast(0)
+                        val remaining=(productionCash-p.plan.budget-responseReserve-payrollReserve-p.eventLedger.totalCost-EmpireProductionCrafts.assess(choices).extraCost).coerceAtLeast(0)
                         val report=EmpireManagers.recommend(manager,ManagerPolicy(Delegation.AUTOMATIC,30),available.filter { it !in choices },remaining)
                         choices=choices+report.choices
                     }
@@ -481,7 +486,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     CraftInvestment.values().forEach { investment ->
                         val choices = save.crafts + (craft to investment)
                         FilterChip(selected = save.crafts[craft] == investment,
-                            enabled = productionFundsAvailable(productionCash, p.plan.budget, payrollReserve, EmpireProductionCrafts.assess(choices).extraCost, responseReserve) >= 0,
+                            enabled = productionFundsAvailable(productionCash, p.plan.budget, payrollReserve, EmpireProductionCrafts.assess(choices).extraCost + p.eventLedger.totalCost, responseReserve) >= 0,
                             onClick = {
                                 val updated = save.copy(crafts = choices, ottOffers = repriceCraftOffers(choices))
                                 if (store.write(updated)) { save = updated; audio.cue() } else error = "Save failed."
@@ -492,7 +497,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             var showOtt by remember(p) { mutableStateOf(false) }
             OutlinedButton(onClick = {
                 if(save.ottDeal == null && save.ottOffers.isEmpty()) {
-                    val updated = save.copy(ottOffers = StreamingMarket.offers(p.plan,c.credibility,c.seed+stage).map { RightsNegotiation(it.copy(guaranteedLakh=it.guaranteedLakh*(100+save.relationships.platformPremium(it.buyer))/100)) })
+                    val updated = save.copy(ottOffers = StreamingMarket.offers(p.plan,c.credibility,c.seed+stage).map { RightsNegotiation(it.copy(guaranteedLakh=(it.guaranteedLakh.toLong() * (100 + save.relationships.platformPremium(it.buyer)) * p.eventLedger.ottQualityFactor() / 10_000).toInt().coerceAtLeast(1))) })
                     if(store.write(updated)) { save=updated; showOtt=true } else error="Save failed."
                 } else showOtt=true
             }) { Text(save.ottDeal?.let { "OTT signed: ${it.buyer}" } ?: "Explore OTT offers") }
@@ -531,8 +536,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         }
                     } }, confirmButton = { TextButton(onClick = { showOtt=false }) { Text("Close") } })
             }
-            val ready = save.gameDay >= save.stageReadyDay
-            if (!ready) Text("Production in progress • ${save.stageReadyDay-save.gameDay} days remaining. Use the game clock to advance.")
+            val ready = save.gameDay >= save.stageReadyDay && ProductionEventSchedule.complete(stage, p) && p.eventLedger.pendingId == null
+            if (save.gameDay < save.stageReadyDay) Text("Production in progress • ${save.stageReadyDay-save.gameDay} days remaining. Use the game clock to advance.")
             fun advance(response: Response? = save.response) {
                 if (!ready) return
                 val updated = save.copy(stage = stage+1, response = response, stageReadyDay = save.gameDay + when(stage) { 0 -> 45; 1 -> 20; else -> 0 })
@@ -553,15 +558,15 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         } }, confirmButton = {})
                 }
             } else if (stage == 3) {
-                val earliest = save.gameDay
+                val earliest = maxOf(save.gameDay, save.stageReadyDay)
                 val year = earliest / 365
                 val first = ReleaseSeasonPlanner.year(year,"Telugu",0)
                 val second = ReleaseSeasonPlanner.year(year+1,"Telugu",0)
-                ReleaseDatePicker(ReleaseMarketCalendar(first.holidays+second.holidays,first.releases+second.releases),earliest,"Telugu",p.plan.cast.appeal,100,save.releaseDay) { day ->
+                ReleaseDatePicker(ReleaseMarketCalendar(first.holidays+second.holidays,first.releases+second.releases),earliest,"Telugu",p.releaseAppeal(),100,save.releaseDay) { day ->
                     val updated = save.copy(releaseDay=day)
                     if (store.write(updated)) save=updated else error="Save failed."
                 }
-                Button(enabled = save.releaseDay?.let { it <= save.gameDay } == true && ready && p.eventLedger.pendingId == null && p.eventLedger.decisions.any { EmpireEventCatalog.find(it.eventId)?.stage == EventStage.DISTRIBUTION }, onClick = { finish(p,save.response) }) { Text(if(save.ottDeal?.directStreaming == true) "Release on OTT" else "Premiere movie") }
+                Button(enabled = save.releaseDay?.let { it <= save.gameDay } == true && ready, onClick = { finish(p,save.response) }) { Text(if(save.ottDeal?.directStreaming == true) "Release on OTT" else "Premiere movie") }
             } else {
                 Button(enabled = ready, onClick = { advance() }) { Text("Complete ${stages[stage]}") }
             }
@@ -594,7 +599,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val rivalBid = StudioEvents.rivalBid(c.rivals,cast,save.gameDay,c.seed)
             val minimum = maxOf(cast.fee,rivalBid) + director.fee + 60
             if(rivalBid>cast.fee) Text("Rival talent offer: ₹$rivalBid L • Higher production budget required.")
-            val payrollReserve = save.managers.sumOf { it.salary }
+            val payrollReserve = monthlyPayroll
             val contingency = Response.values().minOf { it.cost }
             Text("Minimum budget: ₹$minimum lakh")
             Text("Payroll: ₹$payrollReserve lakh • Contingency: ₹$contingency lakh")
@@ -637,7 +642,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }) { Text("Sell / exit • ₹${StudioEvents.resale(t)}L") }
         }
         TheaterAcquisition.values().forEach { mode ->
-            OutlinedButton(enabled=c.cash >= mode.upfront,onClick={
+            OutlinedButton(enabled=studioSpendingCash >= mode.upfront,onClick={
                 val theater=StudioTheater("Cinema ${java.util.UUID.randomUUID().toString().take(8)}",mode,save.gameDay+mode.buildDays)
                 val updated=save.copy(theaters=save.theaters+theater,career=c.copy(cash=c.cash-mode.upfront))
                 if(store.write(updated)) save=updated else error="Save failed."
@@ -645,7 +650,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         Text("Celebrity relationships", style = MaterialTheme.typography.titleLarge)
         Talent.values().forEach { talent ->
-            OutlinedButton(enabled=c.cash>=5,onClick={
+            OutlinedButton(enabled=studioSpendingCash>=5,onClick={
                 val updated=save.copy(relationships=save.relationships.gift(talent.name,5),career=c.copy(cash=c.cash-5))
                 if(store.write(updated)) save=updated else error="Save failed."
             }) { Text("Gift ${talent.name} • ₹5L • Trust ${save.relationships.score(talent.name)}") }
@@ -772,13 +777,13 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if(c.completed<5) Text("Managers unlock after five films.")
         else Department.values().forEach { department ->
             val manager=save.managers.firstOrNull { it.department==department }
-            if(manager==null) Button(enabled=pending==null && c.cash>=20,onClick={
+            if(manager==null) Button(enabled=pending==null && studioSpendingCash>=20,onClick={
                 val updated=save.copy(career=c.copy(cash=c.cash-20),managers=save.managers+StudioManager(department.name,department,75,80,5))
                 if(store.write(updated)) save=updated else error="Save failed."
             }) { Text("Hire ${department.name} • ₹20L") }
             else Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 Text("${department.name} • Skill ${manager.skill} • ₹${manager.salary}L/month",modifier=Modifier.weight(1f))
-                TextButton(enabled=pending==null && c.cash>=manager.salary*2,onClick={
+                TextButton(enabled=pending==null && studioSpendingCash>=manager.salary*2,onClick={
                     val (trained,cash)=EmpireManagers.train(manager,c.cash)
                     val updated=save.copy(career=c.copy(cash=cash),managers=save.managers.map { if(it.id==manager.id) trained else it })
                     if(store.write(updated)) save=updated else error="Save failed."
@@ -837,6 +842,25 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Text("${film.title} • ₹${film.profit} lakh profit/loss")
             Text("Quality: ${film.quality}/100 • Cost: ₹${film.cost}L • Revenue: ₹${film.revenue}L")
             Text("OTT/rights: ₹${film.rights}L • ${if (EmpireMastery.isHit(film)) "Hit" else if (film.quality < 60) "Below quality threshold" else "Below hit profit threshold"}")
+            if (film.productionDecisions.isNotEmpty()) {
+                var showDecisions by remember(index) { mutableStateOf(false) }
+                TextButton(onClick = { showDecisions = true }) {
+                    Text("Production decisions (${film.productionDecisions.size})")
+                }
+                if (showDecisions) AlertDialog(
+                    onDismissRequest = { showDecisions = false },
+                    title = { Text(film.title) },
+                    text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                        film.productionDecisions.forEach { decision ->
+                            val event = EmpireEventCatalog.find(decision.eventId)
+                            val choice = event?.choices?.firstOrNull { it.id == decision.choiceId }
+                            Text("Day ${decision.day + 1} • ${event?.title ?: decision.eventId}")
+                            Text("${choice?.label ?: decision.choiceId} • ₹${decision.cost}L • Quality ${decision.quality} • ${decision.delay} days")
+                        }
+                    } },
+                    confirmButton = { TextButton(onClick = { showDecisions = false }) { Text("Close") } }
+                )
+            }
             if(film.actualReleaseDay >= 0 && !film.ottSold) {
                 val market = PostReleaseStreaming.offers(film,film.actualReleaseDay,save.gameDay,false)
                 val round = (save.gameDay-film.actualReleaseDay-7)/14

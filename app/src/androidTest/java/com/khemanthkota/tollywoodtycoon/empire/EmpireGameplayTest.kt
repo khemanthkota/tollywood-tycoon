@@ -44,7 +44,10 @@ class EmpireGameplayTest {
                         if (node.fetchSemanticsNodes().size == 1) node[0].performClick()
                         false
                     } else {
-                        state.gameDay >= maxOf(day, state.stageReadyDay)
+                        state.gameDay >= maxOf(day, state.stageReadyDay) &&
+                            (movie == null || ProductionEventSchedule.complete(state.stage, movie) ||
+                                (state.stage == 3 && state.releaseDay == null &&
+                                    ProductionEventSchedule.due(3, movie, state.gameDay, state.stageReadyDay) == null))
                     }
                 }
                 compose.waitForIdle()
@@ -60,11 +63,18 @@ class EmpireGameplayTest {
             compose.onNodeWithTag("earliest-release").performScrollTo().performClick()
             compose.waitForIdle()
             assertNotNull(CareerStore(context).load().releaseDay)
+            compose.onNodeWithText("10×").performClick()
+            awaitDay(CareerStore(context).load().stageReadyDay)
             tap("Premiere movie")
             compose.waitForIdle()
             val saved = CareerStore(context).load()
             assertEquals(1, saved.career.completed)
             assertEquals("Smoke Test Film", saved.history.last().title)
+            val decisions = saved.history.last().productionDecisions
+            assertEquals(EventStage.values().toSet(), decisions.mapNotNull {
+                EmpireEventCatalog.find(it.eventId)?.stage
+            }.toSet())
+            assertTrue(decisions.count { EmpireEventCatalog.find(it.eventId)?.stage == EventStage.SHOOTING } >= 2)
             assertNull(saved.pending)
         } finally {
             val editor = prefs.edit()
@@ -104,7 +114,10 @@ class EmpireGameplayTest {
                         if (node.fetchSemanticsNodes().size == 1) node[0].performClick()
                         false
                     } else {
-                        state.gameDay >= maxOf(day, state.stageReadyDay)
+                        state.gameDay >= maxOf(day, state.stageReadyDay) &&
+                            (movie == null || ProductionEventSchedule.complete(state.stage, movie) ||
+                                (state.stage == 3 && state.releaseDay == null &&
+                                    ProductionEventSchedule.due(3, movie, state.gameDay, state.stageReadyDay) == null))
                     }
                 }
                 compose.waitForIdle()
@@ -117,7 +130,7 @@ class EmpireGameplayTest {
             tap("Complete Post-production")
             awaitDay(CareerStore(context).load().stageReadyDay)
             compose.onNodeWithText("Pause").performClick()
-            compose.onNodeWithTag("earliest-release").performScrollTo().performClick()
+            compose.onNodeWithTag("release-day-${CareerStore(context).load().gameDay + 1}").performScrollTo().performClick()
             compose.waitForIdle()
             assertNotNull(CareerStore(context).load().releaseDay)
             val beforePark = CareerStore(context).load()
@@ -126,6 +139,7 @@ class EmpireGameplayTest {
             assertEquals(beforePark.stageReadyDay, parked.stageReadyDay)
             assertEquals(beforePark.releaseDay, parked.releaseDay)
             assertEquals(beforePark.stage, parked.stage)
+            assertEquals(beforePark.pending?.eventLedger, parked.production.eventLedger)
             assertEquals("Smoke Test Film", parked.production.plan.title)
             assertNull(CareerStore(context).load().pending)
             compose.waitForIdle()
