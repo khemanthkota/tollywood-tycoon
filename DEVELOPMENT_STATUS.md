@@ -54,3 +54,109 @@ The checkpoint integrates **4/4 recovered worktrees (100%)**. The program denomi
 - The subsequent test-only balance matrix raised the JVM total to 143 passing tests. It simulated 960 films across five genres, three budgets, two lead configurations, and 32 seeds. Of these, 134 were profitable and none scored 100/100. The matrix uses a debut director and does not cover stacked event gains or long-term careers.
 - The Android casting-through-Greenlight test started but did not return within 140 seconds. The original emulator save was restored byte-for-byte. The full phone and TV gameplay checks remain open.
 - Manual smoke on the exact APK opened Studio and displayed its operations card and cash balance. A follow-up navigation attempt hit the emulator's “Process system isn't responding” dialog. A dedicated Android TV image was unavailable in this environment.
+
+## Numbered requirement tracker
+
+A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/67 (1.5%)**, **partial 61/67**, **open 5/67**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
+
+| # | Requirement | Status and outstanding acceptance |
+| --- | --- | --- |
+| 1 | Cinematic interface | Partial · Compact navigation and stage art shipped. TV and remaining small-screen flows need verification. |
+| 2 | Studio identity | Partial · Studio branding and premiere labels exist. Awards gallery and visual growth remain. |
+| 3 | Individual casting | Partial · Independent principal casting and search exist. Full contracts, scheduling and lifecycle remain. |
+| 4 | Celebrity albums | Partial · Starter albums work in supported profiles. Full roster and genre coverage remain. |
+| 5 | Market intelligence | Partial · First-film forecasts and rivalry exist. Demographics and regional forecasting remain. |
+| 6 | Live production | Partial · Parked productions and stage deadlines exist. Richer daily activity and postponement remain. |
+| 7 | 100 events | Partial · JVM scheduling reaches 100 events and checks 300 choices. Device coverage and contextual cascades remain. |
+| 8 | Posters and publicity | Partial · Cast posters exist. Persistent scheduled publicity campaigns remain. |
+| 9 | OTT and distribution | Partial · Quotes and signing exist. Wider rights and negotiated territories remain. |
+| 10 | Premiere | Partial · Premiere art and staged collections exist. Live occupancy and premiere presentation remain. |
+| 11 | Financial simulation | Partial · Accounts, tax, receivables and financing exist. Full cost allocation and longer cash-flow forecasts remain. |
+| 12 | Theater ownership | Partial · Acquisition and daily margins exist. Ticket prices and screen scheduling remain. |
+| 13 | Managers and employees | Partial · Managers and specialties exist. Delegation policy and staffing breadth remain. |
+| 14 | Industry simulation | Partial · Rivals, news, relationships and bids exist. Full independent industry lifecycle remains. |
+| 15 | Release calendar | Partial · Holidays, demand, screens and rivals exist. More booking and milestone integrations remain. |
+| 16 | Deadline alerts | Partial · Overlays and automatic time controls exist. Deadline categories and device coverage remain. |
+| 17 | Story acquisition | Partial · Story marketplace and original premises exist. Writer profiles, pitches and revisions remain. |
+| 18 | Auditions | Partial · Story suitability and chemistry rehearsals exist. Fuller individual auditions remain. |
+| 19 | Resource planning | Partial · Craft sourcing and budget review exist. Detailed logistics and insurance remain. |
+| 20 | Director control | Partial · Creative agreements affect timing and quality. Broader negotiations remain. |
+| 21 | Crew demands | Open · Persistent contract negotiation for work and travel requirements remains. |
+| 22 | Test screenings | Partial · Simulation logic exists. Full release workflow and varied audiences need verification. |
+| 23 | Competitor intelligence | Partial · Rival bids and releases exist. Confidential plans and rival production pipelines remain. |
+| 24 | Investors | Partial · Bank loans exist. Investor and co-production share accounting remain. |
+| 25 | Audience engagement | Partial · Marketing events exist. Scheduled publicity and touring remain. |
+| 26 | Certification | Open · Classification rules, cuts, appeals and release delays remain. |
+| 27 | Reputation | Partial · Credibility and relationships exist. Independent operational reputation dimensions remain. |
+| 28 | Library rights | Partial · Post-release OTT exists. Renewals and broader long-term rights remain. |
+| 29 | Networking | Partial · Gifts and birthdays exist. Event-based networking and separate accounting remain. |
+| 30 | Integrated gameplay | Partial · Story, cast, events, release and finances share saves. Certification and long-term rights remain. |
+| 31 | Advanced validation | Partial · Targeted Android and JVM tests exist. Full integrated gameplay coverage remains. |
+| 32 | Preproduction and expanded roster | Partial · Mandatory story and searchable 50/50/50 catalog exist. Art and marketplace coverage remain. |
+| 33 | 24 crafts | Partial · All requested crafts appear in sourcing. Department staffing and capability depth remain. |
+| 34 | Permanent employees | Partial · All 24 craft specialties can hire and train staff, with production credits and payroll. Retention and retirement remain. |
+| 35 | Resource sourcing | Partial · In-house, freelance and vendor assignments exist. Mixed sourcing and director recommendations remain. |
+| 36 | Infrastructure upgrades | Partial · Facilities, upkeep and depreciation exist. Construction and broader capabilities remain. |
+| 37 | Specialization | Partial · Technology and film capability links exist. Broader upgrade paths and rival demand remain. |
+| 38 | Rentals | Partial · Facility rental and income exist. Negotiations and cross-production bookings remain. |
+| 39 | Studio management dashboard | Partial · Operations card and craft grouping exist. Unified capacity and profitability views remain. |
+| 40 | Studio and movie accounting | Partial · Facility expenses and payroll are tracked separately. Full departmental accounting remains. |
+| 41 | Studio validation | Partial · Staff, sourcing and ledger regressions exist. Multi-device and full workflows remain. |
+| 42 | Cash dashboard | Partial · Global cash and cash-flow reports exist. Full transaction categorization and notification coverage remain. |
+| 43 | Ensemble casting | Partial · Multiple principals and supporting roles exist. Full story-defined ensembles remain. |
+| 44 | Profile detail | Partial · Skill charts exist. Complete preferences, demographics and career histories remain. |
+| 45 | Photo albums | Partial · Aadi and Sahiti have multi-image genre albums. Remaining roster coverage is open. |
+| 46 | Contextual help | Partial · Key mechanics have information buttons. Complete coverage remains. |
+| 47 | Training videos | Open · Walkthroughs exist. Recorded, narrated and localized gameplay video remains. |
+| 48 | Practice and questionnaires | Partial · Three mock-budget scenarios and 48 questions exist. Guided highlights and practice depth remain. |
+| 49 | Supplier sourcing | Partial · Named, locked, scoped quotes and auto-planning exist. Cross-production vendor capacity remains. |
+| 50 | Film performance analysis | Partial · Cost, returns, demand, screens and word of mouth exist. Full marketing and ticket-price attribution remain. |
+| 51 | Manual correction validation | Partial · Finance, practice and persistence passed. Full phone and TV paths remain. |
+| 52 | Independent leads | Partial · Choices, credit persistence and booking checks exist. Full event and publicity use and Greenlight verification remain. |
+| 53 | Profiles and artwork | Partial · Search, charts, 17 portraits, studio filmography and booking context exist. Full genre artwork and external career data remain. |
+| 54 | Expanded genres | Partial · Five primary genres and hybrid secondary genres exist. All requested primary genres remain. |
+| 55 | Budget planner | Partial · Lead fees, minimum and reserves are visible. Editable department allocation remains. |
+| 56 | Movie posters | Partial · Ensemble art uses available portraits. Design selection and publicity galleries remain. |
+| 57 | Progressive theatrical play | Partial · Daily receipts, paid promotions and competition for shared screens are implemented. Ticket pricing, observed-gross contract bonuses and end-to-end device coverage remain. |
+| 58 | Dynamic OTT | Partial · Dynamic quotes, fixed terms and due-date tests exist. Observed-gross bonuses and broader rights remain. |
+| 59 | Financial dashboard | Partial · Balance, charts, and journal exist. Complete expense and revenue segmentation remains. |
+| 60 | Outcomes | Partial · Nine commercial outcome tiers are separate from quality. Awards, audience ratings and cult longevity remain. |
+| 61 | Career mastery | Open · Existing genre mastery remains. Multidisciplinary progression and rewards remain. |
+| 62 | Visual library | Partial · Posters, sorting, credits and detailed finance are integrated. Ratings, contracts and awards remain. |
+| 63 | Studio home | Partial · Operations card, cash and shortcuts exist. Broader department models and visualization remain. |
+| 64 | Help and training | Partial · Contextual help, walkthroughs, practice and quizzes exist. Guided first film and recorded localization remain. |
+| 65 | Transparent deadline HUD | Complete · API 35 tested scroll overlay at 10×, Pause and Review, and stable selection. |
+| 66 | Balance study | Partial · Veteran and first-film scenario matrices ran. Long-term balance and stacked event coverage remain. |
+| 67 | End-to-end validation | Open · Selected Android tests pass. Complete playthrough, TV, and full regression gate remain. |
+
+
+## Career and distribution checkpoint
+
+- `03a2db1` filters the actor search independently and adds stage logging to the Android casting test.
+- `407f6e3` adds first-film simulations using five genres, 24 seeds, three budgets, early-career cast, actual event scheduling, and release forecasts.
+- `f3eaa80` adds portraits for Sravya, Kavya, Vihan, and Suman. Profiles now show recorded studio credits and bookings.
+- `ddaa205` expands specialist recruitment and training to all 24 requested crafts. Wages, assignments, and project credits remain integrated. The quality adjustment has diminishing returns beyond the existing four-specialty maximum.
+- `5f41b80` makes released films request public screens from a shared market and lets the player fund a three-day local promotion. Previously posted receipts remain fixed. Promotion spend is recorded once against cash, film cost, and taxable result. New theatrical runs award genre mastery at settlement. Accepted OTT performance bonuses are still calculated at release from forecast gross.
+- `c718080` moves booking, rights and funds checks into the Greenlight transaction used by the screen and adds a focused Android save regression.
+
+### First-film economy
+
+Each cell covers the same 120 first-film cases across the five primary genres and 24 seeds. The model used a debut director, early-career leads, original stories and zero-cost event responses.
+
+| Budget | Earliest date, theatrical only | Better date, theatrical only | Better date plus theatrical OTT |
+| --- | --- | --- | --- |
+| ₹165L | 10/120 profitable, average −₹93L | 17/120, average −₹67L | 81/120, average +₹41L |
+| ₹200L | 8/120, average −₹121L | 15/120, average −₹93L | 54/120, average +₹15L |
+| ₹275L | 2/120, average −₹183L | 10/120, average −₹151L | 31/120, average −₹42L |
+
+The earlier 14% result used a veteran career and ₹425–800L budgets. The first-film matrix shows strategy matters. The budget planner offers guidance on starting near the minimum and comparing dates and OTT terms. The figures describe film profitability, with OTT receipts arriving on contract dates.
+
+With actual opening-day rival fees enabled (`2db47d0`), the ₹165L plan was below the Greenlight minimum in 95/120 cases. At ₹200L every case could greenlight. Of these, 13/120 made a theatrical-only profit on the recommended date and 51/120 made a profit with a theatrical OTT deal. At ₹275L the corresponding counts were 10/120 and 28/120. Early play is unforgiving if players ignore OTT or overspend. The current batch improves guidance and leaves the economic constants unchanged.
+
+### Current validation
+
+- Code SHA `c718080dc79f00c8be08ea71784af53736694aff` was on GitHub before Android APK generation. The app and test APKs assembled successfully.
+- Fifteen focused JVM regressions passed for staffing, the theatrical ledger, promotions, screen allocation, and OTT. Both first-film economy studies passed separately. Previously successful suites were not rerun.
+- The traced casting UI test on the first checkpoint timed out before emitting its first UI step. The saved career was restored byte-for-byte. The emulator had logged a system input-dispatch timeout on the previous smoke attempt.
+- The focused JVM Greenlight regression passed (`9f2caf9`). It exercises the same transaction as the button and verifies that unowned stories, booked talent, missing premises and commitments exceeding available funds block approval. An approved plan preserves the parked film and all three principal selections.
+- The exact APK was installed and its on-device SHA-256 matched. Android instrumented Greenlight validation remained blocked on this emulator. A fresh boot and retry both produced an instrumentation process crash. Android logged the first as an app process that failed to complete startup, during high guest CPU pressure and system-service failures. The emulator save matched its original bytes after the retry.
