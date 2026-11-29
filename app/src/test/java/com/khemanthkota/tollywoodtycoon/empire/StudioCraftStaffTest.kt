@@ -1,0 +1,66 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class StudioCraftStaffTest {
+    @Test fun hiringProtectsTheFirstMonthOfPayrollAndCannotBeDuplicated() {
+        val roster = CraftStaff()
+        val role = CraftStaffRole.CAMERA
+        val managerSalaries = 5
+        val payroll = BusinessCalendar.employeeCost(managerSalaries + role.salary, false)
+        val reserve = payroll - BusinessCalendar.employeeCost(managerSalaries, false)
+        assertNull(roster.recruit(role, role.hiringCost.toLong() + reserve - 1, managerSalaries))
+        val hired = requireNotNull(roster.recruit(role, role.hiringCost.toLong() + reserve, managerSalaries))
+        assertEquals(role.hiringCost, hired.cost)
+        assertNull(hired.staff.recruit(role, 1_000, managerSalaries))
+
+        val month = BusinessCalendar.closeDay(31, cash = 200, accounts = BusinessAccounts(), salaries = managerSalaries + hired.staff.salaries)
+        assertEquals(200 - payroll, month.cash)
+        assertEquals(-payroll.toLong(), month.accounts.taxableProfit)
+    }
+
+    @Test fun aStaleStaffPurchaseCannotConsumeCurrentReservesOrChargeTwice() {
+        val state = Save(career = Career(cash = 100))
+        val purchase = requireNotNull(state.craftStaff.recruit(CraftStaffRole.CAMERA, 100, 0))
+        assertNull(state.copy(career = state.career.copy(cash = 25)).applyStaffChange(purchase))
+
+        val updated = requireNotNull(state.applyStaffChange(purchase))
+        assertEquals(75, updated.career.cash)
+        assertEquals(-25L, updated.accounts.taxableProfit)
+        assertNull(updated.applyStaffChange(purchase))
+    }
+
+    @Test fun trainingAndActualFilmCreditsImproveSkillWithinTheCap() {
+        val role = CraftStaffRole.MARKETING
+        var staff = CraftStaff(mapOf(role to CraftSpecialist()))
+        assertNull(staff.train(role, role.trainingCost.toLong() - 1))
+        repeat(2) {
+            val change = requireNotNull(staff.train(role, role.trainingCost.toLong()))
+            assertEquals(role.trainingCost, change.cost)
+            staff = change.staff
+        }
+        assertEquals(CraftSpecialist(65, 0), staff.specialists[role])
+        assertEquals(2, staff.qualityBonus)
+        repeat(3) { staff = staff.completeFilm() }
+        assertEquals(CraftSpecialist(68, 3), staff.specialists[role])
+        repeat(30) { staff = staff.completeFilm() }
+        assertEquals(CraftSpecialist(CraftSpecialist.MAX_SKILL, 33), staff.specialists[role])
+        assertNull(staff.train(role, 1_000))
+        assertEquals(0, staff.dismiss(role).staff.salaries)
+    }
+
+    @Test fun permanentCrewChangesQualityWithoutASecondFilmCharge() {
+        val career = Career(seed = 42)
+        val plan = FilmPlan("Festival Road", Genre.DRAMA, Talent.NEWCOMER, Director.DEBUT, 150)
+        val movie = EmpireEngine.start(career, plan)
+        val defaultFilm = EmpireEngine.finish(career, movie).second
+        val staff = CraftStaff(mapOf(CraftStaffRole.WRITING to CraftSpecialist(80), CraftStaffRole.CAMERA to CraftSpecialist()))
+        val (_, supported) = EmpireEngine.finishWithRights(career, movie, null, emptyMap(), null, staff = staff)
+
+        assertEquals(defaultFilm.quality + 4, supported.quality)
+        assertEquals(defaultFilm.cost, supported.cost)
+        assertEquals(0, staff.specialists.getValue(CraftStaffRole.WRITING).filmCredits)
+    }
+}
