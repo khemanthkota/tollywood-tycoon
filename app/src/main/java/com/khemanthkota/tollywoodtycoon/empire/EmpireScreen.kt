@@ -308,6 +308,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var pending by remember { mutableStateOf<Production?>(save.pending) }
     var error by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("Studio") }
+    var showCraftStaff by remember { mutableStateOf(false) }
+    fun openCraftStaff() {
+        clockSpeed = 0
+        showCraftStaff = true
+    }
     fun chooseScript(script: StoryScript) {
         selectedScript = script
         originalSelected = false
@@ -723,6 +728,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (tab == "Studio") {
         StudioIdentityHeader(save.studioIdentity)
+        if (pending == null && save.slots.movies.isEmpty()) {
+            OutlinedButton(onClick = ::openCraftStaff, modifier = Modifier.fillMaxWidth()) {
+                Text("Buy or upgrade craft resources")
+            }
+        }
         EmpireActionButton("Start / resume production", { tab = "Produce" }, Modifier.fillMaxWidth())
         EmpireStudioOverview(save, visibleDeadlines, ::reviewDeadline, { showFinances = true },
             { tab = "Assets" }, { tab = "Market" })
@@ -757,7 +767,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             var setupGuide by remember { mutableStateOf(showSetup) }
             EmpireGameplayAction("Studio setup guide", "Learn which jobs to fund, how to save money for the movie, and how to start your first film.",
                 onClick = { clockSpeed = 0; setupGuide = true })
-            if (setupGuide) StudioSetupGuide { setupGuide = false }
+            if (setupGuide) StudioSetupGuide(
+                onOpenCrafts = { setupGuide = false; openCraftStaff() },
+                onClose = { setupGuide = false },
+            )
         }
         if (canSelectDifficulty) {
             var chooseDifficulty by remember { mutableStateOf(false) }
@@ -1598,9 +1611,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
         }
         if (tab == "Assets" || tab == "Career") {
-        var showCraftStaff by remember { mutableStateOf(false) }
-        OutlinedButton(onClick = { clockSpeed = 0; showCraftStaff = true }) {
+        OutlinedButton(onClick = ::openCraftStaff) {
             Text("Craft ownership and staff · ${save.craftStaff.specialists.size}/${CraftStaffRole.entries.size}")
+        }
         }
         if (showCraftStaff) {
             StudioCraftStaffDialog(save.craftStaff, studioSpendingCash, save.managers.sumOf { it.salary }, save.craftAssets,
@@ -1633,7 +1646,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 },
                 onDismiss = { showCraftStaff = false }
             )
-        }
         }
         if (tab == "Career" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing studio finances or staff.") }
         if (tab == "Career" && pending == null && save.slots.movies.isEmpty()) {

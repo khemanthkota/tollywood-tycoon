@@ -31,10 +31,10 @@ internal fun practiceSetupCash(crew: PracticeCrew, films: Int): Int {
 }
 
 @Composable
-internal fun StudioSetupGuide(onClose: () -> Unit) {
+internal fun StudioSetupGuide(onOpenCrafts: (() -> Unit)? = null, onClose: () -> Unit) {
     val steps = listOf(
         Triple("🎬", "Start with an empty studio", "Your money pays for everything your film needs. Keep some cash for the film and bills. You can pay another studio to help while you learn."),
-        Triple("🧰", "Choose your first crafts", "Open Career, then Craft ownership and staff. Try hiring an editor if you want someone to put your scenes in order. Buy only the tools you plan to use often."),
+        Triple("🧰", "Choose your first crafts", "Open Buy or upgrade craft resources on the Studio screen. Try hiring an editor if you want someone to put your scenes in order. Buy only the tools you plan to use often."),
         Triple("📋", "Compare crew plans", "Try hiring a crew or buying equipment for a practice studio. Change the number of films to see what happens to cash."),
         Triple("🎟", "Check the bill and start", "Open Produce, choose a story and cast, then open Plan film crew. Check the estimate before greenlighting and leave cash for production surprises."),
     )
@@ -52,6 +52,9 @@ internal fun StudioSetupGuide(onClose: () -> Unit) {
                     Text(icon, style = MaterialTheme.typography.headlineLarge)
                     Text(title, style = MaterialTheme.typography.titleMedium)
                     Text(body)
+                    if (page == 1 && onOpenCrafts != null) {
+                        TextButton(onClick = onOpenCrafts) { Text("Open craft shop") }
+                    }
                     if (page == 2) {
                         Text("Practice only · ₹300L cash · ₹70L base cost per film")
                         Text("Crew option", style = MaterialTheme.typography.labelLarge)
