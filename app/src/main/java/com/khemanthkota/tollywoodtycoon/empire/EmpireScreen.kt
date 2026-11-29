@@ -986,19 +986,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 TextButton(onClick = { showDecisions = true }) {
                     Text("Production decisions (${film.productionDecisions.size})")
                 }
-                if (showDecisions) AlertDialog(
-                    onDismissRequest = { showDecisions = false },
-                    title = { Text(film.title) },
-                    text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-                        film.productionDecisions.forEach { decision ->
-                            val event = EmpireEventCatalog.find(decision.eventId)
-                            val choice = event?.choices?.firstOrNull { it.id == decision.choiceId }
-                            Text("${empireCalendarDate(decision.day)} • ${event?.title ?: decision.eventId}")
-                            Text("${choice?.label ?: decision.choiceId} • ₹${decision.cost}L • Quality ${decision.quality} • ${decision.delay} days")
-                        }
-                    } },
-                    confirmButton = { TextButton(onClick = { showDecisions = false }) { Text("Close") } }
-                )
+                if (showDecisions) ProductionDecisionHistory(film) { showDecisions = false }
             }
             if(film.actualReleaseDay >= 0 && !film.ottSold) {
                 val market = PostReleaseStreaming.offers(film,film.actualReleaseDay,save.gameDay,false)
