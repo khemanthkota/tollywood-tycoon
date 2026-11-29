@@ -1,6 +1,9 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -38,7 +41,9 @@ class TalentScoutingGameplayTest {
             compose.onNodeWithText("Produce").performClick()
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Scouted debut")
             compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("250")
-            compose.onNodeWithText("${prospect.displayName} • ₹${prospect.fee} lakh").performScrollTo().performClick()
+            val castIndex = store.load().talentRoster.available.indexOf(prospect)
+            compose.onNodeWithTag("lead-cast-roster").performScrollTo().performScrollToIndex(castIndex)
+            compose.onNodeWithContentDescription("Select ${prospect.displayName}").performClick()
             compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
             compose.waitForIdle()
             assertEquals(prospect, store.load().pending?.plan?.cast)

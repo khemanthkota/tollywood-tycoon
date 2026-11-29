@@ -33,9 +33,10 @@ internal fun <T : Enum<T>> EmpireCastingCards(
     selection: T,
     profileFor: (T) -> CelebrityProfile,
     onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
     onProfile: (CelebrityProfile) -> Unit
 ) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(roster, key = { it.name }) { person ->
             val profile = profileFor(person)
             val selected = person == selection

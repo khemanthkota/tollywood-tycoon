@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 import org.json.JSONArray
@@ -305,7 +306,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         } catch (e: Exception) { error = e.message ?: "Cannot complete film." }
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFFFD080), secondary = Color(0xFF75D9E8), background = Color(0xFF101522), surface = Color(0xFF192235))) {
-    Box(modifier.fillMaxSize()) {
+    Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Box(Modifier.fillMaxSize()) {
     val scene = when (tab) {
         "Produce" -> if (pending == null) 0 else save.stage
         "Market", "Career" -> 3
@@ -698,7 +700,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
             Text("Lead cast")
-            EmpireCastingCards(castRoster, cast, Talent::profile, { cast = it }) { selectedCelebrity = it }
+            EmpireCastingCards(castRoster, cast, Talent::profile, { cast = it }, Modifier.testTag("lead-cast-roster")) { selectedCelebrity = it }
             Text("Director")
             EmpireCastingCards(Director.entries, director, Director::profile, { director = it }) { selectedCelebrity = it }
             OutlinedTextField(budget, { budget = it.filter(Char::isDigit).take(8) }, label = { Text("Total budget (lakh)") }, singleLine = true)
@@ -1034,5 +1036,6 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         EmpireBottomNavigation(tab) { name -> audio.cue(); tab = name }
     }
     }
+}
 }
 }
