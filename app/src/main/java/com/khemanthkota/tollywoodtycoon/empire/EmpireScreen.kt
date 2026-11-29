@@ -23,10 +23,10 @@ internal fun productionFundsAvailable(cash: Int, budget: Int, payroll: Int, craf
     cash.toLong() - budget - payroll - craft - contingency
 
 private fun decodeProduction(p: JSONObject): Production =
-Production(FilmPlan(p.getString("title"), Genre.valueOf(p.getString("genre")), Talent.valueOf(p.getString("cast")), Director.valueOf(p.getString("director")), p.getInt("budget"), p.optString("primary").takeIf { it.isNotEmpty() }?.let { HybridFilm(StoryGenre.valueOf(it),p.optString("secondary").takeIf { it.isNotEmpty() }?.let { g -> StoryGenre.valueOf(g) },scale = ProductionScale.valueOf(p.optString("scale","INDEPENDENT"))) }), p.getBoolean("event"), p.getInt("seed"), p.optInt("potential",-1).takeIf { it >= 0 }?.let { CapabilityAssessment(emptyMap(),emptyMap(),it,0,0,false) }, EmpireEventPersistence.decode(p.optJSONObject("eventLedger")))
+Production(FilmPlan(p.getString("title"), Genre.valueOf(p.getString("genre")), Talent.valueOf(p.getString("cast")), Director.valueOf(p.getString("director")), p.getInt("budget"), p.optString("primary").takeIf { it.isNotEmpty() }?.let { HybridFilm(StoryGenre.valueOf(it),p.optString("secondary").takeIf { it.isNotEmpty() }?.let { g -> StoryGenre.valueOf(g) },scale = ProductionScale.valueOf(p.optString("scale","INDEPENDENT"))) }, actress = Talent.values().firstOrNull { it.name == p.optString("actress") }), p.getBoolean("event"), p.getInt("seed"), p.optInt("potential",-1).takeIf { it >= 0 }?.let { CapabilityAssessment(emptyMap(),emptyMap(),it,0,0,false) }, EmpireEventPersistence.decode(p.optJSONObject("eventLedger")))
 
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
-            .put("cast", p.plan.cast.name).put("director", p.plan.director.name).put("budget", p.plan.budget)
+            .put("actress", p.plan.actress?.name ?: "").put("cast", p.plan.cast.name).put("director", p.plan.director.name).put("budget", p.plan.budget)
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
 
 private fun encodeOtt(offer: RightsOffer?): Any = offer?.let { JSONObject().put("buyer",it.buyer).put("guarantee",it.guaranteedLakh).put("bonus",it.bonusLakh).put("threshold",it.grossThresholdLakh).put("window",it.theatricalWindowDays).put("direct",it.directStreaming) } ?: JSONObject.NULL
@@ -63,7 +63,7 @@ internal class CareerStore(context: Context) {
         val a = j.getJSONArray("history")
         val history = (0 until a.length()).map {
             val f = a.getJSONObject(it)
-            FilmResult(f.getString("title"), f.getInt("quality"), f.getInt("gross"), f.getInt("rights"), f.getInt("revenue"), f.getInt("cost"), f.getInt("delay"), f.optInt("actualReleaseDay",-1), f.optBoolean("ottSold",true), f.optInt("ottRound",-1), f.optString("ottNegotiationJson",""), Genre.values().firstOrNull { it.name == f.optString("genre") })
+            FilmResult(f.getString("title"), f.getInt("quality"), f.getInt("gross"), f.getInt("rights"), f.getInt("revenue"), f.getInt("cost"), f.getInt("delay"), f.optInt("actualReleaseDay",-1), f.optBoolean("ottSold",true), f.optInt("ottRound",-1), f.optString("ottNegotiationJson",""), Genre.values().firstOrNull { it.name == f.optString("genre") }, Talent.values().firstOrNull { it.name == f.optString("actor") }, Talent.values().firstOrNull { it.name == f.optString("actress") }, Director.values().firstOrNull { it.name == f.optString("director") })
         }
         val rivals = j.optJSONArray("rivals")?.let { arr ->
             (0 until arr.length()).map { i ->
@@ -80,7 +80,7 @@ internal class CareerStore(context: Context) {
         val c = s.career
         val a = JSONArray()
         s.history.forEach { f ->
-            a.put(JSONObject().put("genre",f.genre?.name ?: "").put("actualReleaseDay",f.actualReleaseDay).put("ottSold",f.ottSold).put("ottRound",f.ottRound).put("ottNegotiationJson",f.ottNegotiationJson).put("title", f.title).put("quality", f.quality).put("gross", f.gross)
+            a.put(JSONObject().put("actor",f.actor?.name ?: "").put("actress",f.actress?.name ?: "").put("director",f.director?.name ?: "").put("genre",f.genre?.name ?: "").put("actualReleaseDay",f.actualReleaseDay).put("ottSold",f.ottSold).put("ottRound",f.ottRound).put("ottNegotiationJson",f.ottNegotiationJson).put("title", f.title).put("quality", f.quality).put("gross", f.gross)
                 .put("rights", f.rights).put("revenue", f.revenue).put("cost", f.cost).put("delay", f.delay))
         }
         val rivals = JSONArray()
@@ -131,6 +131,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var scale by remember { mutableStateOf(ProductionScale.INDEPENDENT) }
     var genrePopup by remember { mutableStateOf(false) }
     var cast by remember { mutableStateOf(Talent.NEWCOMER) }
+    var actress by remember { mutableStateOf(Talent.NEWCOMER) }
     var director by remember { mutableStateOf(Director.DEBUT) }
     var budget by remember { mutableStateOf("200") }
     var pending by remember { mutableStateOf<Production?>(save.pending) }
@@ -229,7 +230,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     fun finish(p: Production, response: Response? = null) {
         try {
             require(productionFundsAvailable(productionCash, p.plan.budget, monthlyPayroll, EmpireProductionCrafts.assess(save.crafts).extraCost + p.eventLedger.totalCost, response?.cost ?: 0) >= 0) { "Insufficient reserved funds for production and payroll." }
-            val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook(), save.releaseDay?.let { day -> ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",p.plan.cast.appeal,100) })
+            val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook(), save.releaseDay?.let { day -> ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",p.plan.castAppeal,100) })
             val agreement = save.contracts.firstOrNull { it.talent == p.plan.cast.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
             val discount = agreement?.let { (p.plan.cast.fee-it.fee).coerceAtLeast(0) } ?: 0
             val film = rawFilm.copy(cost=rawFilm.cost-discount, actualReleaseDay=save.gameDay, ottSold=save.ottDeal != null)
@@ -557,7 +558,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 val year = earliest / 365
                 val first = ReleaseSeasonPlanner.year(year,"Telugu",0)
                 val second = ReleaseSeasonPlanner.year(year+1,"Telugu",0)
-                ReleaseDatePicker(ReleaseMarketCalendar(first.holidays+second.holidays,first.releases+second.releases),earliest,"Telugu",p.plan.cast.appeal,100,save.releaseDay) { day ->
+                ReleaseDatePicker(ReleaseMarketCalendar(first.holidays+second.holidays,first.releases+second.releases),earliest,"Telugu",p.plan.castAppeal,100,save.releaseDay) { day ->
                     val updated = save.copy(releaseDay=day)
                     if (store.write(updated)) save=updated else error="Save failed."
                 }
@@ -586,13 +587,15 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     ProductionScale.values().forEach { s -> FilterChip(scale == s,{ scale = s },{ Text(s.name) }) }
                 }
             }
-            Text("Lead cast")
+            Text("Lead actor")
             Talent.values().forEach { t -> FilterChip(cast == t, { cast = t }, { Text("${t.name} • ₹${t.fee} lakh") }) }
+            Text("Lead actress")
+            Talent.values().forEach { t -> FilterChip(actress == t, { actress = t }, { Text("${t.name} • ₹${t.fee} lakh") }) }
             Text("Director")
             Director.values().forEach { d -> FilterChip(director == d, { director = d }, { Text("${d.name} • ₹${d.fee} lakh") }) }
             OutlinedTextField(budget, { budget = it.filter(Char::isDigit).take(8) }, label = { Text("Total budget (lakh)") }, singleLine = true)
             val rivalBid = StudioEvents.rivalBid(c.rivals,cast,save.gameDay,c.seed)
-            val minimum = maxOf(cast.fee,rivalBid) + director.fee + 60
+            val minimum = maxOf(cast.fee,rivalBid) + actress.fee + director.fee + 60
             if(rivalBid>cast.fee) Text("Rival talent offer: ₹$rivalBid L • Higher production budget required.")
             val payrollReserve = save.managers.sumOf { it.salary }
             val contingency = Response.values().minOf { it.cost }
@@ -605,7 +608,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     val primary = StoryGenre.valueOf(genre.name)
                     val hybrid = if (c.completed >= 3) HybridFilm(primary,secondary?.takeIf { it != primary },scale = scale) else null
                     val hired = hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 } ?: emptyMap()
-                    val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(),hybrid),
+                    val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(),hybrid, actress),
                         AssetEconomy(save.owned,mapOf("player" to c.cash)),startDay = save.gameDay,endDay = save.gameDay+80,hiredCapabilities = hired)
                     val updated = save.copy(pending = production, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, stageReadyDay = save.gameDay+15, ottDeal = null, ottOffers = emptyList())
                     if (store.write(updated)) { save = updated; pending = production } else error = "Save failed."
