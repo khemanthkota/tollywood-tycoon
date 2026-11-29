@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -45,10 +47,12 @@ internal fun EmpireCraftSourcing(
                 Text("₹${uncommitted}L available after current commitments.")
                 EmpireInfo("Department sourcing", "Use permanent crew within studio capacity or compare outside quotes. For example, a freelance editor adds a film cost while permanent crew wages run through studio payroll.")
                 val autoPlan = plan.autoPlan(stage, craftBudget, filmBudget, market)
-                TextButton(enabled = autoPlan != plan, onClick = onAutoPlan) {
-                    Text("Auto-plan ${autoPlan.assignments.size - choices.size} roles · ₹${autoPlan.cost - plan.cost}L")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(enabled = autoPlan != plan, onClick = onAutoPlan) {
+                        Text("Auto-plan ${autoPlan.assignments.size - choices.size} roles · ₹${autoPlan.cost - plan.cost}L")
+                    }
+                    EmpireHelpIcon("Auto-plan", "Fill open roles within the budget shown. Can accept paid quotes. Saved choices and overrides keep their terms.")
                 }
-                Text("Auto-planning fills open roles and keeps existing assignments.")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CraftStage.entries.drop(stage.ordinal).forEach { phase ->
                         FilterChip(
@@ -57,6 +61,9 @@ internal fun EmpireCraftSourcing(
                             label = { Text(phase.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }) },
                         )
                     }
+                }
+                market.stageStarts[planningStage]?.let { start ->
+                    Text("Planned stage start · ${empireCalendarDate(start)}", style = MaterialTheme.typography.labelMedium)
                 }
                 EmpireProductionCrafts.departments(planningStage).forEach { (department, roles) ->
                     HorizontalDivider()
@@ -87,6 +94,17 @@ internal fun EmpireCraftSourcing(
                                 } else "Covered by base production budget",
                                 style = MaterialTheme.typography.bodySmall,
                             )
+                            val recommended = plan.recommend(stage, role, craftBudget, market)
+                            if (recommended != null && recommended != choices[role]) {
+                                val target = market.qualityTarget(role)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { onAssign(listOf(role), recommended) }) {
+                                        Text("Accept director: ${recommended.sourceLabel}")
+                                    }
+                                    EmpireHelpIcon("Director recommendation for $roleName",
+                                        "The director aims for $target craft points based on genre, script and experience. The recommendation considers available crew, specialist skill and the current budget. Choose another option to override it.")
+                                }
+                            }
                             CraftSourceChoices(stage, plan, listOf(role), craftBudget, market, onAssign)
                         }
                     }
@@ -109,27 +127,43 @@ private fun CraftSourceChoices(
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (roles.any { it in plan.assignments }) {
-            TextButton(onClick = { onAssign(roles, null) }) { Text("Use base crew") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { onAssign(roles, null) }) { Text("Use base crew") }
+                EmpireHelpIcon("Use base crew", "Keep this craft in the film's base package. This releases the selected booking, adds no sourcing fee, and prevents the stage default from replacing your choice.")
+            }
         }
         CraftInvestment.sourceOptions.forEach { investment ->
             val quotes = roles.map { plan.quote(it, investment, market) }
             val allAvailable = quotes.all { it != null }
             val amount = quotes.sumOf { it?.fee ?: 0 }
             val supplier = quotes.singleOrNull()?.supplier
-            FilterChip(
-                selected = roles.all { plan.assignments[it] == investment },
-                onClick = { onAssign(roles, investment) },
-                enabled = allAvailable && plan.assign(stage, roles, investment, craftBudget, market) != null,
-                label = {
-                    if (!allAvailable) Text("${investment.sourceLabel} unavailable")
-                    else Column {
-                        Text("${investment.sourceLabel} · ₹${amount}L")
-                        if (supplier != null && investment != CraftInvestment.IN_HOUSE) {
-                            Text(supplier, style = MaterialTheme.typography.labelSmall)
+            val canBook = allAvailable && plan.assign(stage, roles, investment, craftBudget, market) != null
+            val score = roles.map { market.qualitySignal(it, investment) }.average().toInt()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilterChip(
+                    selected = roles.all { plan.assignments[it] == investment },
+                    onClick = { onAssign(roles, investment) },
+                    enabled = canBook,
+                    label = {
+                        Column {
+                            Text(if (allAvailable) "${investment.sourceLabel} · ₹${amount}L · Q$score"
+                                else "${investment.sourceLabel} unavailable")
+                            if (supplier != null) Text(supplier, style = MaterialTheme.typography.labelSmall)
                         }
-                    }
-                },
-            )
+                    },
+                )
+                val availability = when {
+                    !allAvailable -> "Unavailable for this booking."
+                    !canBook -> "The budget or stage crew capacity prevents this assignment."
+                    else -> "Available to book now for the selected stage."
+                }
+                val terms = if (investment == CraftInvestment.IN_HOUSE) {
+                    "No movie rental charge. Wages and overhead are paid through monthly studio accounts."
+                } else {
+                    "Accepting locks the supplier and movie-specific fee. Open quotes refresh weekly."
+                }
+                EmpireHelpIcon(investment.sourceLabel, "$availability Cost ₹${amount}L. Estimated craft quality $score. $terms")
+            }
         }
     }
 }
