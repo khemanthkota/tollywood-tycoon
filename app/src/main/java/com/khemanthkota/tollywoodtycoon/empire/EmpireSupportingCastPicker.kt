@@ -22,11 +22,13 @@ internal fun EmpireSupportingCastPicker(
     slots: ProductionSlots,
     career: Career,
     day: Int,
+    director: Director,
+    feePool: Int,
     onSelect: (Map<SupportingRole, Talent>) -> Unit
 ) {
     var roleToCast by remember { mutableStateOf<SupportingRole?>(null) }
     SupportingRole.entries.forEach { role ->
-        val character = supportingCharacter(role, genre, script)
+        val character = supportingCharacter(role, genre, script) ?: return@forEach
         Text("${role.label} · ${character.description}")
         val talent = selected[role]
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -44,19 +46,32 @@ internal fun EmpireSupportingCastPicker(
         }
     }
     roleToCast?.let { role ->
-        val character = supportingCharacter(role, genre, script)
+        val character = supportingCharacter(role, genre, script) ?: return@let
         val occupied = selected.filterKeys { it != role }.values.toSet() + lead
+        val quotes = Talent.entries.filter { roster.canBrowse(it) && it !in occupied }
+            .map { quoteSupportingCast(role, it, career, day) }
+        val committedFees = selected.filterKeys { it != role }.entries.sumOf { (otherRole, talent) ->
+            quoteSupportingCast(otherRole, talent, career, day).feeLakh
+        }
+        val recommendation = directorCastingRecommendation(
+            character, director,
+            quotes.filter { roster.isAvailable(it.talent, career.completed) && slots.bookedProduction(it.talent) == null },
+            feePool - committedFees
+        )
         EmpireRosterPicker(
             title = role.label,
-            entries = Talent.entries.filter { roster.canBrowse(it) && it !in occupied }.map { talent ->
+            entries = quotes.map { quote ->
+                val talent = quote.talent
+                val details = "${character.suitability(talent).label} · ₹${quote.feeLakh}L"
                 RosterPickerEntry(
                     person = talent,
                     profile = talent.profile(),
                     requiredFilms = talent.requiredFilms,
                     bookedTitle = slots.bookedProduction(talent)?.production?.plan?.title,
-                    details = "${character.suitability(talent).label} · ₹${quoteSupportingCast(role, talent, career, day).feeLakh}L"
+                    details = if (quote == recommendation) "Director recommends · $details" else details
                 )
             },
+            recommended = recommendation?.talent,
             selected = selected[role],
             completedFilms = career.completed,
             onSelect = { talent -> onSelect(selected + (role to talent)); roleToCast = null },

@@ -8,18 +8,24 @@ enum class Genre { ACTION, COMEDY, ROMANCE, THRILLER, DRAMA }
 data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val director: Director, val budget: Int, val hybrid: HybridFilm? = null,
     val creativeControl: DirectorCreativeControl = DirectorCreativeControl.SHARED,
-    val supportingCast: List<SupportingCastMember> = emptyList()
+    val supportingCast: List<SupportingCastMember> = emptyList(),
+    val chemistryTest: Boolean = false,
+    val leadPremiumLakh: Int = 0
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
         require(castMembers.toSet().size == castMembers.size) { "A performer can only fill one role." }
+        require(leadPremiumLakh in 0..cast.fee)
+        require(!chemistryTest || supportingCast.any { it.role == SupportingRole.CO_LEAD })
     }
 
     val castMembers get() = listOf(cast) + supportingCast.map { it.talent }
     val supportingFees get() = supportingCast.sumOf { it.feeLakh }
     val castAppeal get() = (cast.appeal + supportingCast.sumOf { it.role.audienceAppeal(it.talent) }).coerceAtMost(100)
     val directorFee get() = creativeControl.directorFee(director)
-    val minimumCost get() = cast.fee + supportingFees + directorFee + 60
+    val chemistryTestCost get() = if (chemistryTest) CHEMISTRY_TEST_COST else 0
+    val remuneration get() = cast.fee + leadPremiumLakh + supportingFees + directorFee
+    val minimumCost get() = remuneration + chemistryTestCost + 60
 }
 enum class EconomicDifficulty(
     val label: String,
@@ -70,6 +76,9 @@ object EmpireEngine {
             "Complete more films to unlock the selected cast or director."
         }
         require(script == null || script.genre == plan.genre)
+        require(plan.supportingCast.all { supportingCharacter(it.role, plan.genre, script) != null }) {
+            "Select roles that are available for this story."
+        }
         require(originalPremise == null || (script == null && originalPremise.isNotBlank() && originalPremise.length <= 240))
         require(plan.budget in plan.minimumCost..career.cash)
         val random = Random(career.seed)
@@ -93,7 +102,7 @@ object EmpireEngine {
         val cost = p.budget + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
-        val craft = ((p.budget - p.cast.fee - p.supportingFees - p.directorFee) / 12).coerceIn(0, 20)
+        val craft = ((p.budget - p.remuneration - p.chemistryTestCost) / 12).coerceIn(0, 20)
         val baseQuality = (p.cast.skill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
         val adjustedQuality = (baseQuality + (assessment.quality-70)*.5).roundToInt().coerceIn(0,100)
         val underlyingQuality = production.capability?.let {
@@ -101,10 +110,14 @@ object EmpireEngine {
         } ?: adjustedQuality
         val characterFit = production.script?.suitability(p.cast)?.qualityDelta ?: p.cast.originalGenreQuality(p.genre)
         val ensembleFit = p.supportingCast.sumOf {
-            supportingCharacter(it.role, p.genre, production.script).qualityAdjustment(it.talent)
+            supportingCharacter(it.role, p.genre, production.script)?.qualityAdjustment(it.talent) ?: 0
         }
+        val chemistry = p.supportingCast.firstOrNull { it.role == SupportingRole.CO_LEAD }?.let {
+            val pair = castChemistry(p.cast, it.talent, p.genre, production.script)
+            if (p.chemistryTest) pair.rehearsedQuality else pair.quality
+        } ?: 0
         val quality = (underlyingQuality + p.creativeControl.qualityAdjustment(p.director, p.genre) +
-            production.eventLedger.balancedQualityDelta + characterFit + ensembleFit + staff.qualityBonus(crafts)).coerceIn(0, 100)
+            production.eventLedger.balancedQualityDelta + characterFit + ensembleFit + chemistry + staff.qualityBonus(crafts)).coerceIn(0, 100)
         val genreDemand = when (p.genre) {
             Genre.ACTION -> 1.15
             Genre.COMEDY -> 1.05

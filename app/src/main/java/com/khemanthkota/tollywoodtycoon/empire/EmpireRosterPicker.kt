@@ -45,7 +45,8 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
     scoutingLeads: Int = 0,
-    onProfile: ((CelebrityProfile) -> Unit)? = null
+    onProfile: ((CelebrityProfile) -> Unit)? = null,
+    recommended: T? = null,
 ) {
     var query by remember { mutableStateOf("") }
     var role by remember { mutableStateOf<LeadRole?>(null) }
@@ -53,7 +54,8 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
     val results = entries.filter { item ->
         (role == null || item.profile.talent?.role == role) &&
             item.profile.name.contains(query.trim(), ignoreCase = true)
-    }.sortedBy { it.requiredFilms > completedFilms || it.bookedTitle != null }
+    }.sortedWith(compareBy<RosterPickerEntry<T>> { it.requiredFilms > completedFilms || it.bookedTitle != null }
+        .thenBy { it.person != recommended })
 
     AlertDialog(
         onDismissRequest = onDismiss,
