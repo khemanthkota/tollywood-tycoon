@@ -50,7 +50,7 @@ internal fun Save.simulationDeadlines(): List<SimulationDeadline> = buildList {
     history.forEachIndexed { index, film ->
         if (!film.ottSold && film.actualReleaseDay >= 0 && film.gross > 0) {
             add(SimulationDeadline("library:$index", "OTT sales window · ${film.title}",
-                film.actualReleaseDay + 91, DeadlineDestination.LIBRARY, filmIndex = index))
+                film.actualReleaseDay + PostReleaseStreaming.LAST_SALE_DAY + 1, DeadlineDestination.LIBRARY, filmIndex = index))
         }
     }
     contracts.filter { it.remainingFilms > 0 }.forEach {

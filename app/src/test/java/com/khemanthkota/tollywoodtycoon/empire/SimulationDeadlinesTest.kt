@@ -40,4 +40,14 @@ class SimulationDeadlinesTest {
         assertFalse(deal.isOpenOn(15))
         assertEquals(15, deal.counter(90, 50).expiresDay)
     }
+
+    @Test fun libraryWindowRejectsActionsAfterTheFinalDayAndTracksOfferRounds() {
+        val film = FilmResult("Library release", 75, 150, 0, 80, 60, 0, actualReleaseDay = 10, ottSold = false)
+        assertNull(PostReleaseStreaming.openRound(film, 16))
+        assertEquals(0, PostReleaseStreaming.openRound(film, 17))
+        assertEquals(1, PostReleaseStreaming.openRound(film, 31))
+        assertEquals(5, PostReleaseStreaming.openRound(film, 100))
+        assertNull(PostReleaseStreaming.openRound(film, 101))
+        assertNull(PostReleaseStreaming.openRound(film.copy(ottSold = true), 100))
+    }
 }

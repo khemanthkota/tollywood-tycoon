@@ -1,9 +1,17 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 internal object PostReleaseStreaming {
+    const val LAST_SALE_DAY = 90
+
+    fun openRound(film: FilmResult, day: Int): Int? {
+        val age = day - film.actualReleaseDay
+        if (film.ottSold || film.gross <= 0 || film.actualReleaseDay < 0 || age !in 7..LAST_SALE_DAY) return null
+        return (age - 7) / 14
+    }
+
     fun offers(film: FilmResult, releaseDay: Int, currentDay: Int, alreadySold: Boolean): List<RightsOffer> {
         require(releaseDay >= 0 && currentDay >= releaseDay)
-        if (alreadySold || film.gross <= 0 || currentDay-releaseDay !in 7..90) return emptyList()
+        if (alreadySold || film.gross <= 0 || currentDay-releaseDay !in 7..LAST_SALE_DAY) return emptyList()
         val age = currentDay-releaseDay
         val round = (age-7)/14
         val rng = kotlin.random.Random(film.title.hashCode() xor releaseDay xor round)

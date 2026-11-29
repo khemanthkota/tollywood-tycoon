@@ -1216,11 +1216,15 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
                 if (showDecisions) ProductionDecisionHistory(film) { showDecisions = false }
             }
-            if(film.actualReleaseDay >= 0 && !film.ottSold) {
+            val openRound = PostReleaseStreaming.openRound(film, save.gameDay)
+            if (openRound != null) {
                 val market = PostReleaseStreaming.offers(film,film.actualReleaseDay,save.gameDay,false)
-                val round = (save.gameDay-film.actualReleaseDay-7)/14
+                val round = openRound
                 val offers = if(market.isEmpty()) emptyList() else if(film.ottRound==round && film.ottNegotiationJson.isNotEmpty()) decodeNegotiations(JSONArray(film.ottNegotiationJson)) else market.map { RightsNegotiation(it) }
+                fun canUseOffer(): Boolean = save.history.getOrNull(index) == film &&
+                    PostReleaseStreaming.openRound(film, save.gameDay) == round
                 fun reviseOffer(updatedOffer: RightsNegotiation) {
+                    if (!canUseOffer()) return
                     val revised = film.copy(ottRound=round,ottNegotiationJson=encodeNegotiations(offers.map { if(it.offer.buyer==updatedOffer.offer.buyer) updatedOffer else it }).toString())
                     val updated = save.copy(history=save.history.mapIndexed { i,f -> if(i==index) revised else f })
                     if(store.write(updated)) save=updated else error="Save failed."
@@ -1230,8 +1234,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     OutlinedButton(onClick={ reviseOffer(PostReleaseStreaming.counter(negotiation,film,save.career.credibility,offers.count { it.status==DealStatus.OPEN }-1,save.gameDay-film.actualReleaseDay)) }) { Text("Counter +20%: ${offer.buyer}") }
                     OutlinedButton(onClick={ reviseOffer(negotiation.copy(status=DealStatus.WALKED_AWAY)) }) { Text("Reject: ${offer.buyer}") }
                     OutlinedButton(onClick = {
-                        val current = save.history[index]
-                        if(!current.ottSold) {
+                        if (canUseOffer()) {
+                            val current = save.history[index]
                             val payment = PostReleaseStreaming.payment(current,offer,current.actualReleaseDay,save.gameDay)
                             val revised = current.copy(ottSold=true,rights=Math.addExact(current.rights,payment.amount),revenue=Math.addExact(current.revenue,payment.amount))
                             val immediate = payment.dueDay <= save.gameDay
