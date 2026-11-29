@@ -1,0 +1,132 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.khemanthkota.tollywoodtycoon.R
+import kotlinx.coroutines.launch
+
+internal enum class CelebrityAlbum(val label: String) {
+    HEADSHOTS("Headshots"), ACTION("Action"), ROMANCE("Romance"), COMEDY("Comedy"), HISTORICAL("Historical")
+}
+
+internal data class CelebrityPhoto(val album: CelebrityAlbum, @DrawableRes val image: Int)
+
+@DrawableRes
+internal fun CelebrityProfile.portrait(): Int? = when (talent) {
+    Talent.NEWCOMER -> R.drawable.empire_portrait_aadi
+    Talent.ESTABLISHED -> R.drawable.empire_portrait_sahiti
+    Talent.STAR -> R.drawable.empire_portrait_rayan
+    Talent.ANIKA_VELURI -> R.drawable.empire_portrait_anika
+    Talent.DEV_MARLAPUDI -> R.drawable.empire_portrait_dev
+    Talent.MEERA_VANAM -> R.drawable.empire_portrait_meera
+    Talent.KIRAN_TELAGAM -> R.drawable.empire_portrait_kiran
+    null -> when (director) {
+        Director.DEBUT -> R.drawable.empire_portrait_leela
+        Director.EXPERIENCED -> R.drawable.empire_portrait_rohan
+        Director.PREMIUM -> R.drawable.empire_portrait_veda
+        else -> null
+    }
+    else -> null
+}
+
+internal fun CelebrityProfile.albumPhotos(): List<CelebrityPhoto> = buildList {
+    val cover = portrait() ?: return@buildList
+    add(CelebrityPhoto(CelebrityAlbum.HEADSHOTS, cover))
+    when (talent) {
+        Talent.NEWCOMER -> {
+            add(CelebrityPhoto(CelebrityAlbum.ACTION, R.drawable.empire_gallery_aadi_action))
+            add(CelebrityPhoto(CelebrityAlbum.ROMANCE, R.drawable.empire_gallery_aadi_romance))
+            add(CelebrityPhoto(CelebrityAlbum.COMEDY, R.drawable.empire_gallery_aadi_comedy))
+            add(CelebrityPhoto(CelebrityAlbum.HISTORICAL, R.drawable.empire_gallery_aadi_historical))
+        }
+        Talent.ESTABLISHED -> {
+            add(CelebrityPhoto(CelebrityAlbum.ACTION, R.drawable.empire_gallery_sahiti_action))
+            add(CelebrityPhoto(CelebrityAlbum.ROMANCE, R.drawable.empire_gallery_sahiti_romance))
+            add(CelebrityPhoto(CelebrityAlbum.COMEDY, R.drawable.empire_gallery_sahiti_comedy))
+            add(CelebrityPhoto(CelebrityAlbum.HISTORICAL, R.drawable.empire_gallery_sahiti_historical))
+        }
+        else -> Unit
+    }
+}
+
+@Composable
+internal fun EmpireCelebrityGallery(name: String, photos: List<CelebrityPhoto>, firstPage: Int, onDismiss: () -> Unit) {
+    val pager = rememberPagerState(initialPage = firstPage) { photos.size }
+    val scope = rememberCoroutineScope()
+    val active = photos[pager.currentPage]
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
+            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("Back to profile", color = Color.White) }
+                }
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.weight(1f).fillMaxWidth().testTag("celebrity-photo-pager")
+                ) { page ->
+                    val photo = photos[page]
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Image(
+                            painterResource(photo.image),
+                            contentDescription = "${photo.album.label} photo of $name",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                Text(
+                    "${active.album.label} · ${pager.currentPage + 1} of ${photos.size}",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+                if (photos.size > 1) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(
+                            enabled = pager.currentPage > 0,
+                            onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } }
+                        ) { Text("Previous photo", color = if (pager.currentPage > 0) Color.White else Color.LightGray) }
+                        TextButton(
+                            enabled = pager.currentPage < photos.lastIndex,
+                            onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(photos.lastIndex)) } }
+                        ) { Text("Next photo", color = if (pager.currentPage < photos.lastIndex) Color.White else Color.LightGray) }
+                    }
+                }
+            }
+        }
+    }
+}
