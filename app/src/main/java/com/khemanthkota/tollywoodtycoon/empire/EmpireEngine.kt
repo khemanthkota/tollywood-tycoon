@@ -100,7 +100,7 @@ object EmpireEngine {
         val underlyingQuality = production.capability?.let {
             (adjustedQuality * .65 + it.qualityPotential * .35).roundToInt().coerceIn(0,100)
         } ?: adjustedQuality
-        val quality = (underlyingQuality + production.eventLedger.qualityDelta).coerceIn(0,100)
+        val quality = (underlyingQuality + production.eventLedger.balancedQualityDelta).coerceIn(0,100)
         val genreDemand = when (p.genre) {
             Genre.ACTION -> 1.15
             Genre.COMEDY -> 1.05
