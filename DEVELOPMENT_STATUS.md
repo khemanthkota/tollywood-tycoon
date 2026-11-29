@@ -283,3 +283,8 @@ Existing career saves default to their original sourcing rules so an upgrade doe
 - The APK from pushed commit `d2510d4` built successfully along with the instrumentation APK. All 171 JVM tests passed. On the API 35 emulator, the setup interaction and contract/rental round-trip tests passed.
 - The first end-to-end run timed out before Greenlight on the software phone emulator. The original career was restored byte-for-byte. `c447ae9` moves long gameplay tests to disposable career slots. Its instrumentation APK compiled successfully. The isolated retry also reached the 200-second timeout without a runner result. The original save remained byte-for-byte unchanged in this retry.
 - Full phone and Android TV gameplay, integration against the original `com.cinematycoonbid.game` app and its save data, and release signing remain gates. No production application identity was changed.
+
+### Studio craft shop shortcut
+
+- Studio shows **Buy or upgrade craft resources** above production when no film is active or parked. The setup guide links directly to the same shop. Assets and Career still use the shared purchase and staff dialog.
+- The debug APK built from `0b90ef7` and all six targeted ownership tests passed. The API 35 phone emulator rendered the new Studio shortcut above the production action.
