@@ -27,6 +27,11 @@ internal data class ProductionSlots(
         require(selectedId == null || movies.any { it.id == selectedId })
     }
     val selected: ProductionSlot? get() = movies.firstOrNull { it.id == selectedId }
+    fun bookedProduction(talent: Talent): ProductionSlot? =
+        movies.firstOrNull { it.stage < 3 && it.production.plan.cast == talent }
+    fun bookedProduction(director: Director): ProductionSlot? =
+        movies.firstOrNull { it.stage < 3 && it.production.plan.director == director }
+
     fun select(id: String): ProductionSlots = copy(selectedId = id)
     fun save(slot: ProductionSlot, cash: Int, payroll: Int): ProductionSlots {
         val portfolio = ProductionPortfolio(cash, payroll, movies.map { it.commitment() })

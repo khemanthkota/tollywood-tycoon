@@ -7,7 +7,8 @@ internal data class CelebrityProfile(
     val skill: Int,
     val biography: String,
     val appeal: Int? = null,
-    val talent: Talent? = null
+    val talent: Talent? = null,
+    val specialties: List<Genre> = emptyList()
 )
 
 internal fun Talent.profile(): CelebrityProfile {
@@ -19,18 +20,17 @@ internal fun Talent.profile(): CelebrityProfile {
         Talent.DEV_MARLAPUDI -> "Dev made a name in touring comedy before taking his first screen role in a college ensemble."
         Talent.MEERA_VANAM -> "Meera's supporting work in intimate dramas caught the attention of independent casting directors."
         Talent.KIRAN_TELAGAM -> "Kiran crossed over from a successful thriller series and is looking for a theatrical lead role."
+        else -> "${displayName.substringBefore(' ')} performs best ${specialty.characterWork()}."
     }
     return CelebrityProfile(
         name = displayName,
-        role = when (this) {
-            Talent.ESTABLISHED, Talent.ANIKA_VELURI, Talent.MEERA_VANAM -> "Lead actress"
-            else -> "Lead actor"
-        },
+        role = role.label,
         fee = fee,
         skill = skill,
         biography = biography,
         appeal = appeal,
-        talent = this
+        talent = this,
+        specialties = listOfNotNull(specialty, secondarySpecialty)
     )
 }
 
@@ -39,6 +39,24 @@ internal fun Director.profile(): CelebrityProfile {
         Director.DEBUT -> "Leela directed award-winning short films before moving into features. Her work favors natural performances and practical locations."
         Director.EXPERIENCED -> "Rohan came up through editing and is known for brisk ensemble stories and carefully planned shoots."
         Director.PREMIUM -> "Veda built her reputation on ambitious theatrical releases, bringing complex action and character drama into the same film."
+        else -> "${displayName.substringBefore(' ')} is best known for ${specialty.directingWork()}."
     }
-    return CelebrityProfile(displayName, "Director", fee, skill, biography)
+    return CelebrityProfile(displayName, "Director", fee, skill, biography, specialties = listOf(specialty, secondarySpecialty))
+}
+
+private fun Genre?.characterWork(): String = when (this) {
+    Genre.ACTION -> "in physically demanding roles"
+    Genre.COMEDY -> "with fast dialogue and ensemble timing"
+    Genre.ROMANCE -> "in character-led romances"
+    Genre.THRILLER -> "in roles that depend on suspense and restraint"
+    Genre.DRAMA -> "in intimate, performance-led dramas"
+    null -> "in character-focused stories"
+}
+
+private fun Genre.directingWork(): String = when (this) {
+    Genre.ACTION -> "practical set pieces and tightly blocked action"
+    Genre.COMEDY -> "ensemble comedy and precise timing"
+    Genre.ROMANCE -> "romantic stories with an emphasis on performances"
+    Genre.THRILLER -> "slow-building suspense and economical staging"
+    Genre.DRAMA -> "naturalistic performances and close character work"
 }

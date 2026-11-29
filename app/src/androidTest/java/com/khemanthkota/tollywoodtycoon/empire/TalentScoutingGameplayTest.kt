@@ -41,7 +41,7 @@ class TalentScoutingGameplayTest {
             compose.onNodeWithText("Produce").performClick()
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Scouted debut")
             compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("250")
-            val castIndex = store.load().talentRoster.available.indexOf(prospect)
+            val castIndex = store.load().let { it.talentRoster.available(it.career.completed).indexOf(prospect) }
             compose.onNodeWithTag("lead-cast-roster").performScrollTo().performScrollToIndex(castIndex)
             compose.onNodeWithContentDescription("Select ${prospect.displayName}").performClick()
             compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
