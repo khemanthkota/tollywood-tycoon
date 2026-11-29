@@ -1,6 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,9 +33,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun EmpirePremierePoster(film: FilmResult) {
+internal fun EmpirePremierePoster(film: FilmResult, lead: Talent? = null, historical: Boolean = false) {
     val genre = film.genre ?: Genre.DRAMA
     val seed = film.title.hashCode() xor film.actualReleaseDay
+    val photo = remember(lead, film.genre, historical) { lead?.matchingPremierePhoto(film.genre, historical) }
     val design = remember(genre, seed) {
         val focus = PosterFocus.entries[(seed and Int.MAX_VALUE) % PosterFocus.entries.size]
         EmpirePosterDesign.campaign(genre, seed).first { it.focus == focus }
@@ -53,7 +57,20 @@ internal fun EmpirePremierePoster(film: FilmResult) {
         Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.BottomCenter
     ) {
-        Canvas(Modifier.matchParentSize()) {
+        if (photo != null && lead != null) {
+            Image(
+                painterResource(photo.image),
+                contentDescription = "${lead.displayName} in ${photo.album.label.lowercase()} publicity art",
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter
+            )
+            Canvas(Modifier.matchParentSize()) {
+                drawRect(Brush.verticalGradient(listOf(
+                    background.copy(alpha = .13f), Color.Transparent, Color(0xF5100E19)
+                )))
+            }
+        } else Canvas(Modifier.matchParentSize()) {
             drawRect(Brush.verticalGradient(listOf(background, Color(0xFF100E19))))
             val glow = Offset(size.width * (.22f + design.composition * .08f), size.height * .36f)
             drawCircle(Brush.radialGradient(listOf(accent, background.copy(alpha = 0f)), glow, size.height * .54f),

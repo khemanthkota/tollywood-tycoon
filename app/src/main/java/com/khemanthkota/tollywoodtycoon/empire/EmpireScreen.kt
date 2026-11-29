@@ -102,7 +102,12 @@ private fun encodeTalentRoster(roster: TalentRoster) = JSONObject()
     .put("discovered", JSONArray(roster.discovered.map { it.name }))
     .put("nextScoutingDay", roster.nextScoutingDay)
 
-private data class PremiereResult(val film: FilmResult, val pendingOttPayment: StreamingPayment?)
+private data class PremiereResult(
+    val film: FilmResult,
+    val pendingOttPayment: StreamingPayment?,
+    val lead: Talent,
+    val historical: Boolean
+)
 
 internal data class Save(val career: Career = Career(seed = kotlin.random.Random.nextInt()), val history: List<FilmResult> = emptyList(), val pending: Production? = null, val owned: List<StudioAsset> = emptyList(), val research: Set<String> = emptySet(), val stage: Int = 0, val response: Response? = null, val crafts: Map<FilmCraft,CraftInvestment> = emptyMap(), val contracts: List<TalentContract> = emptyList(), val loans: List<StudioLoan> = emptyList(), val overdue: Int = 0, val managers: List<StudioManager> = emptyList(), val slots: ProductionSlots = ProductionSlots(), val releaseDay: Int? = null, val gameDay: Int = 0, val stageReadyDay: Int = 0, val ottDeal: RightsOffer? = null, val ottOffers: List<RightsNegotiation> = emptyList(), val streamingPayments: List<StreamingPayment> = emptyList(), val accounts: BusinessAccounts = BusinessAccounts(), val theaters: List<StudioTheater> = emptyList(), val relationships: StudioRelationships = StudioRelationships(), val talentRoster: TalentRoster = TalentRoster(), val studioIdentity: StudioIdentity = StudioIdentity(), val storyLibrary: StoryLibrary = StoryLibrary(), val craftStaff: CraftStaff = CraftStaff())
 internal class CareerStore(context: Context) {
@@ -509,7 +514,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             save = updated
             pending = null
             title = ""
-            resultPopup = PremiereResult(film, payment)
+            resultPopup = PremiereResult(film, payment, p.plan.cast, StoryGenre.HISTORICAL in p.plan.hybrid?.genres.orEmpty())
             audio.event(if (film.profit > 0) "applause" else "crisis")
             tab = "Studio"
             error = ""
@@ -581,11 +586,11 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 selectedCelebrity = null
             }
         }
-        resultPopup?.let { (film, payment) ->
+        resultPopup?.let { (film, payment, lead, historical) ->
             val animatedGross by animateIntAsState(targetValue = film.gross, animationSpec = tween(1200))
             AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text("Premiere") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EmpirePremierePoster(film)
+                    EmpirePremierePoster(film, lead, historical)
                     Text("Box office ₹${animatedGross} lakh")
                     val pendingAmount = payment?.amount ?: 0
                     Text("Profit at release ₹${film.profit.toLong() - pendingAmount} lakh")
@@ -1017,7 +1022,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     completedFilms = c.completed,
                     onSelect = { selectLead(it); searchCast = false },
                     onDismiss = { searchCast = false },
-                    scoutingLeads = Talent.entries.count { !save.talentRoster.canBrowse(it) }
+                    scoutingLeads = Talent.entries.count { !save.talentRoster.canBrowse(it) },
+                    onProfile = { selectedCelebrity = it; searchCast = false }
                 )
             }
             script?.let {
@@ -1046,7 +1052,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     selected = director,
                     completedFilms = c.completed,
                     onSelect = { director = it; searchDirectors = false },
-                    onDismiss = { searchDirectors = false }
+                    onDismiss = { searchDirectors = false },
+                    onProfile = { selectedCelebrity = it; searchDirectors = false }
                 )
             }
             DirectorCreativeControlPicker(creativeControl, director, genre) { creativeControl = it }

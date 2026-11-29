@@ -76,6 +76,16 @@ internal fun CelebrityProfile.albumPhotos(): List<CelebrityPhoto> = buildList {
     }
 }
 
+internal fun Talent.matchingPremierePhoto(genre: Genre?, historical: Boolean = false): CelebrityPhoto? {
+    val album = if (historical) CelebrityAlbum.HISTORICAL else when (genre) {
+        Genre.ACTION -> CelebrityAlbum.ACTION
+        Genre.COMEDY -> CelebrityAlbum.COMEDY
+        Genre.ROMANCE -> CelebrityAlbum.ROMANCE
+        Genre.THRILLER, Genre.DRAMA, null -> return null
+    }
+    return profile().albumPhotos().firstOrNull { it.album == album }
+}
+
 @Composable
 internal fun EmpireCelebrityGallery(name: String, photos: List<CelebrityPhoto>, firstPage: Int, onDismiss: () -> Unit) {
     val pager = rememberPagerState(initialPage = firstPage) { photos.size }
