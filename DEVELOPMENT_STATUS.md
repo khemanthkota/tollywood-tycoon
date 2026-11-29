@@ -252,3 +252,9 @@ Existing career saves default to their original sourcing rules so an upgrade doe
 - All 11 targeted JVM tests passed. These exercised starting cash for all difficulties, Greenlight and funding, role exemptions, mixed sourcing and reuse, parked bookings, individual upgrades, and next-month upkeep.
 - The API 35 emulator passed the Android storage regression for a blank career, craft purchase and reload, and legacy-save defaults. The original emulator career file matched byte-for-byte after the regression.
 - Full UI workflows, exact scheduling, individual craft rental or resale, fixed-period specialist contracts, equipment condition, and long-run financial tests remain integration gates.
+
+### Asset marketplace manual feedback
+
+- Fixed the base camera and stage entries appearing in unrelated categories. Both base and roadmap assets now respect the selected category, discovery, prerequisites, and calendar year. Empty categories and unavailable research show a message.
+- The industry year now comes from the same game date as the header. Completed films still control purchase progression.
+- The targeted marketplace and calendar JVM suites passed. A phone walkthrough of category switching remains open.
