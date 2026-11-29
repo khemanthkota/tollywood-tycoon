@@ -79,10 +79,10 @@ object EmpireProductionCrafts {
             when { completed < 2 -> emptyList(); completed < 5 -> crafts.take(2)
                 completed < 10 -> crafts.take(4); else -> crafts }
         }
-    fun assess(choices: Map<FilmCraft,CraftInvestment>): CraftAssessment {
+    fun assess(choices: Map<FilmCraft,CraftInvestment>, quotedFees: Map<FilmCraft, Int> = emptyMap()): CraftAssessment {
         val assessedCrafts = FilmCraft.entries.filter { !it.requiresAssignment || it in choices }
         val totalWeight = assessedCrafts.sumOf { it.weight }
         val score = assessedCrafts.sumOf { it.weight * (choices[it] ?: CraftInvestment.STANDARD).quality }
-        return CraftAssessment(choices.values.sumOf { it.cost },score/totalWeight)
+        return CraftAssessment(choices.entries.sumOf { (role, source) -> quotedFees[role] ?: source.cost }, score / totalWeight)
     }
 }

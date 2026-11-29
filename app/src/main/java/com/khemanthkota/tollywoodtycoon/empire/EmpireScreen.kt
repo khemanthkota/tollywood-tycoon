@@ -46,7 +46,8 @@ private fun decodeProduction(p: JSONObject): Production =
         },
         eventLedger = EmpireEventPersistence.decode(p.optJSONObject("eventLedger")),
         script = StoryScript.fromSave(p.optString("storyScript")),
-        originalPremise = p.optString("originalPremise").takeIf { it.isNotBlank() }
+        originalPremise = p.optString("originalPremise").takeIf { it.isNotBlank() },
+        craftFees = CraftQuotePersistence.decode(p.optJSONObject("craftFees"))
     )
 
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
@@ -54,6 +55,7 @@ private fun encodeProduction(p: Production): JSONObject = JSONObject().put("titl
             .put("creativeControl", p.plan.creativeControl.name)
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
             .put("storyScript", p.script?.name ?: "").put("originalPremise", p.originalPremise ?: "")
+            .put("craftFees", CraftQuotePersistence.encode(p.craftFees))
 
 private fun encodeOtt(offer: RightsOffer?): Any = offer?.let { JSONObject().put("buyer",it.buyer).put("guarantee",it.guaranteedLakh).put("bonus",it.bonusLakh).put("threshold",it.grossThresholdLakh).put("window",it.theatricalWindowDays).put("direct",it.directStreaming) } ?: JSONObject.NULL
 private fun decodeOtt(j: JSONObject?): RightsOffer? = j?.let { RightsOffer(it.getString("buyer"),RightsCategory.OTT,it.getInt("guarantee"),it.optInt("bonus"),it.optInt("threshold"),it.optInt("window"),it.optBoolean("direct")) }
@@ -317,7 +319,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             if (save.hasBlockingProductionEvent() || effectiveSpeed(save) != simulationSpeed) break
             val day = save.gameDay + 1
             val settlement = settleStreaming(save.streamingPayments,day)
-            val reserved = save.slots.movies.sumOf { it.commitment().total } + (save.pending?.let { it.plan.budget.toLong() + it.eventLedger.totalCost + EmpireProductionCrafts.assess(save.crafts).extraCost + it.crisisReserve(save.response) } ?: 0L)
+            val reserved = save.slots.movies.sumOf { it.commitment().total } + (save.pending?.let { it.plan.budget.toLong() + it.eventLedger.totalCost + EmpireProductionCrafts.assess(save.crafts, it.craftFees).extraCost + it.crisisReserve(save.response) } ?: 0L)
             val ownFilm = save.history.any { it.actualReleaseDay >= 0 && day-it.actualReleaseDay in 1..28 && it.gross > 0 }
             val forecast = ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",60,100)
             val occupancy = StudioEvents.occupancy(forecast.occupancy,ownFilm,forecast.rivals.size)
@@ -359,7 +361,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val productionCash = (c.cash.toLong() - loanReserve - otherMovieReserve).coerceIn(0L,Int.MAX_VALUE.toLong()).toInt()
     val studioSpendingCash = productionCash.toLong() - monthlyPayroll - (save.pending?.let { movie ->
         movie.plan.budget.toLong() + movie.eventLedger.totalCost +
-            EmpireProductionCrafts.assess(save.crafts).extraCost + movie.crisisReserve(save.response)
+            EmpireProductionCrafts.assess(save.crafts, movie.craftFees).extraCost + movie.crisisReserve(save.response)
     } ?: 0L)
     if (queuedEvent != null) {
         val movie = save.pending
@@ -407,7 +409,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         StudioExhibition.availableScreens(day, save.theaters, save.history, save.ottDeal?.directStreaming == true)
     fun finish(p: Production, response: Response? = null) {
         try {
-            require(productionFundsAvailable(productionCash, p.plan.budget, monthlyPayroll, EmpireProductionCrafts.assess(save.crafts).extraCost + p.eventLedger.totalCost, response?.cost ?: 0) >= 0) { "Insufficient reserved funds for production and payroll." }
+            require(productionFundsAvailable(productionCash, p.plan.budget, monthlyPayroll, EmpireProductionCrafts.assess(save.crafts, p.craftFees).extraCost + p.eventLedger.totalCost, response?.cost ?: 0) >= 0) { "Insufficient reserved funds for production and payroll." }
             val forecast = save.releaseDay?.let {
                 val day = save.gameDay
                 ReleaseSeasonPlanner.around(day, "Telugu", 0)
@@ -682,20 +684,37 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             } }
             p.script?.let { Text("Story · ${it.title}") }
             p.originalPremise?.let { Text("Original story · $it") }
-            val extra = EmpireProductionCrafts.assess(save.crafts).extraCost + p.eventLedger.totalCost
+            val extra = EmpireProductionCrafts.assess(save.crafts, p.craftFees).extraCost + p.eventLedger.totalCost
             val payrollReserve = monthlyPayroll
             val responseReserve = p.crisisReserve(save.response)
 
             // Reprice only open negotiations using the change in committed craft investment.
-            fun repriceCraftOffers(choices: Map<FilmCraft,CraftInvestment>): List<RightsNegotiation> {
+            fun repriceCraftOffers(plan: CraftSourcingPlan): List<RightsNegotiation> {
                 if (save.ottDeal != null) return save.ottOffers
-                val oldCost = EmpireProductionCrafts.assess(save.crafts).extraCost
-                val newCost = EmpireProductionCrafts.assess(choices).extraCost
+                val oldCost = EmpireProductionCrafts.assess(save.crafts, save.pending?.craftFees.orEmpty()).extraCost
+                val newCost = plan.cost
                 fun factor(cost: Int) = 100 + (cost.toLong()*30 / p.plan.budget.coerceAtLeast(1)).toInt().coerceIn(0,30)
                 return save.ottOffers.map { deal ->
                     if (deal.status != DealStatus.OPEN) deal else deal.copy(offer=deal.offer.copy(
                         guaranteedLakh=(deal.offer.guaranteedLakh.toLong()*factor(newCost)/factor(oldCost)).toInt().coerceAtLeast(1)))
                 }
+            }
+
+            val craftStage = CraftStage.entries[stage]
+            val craftBudget = productionFundsAvailable(
+                productionCash, p.plan.budget, payrollReserve, p.eventLedger.totalCost, responseReserve,
+            )
+            val craftMarket = CraftQuoteMarket(save.gameDay, p.plan.hybrid?.scale ?: ProductionScale.INDEPENDENT)
+            val craftPlan = CraftSourcingPlan(save.crafts, p.craftFees)
+            fun applyCraftPlan(plan: CraftSourcingPlan) {
+                val movie = save.pending ?: return
+                val updated = save.copy(
+                    pending = movie.copy(craftFees = plan.fees),
+                    crafts = plan.assignments,
+                    ottOffers = repriceCraftOffers(plan),
+                )
+                if (store.write(updated)) { save = updated; pending = updated.pending; audio.cue(); error = "" }
+                else error = "Save failed."
             }
 
             Card(Modifier.fillMaxWidth()) {
@@ -712,31 +731,33 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         Text("Event commitments: ₹${p.eventLedger.totalCost}L")
                         Text("Craft roles assigned: ${save.crafts.size}/${FilmCraft.entries.size}")
                         save.crafts.entries.forEach { (craft, investment) ->
-                            Text("${craft.name.replace('_',' ')}: ${investment.sourceLabel} (+₹${investment.cost}L)")
+                            Text("${craft.name.replace('_',' ')}: ${investment.sourceLabel} (+₹${p.craftFees[craft] ?: investment.cost}L)")
                         }
                     }
                 }
             }
-            if(save.managers.isNotEmpty()) {
-                Button(onClick={
-                    var choices=save.crafts
-                    val available=EmpireProductionCrafts.available(c.completed,CraftStage.values()[stage])
+            if (save.managers.isNotEmpty()) {
+                Button(onClick = {
+                    var plan = craftPlan
+                    val roles = EmpireProductionCrafts.available(c.completed, craftStage)
                     save.managers.forEach { manager ->
-                        val remaining=(productionCash-p.plan.budget-responseReserve-payrollReserve-p.eventLedger.totalCost-EmpireProductionCrafts.assess(choices).extraCost).coerceAtLeast(0)
-                        val report=EmpireManagers.recommend(manager,ManagerPolicy(Delegation.AUTOMATIC,30),available.filter { it !in choices },remaining)
-                        choices += report.choices.mapValues { (_, recommendation) ->
-                            when (recommendation) {
-                                CraftInvestment.STANDARD -> CraftInvestment.FREELANCE
-                                CraftInvestment.PREMIUM -> CraftInvestment.OUTSOURCED
-                                else -> recommendation
-                            }
+                        val limit = minOf(craftBudget, plan.cost + 30L)
+                        val remaining = (limit - plan.cost).coerceIn(0L, 30L).toInt()
+                        val report = EmpireManagers.recommend(
+                            manager, ManagerPolicy(Delegation.AUTOMATIC, 30),
+                            roles.filter { it !in plan.assignments }, remaining,
+                        )
+                        report.choices.forEach { (role, recommendation) ->
+                            val source = if (recommendation == CraftInvestment.PREMIUM) CraftInvestment.OUTSOURCED
+                                else CraftInvestment.FREELANCE
+                            plan = plan.assign(craftStage, listOf(role), source, limit, craftMarket)
+                                ?: plan.assign(craftStage, listOf(role), CraftInvestment.FREELANCE, limit, craftMarket)
+                                ?: plan
                         }
                     }
-                    val updated=save.copy(crafts=choices, ottOffers=repriceCraftOffers(choices))
-                    if(store.write(updated)) save=updated else error="Save failed."
+                    if (plan != craftPlan) applyCraftPlan(plan)
                 }) { Text("Apply manager recommendations • max ₹30L each") }
             }
-            val craftStage = CraftStage.entries[stage]
             val stageRoleCount = FilmCraft.entries.count { it.stage.ordinal >= craftStage.ordinal }
             val assignedRoleCount = save.crafts.keys.count { it.stage.ordinal >= craftStage.ordinal }
             var showCraftSources by remember(p.seed, stage) { mutableStateOf(false) }
@@ -744,15 +765,18 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Text("Department sourcing · $assignedRoleCount/$stageRoleCount roles assigned")
             }
             if (showCraftSources) {
-                val craftBudget = productionFundsAvailable(
-                    productionCash, p.plan.budget, payrollReserve, p.eventLedger.totalCost, responseReserve,
+                EmpireCraftSourcing(
+                    craftStage, craftPlan, craftBudget, p.plan.budget, craftMarket,
+                    onAssign = { roles, investment ->
+                        val latest = CraftSourcingPlan(save.crafts, save.pending?.craftFees.orEmpty())
+                        latest.assign(craftStage, roles, investment, craftBudget, craftMarket)?.let(::applyCraftPlan)
+                    },
+                    onAutoPlan = {
+                        val latest = CraftSourcingPlan(save.crafts, save.pending?.craftFees.orEmpty())
+                        applyCraftPlan(latest.autoPlan(craftStage, craftBudget, p.plan.budget, craftMarket))
+                    },
+                    onDismiss = { showCraftSources = false },
                 )
-                EmpireCraftSourcing(craftStage, save.crafts, craftBudget, onAssign = { roles, investment ->
-                    EmpireProductionCrafts.source(save.crafts, craftStage, roles, investment, craftBudget)?.let { choices ->
-                        val updated = save.copy(crafts = choices, ottOffers = repriceCraftOffers(choices))
-                        if (store.write(updated)) { save = updated; audio.cue(); error = "" } else error = "Save failed."
-                    }
-                }, onDismiss = { showCraftSources = false })
             }
             OutlinedButton(onClick = {
                 if(save.ottDeal == null && save.ottOffers.all { it.hasExpired(save.gameDay) }) {

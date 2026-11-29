@@ -13,7 +13,7 @@ internal data class ProductionSlot(
 ) {
     init { require(stageReadyDay >= 0 && id.isNotBlank() && stage in 0..3 && (releaseDay == null || releaseDay >= 0)) }
     fun commitment(): ProductionCommitment = ProductionCommitment(
-        id, production.plan.budget, EmpireProductionCrafts.assess(crafts).extraCost + production.eventLedger.totalCost,
+        id, production.plan.budget, EmpireProductionCrafts.assess(crafts, production.craftFees).extraCost + production.eventLedger.totalCost,
         production.crisisReserve(response)
     )
 }
