@@ -40,7 +40,9 @@ private fun decodeProduction(p: JSONObject): Production =
             creativeControl = DirectorCreativeControl.fromSave(p.optString("creativeControl")),
             supportingCast = EnsembleCastingPersistence.decode(p.optJSONArray("supportingCast")),
             chemistryTest = p.optBoolean("chemistryTest"),
-            leadPremiumLakh = p.optInt("leadPremiumLakh")
+            leadPremiumLakh = p.optInt("leadPremiumLakh"),
+            otherLead = Talent.entries.firstOrNull { it.name == p.optString("otherLead") },
+            otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh")
         ),
         event = p.getBoolean("event"),
         seed = p.getInt("seed"),
@@ -59,6 +61,7 @@ private fun encodeProduction(p: Production): JSONObject = JSONObject().put("titl
             .put("creativeControl", p.plan.creativeControl.name)
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
             .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
+            .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh)
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
             .put("storyScript", p.script?.name ?: "").put("originalPremise", p.originalPremise ?: "")
             .put("craftFees", CraftQuotePersistence.encode(p.craftFees))
@@ -133,7 +136,8 @@ internal class CareerStore(context: Context) {
             FilmResult(f.getString("title"), f.getInt("quality"), f.getInt("gross"), f.getInt("rights"), f.getInt("revenue"), f.getInt("cost"), f.getInt("delay"), f.optInt("actualReleaseDay",-1), f.optBoolean("ottSold",true), f.optInt("ottRound",-1), f.optString("ottNegotiationJson",""), Genre.values().firstOrNull { it.name == f.optString("genre") }, EmpireEventPersistence.decodeDecisions(f.optJSONArray("productionDecisions")), StudioIdentityPersistence.decode(f.optJSONObject("studioIdentity")),
                 supportingCast = EnsembleCastingPersistence.decode(f.optJSONArray("supportingCast")),
                 performance = FilmPerformance.decode(f.optJSONObject("performance")),
-                exhibition = ExhibitionRun.decode(f.optJSONObject("exhibition")))
+                exhibition = ExhibitionRun.decode(f.optJSONObject("exhibition")),
+                credits = FilmCreditsPersistence.decode(f.optJSONObject("credits")))
         }
         val rivals = j.optJSONArray("rivals")?.let { arr ->
             (0 until arr.length()).map { i ->
@@ -178,7 +182,8 @@ internal class CareerStore(context: Context) {
                 .put("studioIdentity", StudioIdentityPersistence.encode(f.studioIdentity))
                 .put("supportingCast", EnsembleCastingPersistence.encode(f.supportingCast))
                 .put("performance", f.performance?.encode())
-                .put("exhibition", f.exhibition?.encode()))
+                .put("exhibition", f.exhibition?.encode())
+                .put("credits", FilmCreditsPersistence.encode(f.credits)))
         }
         val rivals = JSONArray()
         c.rivals.forEach { s -> rivals.put(JSONObject().put("name", s.name).put("cash", s.cash).put("genre", s.preferredGenre.name).put("ambition", s.ambition)) }
@@ -254,9 +259,13 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var scale by remember { mutableStateOf(ProductionScale.INDEPENDENT) }
     var genrePopup by remember { mutableStateOf(false) }
     var cast by remember { mutableStateOf(Talent.NEWCOMER) }
+    var leadActress by remember { mutableStateOf(Talent.SRAVYA_GUMMADI) }
     var supportingSelection by remember { mutableStateOf<Map<SupportingRole, Talent>>(emptyMap()) }
     fun selectLead(talent: Talent) {
-        cast = talent
+        when (talent.role) {
+            LeadRole.ACTOR -> cast = talent
+            LeadRole.ACTRESS -> leadActress = talent
+        }
         supportingSelection = supportingSelection.filterValues { it != talent }
     }
     var director by remember { mutableStateOf(Director.DEBUT) }
@@ -518,8 +527,12 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
             val rights = save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook()
             val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, rights, forecast, staff = save.craftStaff)
-            val agreement = save.contracts.firstOrNull { it.talent == p.plan.cast.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
-            val discount = agreement?.let { (p.plan.cast.fee-it.fee).coerceAtLeast(0) } ?: 0
+            val agreements = p.plan.leads.mapNotNull { talent ->
+                save.contracts.firstOrNull {
+                    it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay
+                }?.let { talent to it }
+            }
+            val discount = agreements.sumOf { (talent, agreement) -> (talent.fee - agreement.fee).coerceAtLeast(0) }
             val projectedFilm = rawFilm.copy(
                 cost = rawFilm.cost - discount,
                 actualReleaseDay = save.gameDay,
@@ -530,7 +543,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val payment = save.ottDeal?.let { StreamingPayment.from(p.plan.title,it,save.gameDay,projectedFilm.gross) }?.takeIf { it.dueDay > save.gameDay }
             val next = rawNext.copy(cash=c.cash+film.profit-(payment?.amount ?: 0),
                 credibility = if (film.exhibition != null) c.credibility else rawNext.credibility, genreHits = if (EmpireMastery.isHit(film)) c.genreHits + (p.plan.genre to ((c.genreHits[p.plan.genre] ?: 0) + 1)) else c.genreHits)
-            val updatedContracts = save.contracts.map { if(it.id==agreement?.id) it.copy(remainingFilms=it.remainingFilms-1) else it }
+            val agreementIds = agreements.map { it.second.id }.toSet()
+            val updatedContracts = save.contracts.map {
+                if (it.id in agreementIds) it.copy(remainingFilms = it.remainingFilms - 1) else it
+            }
             val payroll = monthlyPayroll
             val finance = FinanceLedger(next.cash,save.loans,save.overdue)
             val reserved = save.slots.movies.sumOf { it.commitment().total + payroll.toLong() + loanReserve }
@@ -619,7 +635,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val animatedGross by animateIntAsState(targetValue = film.gross, animationSpec = tween(1200))
             AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text("Premiere") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EmpirePremierePoster(film, lead, historical)
+                    EmpirePremierePoster(film, lead, historical,
+                        listOfNotNull(film.credits?.leadActor, film.credits?.leadActress) + film.supportingCast.map { it.talent })
                     if (film.exhibition != null) Text("Opening day box office ₹${animatedGross} lakh")
                     else if (film.gross > 0) Text("Box office ₹${animatedGross} lakh")
                     film.exhibition?.let { Text("Collections update daily over a ${ExhibitionRun.DURATION}-day run. Follow them in the movie library.") }
@@ -703,7 +720,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             OutlinedButton(onClick={confirmBankruptcy=true}) { Text("Declare bankruptcy") }
             if(confirmBankruptcy) AlertDialog(onDismissRequest={confirmBankruptcy=false},title={Text("Close studio and restart?")},text={Text("This ends your current career, cancels productions and removes assets, debts and film history. Start a new studio.")},confirmButton={TextButton(onClick={
                 val updated = Save(career = Career.newStudio(kotlin.random.Random.nextInt(), c.difficulty))
-                if(store.write(updated, reason = "New studio")) { clockSpeed=0; save=updated; pending=null; cast=Talent.NEWCOMER; director=Director.DEBUT; confirmBankruptcy=false; error="" } else error="Save failed."
+                if(store.write(updated, reason = "New studio")) { clockSpeed=0; save=updated; pending=null; cast=Talent.NEWCOMER; leadActress=Talent.SRAVYA_GUMMADI; director=Director.DEBUT; confirmBankruptcy=false; error="" } else error="Save failed."
             }) { Text("Restart career") }},dismissButton={TextButton(onClick={confirmBankruptcy=false}) { Text("Cancel") }})
         }
         if(save.managers.isNotEmpty()) Text("Managers send affordable birthday gifts to studio contacts.")
@@ -784,8 +801,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState())) {
-                TextButton(onClick = { selectedCelebrity = p.plan.cast.profile() }) {
-                    Text("Lead • ${p.plan.cast.displayName}")
+                p.plan.leads.forEach { lead ->
+                    TextButton(onClick = { selectedCelebrity = lead.profile() }) {
+                        Text("${lead.role.label} • ${lead.displayName}")
+                    }
                 }
                 p.plan.supportingCast.forEach { performer ->
                     TextButton(onClick = { selectedCelebrity = performer.talent.profile() }) {
@@ -1038,21 +1057,30 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     ProductionScale.values().forEach { s -> FilterChip(scale == s,{ scale = s },{ Text(s.name) }) }
                 }
             }
-            Text("Lead cast")
+            Text("Lead actor")
             var searchCast by remember { mutableStateOf(false) }
-            EmpireCastingCards(castRoster, cast, Talent::profile, ::selectLead,
+            var searchedRole by remember { mutableStateOf<LeadRole?>(null) }
+            EmpireCastingCards(castRoster.filter { it.role == LeadRole.ACTOR }, cast, Talent::profile, ::selectLead,
                 Modifier.testTag("lead-cast-roster"), save.slots::bookedProduction) { selectedCelebrity = it }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { selectedCelebrity = cast.profile() }) { Text(cast.displayName) }
-                OutlinedButton(onClick = { searchCast = true }) { Text("Find lead talent") }
+                OutlinedButton(onClick = { searchedRole = null; searchCast = true }) { Text("Find lead talent") }
+            }
+            Text("Lead actress")
+            EmpireCastingCards(castRoster.filter { it.role == LeadRole.ACTRESS }, leadActress, Talent::profile, ::selectLead,
+                Modifier.testTag("lead-actress-roster"), save.slots::bookedProduction) { selectedCelebrity = it }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { selectedCelebrity = leadActress.profile() }) { Text(leadActress.displayName) }
+                OutlinedButton(onClick = { searchedRole = LeadRole.ACTRESS; searchCast = true }) { Text("Find lead actress") }
             }
             if (searchCast) {
                 EmpireRosterPicker(
-                    title = "Lead talent",
-                    entries = Talent.entries.filter(save.talentRoster::canBrowse).map { talent ->
+                    title = searchedRole?.label ?: "Lead talent",
+                    entries = Talent.entries.filter { save.talentRoster.canBrowse(it) &&
+                        (searchedRole == null || it.role == searchedRole) }.map { talent ->
                         RosterPickerEntry(talent, talent.profile(), talent.requiredFilms, save.slots.bookedProduction(talent)?.production?.plan?.title)
                     },
-                    selected = cast,
+                    selected = if (searchedRole == LeadRole.ACTRESS) leadActress else cast,
                     completedFilms = c.completed,
                     onSelect = { selectLead(it); searchCast = false },
                     onDismiss = { searchCast = false },
@@ -1063,27 +1091,27 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             script?.let {
                 Text("Lead role: ${it.lead}")
                 Text("${cast.displayName} • ${it.suitability(cast).label}")
+                Text("${leadActress.displayName} • ${it.suitability(leadActress).label}")
             }
             val activeSupporting = supportingSelection.filterKeys { supportingCharacter(it, genre, script) != null }
-            val coLead = activeSupporting[SupportingRole.CO_LEAD]
-            var chemistryTest by remember(cast, coLead, genre, script) { mutableStateOf(false) }
+            var chemistryTest by remember(cast, leadActress, genre, script) { mutableStateOf(false) }
             val testCost = if (chemistryTest) CHEMISTRY_TEST_COST else 0
             val rivalBid = StudioEvents.rivalBid(c.rivals, cast, save.gameDay, c.seed)
             val leadFee = maxOf(cast.fee, rivalBid)
+            val actressBid = StudioEvents.rivalBid(c.rivals, leadActress, save.gameDay, c.seed)
+            val actressFee = maxOf(leadActress.fee, actressBid)
             val directorFee = creativeControl.directorFee(director)
             if (script != null || premise != null) {
-                val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - directorFee - testCost - 60
+                val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
                 EmpireSupportingCastPicker(
-                    activeSupporting, cast, genre, script, save.talentRoster, save.slots, c, save.gameDay,
+                    activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, save.slots, c, save.gameDay,
                     director, supportingFeePool
                 ) { supportingSelection = it }
-                if (coLead != null) {
-                    FilterChip(selected = chemistryTest, onClick = { chemistryTest = !chemistryTest },
-                        label = { Text("Test lead chemistry · ₹${CHEMISTRY_TEST_COST}L") })
-                    if (chemistryTest) {
-                        val chemistry = castChemistry(cast, coLead, genre, script)
-                        Text("${chemistry.label} · Rehearsal adds 1 quality point")
-                    }
+                FilterChip(selected = chemistryTest, onClick = { chemistryTest = !chemistryTest },
+                    label = { Text("Test lead chemistry · ₹${CHEMISTRY_TEST_COST}L") })
+                if (chemistryTest) {
+                    val chemistry = castChemistry(cast, leadActress, genre, script)
+                    Text("${chemistry.label} · Rehearsal adds 1 quality point")
                 }
             }
             Text("Director")
@@ -1111,28 +1139,31 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             EmpireInfo("Production budget", "The approved budget covers the core film, including cast and director fees. Craft bookings and event decisions can add costs. Leave cash available for those decisions and payroll.")
             OutlinedTextField(budget, { budget = it.filter(Char::isDigit).take(8) }, label = { Text("Total budget (lakh)") }, singleLine = true)
             val supportingCast = activeSupporting.map { (role, talent) -> quoteSupportingCast(role, talent, c, save.gameDay) }
-            val remuneration = leadFee + supportingCast.sumOf { it.feeLakh } + directorFee
+            val remuneration = leadFee + actressFee + supportingCast.sumOf { it.feeLakh } + directorFee
             val minimum = remuneration + testCost + 60
+            Text("Lead actor ₹${leadFee}L · Lead actress ₹${actressFee}L · Director ₹${directorFee}L")
             Text("Combined cast and director fees · ₹${remuneration}L")
             if (testCost > 0) Text("Chemistry test and rehearsal · ₹${testCost}L")
-            if(rivalBid>cast.fee) Text("Rival talent offer: ₹$rivalBid L • Higher production budget required.")
+            if (rivalBid > cast.fee || actressBid > leadActress.fee) {
+                Text("Rival offers increased the lead cast fees.")
+            }
             val payrollReserve = monthlyPayroll
             val contingency = Response.values().minOf { it.cost }
             Text("Minimum budget: ₹$minimum lakh")
             Text("Payroll: ₹$payrollReserve lakh • Contingency: ₹$contingency lakh")
             Text("Loan and other film reserves: ₹${loanReserve + otherMovieReserve} lakh")
-            val castConflicts = (listOf(cast) + activeSupporting.values).mapNotNull { actor ->
+            val castConflicts = (listOf(cast, leadActress) + activeSupporting.values).mapNotNull { actor ->
                 save.slots.bookedProduction(actor)?.let { actor to it }
             }
             val directorConflict = save.slots.bookedProduction(director)
             castConflicts.forEach { (actor, booking) -> Text("${actor.displayName} is assigned to ${booking.production.plan.title}.") }
             directorConflict?.let { Text("${director.displayName} is assigned to ${it.production.plan.title}.") }
-            Button(enabled = (script != null || premise != null) && cast in castRoster && director in directorRoster &&
+            Button(enabled = (script != null || premise != null) && cast in castRoster && leadActress in castRoster && director in directorRoster &&
                 castConflicts.isEmpty() && activeSupporting.values.all { it in castRoster } && directorConflict == null &&
                 title.isNotBlank() && (budget.toIntOrNull() ?: 0) >= minimum &&
                 productionFundsAvailable(productionCash, budget.toIntOrNull() ?: 0, payrollReserve, contingency = contingency) >= 0,
                 onClick = {
-                    val performers = listOf(cast) + activeSupporting.values
+                    val performers = listOf(cast, leadActress) + activeSupporting.values
                     if (performers.any { save.slots.bookedProduction(it) != null || !save.talentRoster.isAvailable(it, save.career.completed) } ||
                         save.slots.bookedProduction(director) != null) {
                         error = "Choose cast and a director who are available for this production."
@@ -1142,7 +1173,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     val primary = StoryGenre.valueOf(genre.name)
                     val hybrid = if (c.completed >= 3) HybridFilm(primary,secondary?.takeIf { it != primary },scale = scale) else null
                     val hired = hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 } ?: emptyMap()
-                    val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(), hybrid, creativeControl, supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee),
+                    val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(), hybrid, creativeControl, supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee, otherLead = leadActress,
+                        otherLeadPremiumLakh = actressFee - leadActress.fee),
                         AssetEconomy(save.owned,mapOf("player" to c.cash)),startDay = save.gameDay, endDay = estimateDay, hiredCapabilities = hired, script = script, originalPremise = premise)
                     val updated = save.copy(pending = production, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, stageReadyDay = save.gameDay + ProductionEventSchedule.plannedStageDuration(0, creativeControl), ottDeal = null, ottOffers = emptyList())
                     if (store.write(updated)) { save = updated; pending = production; selectedScript = null; originalSelected = false; originalPremise = ""; supportingSelection = emptyMap() } else error = "Save failed."

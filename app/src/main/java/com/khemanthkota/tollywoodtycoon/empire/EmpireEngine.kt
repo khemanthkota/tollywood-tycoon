@@ -10,21 +10,31 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val creativeControl: DirectorCreativeControl = DirectorCreativeControl.SHARED,
     val supportingCast: List<SupportingCastMember> = emptyList(),
     val chemistryTest: Boolean = false,
-    val leadPremiumLakh: Int = 0
+    val leadPremiumLakh: Int = 0,
+    val otherLead: Talent? = null,
+    val otherLeadPremiumLakh: Int = 0
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
         require(castMembers.toSet().size == castMembers.size) { "A performer can only fill one role." }
         require(leadPremiumLakh in 0..cast.fee)
-        require(!chemistryTest || supportingCast.any { it.role == SupportingRole.CO_LEAD })
+        require(otherLead?.role != cast.role) { "Choose one lead actor and one lead actress." }
+        require(otherLeadPremiumLakh in 0..(otherLead?.fee ?: 0))
+        require(!chemistryTest || screenTestPartner != null)
     }
 
-    val castMembers get() = listOf(cast) + supportingCast.map { it.talent }
+    val leads get() = listOfNotNull(cast, otherLead)
+    val castMembers get() = leads + supportingCast.map { it.talent }
+    val leadActor get() = leads.firstOrNull { it.role == LeadRole.ACTOR }
+    val leadActress get() = leads.firstOrNull { it.role == LeadRole.ACTRESS }
+    val primaryLeadFee get() = cast.fee + leadPremiumLakh
+    val otherLeadFee get() = (otherLead?.fee ?: 0) + otherLeadPremiumLakh
+    val screenTestPartner get() = otherLead ?: supportingCast.firstOrNull { it.role == SupportingRole.CO_LEAD }?.talent
     val supportingFees get() = supportingCast.sumOf { it.feeLakh }
-    val castAppeal get() = (cast.appeal + supportingCast.sumOf { it.role.audienceAppeal(it.talent) }).coerceAtMost(100)
+    val castAppeal get() = (cast.appeal + (otherLead?.appeal ?: 0) / 4 + supportingCast.sumOf { it.role.audienceAppeal(it.talent) }).coerceAtMost(100)
     val directorFee get() = creativeControl.directorFee(director)
     val chemistryTestCost get() = if (chemistryTest) CHEMISTRY_TEST_COST else 0
-    val remuneration get() = cast.fee + leadPremiumLakh + supportingFees + directorFee
+    val remuneration get() = primaryLeadFee + otherLeadFee + supportingFees + directorFee
     val minimumCost get() = remuneration + chemistryTestCost + 60
 }
 enum class EconomicDifficulty(
@@ -64,7 +74,7 @@ enum class Response(val cost: Int, val quality: Int, val delay: Int) {
 }
 data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null, val originalPremise: String? = null, val craftFees: Map<FilmCraft, Int> = emptyMap(), val craftSuppliers: Map<FilmCraft, String> = emptyMap())
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
-    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val supportingCast: List<SupportingCastMember> = emptyList(), val performance: FilmPerformance? = null, val exhibition: ExhibitionRun? = null) {
+    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val supportingCast: List<SupportingCastMember> = emptyList(), val performance: FilmPerformance? = null, val exhibition: ExhibitionRun? = null, val credits: FilmCredits? = null) {
     val profit get() = revenue - cost
 }
 object EmpireEngine {
@@ -103,21 +113,24 @@ object EmpireEngine {
         require(cost <= career.cash)
         val rng = Random(production.seed)
         val craft = ((p.budget - p.remuneration - p.chemistryTestCost) / 12).coerceIn(0, 20)
-        val baseQuality = (p.cast.skill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
+        val leadSkill = p.otherLead?.let { p.cast.skill * .65 + it.skill * .35 } ?: p.cast.skill.toDouble()
+        val baseQuality = (leadSkill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
         val adjustedQuality = (baseQuality + (assessment.quality-70)*.5).roundToInt().coerceIn(0,100)
         val underlyingQuality = production.capability?.let {
             (adjustedQuality * .65 + it.qualityPotential * .35).roundToInt().coerceIn(0,100)
         } ?: adjustedQuality
-        val characterFit = production.script?.suitability(p.cast)?.qualityDelta ?: p.cast.originalGenreQuality(p.genre)
+        fun characterFit(talent: Talent): Int =
+            production.script?.suitability(talent)?.qualityDelta ?: talent.originalGenreQuality(p.genre)
+        val leadFit = characterFit(p.cast) + (p.otherLead?.let(::characterFit) ?: 0) / 2
         val ensembleFit = p.supportingCast.sumOf {
             supportingCharacter(it.role, p.genre, production.script)?.qualityAdjustment(it.talent) ?: 0
         }
-        val chemistry = p.supportingCast.firstOrNull { it.role == SupportingRole.CO_LEAD }?.let {
-            val pair = castChemistry(p.cast, it.talent, p.genre, production.script)
+        val chemistry = p.screenTestPartner?.let {
+            val pair = castChemistry(p.cast, it, p.genre, production.script)
             if (p.chemistryTest) pair.rehearsedQuality else pair.quality
         } ?: 0
         val quality = (underlyingQuality + p.creativeControl.qualityAdjustment(p.director, p.genre) +
-            production.eventLedger.balancedQualityDelta + characterFit + ensembleFit + chemistry + staff.qualityBonus(crafts)).coerceIn(0, 100)
+            production.eventLedger.balancedQualityDelta + leadFit + ensembleFit + chemistry + staff.qualityBonus(crafts)).coerceIn(0, 100)
         val genreDemand = when (p.genre) {
             Genre.ACTION -> 1.15
             Genre.COMEDY -> 1.05
@@ -141,6 +154,7 @@ object EmpireEngine {
             (choice?.delay ?: 0) + production.eventLedger.delayDays, genre = p.genre,
             productionDecisions = production.eventLedger.decisions,
             supportingCast = p.supportingCast,
+            credits = FilmCredits(p.leadActor, p.leadActress, p.director),
             performance = FilmPerformance(
                 approvedBudget = p.budget,
                 leadAppeal = p.cast.appeal,

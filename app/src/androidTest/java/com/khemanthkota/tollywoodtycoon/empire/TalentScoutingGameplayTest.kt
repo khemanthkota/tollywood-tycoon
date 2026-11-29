@@ -40,15 +40,19 @@ class TalentScoutingGameplayTest {
 
             compose.onNodeWithText("Produce").performClick()
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Scouted debut")
-            compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("250")
-            val castIndex = store.load().let { it.talentRoster.available(it.career.completed).indexOf(prospect) }
-            compose.onNodeWithTag("lead-cast-roster").performScrollTo().performScrollToIndex(castIndex)
+            compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("350")
+            val castIndex = store.load().let { it.talentRoster.available(it.career.completed).filter { candidate ->
+                candidate.role == prospect.role
+            }.indexOf(prospect) }
+            val roster = if (prospect.role == LeadRole.ACTOR) "lead-cast-roster" else "lead-actress-roster"
+            compose.onNodeWithTag(roster).performScrollTo().performScrollToIndex(castIndex)
             compose.onNodeWithContentDescription("Select ${prospect.displayName}").performClick()
             compose.onNodeWithText("Original story").performScrollTo().performClick()
             compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A touring troupe returns to its first stage.")
             compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
             compose.waitForIdle()
-            assertEquals(prospect, store.load().pending?.plan?.cast)
+            val plan = store.load().pending?.plan
+            assertEquals(prospect, if (prospect.role == LeadRole.ACTOR) plan?.leadActor else plan?.leadActress)
         } finally {
             val editor = prefs.edit()
             if (original == null) editor.remove("career") else editor.putString("career", original)
