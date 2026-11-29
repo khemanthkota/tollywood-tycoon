@@ -293,3 +293,12 @@ Existing career saves default to their original sourcing rules so an upgrade doe
 
 - For careers with funded crew planning, craft purchases, upgrades and paid staff changes preserve ₹700L for the first production after upcoming bills. The shop shows the remaining craft shopping budget. Resale stays available for studios that already spent their cash.
 - All 13 targeted ownership and staff tests passed, including an attempted shopping spree followed by successful Greenlight. The Android debug APK built from pushed commit `bf9e26c`.
+
+### Independent beginner playability gate
+
+Mandatory before release. This extends the existing help, craft, learning, and first-film validation requirements.
+
+- The replayable **Meet the movie crew** lessons cover all 24 crafts with an icon, short example, and a choice to try with or without that craft. Optional read-aloud uses the Android English voice when available. The shop explains Buy, Rent, Hire and Upgrade, offers a sample first investment, and describes what to compare in an outside quote. The ₹700L first-film reserve remains in place.
+- First-film context cards show an in-game next step on each of the five main tabs. Per-control recovery explanations, a complete guided path through release and profit, live lease-versus-own pricing comparisons, gradual disclosure of advanced mechanics, and default collapse of advanced details remain partial.
+- Debug and instrumentation APKs built. Seven targeted ownership tests passed. The API 35 emulator passed the craft lesson interaction test, covering the first scenario choice, forward navigation and replay. Read-aloud audio and an end-to-end beginner playthrough were not validated.
+- To close the gate, run a fresh career from studio setup through a released movie and its profit calculation without coaching. Seek age-appropriate usability feedback through a parent or guardian. Record where the player hesitates or asks for help, and check that they can explain craft choices, the reserve, how to recover from a blocked action, and the difference between studio receipts and profit. This checkpoint does not establish independent playability for an eight-year-old.
