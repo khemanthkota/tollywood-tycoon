@@ -111,7 +111,7 @@ private fun encodeSlots(slots: ProductionSlots): JSONArray = JSONArray().apply {
     slots.movies.forEach { slot -> put(JSONObject().put("id",slot.id).put("ottOffers",encodeNegotiations(slot.ottOffers)).put("ottDeal",encodeOtt(slot.ottDeal)).put("stageReadyDay",slot.stageReadyDay).put("releaseDay",slot.releaseDay ?: -1).put("production",encodeProduction(slot.production)).put("stage",slot.stage).put("response",slot.response?.name ?: "").put("crafts",JSONObject().apply { slot.crafts.forEach { (k,v) -> put(k.name,v.name) } })) }
 }
 
-private fun Save.hasBlockingProductionEvent(): Boolean {
+internal fun Save.hasBlockingProductionEvent(): Boolean {
     val movie = pending ?: return false
     return movie.eventLedger.pendingId != null ||
         ProductionEventSchedule.due(stage, movie, gameDay, stageReadyDay, releaseDay) != null ||

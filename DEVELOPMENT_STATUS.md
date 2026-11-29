@@ -57,7 +57,7 @@ The checkpoint integrates **4/4 recovered worktrees (100%)**. The program denomi
 
 ## Numbered requirement tracker
 
-A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/79 (1.3%)**, **partial 73/79**, **open 5/79**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
+A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/85 (1.2%)**, **partial 79/85**, **open 5/85**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
 
 | # | Requirement | Status and outstanding acceptance |
 | --- | --- | --- |
@@ -140,6 +140,12 @@ A row is complete only when its requested behaviors have been implemented and ve
 | 77 | Account for studio resources once | Partial · Internal bookings have zero film rental cost. Vendor quotes remain movie-specific. Validate release settlement across device saves. |
 | 78 | Concurrent resource availability | Partial · Parked projects reserve remaining stage capacity. Sourcing rejects occupied roles and can suggest outside quotes. Exact date-based bookings and device coverage remain. |
 | 79 | Source comparisons | Partial · Sourcing exposes cost, estimated craft quality, current booking availability and projected stage dates. Exact supplier availability by date and phone/TV verification remain. |
+| 80 | Visual redesign and profile layout | Partial · Studio uses a poster summary. Profiles split about, skill bars, and albums into tabs. A full screen and popup audit remains. |
+| 81 | Accessible help and tutorials | Partial · Permanent Help across all five tabs with simple examples, next-step suggestions, and links to practice and narrated lessons. Full control/statistic help and illustrated beginner flow remain. |
+| 82 | Celebrity profiles and careers | Partial · Profiles display time-based age, fee, studio experience, booking, popularity and stunt-readiness bars where available. Changing fees, retirement, new entrants and full albums remain. |
+| 83 | Visible genre combinations | Partial · Show up to two extra genres, gated by completed films, with demand and equipment consequences. Android selection and save/reload checks remain. |
+| 84 | Beginner gameplay guidance | Partial · First-film prompts and contextual next steps complement automatic crew reservations and director advice. A full tutorial through the first premiere remains. |
+| 85 | Manual feedback validation | Partial · Focused regressions and build checks cover this batch. Full phone and TV beginner playthrough and per-screen interaction audit remain. |
 
 
 ## Career and distribution checkpoint
@@ -204,3 +210,12 @@ Requirements 72–79 must be complete and verified before release. Completing th
 - Source `babaa404f0813394154b5753caa37ffaa3c7610d` was on GitHub before APK assembly. Both Android APKs built successfully and all 17 targeted JVM tests passed.
 - On the exact API 35 emulator build, the Greenlight persistence regression passed. The test blocked a booked lead and verified the approved cast and parked film after reload. The original career save matched byte-for-byte after the run.
 - A complete interaction audit still needs to verify gameplay help coverage, recommendation handling, and studio accounting on phone and TV.
+
+
+## Beginner experience integration gates
+
+Requirements 80–85 are mandatory before Cinema Empire is integrated into Cinema Tycoon Bid. Keep every item partial until the whole requirement and its device checks pass.
+
+- `cccad64` shows optional blend choices during genre selection. Sports and College open after one released film, Historical and Horror after three, and Fantasy and Sci-fi after five. Saved productions retain both extra genres.
+- `331b89d` makes Help available on every major screen and puts the newest movie poster on Studio with its result.
+- `985a77a` separates profile information, skill charts and available photo albums. Displayed age advances with the game calendar. Fees and celebrity supply still use the existing model.
