@@ -89,6 +89,19 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
                 journal.started?.let { "Cash records available from ${empireCalendarDate(it)}." }
                     ?: "Cash records start with your next saved activity."
             )
+            if (report != "Balance") {
+                val activity = journal.movements.filter {
+                    if (report == "Monthly") CashJournal.month(it.day) == month else CashJournal.year(it.day) == year
+                }.groupBy { it.reason }
+                if (activity.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text("Cash by category", style = MaterialTheme.typography.titleMedium)
+                    activity.map { (reason, entries) -> reason to entries.sumOf { it.amount } }
+                        .sortedByDescending { (_, net) -> kotlin.math.abs(net) }
+                        .take(8)
+                        .forEach { (reason, net) -> Text("$reason · ${if (net < 0) "−" else "+"}₹${kotlin.math.abs(net)}L") }
+                }
+            }
             HorizontalDivider()
             Text("Recent cash activity", style = MaterialTheme.typography.titleMedium)
             if (journal.movements.isEmpty()) Text("No recorded cash movements.")
@@ -103,7 +116,12 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
 private fun CashStatement(label: String, totals: Pair<Long, Long>) {
     val (received, paid) = totals
     Text(label, style = MaterialTheme.typography.titleMedium)
-    Text("Received ₹${received}L · Paid ₹${paid}L")
+    val maximum = maxOf(received, paid, 1)
+    Text("Received ₹${received}L")
+    LinearProgressIndicator(progress = { received.toFloat() / maximum }, modifier = Modifier.fillMaxWidth())
+    Text("Paid ₹${paid}L")
+    LinearProgressIndicator(progress = { paid.toFloat() / maximum }, modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.tertiary)
     Text("Net cash flow ₹${received - paid}L")
 }
 
