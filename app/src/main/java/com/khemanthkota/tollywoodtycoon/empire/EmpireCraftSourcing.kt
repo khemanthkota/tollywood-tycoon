@@ -70,8 +70,8 @@ internal fun EmpireCraftSourcing(
                         Text("$name · $assignedCount/${roles.size} assigned · ${if (expanded) "Hide" else "Show"}")
                     }
                     if (expanded) {
-                        val internalUsed = EmpireProductionCrafts.inHouseUsed(choices, department)
-                        Text("In-house roles: $internalUsed/${EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY} across this film")
+                        val internalUsed = EmpireProductionCrafts.inHouseUsed(choices, department, planningStage)
+                        Text("In-house roles: $internalUsed/${EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY} this stage")
                         if (roles.size > 1) {
                             Text("Assign all roles below", style = MaterialTheme.typography.labelMedium)
                             CraftSourceChoices(stage, plan, roles, craftBudget, market, onAssign)

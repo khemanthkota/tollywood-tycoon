@@ -52,9 +52,9 @@ object EmpireProductionCrafts {
     internal fun departments(stage: CraftStage): Map<Department, List<FilmCraft>> =
         FilmCraft.entries.filter { it.stage == stage }.groupBy(EmpireManagers::department)
 
-    internal fun inHouseUsed(choices: Map<FilmCraft, CraftInvestment>, department: Department): Int =
+    internal fun inHouseUsed(choices: Map<FilmCraft, CraftInvestment>, department: Department, phase: CraftStage): Int =
         choices.count { (craft, investment) ->
-            investment == CraftInvestment.IN_HOUSE && EmpireManagers.department(craft) == department
+            investment == CraftInvestment.IN_HOUSE && craft.stage == phase && EmpireManagers.department(craft) == department
         }
 
     internal fun source(
@@ -69,7 +69,9 @@ object EmpireProductionCrafts {
         if (investment !in CraftInvestment.sourceOptions && investment != CraftInvestment.BASE_CREW) return null
         val updated = choices + roles.associateWith { investment }
         if (assess(updated).extraCost > craftBudget) return null
-        if (roles.map(EmpireManagers::department).distinct().any { inHouseUsed(updated, it) > IN_HOUSE_DEPARTMENT_CAPACITY }) {
+        if (roles.map { EmpireManagers.department(it) to it.stage }.distinct().any { (department, phase) ->
+            inHouseUsed(updated, department, phase) > IN_HOUSE_DEPARTMENT_CAPACITY
+        }) {
             return null
         }
         return updated

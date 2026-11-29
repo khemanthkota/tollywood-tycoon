@@ -1,0 +1,30 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+internal data class StudioOperatingCosts(
+    val maintenance: Long = 0,
+    val utilities: Long = 0,
+    val insurance: Long = 0,
+) {
+    val total: Long get() = maintenance + utilities + insurance
+}
+
+private val studioTechnologyById by lazy { EmpireAssetCatalog.allTechnologies.associateBy { it.id } }
+
+internal fun Save.monthlyOperatingCosts(day: Int): StudioOperatingCosts {
+    if (!BusinessCalendar.monthBoundary(day)) return StudioOperatingCosts()
+    val assets = owned.filter { it.owner == "player" }
+    val annualMaintenance = assets.sumOf {
+        (it.value.toLong() * (studioTechnologyById[it.technologyId]?.maintenancePercent ?: 0) / 100).coerceAtLeast(1)
+    }
+    val annualInsurance = assets.sumOf { it.value.toLong() } / 100
+    val period = (day.toLong() * 12 / 365 - 1) % 12 + 1
+    fun monthlyShare(annual: Long): Long = annual * period / 12 - annual * (period - 1) / 12
+    return StudioOperatingCosts(
+        maintenance = monthlyShare(annualMaintenance),
+        utilities = if (assets.isNotEmpty() || craftStaff.specialists.isNotEmpty() || managers.isNotEmpty()) 1 else 0,
+        insurance = monthlyShare(annualInsurance),
+    )
+}
+
+internal fun Save.nextStudioOperatingCosts(): StudioOperatingCosts =
+    monthlyOperatingCosts((gameDay + 1..gameDay + 32).first(BusinessCalendar::monthBoundary))

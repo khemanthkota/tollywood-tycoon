@@ -449,10 +449,11 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
             val theaterNet = save.theaters.sumOf { t -> t.dailyMargin(day,occupancy,ownFilm) - if(BusinessCalendar.monthBoundary(day) && t.operating(day)) t.acquisition.monthly else 0 }
             val facilities = closeStudioFacilities(save.owned, day)
+            val operatingCosts = save.monthlyOperatingCosts(day)
             val business = BusinessCalendar.closeDay(
                 day, Math.addExact(Math.addExact(save.career.cash, settlement.received), Math.addExact(filmReceipts, theaterNet - gifts)),
                 save.accounts.record(theaterNet.toLong() + filmReceipts), save.managers.sumOf { it.salary } + save.craftStaff.salaries,
-                reserved, operatingExpense = facilities.upkeep
+                reserved, operatingExpense = operatingCosts.total
             )
             val finance = FinanceLedger(business.cash,save.loans,save.overdue)
             val monthly = if(BusinessCalendar.monthBoundary(day)) {
@@ -468,7 +469,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 "Talent gifts" to -gifts.toLong(),
                 "Salaries and benefits paid" to -business.payrollPaid,
                 "Annual tax paid" to -business.taxPaid,
-                "Facility upkeep paid" to -business.facilityPaid,
+                "Studio operations paid" to -business.facilityPaid,
                 "Previous bills paid" to -business.arrearsPaid,
                 "Loan repayment" to (monthly.cash.toLong() - business.cash),
             )

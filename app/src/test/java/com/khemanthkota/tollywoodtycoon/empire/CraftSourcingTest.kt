@@ -18,19 +18,17 @@ class CraftSourcingTest {
             listOf(FilmCraft.WRITING), CraftInvestment.IN_HOUSE, 15))
     }
 
-    @Test fun inHouseCapacityIsSharedAcrossStagesAndCanBeReassignedBeforeLock() {
+    @Test fun inHouseCapacityCanBeReusedAcrossStages() {
         val internal = CraftInvestment.IN_HOUSE
         val plan = checkNotNull(EmpireProductionCrafts.source(emptyMap(), CraftStage.PRE_PRODUCTION,
             listOf(FilmCraft.ART_DIRECTION, FilmCraft.LOCATION), internal, 0))
-        assertEquals(2, EmpireProductionCrafts.inHouseUsed(plan, Department.PRODUCTION))
+        assertEquals(2, EmpireProductionCrafts.inHouseUsed(plan, Department.PRODUCTION, CraftStage.PRE_PRODUCTION))
         assertNull(EmpireProductionCrafts.source(plan, CraftStage.PRE_PRODUCTION,
+            listOf(FilmCraft.COSTUME), internal, 0))
+        val shooting = checkNotNull(EmpireProductionCrafts.source(plan, CraftStage.SHOOTING,
             listOf(FilmCraft.STUNTS), internal, 0))
-        val cleared = checkNotNull(EmpireProductionCrafts.source(plan, CraftStage.PRE_PRODUCTION,
-            listOf(FilmCraft.LOCATION), null, 0))
-        val updated = checkNotNull(EmpireProductionCrafts.source(cleared, CraftStage.PRE_PRODUCTION,
-            listOf(FilmCraft.STUNTS), internal, 0))
-        assertEquals(0, EmpireProductionCrafts.assess(updated).extraCost)
-        assertEquals(2, EmpireProductionCrafts.inHouseUsed(updated, Department.PRODUCTION))
+        assertEquals(0, EmpireProductionCrafts.assess(shooting).extraCost)
+        assertEquals(1, EmpireProductionCrafts.inHouseUsed(shooting, Department.PRODUCTION, CraftStage.SHOOTING))
     }
 
     @Test fun departmentPurchaseIsAtomicAndSettlesThroughTheExistingLedger() {

@@ -38,6 +38,7 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
     val nextMonth = (save.gameDay + 1..save.gameDay + 32).first(BusinessCalendar::monthBoundary)
     val nextLoanPayment = save.career.cash.toLong() -
         FinanceLedger(save.career.cash, save.loans, save.overdue).month().cash
+    val studioCosts = save.monthlyOperatingCosts(nextMonth)
     val nextTheaterBills = save.theaters.filter { it.operating(nextMonth) }.sumOf { it.acquisition.monthly }
     var report by remember { mutableStateOf("Balance") }
     val lastCompletedMonth = CashJournal.month(nextMonth) - 1
@@ -71,6 +72,11 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
                     Text("Upcoming bills", style = MaterialTheme.typography.titleSmall)
                     Text("Payroll ₹${payroll}L · ${empireCalendarDate(nextMonth)}")
                     if (nextLoanPayment > 0) Text("Estimated bank payment ₹${nextLoanPayment}L · ${empireCalendarDate(nextMonth)}")
+                    if (studioCosts.total > 0) {
+                        Text("Studio operations ₹${studioCosts.total}L · ${empireCalendarDate(nextMonth)}")
+                        Text("Maintenance ₹${studioCosts.maintenance}L · Utilities ₹${studioCosts.utilities}L · Insurance ₹${studioCosts.insurance}L",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
                     if (nextTheaterBills > 0) Text("Theater operating bills ₹${nextTheaterBills}L · ${empireCalendarDate(nextMonth)}")
                     save.streamingPayments.sortedBy { it.dueDay }.take(5).forEach {
                         Text("${empireCalendarDate(it.dueDay)} · ${it.buyer} owes ₹${it.amount}L for ${it.film}")

@@ -6,7 +6,7 @@ internal fun Save.productionReserves(): ProductionReserves {
     val payroll = BusinessCalendar.employeeCost(managers.sumOf { it.salary } + craftStaff.salaries, false)
     val loan = (career.cash.toLong() - FinanceLedger(career.cash, loans, overdue).month().cash).coerceAtLeast(0)
     val parked = slots.movies.sumOf { it.commitment().total + payroll.toLong() + loan }
-    return ProductionReserves(payroll, loan, parked, (career.cash.toLong() - loan - parked).coerceIn(0, Int.MAX_VALUE.toLong()).toInt())
+    return ProductionReserves(payroll, loan, parked, (career.cash.toLong() - loan - parked - nextStudioOperatingCosts().total).coerceIn(0, Int.MAX_VALUE.toLong()).toInt())
 }
 
 internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: String?, endDay: Int): Save? {
