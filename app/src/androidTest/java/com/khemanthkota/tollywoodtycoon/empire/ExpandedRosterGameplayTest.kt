@@ -1,11 +1,11 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import android.util.Log
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -29,24 +29,30 @@ class ExpandedRosterGameplayTest {
                 FilmPlan("On set", Genre.DRAMA, Talent.NEWCOMER, Director.DEBUT, 200), false, 42
             ), stage = 1, stageReadyDay = 30)
             assertTrue(store.write(Save(career = Career(seed = 42), slots = ProductionSlots(listOf(parked)))))
+            Log.i("CinemaCastingTest", "Opening production screen")
             compose.setContent { EmpireScreen(onBack = {}) }
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
-            compose.onNodeWithText("Movie title").performScrollTo().performTextInput("New film")
+            Log.i("CinemaCastingTest", "Entering story and checking booking block")
+            compose.onNodeWithText("Movie title").performScrollTo().performTextReplacement("New film")
             compose.onNodeWithText("Original story").performScrollTo().performClick()
-            compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A stage manager protects the crew.")
+            compose.onNodeWithText("Story premise").performScrollTo().performTextReplacement("A stage manager protects the crew.")
             compose.onNodeWithText("Greenlight movie").performScrollTo().assertIsNotEnabled()
 
+            Log.i("CinemaCastingTest", "Searching actors")
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
-            compose.onNodeWithText("Search by name").performTextInput(Talent.VIHAN_RAYAPUDI.displayName)
+            compose.onNodeWithText("Search by name").performTextReplacement(Talent.VIHAN_RAYAPUDI.displayName)
             compose.onNodeWithText(Talent.VIHAN_RAYAPUDI.displayName).performClick()
 
+            Log.i("CinemaCastingTest", "Searching actresses")
             compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
-            compose.onNodeWithText("Search by name").performTextInput(Talent.KAVYA_PEDDANA.displayName)
+            compose.onNodeWithText("Search by name").performTextReplacement(Talent.KAVYA_PEDDANA.displayName)
             compose.onNodeWithText(Talent.KAVYA_PEDDANA.displayName).performClick()
 
+            Log.i("CinemaCastingTest", "Searching directors")
             compose.onNodeWithText("Find a director").performScrollTo().performClick()
-            compose.onNodeWithText("Search by name").performTextInput(Director.SUMAN_PATURI.displayName)
+            compose.onNodeWithText("Search by name").performTextReplacement(Director.SUMAN_PATURI.displayName)
             compose.onNodeWithText(Director.SUMAN_PATURI.displayName).performClick()
+            Log.i("CinemaCastingTest", "Greenlighting with all three selections")
             compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("300")
             compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
             compose.waitForIdle()

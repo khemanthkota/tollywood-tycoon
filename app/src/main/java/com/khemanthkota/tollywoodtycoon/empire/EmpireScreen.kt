@@ -1100,7 +1100,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Modifier.testTag("lead-cast-roster"), save.slots::bookedProduction) { selectedCelebrity = it }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { selectedCelebrity = cast.profile() }) { Text(cast.displayName) }
-                OutlinedButton(onClick = { searchedRole = null; searchCast = true }) { Text("Find lead talent") }
+                OutlinedButton(onClick = { searchedRole = LeadRole.ACTOR; searchCast = true }) { Text("Find lead talent") }
             }
             Text("Lead actress")
             EmpireCastingCards(castRoster.filter { it.role == LeadRole.ACTRESS }, leadActress, Talent::profile, ::selectLead,
