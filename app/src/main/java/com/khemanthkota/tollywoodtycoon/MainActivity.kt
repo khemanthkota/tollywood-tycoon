@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
                     var mode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("home") }
                     when (mode) {
-                        "empire" -> com.khemanthkota.tollywoodtycoon.empire.EmpireScreen({ mode = "home" }, Modifier.padding(padding))
+                        "empire" -> com.khemanthkota.tollywoodtycoon.empire.EmpireScreen({ mode = "home" }, Modifier.padding(padding).consumeWindowInsets(padding))
                         "trivia" -> {
                             androidx.activity.compose.BackHandler { mode = "home" }
                             TriviaGame(Modifier.padding(padding))

@@ -241,13 +241,30 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 else error = "Decision save failed."
             }
             AlertDialog(onDismissRequest = {}, title = { Text(queuedEvent.title) },
-                text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Cash available for this decision: ₹${available}L")
-                    if (error.isNotEmpty()) Text(error)
+                text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.fillMaxWidth().height(60.dp)) {
+                        EmpireStageScene(queuedEvent.stage.ordinal.coerceAtMost(3))
+                    }
+                    Text("Clock paused · ₹${available}L available")
+                    if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
                     queuedEvent.choices.forEach { choice ->
-                        Button(enabled = choice.cost <= available, onClick = { resolveEvent(choice) }) {
-                            val recommendation = if (choice == recommended) " • Manager recommends" else ""
-                            Text("${choice.label} • ₹${choice.cost}L • Quality ${choice.quality} • ${choice.delay} days$recommendation")
+                        val enabled = choice.cost <= available
+                        val content: @Composable RowScope.() -> Unit = {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                Text(choice.label)
+                                Text(
+                                    "₹${choice.cost}L · Quality ${choice.quality} · ${choice.delay} days",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                                if (choice == recommended) Text("Manager recommends", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        if (choice == recommended) {
+                            Button(onClick = { resolveEvent(choice) }, enabled = enabled,
+                                modifier = Modifier.fillMaxWidth(), content = content)
+                        } else {
+                            OutlinedButton(onClick = { resolveEvent(choice) }, enabled = enabled,
+                                modifier = Modifier.fillMaxWidth(), content = content)
                         }
                     }
                 } }, confirmButton = {})
@@ -638,7 +655,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         } else {
             OutlinedTextField(title, { title = it }, label = { Text("Movie title") }, singleLine = true)
             val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration
-            Text("Genre • Audience forecast for game day ${estimateDay + 1}")
+            Text("Genre • Audience forecast for ${empireCalendarDate(estimateDay)}")
             MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals).forEach { signal ->
                 FilterChip(
                     selected = genre == signal.genre,
@@ -695,7 +712,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val prospect = roster.prospect(c.seed, save.gameDay)
             val scoutingCash = studioSpendingCash
             if (prospect == null) Text("All scouting prospects are available for casting.")
-            else if (save.gameDay < roster.nextScoutingDay) Text("Next scouting session opens on day ${roster.nextScoutingDay + 1}.")
+            else if (save.gameDay < roster.nextScoutingDay) Text("Next scouting session opens ${empireCalendarDate(roster.nextScoutingDay)}.")
             else {
                 Text("${prospect.displayName} • Skill ${prospect.skill} • Audience appeal ${prospect.appeal}")
                 Text("Casting fee ₹${prospect.fee}L. Scouting adds the actor to your casting roster.")
@@ -713,7 +730,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
         if (tab == "Market") {
-            Text("Audience trends • Game day ${save.gameDay + 1}", style = MaterialTheme.typography.titleLarge)
+            Text("Audience trends • ${empireCalendarDate(save.gameDay)}", style = MaterialTheme.typography.titleLarge)
             val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration
             MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals)
                 .sortedByDescending { it.demandToday }
@@ -725,7 +742,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val market = EmpireMarket.round(c.seed, c.rivals)
             c.rivals.sortedByDescending { it.cash }.forEach { s ->
                 Text("${s.name} • ₹${s.cash} lakh • ${s.preferredGenre.name}")
-                Text("Target release: day ${StudioEvents.targetDay(s,save.gameDay)+1}")
+                Text("Target release · ${empireCalendarDate(StudioEvents.targetDay(s,save.gameDay))}")
             }
             market.rivals.forEach { release -> Text("Upcoming rival release: ${release.studio} • ${release.genre.name}") }
         }
@@ -738,7 +755,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Text("$available of $open open studio screens available for a premiere")
         }
         save.theaters.forEach { t ->
-            Text("${t.id} • ${t.acquisition.name} • ${if(t.operating(save.gameDay)) "Open" else "Opens day ${t.openingDay + 1}"}")
+            Text("${t.id} • ${t.acquisition.name} • ${if(t.operating(save.gameDay)) "Open" else "Opens ${empireCalendarDate(t.openingDay)}"}")
             OutlinedButton(onClick={
                 val updated=save.copy(theaters=save.theaters.filterNot { it.id==t.id },career=c.copy(cash=Math.addExact(c.cash,StudioEvents.resale(t))))
                 if(store.write(updated)) save=updated else error="Save failed."
@@ -853,7 +870,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Text("Owned assets: ${save.owned.count { it.owner == "player" }}")
         economy.assets.filter { it.owner == "player" }.forEach { a ->
             Text(EmpireAssetCatalog.allTechnologies.first { it.id == a.technologyId }.name + " • ₹${a.value} lakh • Debt ₹${a.debt} lakh")
-            if (a.renter != null) { Text("Booked by ${a.renter} until day ${a.bookedUntil}") }
+            if (a.renter != null) { Text("Booked by ${a.renter} until ${empireCalendarDate(a.bookedUntil)}") }
             else if (a.debt == 0) {
                 val renter = c.rivals.filter { it.cash >= a.value/10+100 }.maxByOrNull { it.cash }
                 if (renter != null) Button(enabled = pending == null && save.slots.movies.isEmpty(), onClick = {
@@ -938,7 +955,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         Text("Upcoming streaming payments", style = MaterialTheme.typography.titleMedium)
         if(save.streamingPayments.isEmpty()) Text("No outstanding streaming payments")
-        save.streamingPayments.sortedBy { it.dueDay }.forEach { Text("${it.film} • ${it.buyer} • ₹${it.amount}L • Day ${it.dueDay}") }
+        save.streamingPayments.sortedBy { it.dueDay }.forEach { Text("${it.film} • ${it.buyer} • ₹${it.amount}L • ${empireCalendarDate(it.dueDay)}") }
         Text("Studio history", style = MaterialTheme.typography.titleLarge)
         save.history.indices.reversed().forEach { index ->
             val film = save.history[index]
@@ -957,7 +974,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         film.productionDecisions.forEach { decision ->
                             val event = EmpireEventCatalog.find(decision.eventId)
                             val choice = event?.choices?.firstOrNull { it.id == decision.choiceId }
-                            Text("Day ${decision.day + 1} • ${event?.title ?: decision.eventId}")
+                            Text("${empireCalendarDate(decision.day)} • ${event?.title ?: decision.eventId}")
                             Text("${choice?.label ?: decision.choiceId} • ₹${decision.cost}L • Quality ${decision.quality} • ${decision.delay} days")
                         }
                     } },
