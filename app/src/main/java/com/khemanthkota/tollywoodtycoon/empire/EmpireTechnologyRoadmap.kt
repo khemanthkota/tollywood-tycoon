@@ -45,7 +45,7 @@ object EmpireTechnologyRoadmap {
                     id = "${root}_$g", name = "$name – ${generation.improvement}",
                     earliestYear = generation.year, price = basePrice * generation.costFactor / 100,
                     supply = (20 - f / 2 - g).coerceAtLeast(2),
-                    requiredFilms = 3 + g * 3,
+                    requiredFilms = if (g == 0) 0 else 3 + g * 3,
                     requiredAchievements = if (g == 0) emptySet() else setOf(family.achievement),
                     prerequisites = if (g == 0) emptySet() else setOf("${root}_${g-1}"),
                     maintenancePercent = 3 + g / 3,

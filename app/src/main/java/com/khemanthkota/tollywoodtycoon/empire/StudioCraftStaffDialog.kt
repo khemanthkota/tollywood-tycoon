@@ -26,6 +26,7 @@ internal fun StudioCraftStaffDialog(
     availableCash: Long,
     managerSalaries: Int,
     assets: CraftAssets,
+    canChange: Boolean,
     onInvest: (FilmCraft, CraftAssetKind) -> Boolean,
     onSave: (StaffChange) -> Boolean,
     onDismiss: () -> Unit
@@ -43,6 +44,7 @@ internal fun StudioCraftStaffDialog(
                 Text("Equipment and facilities cost ₹${assets.upkeep}L each month · ₹${assets.upkeep * 12}L each year.")
                 EmpireInfo("Build your studio", "Hire people for the jobs you use often. Buy tools and workspaces to help them do better work. Start with a few crafts and pay other studios for the rest.")
                 Text("Specialists gain experience on each completed film. Wages come from studio payroll.")
+                if (!canChange) Text("Finish or cancel current films to change studio resources.")
                 if (saveError) Text("Staff change could not be saved.", color = MaterialTheme.colorScheme.error)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CraftStage.entries.forEach { group ->
@@ -64,26 +66,27 @@ internal fun StudioCraftStaffDialog(
                             EmpireGameplayAction(
                                 "${if (level == null) "Buy" else "Upgrade to"} ${next.label} ${kind.label.lowercase()} · ₹${price}L",
                                 "Adds ₹${extraUpkeep}L each month (₹${extraUpkeep * 12}L a year). Helps your own staff make better work. Each purchased level gives one more craft quality point.",
-                                enabled = availableCash >= price + extraUpkeep,
+                                enabled = canChange && availableCash >= price + extraUpkeep,
                                 onClick = { saveError = !onInvest(role.craft, kind) },
                             )
                         }
                     }
+                    Text(role.purpose, style = MaterialTheme.typography.bodySmall)
                     val specialist = staff.specialists[role]
                     if (specialist == null) {
                         Text("₹${role.salary}L per month")
                         val hire = staff.recruit(role, availableCash, managerSalaries)
-                        TextButton(enabled = hire != null, onClick = { hire?.let(::apply) }) {
+                        TextButton(enabled = canChange && hire != null, onClick = { hire?.let(::apply) }) {
                             Text("Recruit · ₹${role.hiringCost}L")
                         }
                     } else {
                         Text("Skill ${specialist.skill} · Films ${specialist.filmCredits} · ₹${role.salary}L/month")
                         Row {
                             val training = staff.train(role, availableCash)
-                            TextButton(enabled = training != null, onClick = { training?.let(::apply) }) {
+                            TextButton(enabled = canChange && training != null, onClick = { training?.let(::apply) }) {
                                 Text("Train · ₹${role.trainingCost}L")
                             }
-                            TextButton(onClick = { apply(staff.dismiss(role)) }) { Text("Dismiss") }
+                            TextButton(enabled = canChange, onClick = { apply(staff.dismiss(role)) }) { Text("Dismiss") }
                         }
                     }
                 }
@@ -91,4 +94,31 @@ internal fun StudioCraftStaffDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
+}
+
+private val CraftStaffRole.purpose: String get() = when (this) {
+    CraftStaffRole.WRITING -> "Turns a story into scenes and dialogue."
+    CraftStaffRole.CAMERA -> "Plans how the pictures look."
+    CraftStaffRole.POSTPRODUCTION -> "Puts scenes in order and keeps the story moving."
+    CraftStaffRole.MARKETING -> "Tells people about the movie."
+    CraftStaffRole.DIRECTION -> "Guides the team as it tells the story."
+    CraftStaffRole.ACTING -> "Brings characters to life."
+    CraftStaffRole.CAMERA_OPERATIONS -> "Runs the camera and keeps shots steady."
+    CraftStaffRole.LIGHTING -> "Helps people see what matters in a scene."
+    CraftStaffRole.ART_DIRECTION -> "Designs the world where the story happens."
+    CraftStaffRole.SET_CONSTRUCTION -> "Builds places the actors can use."
+    CraftStaffRole.MAKEUP -> "Helps faces look right for each scene."
+    CraftStaffRole.COSTUMES -> "Chooses clothes that fit the characters."
+    CraftStaffRole.HAIR_STYLING -> "Styles hair to match each character."
+    CraftStaffRole.STUNTS -> "Helps the team film risky-looking action safely."
+    CraftStaffRole.CHOREOGRAPHY -> "Plans dances and shared movements."
+    CraftStaffRole.MUSIC -> "Uses music to help viewers feel the story."
+    CraftStaffRole.SINGING -> "Records voices for songs."
+    CraftStaffRole.SOUND_RECORDING -> "Records clear voices and sounds on set."
+    CraftStaffRole.DUBBING -> "Records dialogue after filming."
+    CraftStaffRole.VISUAL_EFFECTS -> "Adds or changes pictures on a computer."
+    CraftStaffRole.PRACTICAL_EFFECTS -> "Makes effects like rain or smoke on set."
+    CraftStaffRole.COLOR_GRADING -> "Adjusts colors so the scenes look right together."
+    CraftStaffRole.PRODUCTION_MANAGEMENT -> "Organizes the people, money, and schedule."
+    CraftStaffRole.TRANSPORTATION -> "Gets people and tools to filming locations."
 }

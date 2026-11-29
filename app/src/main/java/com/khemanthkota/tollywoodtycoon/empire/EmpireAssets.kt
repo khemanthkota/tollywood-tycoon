@@ -103,7 +103,7 @@ data class AssetEconomy(val assets: List<StudioAsset>, val balances: Map<String,
 object EmpireAssetCatalog {
     // Illustrative technology gates, not forecasts. Discovery is separate from calendar availability.
     val technologies = listOf(
-        AssetTechnology("digital4k","Digital cinema camera",2026,40,30,3,emptySet()),
+        AssetTechnology("digital4k","Digital cinema camera",2026,40,30,0,emptySet()),
         AssetTechnology("largeformat","Large-format cinema camera",2026,250,4,8,setOf("cinematography")),
         AssetTechnology("ledstage","LED virtual production stage",2026,600,3,10,setOf("technical"),setOf("digital4k")),
         AssetTechnology("robotcamera","Autonomous robotic camera rig",2035,180,8,12,setOf("technical"),setOf("digital4k")),

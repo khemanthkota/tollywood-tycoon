@@ -1500,7 +1500,17 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             Card { Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Text(t.name)
                 Text("₹${t.price} lakh • ${available.size} available")
-                Text("Requires ${t.requiredFilms} films • ${t.requiredAchievements.joinToString().ifEmpty { "No extra achievement" }}")
+                if (!eligible) {
+                    val remaining = (t.requiredFilms - c.completed).coerceAtLeast(0)
+                    if (remaining > 0) Text("Release $remaining more ${if (remaining == 1) "film" else "films"} to unlock.")
+                    (t.requiredAchievements - achievements).forEach {
+                        Text(when (it) {
+                            "cinematography" -> "Cinematography: make three films rated 75 or higher."
+                            "technical" -> "Technical: make three films rated 80 or higher."
+                            else -> "Requires the $it achievement."
+                        })
+                    }
+                }
                 Button(enabled = pending == null && save.slots.movies.isEmpty() && eligible && c.cash >= t.price && available.isNotEmpty(),
                     onClick = { transact { economy.buy(available.first().id,"player",t.price,eligibility,industry) } }) { Text("Purchase") }
                 Button(enabled = pending == null && save.slots.movies.isEmpty() && eligible && c.cash >= t.price && available.isNotEmpty(), onClick = { auctionAsset = available.first(); bidText = t.price.toString() }) { Text("Enter auction") }
@@ -1579,14 +1589,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Text("${it.film} • ${it.buyer} • ₹${it.amount}L • ${empireCalendarDate(it.dueDay)}")
             }
         }
-        if (tab == "Career" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing studio finances or staff.") }
-        if (tab == "Career" && pending == null && save.slots.movies.isEmpty()) {
+        if (tab == "Assets" || tab == "Career") {
         var showCraftStaff by remember { mutableStateOf(false) }
-        OutlinedButton(onClick = { showCraftStaff = true }) {
+        OutlinedButton(onClick = { clockSpeed = 0; showCraftStaff = true }) {
             Text("Craft ownership and staff · ${save.craftStaff.specialists.size}/${CraftStaffRole.entries.size}")
         }
         if (showCraftStaff) {
             StudioCraftStaffDialog(save.craftStaff, studioSpendingCash, save.managers.sumOf { it.salary }, save.craftAssets,
+                canChange = pending == null && save.slots.movies.isEmpty(),
                 onInvest = { role, kind ->
                     val updated = save.investInCraft(role, kind)
                     if (updated == null || !store.write(updated, reason = "${kind.label} investment · ${role.name}")) false
@@ -1604,6 +1614,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 onDismiss = { showCraftStaff = false }
             )
         }
+        }
+        if (tab == "Career" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing studio finances or staff.") }
+        if (tab == "Career" && pending == null && save.slots.movies.isEmpty()) {
         Text("Department managers",style=MaterialTheme.typography.titleLarge)
         if(c.completed<5) Text("Managers unlock after five films.")
         else Department.values().forEach { department ->
