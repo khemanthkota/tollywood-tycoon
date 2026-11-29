@@ -89,7 +89,9 @@ object EmpireEngine {
         return Production(plan, career.completed >= 2 && random.nextInt(100) < 55, random.nextInt(), capability, script = script)
     }
     fun finish(career: Career, production: Production, response: Response? = null, crafts: Map<FilmCraft,CraftInvestment> = emptyMap()): Pair<Career, FilmResult> = finishWithRights(career, production, response, crafts, null)
-    internal fun finishWithRights(career: Career, production: Production, response: Response?, crafts: Map<FilmCraft,CraftInvestment>, rightsBook: RightsBook?, forecast: ReleaseForecast? = null): Pair<Career, FilmResult> {
+    internal fun finishWithRights(career: Career, production: Production, response: Response?, crafts: Map<FilmCraft,CraftInvestment>, rightsBook: RightsBook?, forecast: ReleaseForecast? = null,
+        staff: CraftStaff = CraftStaff()
+    ): Pair<Career, FilmResult> {
         val p = production.plan
         require(p.budget in p.minimumCost..career.cash)
         require(!production.event || response != null)
@@ -106,7 +108,7 @@ object EmpireEngine {
         } ?: adjustedQuality
         val characterFit = production.script?.suitability(p.cast)?.qualityDelta ?: 0
         val quality = (underlyingQuality + p.creativeControl.qualityAdjustment(p.director, p.genre) +
-            production.eventLedger.balancedQualityDelta + characterFit).coerceIn(0, 100)
+            production.eventLedger.balancedQualityDelta + characterFit + staff.qualityBonus).coerceIn(0, 100)
         val genreDemand = when (p.genre) {
             Genre.ACTION -> 1.15
             Genre.COMEDY -> 1.05
