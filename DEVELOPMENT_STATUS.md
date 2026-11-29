@@ -288,3 +288,8 @@ Existing career saves default to their original sourcing rules so an upgrade doe
 
 - Studio shows **Buy or upgrade craft resources** above production when no film is active or parked. The setup guide links directly to the same shop. Assets and Career still use the shared purchase and staff dialog.
 - The debug APK built from `0b90ef7` and all six targeted ownership tests passed. The API 35 phone emulator rendered the new Studio shortcut above the production action.
+
+### First-film cash reserve
+
+- For careers with funded crew planning, craft purchases, upgrades and paid staff changes preserve ₹700L for the first production after upcoming bills. The shop shows the remaining craft shopping budget. Resale stays available for studios that already spent their cash.
+- All 13 targeted ownership and staff tests passed, including an attempted shopping spree followed by successful Greenlight. The Android debug APK built from pushed commit `bf9e26c`.
