@@ -49,7 +49,7 @@ enum class Response(val cost: Int, val quality: Int, val delay: Int) {
 }
 data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null, val originalPremise: String? = null)
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
-    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity()) {
+    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val performance: FilmPerformance? = null) {
     val profit get() = revenue - cost
 }
 object EmpireEngine {
@@ -114,7 +114,19 @@ object EmpireEngine {
         val revenue = (gross * (career.difficulty.boxOfficeSharePercent / 100.0)).roundToInt() + rights
         val result = FilmResult(p.title, quality, gross, rights, revenue, cost,
             (choice?.delay ?: 0) + production.eventLedger.delayDays, genre = p.genre,
-            productionDecisions = production.eventLedger.decisions)
+            productionDecisions = production.eventLedger.decisions,
+            performance = FilmPerformance(
+                approvedBudget = p.budget,
+                leadAppeal = p.cast.appeal,
+                storyFit = production.script?.suitability(p.cast)?.name,
+                audienceResponse = surprise.name.takeUnless { rightsBook?.directStreaming == true },
+                demandPercent = (demand * 100).roundToInt().takeUnless { rightsBook?.directStreaming == true },
+                screenCount = forecast?.availableScreens?.takeUnless { rightsBook?.directStreaming == true },
+                occupancyPercent = forecast?.occupancy?.let { (it * 100).roundToInt() }?.takeUnless { rightsBook?.directStreaming == true },
+                competingReleases = forecast?.rivals?.size?.takeUnless { rightsBook?.directStreaming == true },
+                directStreaming = rightsBook?.directStreaming == true,
+                studioSharePercent = career.difficulty.boxOfficeSharePercent,
+            ))
         val next = career.copy(cash = career.cash + result.profit, completed = career.completed + 1,
             credibility = (career.credibility + if (result.profit >= 0) 4 else -5).coerceIn(0, 100),
             audience = (career.audience + (quality - 60) / 5).coerceIn(0, 100), seed = rng.nextInt(), rivals = EmpireMarket.settle(career.rivals, market), genreHits = if (EmpireMastery.isHit(result)) career.genreHits + (p.genre to ((career.genreHits[p.genre] ?: 0) + 1)) else career.genreHits)

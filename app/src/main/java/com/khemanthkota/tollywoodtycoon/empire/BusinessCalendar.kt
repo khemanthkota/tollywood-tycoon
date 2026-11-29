@@ -4,7 +4,10 @@ package com.khemanthkota.tollywoodtycoon.empire
 internal data class BusinessAccounts(val taxableProfit: Long = 0, val arrears: Long = 0, val lastTax: Long = 0) {
     fun record(profit: Long) = copy(taxableProfit = Math.addExact(taxableProfit, profit))
 }
-internal data class BusinessDay(val cash: Int, val accounts: BusinessAccounts)
+internal data class BusinessDay(
+    val cash: Int, val accounts: BusinessAccounts,
+    val arrearsPaid: Long = 0, val payrollPaid: Long = 0, val facilityPaid: Long = 0, val taxPaid: Long = 0,
+)
 internal object BusinessCalendar {
     fun monthBoundary(day: Int): Boolean {
         require(day > 0)
@@ -22,6 +25,12 @@ internal object BusinessCalendar {
         val tax = if(annual) profit.coerceAtLeast(0)/4 else 0L
         val due = Math.addExact(accounts.arrears, Math.addExact(operatingExpense, Math.addExact(payroll, tax)))
         val paid = minOf(due,(cash.toLong()-reserved).coerceAtLeast(0))
-        return BusinessDay(Math.toIntExact(cash.toLong()-paid),BusinessAccounts(if(annual) 0 else profit,due-paid,if(annual) tax else accounts.lastTax))
+        val arrearsPaid = minOf(accounts.arrears, paid)
+        val payrollPaid = minOf(payroll, paid - arrearsPaid)
+        val facilityPaid = minOf(operatingExpense, paid - arrearsPaid - payrollPaid)
+        return BusinessDay(Math.toIntExact(cash.toLong() - paid),
+            BusinessAccounts(if (annual) 0 else profit, due - paid, if (annual) tax else accounts.lastTax),
+            arrearsPaid, payrollPaid, facilityPaid, paid - arrearsPaid - payrollPaid - facilityPaid)
+
     }
 }

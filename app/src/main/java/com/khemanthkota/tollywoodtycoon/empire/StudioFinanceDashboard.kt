@@ -1,0 +1,136 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+internal fun EmpireInfo(label: String, explanation: String) {
+    var open by remember { mutableStateOf(false) }
+    TextButton(onClick = { open = true }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+        Text("ⓘ $label")
+    }
+    if (open) AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(label) },
+        text = { Text(explanation) },
+        confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } }
+    )
+}
+
+@Composable
+internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJournal, payroll: Int, onClose: () -> Unit) {
+    val receivables = save.streamingPayments.sumOf { it.amount.toLong() }
+    val liabilities = save.accounts.arrears + save.overdue + save.loans.sumOf { it.outstanding.toLong() } +
+        save.owned.sumOf { it.debt.toLong() }
+    val assets = save.owned.sumOf { it.value.toLong() } + save.theaters.sumOf { StudioEvents.resale(it).toLong() }
+    val production = save.slots.movies.sumOf { it.commitment().total } +
+        (save.pending?.let { movie ->
+            movie.plan.budget.toLong() + movie.eventLedger.totalCost +
+                EmpireProductionCrafts.assess(save.crafts).extraCost + movie.crisisReserve(save.response)
+        } ?: 0)
+    val nextMonth = (save.gameDay + 1..save.gameDay + 32).first(BusinessCalendar::monthBoundary)
+    var report by remember { mutableStateOf("Balance") }
+    val lastCompletedMonth = CashJournal.month(nextMonth) - 1
+    val month = CashJournal.month(save.gameDay + 1)
+    val year = CashJournal.year(save.gameDay + 1)
+    AlertDialog(onDismissRequest = onClose, title = { Text("Studio finances") }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row {
+                listOf("Balance", "Monthly", "Annual").forEach { name ->
+                    TextButton(onClick = { report = name }, enabled = report != name,
+                        contentPadding = PaddingValues(horizontal = 8.dp)) { Text(name) }
+                }
+            }
+            when (report) {
+                "Balance" -> {
+                    Text("Available cash ₹${available.coerceAtLeast(0)}L", style = MaterialTheme.typography.titleLarge)
+                    Text("Total studio cash ₹${save.career.cash}L")
+                    Text("Committed to productions ₹${production}L")
+                    Text("Outstanding rights receivables ₹${receivables}L")
+                    Text("Recorded liabilities ₹${liabilities}L")
+                    Text("Estimated net worth ₹${save.career.cash + assets + receivables - liabilities}L")
+                    Text("Films ${save.career.completed} · Credibility ${save.career.credibility} · Audience ${save.career.audience}")
+                    Text("Next payroll ₹${payroll}L · ${empireCalendarDate(nextMonth)}")
+                    save.streamingPayments.sortedBy { it.dueDay }.take(5).forEach {
+                        Text("${empireCalendarDate(it.dueDay)} · ${it.buyer} owes ₹${it.amount}L for ${it.film}")
+                    }
+                    EmpireInfo("Available cash", "Cash you can spend after reserving production commitments, payroll and loan payments. A signed ₹200L streaming deal remains a receivable until the platform pays.")
+                }
+                "Monthly" -> {
+                    CashStatement("Current month", journal.statement { CashJournal.month(it) == month })
+                    if (lastCompletedMonth >= 0) CashStatement("Previous month", journal.statement {
+                        CashJournal.month(it) == lastCompletedMonth
+                    })
+                }
+                "Annual" -> {
+                    CashStatement("Current financial year", journal.statement { CashJournal.year(it) == year })
+                    if (year > 0) CashStatement("Previous financial year", journal.statement { CashJournal.year(it) == year - 1 })
+                    Text("Current taxable result ₹${save.accounts.taxableProfit}L")
+                    Text("Last annual tax assessed ₹${save.accounts.lastTax}L")
+                }
+            }
+            if (report != "Balance") Text(
+                journal.started?.let { "Cash records available from ${empireCalendarDate(it)}." }
+                    ?: "Cash records start with your next saved activity."
+            )
+            HorizontalDivider()
+            Text("Recent cash activity", style = MaterialTheme.typography.titleMedium)
+            if (journal.movements.isEmpty()) Text("No recorded cash movements.")
+            journal.movements.asReversed().take(8).forEach {
+                Text("${empireCalendarDate(it.day)} · ${it.reason} · ${if (it.amount > 0) "+" else "−"}₹${kotlin.math.abs(it.amount)}L")
+            }
+        }
+    }, confirmButton = { TextButton(onClick = onClose) { Text("Close") } })
+}
+
+@Composable
+private fun CashStatement(label: String, totals: Pair<Long, Long>) {
+    val (received, paid) = totals
+    Text(label, style = MaterialTheme.typography.titleMedium)
+    Text("Received ₹${received}L · Paid ₹${paid}L")
+    Text("Net cash flow ₹${received - paid}L")
+}
+
+@Composable
+internal fun FilmPerformanceSummary(film: FilmResult, finances: FilmProfitAndLoss) {
+    val details = film.performance
+    Text("Production quality ${film.quality}/100 · ${if (finances.recognizedProfit >= 0) "Broke even or profitable" else "Commercial loss"}")
+    EmpireInfo("Production quality", "Craft, casting and production decisions shape the quality score. Even a 97/100 film can lose money if studio receipts fall short of its cost.")
+    if (details != null) {
+        val budgetDifference = finances.productionCost - details.approvedBudget
+        val budgetStatus = when {
+            budgetDifference == 0L -> "On budget"
+            budgetDifference > 0 -> "Over by ₹${budgetDifference}L"
+            else -> "Under by ₹${-budgetDifference}L"
+        }
+        Text("Approved budget ₹${details.approvedBudget}L · $budgetStatus")
+        details.storyFit?.let { Text("Lead story fit · ${performanceLabel(it)}") }
+        Text("Lead drawing power ${details.leadAppeal}/100")
+        if (details.directStreaming) {
+            Text("The film premiered exclusively on streaming.")
+        } else {
+            details.audienceResponse?.let { Text("Audience word of mouth · ${performanceLabel(it)}") }
+            details.demandPercent?.let { Text("Release demand ${it}% of baseline") }
+            details.screenCount?.let { Text("Available screens $it · ${details.competingReleases ?: 0} competing releases") }
+            details.occupancyPercent?.let { Text("Estimated theater occupancy ${it}%") }
+        }
+    } else {
+        Text("This release predates detailed audience and distribution tracking.")
+    }
+    Text("Recorded production delays ${film.delay} days")
+    if (finances.recognizedProfit < 0) {
+        val additional = finances.additionalGrossToBreakEven(details?.studioSharePercent)
+        if (additional != null && details?.directStreaming != true) {
+            Text("Break-even gap · about ₹${additional}L more box-office gross at the same revenue split and rights income")
+        } else {
+            Text("Break-even gap · ₹${-finances.recognizedProfit}L more producer revenue")
+        }
+    }
+}
+
+private fun performanceLabel(name: String) = name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }

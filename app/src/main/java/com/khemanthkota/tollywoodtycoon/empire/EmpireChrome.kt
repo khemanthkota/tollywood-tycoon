@@ -17,11 +17,13 @@ import androidx.compose.ui.unit.dp
 internal fun EmpireToolbar(
     day: Int,
     speed: Int,
+    availableCash: Long,
     onSpeed: (Int) -> Unit,
     onBack: () -> Unit,
     onFinances: () -> Unit,
     onAudio: () -> Unit,
-    onDeadlineSettings: () -> Unit
+    onDeadlineSettings: () -> Unit,
+    onLearning: () -> Unit
 ) {
     var speedMenu by remember { mutableStateOf(false) }
     var studioMenu by remember { mutableStateOf(false) }
@@ -29,8 +31,12 @@ internal fun EmpireToolbar(
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Games") }
             Text(empireCalendarDate(day), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            TextButton(onClick = onFinances, contentPadding = PaddingValues(horizontal = 6.dp),
+                modifier = Modifier.testTag("studio-cash")) {
+                Text("₹${availableCash.coerceAtLeast(0)}L", maxLines = 1)
+            }
             Box {
-                TextButton(onClick = { speedMenu = true }, modifier = Modifier.testTag("clock-speed")) {
+                TextButton(onClick = { speedMenu = true }, contentPadding = PaddingValues(horizontal = 6.dp), modifier = Modifier.testTag("clock-speed")) {
                     Text(if (speed == 0) "Paused" else "${speed}×")
                 }
                 DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
@@ -43,7 +49,7 @@ internal fun EmpireToolbar(
                 }
             }
             Box {
-                TextButton(onClick = { studioMenu = true }) { Text("More") }
+                TextButton(onClick = { studioMenu = true }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("More") }
                 DropdownMenu(expanded = studioMenu, onDismissRequest = { studioMenu = false }) {
                     DropdownMenuItem(text = { Text("Studio finances and stats") }, onClick = { studioMenu = false; onFinances() })
                     DropdownMenuItem(text = { Text("Audio settings") }, onClick = { studioMenu = false; onAudio() })

@@ -18,7 +18,7 @@ internal fun DirectorCreativeControlPicker(
     genre: Genre,
     onSelect: (DirectorCreativeControl) -> Unit
 ) {
-    Text("Creative control", style = MaterialTheme.typography.titleSmall)
+    EmpireInfo("Creative control", "Choose who approves creative decisions. Director-led control can suit a director with strong genre experience. Producer-led control can limit spending and reduce room for experimentation.")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         DirectorCreativeControl.entries.forEach { option ->
             FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(option.label) })
