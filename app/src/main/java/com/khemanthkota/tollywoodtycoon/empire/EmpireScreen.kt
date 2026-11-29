@@ -616,6 +616,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if (tab == "Studio") {
         StudioIdentityHeader(save.studioIdentity)
         Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth()) { Text("Start / resume production") }
+        EmpireStudioOverview(save, visibleDeadlines, ::reviewDeadline, { showFinances = true },
+            { tab = "Assets" }, { tab = "Market" })
         var editIdentity by remember { mutableStateOf(false) }
         OutlinedButton(onClick = { editIdentity = true }) { Text("Edit studio identity") }
         if (editIdentity) {
