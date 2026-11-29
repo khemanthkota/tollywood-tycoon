@@ -12,10 +12,10 @@ enum class Director(val fee: Int, val skill: Int) {
     DEBUT(20, 68), EXPERIENCED(75, 82), PREMIUM(150, 91)
 }
 data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
-    val director: Director, val budget: Int, val hybrid: HybridFilm? = null, val actress: Talent? = null) {
-    val castFees get() = cast.fee + (actress?.fee ?: 0)
-    val castSkill get() = actress?.let { (cast.skill + it.skill) / 2.0 } ?: cast.skill.toDouble()
-    val castAppeal get() = actress?.let { (cast.appeal + it.appeal) / 2 } ?: cast.appeal
+    val director: Director, val budget: Int, val hybrid: HybridFilm? = null, val actress: Talent? = null, val supportingCast: List<Talent> = emptyList()) {
+    val castFees get() = cast.fee + (actress?.fee ?: 0) + supportingCast.sumOf { it.fee }
+    val castSkill get() = (listOfNotNull(cast, actress) + supportingCast).map { it.skill }.average()
+    val castAppeal get() = (listOfNotNull(cast, actress) + supportingCast).map { it.appeal }.average().roundToInt()
     val minimumCost get() = castFees + director.fee + 60
 }
 data class Career(val cash: Int = 1000, val completed: Int = 0,
@@ -33,7 +33,7 @@ enum class Response(val cost: Int, val quality: Int, val delay: Int) {
 }
 data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger())
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
-    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val actor: Talent? = null, val actress: Talent? = null, val director: Director? = null) {
+    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val actor: Talent? = null, val actress: Talent? = null, val director: Director? = null, val supportingCast: List<Talent> = emptyList()) {
     val profit get() = revenue - cost
 }
 object EmpireEngine {
@@ -83,7 +83,7 @@ object EmpireEngine {
         val gross = if (rightsBook?.directStreaming == true) 0 else (opening * (0.8 + 5 * (quality / 100.0) * (quality / 100.0)) * surprise.multiplier * releaseFactor).roundToInt()
         val rights = rightsBook?.totalRevenue(gross)?.let { Math.toIntExact(it) } ?: (p.castAppeal * 1.2 + quality * .8).roundToInt()
         val revenue = (gross * .45).roundToInt() + rights
-        val result = FilmResult(p.title, quality, gross, rights, revenue, cost, (choice?.delay ?: 0) + production.eventLedger.delayDays, genre = p.genre, actor = p.cast, actress = p.actress, director = p.director)
+        val result = FilmResult(p.title, quality, gross, rights, revenue, cost, (choice?.delay ?: 0) + production.eventLedger.delayDays, genre = p.genre, actor = p.cast, actress = p.actress, director = p.director, supportingCast = p.supportingCast)
         val next = career.copy(cash = career.cash + result.profit, completed = career.completed + 1,
             credibility = (career.credibility + if (result.profit >= 0) 4 else -5).coerceIn(0, 100),
             audience = (career.audience + (quality - 60) / 5).coerceIn(0, 100), seed = rng.nextInt(), rivals = EmpireMarket.settle(career.rivals, market), genreHits = if (EmpireMastery.isHit(result)) career.genreHits + (p.genre to ((career.genreHits[p.genre] ?: 0) + 1)) else career.genreHits)
