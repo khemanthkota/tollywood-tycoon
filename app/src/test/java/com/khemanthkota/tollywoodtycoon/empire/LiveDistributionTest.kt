@@ -70,4 +70,24 @@ class LiveDistributionTest {
         assertEquals(film.gross, reduced.history.single().gross)
         assertEquals(mapOf(0 to 90), LiveDistribution.screensFor(reduced.history, 101, 100, 0))
     }
+    @Test fun changingOwnedRequestsKeepsTodaysBookingAndChangesFutureAllocationOnly() {
+        val ownedForecast = ReleaseForecast(100, emptyList(), emptyList(), 1.0, 100, .65, 2)
+        val film = ExhibitionRun.open(projection, ownedForecast)
+        val state = Save(history = listOf(film), gameDay = 100)
+        val reduced = requireNotNull(state.manageDistribution(0, DistributionAction.DROP_STUDIO_SCREEN, 0))
+        val revised = reduced.history.single()
+        val distribution = requireNotNull(revised.exhibition?.distribution)
+        assertEquals(1, distribution.requestedStudioScreens)
+        assertEquals(2, distribution.studioScreensOn(100, 100))
+        assertEquals(mapOf(0 to 1), LiveDistribution.screensFor(reduced.history, 101, 0, 2))
+        assertEquals(mapOf(0 to 0), LiveDistribution.screensFor(reduced.history, 107, 0, 2))
+        assertEquals(state.career.cash, reduced.career.cash)
+        assertEquals(film.gross, revised.gross)
+        assertEquals(film.revenue, revised.revenue)
+        assertNull(reduced.copy(gameDay = 106).manageDistribution(0, DistributionAction.ADD_STUDIO_SCREEN, 0))
+
+        val restored = requireNotNull(reduced.manageDistribution(0, DistributionAction.ADD_STUDIO_SCREEN, 0))
+        assertEquals(mapOf(0 to 2), LiveDistribution.screensFor(restored.history, 101, 0, 2))
+    }
+
 }

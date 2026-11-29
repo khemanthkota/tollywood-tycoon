@@ -111,6 +111,20 @@ internal fun EmpireMovieLibrary(
                         onDistribution(index, DistributionAction.PROMOTE)
                     }
                 }
+                val canAdjustOwned = gameDay.toLong() - film.actualReleaseDay in 0L until
+                    (LiveDistribution.STUDIO_BOOKING_DAYS - 1).toLong()
+                if (distribution.openingStudioScreens > 0 && canAdjustOwned) {
+                    val requested = distribution.requestedStudioScreens
+                    Text("Studio screens tomorrow · $requested of ${distribution.openingStudioScreens} opening slots")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        EmpireGameplayAction("Release studio screen",
+                            "Free one private screen from tomorrow. This may open capacity for a new premiere.",
+                            enabled = requested > 0) { onDistribution(index, DistributionAction.DROP_STUDIO_SCREEN) }
+                        EmpireGameplayAction("Request studio screen",
+                            "Request one of this release's original private screen slots from tomorrow. Capacity is shared with other active bookings.",
+                            enabled = requested < distribution.openingStudioScreens) { onDistribution(index, DistributionAction.ADD_STUDIO_SCREEN) }
+                    }
+                }
             }
             if (openOffers && offersIndex == index) AlertDialog(
                 onDismissRequest = { offersIndex = null },

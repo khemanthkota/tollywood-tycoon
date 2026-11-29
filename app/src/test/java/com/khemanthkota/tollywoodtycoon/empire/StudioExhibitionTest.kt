@@ -22,6 +22,16 @@ class StudioExhibitionTest {
         assertEquals(2, StudioExhibition.availableScreens(127, theaters, listOf(theatrical), false))
     }
 
+    @Test fun newReleasesCanBookOnlyThePrivateScreensNotAlreadyRequested() {
+        val film = FilmResult("Limited premiere", 72, 200, 0, 90, 100, 0, actualReleaseDay = 120)
+        val publicOnly = ExhibitionRun.open(film, ReleaseForecast(120, emptyList(), emptyList(), 1.0, 100, .65))
+        val mixed = ExhibitionRun.open(film, ReleaseForecast(120, emptyList(), emptyList(), 1.0, 100, .65, 1))
+        assertEquals(2, StudioExhibition.availableScreens(120, theaters, listOf(publicOnly), false))
+        assertEquals(1, StudioExhibition.availableScreens(120, theaters, listOf(mixed, publicOnly), false))
+        assertEquals(0, StudioExhibition.availableScreens(120, theaters, listOf(mixed, mixed), false))
+        assertEquals(2, StudioExhibition.availableScreens(127, theaters, listOf(mixed, mixed), false))
+    }
+
     @Test fun reservedScreensKeepTheatricalReleasePossibleWhenPublicScreensAreFull() {
         val day = 5
         val region = "Telugu"
