@@ -113,10 +113,28 @@ object EmpireAssetCatalog {
         AssetTechnology("orbital","Orbital filming facility access",2100,5000,2,30,setOf("technical","international"),setOf("robotcamera"))
     )
     val allTechnologies: List<AssetTechnology> by lazy { technologies + EmpireTechnologyRoadmap.variants.map { it.technology } }
-    fun initialAssets(industry: IndustryTechnology) = allTechnologies.filter {
-        industry.year >= it.earliestYear && it.id in industry.discovered &&
-            industry.discovered.containsAll(it.prerequisites)
-    }.flatMap { t -> (1..t.supply).map { n -> StudioAsset("${t.id}-$n",t.id,null,t.price) } }
+    private val baseCategories = mapOf(
+        "digital4k" to "camera",
+        "largeformat" to "camera",
+        "ledstage" to "virtual",
+        "robotcamera" to "camera",
+        "volumetric" to "motion",
+        "lightfield" to "distribution",
+        "haptic" to "distribution",
+        "orbital" to "special",
+    )
+
+    internal fun listings(category: String, industry: IndustryTechnology): List<AssetTechnology> {
+        val base = technologies.filter { baseCategories.getValue(it.id) == category }
+        val roadmap = EmpireTechnologyRoadmap.variants.filter { it.category == category }.map { it.technology }
+        return (base + roadmap).filter { availableInIndustry(it, industry) }
+    }
+
+    private fun availableInIndustry(technology: AssetTechnology, industry: IndustryTechnology): Boolean =
+        industry.year >= technology.earliestYear && technology.id in industry.discovered &&
+            industry.discovered.containsAll(technology.prerequisites)
+
+    fun initialAssets(industry: IndustryTechnology) = allTechnologies.filter { availableInIndustry(it, industry) }.flatMap { t -> (1..t.supply).map { n -> StudioAsset("${t.id}-$n",t.id,null,t.price) } }
 }
 
 internal data class FacilityClose(val assets: List<StudioAsset>, val upkeep: Long)

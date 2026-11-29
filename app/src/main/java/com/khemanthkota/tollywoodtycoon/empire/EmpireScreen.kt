@@ -1408,7 +1408,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }) { Text("Gift ${talent.displayName} • ₹5L • Trust ${save.relationships.score(talent.name)}") }
         }
         Text("Asset marketplace", style = MaterialTheme.typography.titleLarge)
-        val year = 2026 + c.completed / 4
+        val year = empireCalendarYear(save.gameDay)
         val discovered = setOf("digital4k","largeformat","ledstage") + save.research +
             EmpireTechnologyRoadmap.variants.filter { it.generation.year == 2026 }.map { it.technology.id }
         val industry = IndustryTechnology(year, discovered)
@@ -1441,6 +1441,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             v.category == category && v.technology.id !in discovered &&
                 v.technology.earliestYear <= year && discovered.containsAll(v.technology.prerequisites)
         }
+        if (candidates.isEmpty()) Text("No research available in this category yet.")
         candidates.take(5).forEach { v ->
             val cost = v.generation.crewTraining * 20
             val qualified = c.completed >= v.technology.requiredFilms &&
@@ -1483,9 +1484,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     }) { Text("Submit bid") } },
                 dismissButton = { TextButton(onClick = { auctionAsset = null }) { Text("Cancel") } })
         }
-        val listings = EmpireAssetCatalog.technologies.filter { it.id in industry.discovered } +
-            EmpireTechnologyRoadmap.variants.filter { it.category == category && it.technology.id in discovered }.map { it.technology }
-        Row {
+        val listings = EmpireAssetCatalog.listings(category, industry)
+        if (listings.isEmpty()) Text("No assets listed in this category yet.")
+        if (listings.size > 10) Row {
             TextButton(enabled = page > 0, onClick = { page-- }) { Text("Previous") }
             TextButton(enabled = (page+1)*10 < listings.size, onClick = { page++ }) { Text("Next") }
         }
