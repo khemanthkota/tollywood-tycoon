@@ -168,6 +168,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var pending by remember { mutableStateOf<Production?>(save.pending) }
     var error by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("Studio") }
+    var selectedCelebrity by remember { mutableStateOf<CelebrityProfile?>(null) }
     var resultPopup by remember { mutableStateOf<PremiereResult?>(null) }
     LaunchedEffect(tab, foreground, resultPopup, pending, save.stage, save.response) {
         if (foreground) audio.scene(when {
@@ -328,6 +329,15 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         if (pending != null) TextButton(onClick = { audio.cue(); tab = "Produce" }) { Text("Active production • resume") }
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+        selectedCelebrity?.let { profile ->
+            val talent = profile.talent
+            val agreement = talent?.let { actor ->
+                save.contracts.firstOrNull { it.talent == actor.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
+            }
+            EmpireCelebrityProfile(profile, talent?.let { save.relationships.score(it.name) }, agreement) {
+                selectedCelebrity = null
+            }
+        }
         resultPopup?.let { (film, payment) ->
             val animatedGross by animateIntAsState(targetValue = film.gross, animationSpec = tween(1200))
             AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text("Premiere") },
@@ -513,6 +523,14 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     LinearProgressIndicator(progress = fraction, modifier = Modifier.fillMaxWidth())
                 }
             }
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                TextButton(onClick = { selectedCelebrity = p.plan.cast.profile() }) {
+                    Text("Lead • ${p.plan.cast.displayName}")
+                }
+                TextButton(onClick = { selectedCelebrity = p.plan.director.profile() }) {
+                    Text("Director • ${p.plan.director.displayName}")
+                }
+            }
             Card { Column(Modifier.padding(16.dp)) {
                 Text(listOf("Finalize cast and production budget.","Shoot the movie on set.","Complete editing and prepare the release.","Release the film and reveal box office results.")[stage])
                 Text("Committed budget: ₹${p.plan.budget} lakh")
@@ -673,9 +691,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
             Text("Lead cast")
-            castRoster.forEach { t -> FilterChip(cast == t, { cast = t }, { Text("${t.displayName} • ₹${t.fee} lakh") }) }
+            EmpireCastingCards(castRoster, cast, Talent::profile, { cast = it }) { selectedCelebrity = it }
             Text("Director")
-            Director.values().forEach { d -> FilterChip(director == d, { director = d }, { Text("${d.name} • ₹${d.fee} lakh") }) }
+            EmpireCastingCards(Director.entries, director, Director::profile, { director = it }) { selectedCelebrity = it }
             OutlinedTextField(budget, { budget = it.filter(Char::isDigit).take(8) }, label = { Text("Total budget (lakh)") }, singleLine = true)
             val rivalBid = StudioEvents.rivalBid(c.rivals,cast,save.gameDay,c.seed)
             val minimum = maxOf(cast.fee,rivalBid) + director.fee + 60
@@ -759,6 +777,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         Text("Celebrity relationships", style = MaterialTheme.typography.titleLarge)
         castRoster.forEach { talent ->
+            TextButton(onClick = { selectedCelebrity = talent.profile() }) { Text(talent.displayName) }
             OutlinedButton(enabled=studioSpendingCash>=5,onClick={
                 val updated=save.copy(relationships=save.relationships.gift(talent.name,5),career=c.copy(cash=c.cash-5))
                 if(store.write(updated)) save=updated else error="Save failed."
