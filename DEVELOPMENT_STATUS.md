@@ -108,7 +108,7 @@ A row is complete only when its requested behaviors have been implemented and ve
 | 45 | Photo albums | Partial · Aadi and Sahiti have multi-image genre albums. Remaining roster coverage is open. |
 | 46 | Contextual help | Partial · Key mechanics have information buttons. Complete coverage remains. |
 | 47 | Training videos | Open · Walkthroughs exist. Recorded, narrated and localized gameplay video remains. |
-| 48 | Practice and questionnaires | Partial · Three mock-budget scenarios and 48 questions exist. Guided highlights and practice depth remain. |
+| 48 | Practice and questionnaires | Partial · Three mock-budget scenarios and 48 questions exist. The setup guide adds live crew-cost and film-count practice. Guided highlights and practice depth remain. |
 | 49 | Supplier sourcing | Partial · Named, locked, scoped quotes and auto-planning exist. Cross-production vendor capacity remains. |
 | 50 | Film performance analysis | Partial · Cost, returns, demand, screens and word of mouth exist. Full marketing and ticket-price attribution remain. |
 | 51 | Manual correction validation | Partial · Finance, practice and persistence passed. Full phone and TV paths remain. |
@@ -269,8 +269,17 @@ Existing career saves default to their original sourcing rules so an upgrade doe
 
 ### Resource lifecycle and theatrical checkpoint
 
-- Craft resale credits cash, removes the selected equipment or facility and its upkeep, and contributes to estimated net worth. A 30-day rental pays once, reserves the craft from in-house use, and preserves its monthly upkeep. The studio can reuse the asset after it returns. Fixed-term specialist contracts, equipment wear and precise production-slot calendars remain.
+- Craft resale credits cash, removes the selected equipment or facility and its upkeep, and contributes to estimated net worth. A 30-day rental pays once, reserves the craft from in-house use, and preserves its monthly upkeep. The studio can reuse the asset after it returns. Equipment wear and precise production-slot calendars remain. See the subsequent crew contract checkpoint.
 - Premiere, Studio and library show an in-progress theatrical run until the commercial verdict is ready. Screen allocation uses proportional demand, and catch-up collections limit promotion boosts to the purchased days.
 - Debug and instrumented APKs built from pushed source `748cd49`. All 168 JVM tests passed. The API 35 phone emulator passed two career storage regressions, covering isolated restart/deletion and craft purchase/reload. Its original career save was identical after the run. Full gameplay and TV controls remain unverified.
 - The legacy source for Auction, Trivia and Cinema Codewords is `3f1276ba68d860ee94d615066308f2a397435f4d` on `ui/organizer-dashboard-redesign`. It uses Android package `com.cinematycoonbid.game` and WebView storage. The Empire development package is `com.khemanthkota.tollywoodtycoon`. Four-game integration requires preserving the legacy app identity and storage or proving a migration.
 - The environment has an API 35 phone emulator and no Android TV image. The project has no release signing configuration. TV gameplay, each legacy game's local/LAN and save regression, confirmed release identity, and an approved Play upload signing path remain required before integration and release.
+
+### Crew contracts, setup practice, and owned theaters
+
+- `1fd0b47` adds prepaid 120-day specialist contracts. The crew planner checks that the expected stage fits inside the contract. Contracts have no permanent payroll or per-film rental charge. Agreements survive save and reload. Rescheduling after a production delay and full operational coverage remain partial.
+- `965e213` adds an interactive, isolated budgeting exercise to the setup guide and makes help text respond to each screen and the current production or release state.
+- `d2510d4` reserves only the owned screens allocated to a release. Players can release or reclaim the opening private-screen allocation from the next game day. Historical receipts retain their existing values.
+- The APK from pushed commit `d2510d4` built successfully along with the instrumentation APK. All 171 JVM tests passed. On the API 35 emulator, the setup interaction and contract/rental round-trip tests passed.
+- The first end-to-end run timed out before Greenlight on the software phone emulator. The original career was restored byte-for-byte. `c447ae9` moves long gameplay tests to disposable career slots. Its instrumentation APK compiled successfully.
+- Full phone and Android TV gameplay, integration against the original `com.cinematycoonbid.game` app and its save data, and release signing remain gates. No production application identity was changed.
