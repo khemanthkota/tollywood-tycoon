@@ -12,8 +12,11 @@ enum class Director(val fee: Int, val skill: Int) {
     DEBUT(20, 68), EXPERIENCED(75, 82), PREMIUM(150, 91)
 }
 data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
-    val director: Director, val budget: Int, val hybrid: HybridFilm? = null) {
-    val minimumCost get() = cast.fee + director.fee + 60
+    val director: Director, val budget: Int, val hybrid: HybridFilm? = null, val actress: Talent? = null) {
+    val castFees get() = cast.fee + (actress?.fee ?: 0)
+    val castSkill get() = actress?.let { (cast.skill + it.skill) / 2.0 } ?: cast.skill.toDouble()
+    val castAppeal get() = actress?.let { (cast.appeal + it.appeal) / 2 } ?: cast.appeal
+    val minimumCost get() = castFees + director.fee + 60
 }
 data class Career(val cash: Int = 1000, val completed: Int = 0,
     val credibility: Int = 50, val audience: Int = 20, val seed: Int = 1, val rivals: List<RivalStudio> = EmpireMarket.initialRivals, val genreHits: Map<Genre, Int> = emptyMap()) {
@@ -30,7 +33,7 @@ enum class Response(val cost: Int, val quality: Int, val delay: Int) {
 }
 data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger())
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
-    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null) {
+    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val actor: Talent? = null, val actress: Talent? = null, val director: Director? = null) {
     val profit get() = revenue - cost
 }
 object EmpireEngine {
@@ -58,8 +61,8 @@ object EmpireEngine {
         val cost = p.budget + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
-        val craft = ((p.budget - p.cast.fee - p.director.fee) / 12).coerceIn(0, 20)
-        val baseQuality = (p.cast.skill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
+        val craft = ((p.budget - p.castFees - p.director.fee) / 12).coerceIn(0, 20)
+        val baseQuality = (p.castSkill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
         val adjustedQuality = (baseQuality + (assessment.quality-70)*.5).roundToInt().coerceIn(0,100)
         val underlyingQuality = production.capability?.let {
             (adjustedQuality * .65 + it.qualityPotential * .35).roundToInt().coerceIn(0,100)
@@ -74,13 +77,13 @@ object EmpireEngine {
         }
         val market = EmpireMarket.round(career.seed, career.rivals)
         val demand = rng.nextInt(65, 136) / 100.0 * genreDemand * market.multiplier(p.genre) * EmpireMastery.multiplier(career.genreHits[p.genre] ?: 0)
-        val opening = (30 + p.cast.appeal * 2 + career.audience) * demand
+        val opening = (30 + p.castAppeal * 2 + career.audience) * demand
         val surprise = ReleaseSurprises.outcome(production.seed xor 0x5A17, quality)
-        val releaseFactor = forecast?.let { it.occupancy / (.15 + p.cast.appeal * .006) * (it.availableScreens / 100.0).coerceIn(0.0,1.0) } ?: 1.0
+        val releaseFactor = forecast?.let { it.occupancy / (.15 + p.castAppeal * .006) * (it.availableScreens / 100.0).coerceIn(0.0,1.0) } ?: 1.0
         val gross = if (rightsBook?.directStreaming == true) 0 else (opening * (0.8 + 5 * (quality / 100.0) * (quality / 100.0)) * surprise.multiplier * releaseFactor).roundToInt()
-        val rights = rightsBook?.totalRevenue(gross)?.let { Math.toIntExact(it) } ?: (p.cast.appeal * 1.2 + quality * .8).roundToInt()
+        val rights = rightsBook?.totalRevenue(gross)?.let { Math.toIntExact(it) } ?: (p.castAppeal * 1.2 + quality * .8).roundToInt()
         val revenue = (gross * .45).roundToInt() + rights
-        val result = FilmResult(p.title, quality, gross, rights, revenue, cost, (choice?.delay ?: 0) + production.eventLedger.delayDays, genre = p.genre)
+        val result = FilmResult(p.title, quality, gross, rights, revenue, cost, (choice?.delay ?: 0) + production.eventLedger.delayDays, genre = p.genre, actor = p.cast, actress = p.actress, director = p.director)
         val next = career.copy(cash = career.cash + result.profit, completed = career.completed + 1,
             credibility = (career.credibility + if (result.profit >= 0) 4 else -5).coerceIn(0, 100),
             audience = (career.audience + (quality - 60) / 5).coerceIn(0, 100), seed = rng.nextInt(), rivals = EmpireMarket.settle(career.rivals, market), genreHits = if (EmpireMastery.isHit(result)) career.genreHits + (p.genre to ((career.genreHits[p.genre] ?: 0) + 1)) else career.genreHits)
