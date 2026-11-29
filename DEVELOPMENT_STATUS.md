@@ -57,7 +57,7 @@ The checkpoint integrates **4/4 recovered worktrees (100%)**. The program denomi
 
 ## Numbered requirement tracker
 
-A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/85 (1.2%)**, **partial 79/85**, **open 5/85**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
+A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/86 (1.2%)**, **partial 80/86**, **open 5/86**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
 
 | # | Requirement | Status and outstanding acceptance |
 | --- | --- | --- |
@@ -146,6 +146,7 @@ A row is complete only when its requested behaviors have been implemented and ve
 | 83 | Visible genre combinations | Partial · Show up to two extra genres, gated by completed films, with demand and equipment consequences. Android selection and save/reload checks remain. |
 | 84 | Beginner gameplay guidance | Partial · First-film prompts and contextual next steps complement automatic crew reservations and director advice. A full tutorial through the first premiere remains. |
 | 85 | Manual feedback validation | Partial · Focused regressions and build checks cover this batch. Full phone and TV beginner playthrough and per-screen interaction audit remain. |
+| 86 | New studio capital and empty setup | Partial · New careers receive ₹500L extra and begin without assets or staff. Blank-career Android, restart and setup tutorial validation remain. |
 
 
 ## Career and distribution checkpoint
@@ -226,3 +227,21 @@ Requirements 80–85 are mandatory before Cinema Empire is integrated into Cinem
 - All six focused JVM tests passed (genre blends, dual-lead casting, and Greenlight).
 - On the API 35 phone emulator, the gallery regression passed. It opened the photo tab, swiped between two genre photos, returned to the profile, and opened the graphical skills tab. The installed APK hash matched the build and the existing career save matched its original bytes.
 - The new genre choices and Help interactions still need device coverage. The complete beginner career, narrow-screen and TV navigation, and full popup and control audit remain open for validation.
+
+## Mandatory studio ownership and Greenlight gates
+
+These gates extend the existing requirements below. Requirement 86 records the new-career capital and empty-studio policy. Every gate must be implemented and verified before integration.
+
+| Requested gate | Existing requirements | Current checkpoint and outstanding scope |
+| --- | --- | --- |
+| 1. Starting capital and setup | 47, 81, 84, 86 | New careers and bankruptcy restarts receive ₹500L extra, with no owned equipment or staff. An illustrated setup walkthrough and plain-language lessons for all 24 crafts remain. |
+| 2. Individual craft ownership | 33–38 | Each of the 24 specialties has equipment and facility purchases and upgrades plus staff recruitment and training. Defined-period specialists, itemized reliability and availability, and resale or rentals of individual craft assets remain. |
+| 3. Mandatory pre-production planning | 32, 35, 49, 55, 73 | New careers review a crew plan and estimate before Greenlight. Unavailable roles need a valid outside quote or story exemption. Precise schedule checks and the full on-device path remain. |
+| 4. Director advice and player override | 74–75, 79 | Recommendations compare script, genre, skill, availability and funded options. Players can override individual choices. Broader reliability and deadline effects and device validation remain. |
+| 5. Recurring studio expenses | 40, 59, 76–77 | Individual asset upkeep enters the monthly ledger even without a film. Owned staff sourcing has zero film rental cost. Itemized repairs, per-craft depreciation, contract bills, and end-to-end reconciliation remain. |
+| 6. Individual progression | 36–37 | Five capability levels affect upkeep and in-house quality. Reliability, efficiency, and investment recovery still need simulation and validation. |
+| 7. Reuse and long-term strategy | 37–38, 60–61, 78 | Parked films reserve purchased crew capacity and completed stages release it. Day-level calendars, individual asset rentals and sales, wear, utilization and a repeatable long-term profitability run remain. |
+| 8. Visual planning and guidance | 39, 46–48, 72, 79–81, 84 | The craft dashboard and sourcing comparisons expose purchases, upgrades, staff, quotes, and a confirmed auto-plan preview. Illustrated lessons, recommended investment plans, control-by-control help and layout coverage remain. |
+| 9. Validation | 41, 67, 85 | Focused regressions cover opening capital, required plans, cost and ownership checks, mixed sourcing and parked-crew conflicts. Artist and studio workflows, save reload, phone and TV, and long-term profitability require further validation. |
+
+Existing career saves default to their original sourcing rules so an upgrade does not invalidate a movie that is already in progress. New careers use the funded sourcing rules from the first movie.
