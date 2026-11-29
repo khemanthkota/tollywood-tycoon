@@ -15,6 +15,7 @@ internal data class CraftQuoteMarket(
     val directorSkill: Int = 0,
     val genreNeeds: Set<FilmCraft> = emptySet(),
     val requiresOwnedCrew: Boolean = false,
+    val craftAssets: CraftAssets = CraftAssets(),
 ) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
@@ -40,9 +41,11 @@ internal data class CraftQuoteMarket(
     }
 
     fun qualitySignal(role: FilmCraft, source: CraftInvestment): Int =
-        source.quality + if (source == CraftInvestment.IN_HOUSE || source == CraftInvestment.FREELANCE) {
-            specialists[role]?.qualityBonus ?: 0
-        } else 0
+        source.quality + when (source) {
+            CraftInvestment.IN_HOUSE -> (specialists[role]?.qualityBonus ?: 0) + craftAssets.bonus(role)
+            CraftInvestment.FREELANCE -> specialists[role]?.qualityBonus ?: 0
+            else -> 0
+        }
 
     fun qualityTarget(role: FilmCraft): Int =
         74 + (if (role in genreNeeds) 6 + storyComplexity.coerceAtMost(4) else 0) +

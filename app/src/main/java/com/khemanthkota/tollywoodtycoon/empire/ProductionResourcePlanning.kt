@@ -28,6 +28,7 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
     return CraftQuoteMarket.forProduction(gameDay, movie).copy(
         parkedBookings = bookings,
         requiresOwnedCrew = requiresOwnedCrew,
+        craftAssets = craftAssets,
         specialists = craftStaff.specialists.mapKeys { it.key.craft },
         stageStarts = starts,
         directorSkill = movie.plan.director.skill,

@@ -25,6 +25,8 @@ internal fun StudioCraftStaffDialog(
     staff: CraftStaff,
     availableCash: Long,
     managerSalaries: Int,
+    assets: CraftAssets,
+    onInvest: (FilmCraft, CraftAssetKind) -> Boolean,
     onSave: (StaffChange) -> Boolean,
     onDismiss: () -> Unit
 ) {
@@ -34,11 +36,12 @@ internal fun StudioCraftStaffDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Permanent craft staff") },
+        title = { Text("Craft ownership and staff") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("₹${staff.salaries}L monthly wages · +${staff.potentialQualityBonus} potential quality when assigned")
-                Text("Use In-house or Freelance on a specialist's craft to involve them and earn film credits.")
+                Text("Equipment and facilities cost ₹${assets.upkeep}L each month · ₹${assets.upkeep * 12}L each year.")
+                EmpireInfo("Build your studio", "Hire people for the jobs you use often. Buy tools and workspaces to help them do better work. Start with a few crafts and pay other studios for the rest.")
                 Text("Specialists gain experience on each completed film. Wages come from studio payroll.")
                 if (saveError) Text("Staff change could not be saved.", color = MaterialTheme.colorScheme.error)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -51,6 +54,21 @@ internal fun StudioCraftStaffDialog(
                 CraftStaffRole.entries.filter { it.craft.stage == stage }.forEach { role ->
                     HorizontalDivider()
                     Text(role.label, style = MaterialTheme.typography.titleSmall)
+                    CraftAssetKind.entries.forEach { kind ->
+                        val level = assets.level(role.craft, kind)
+                        val next = CraftCapability.entries.getOrNull((level?.ordinal ?: -1) + 1)
+                        Text("${kind.label} · ${level?.label ?: "Unowned"}")
+                        if (next != null) {
+                            val price = kind.investment(role.craft, next)
+                            val extraUpkeep = kind.upkeep(next) - (level?.let(kind::upkeep) ?: 0)
+                            EmpireGameplayAction(
+                                "${if (level == null) "Buy" else "Upgrade to"} ${next.label} ${kind.label.lowercase()} · ₹${price}L",
+                                "Adds ₹${extraUpkeep}L each month (₹${extraUpkeep * 12}L a year). Helps your own staff make better work. Each purchased level gives one more craft quality point.",
+                                enabled = availableCash >= price + extraUpkeep,
+                                onClick = { saveError = !onInvest(role.craft, kind) },
+                            )
+                        }
+                    }
                     val specialist = staff.specialists[role]
                     if (specialist == null) {
                         Text("₹${role.salary}L per month")

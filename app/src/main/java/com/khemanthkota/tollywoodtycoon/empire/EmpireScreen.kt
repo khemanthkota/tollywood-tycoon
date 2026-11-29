@@ -137,7 +137,7 @@ private data class PremiereResult(
     val historical: Boolean
 )
 
-internal data class Save(val career: Career = Career(seed = kotlin.random.Random.nextInt()), val history: List<FilmResult> = emptyList(), val pending: Production? = null, val owned: List<StudioAsset> = emptyList(), val research: Set<String> = emptySet(), val stage: Int = 0, val response: Response? = null, val crafts: Map<FilmCraft,CraftInvestment> = emptyMap(), val contracts: List<TalentContract> = emptyList(), val loans: List<StudioLoan> = emptyList(), val overdue: Int = 0, val managers: List<StudioManager> = emptyList(), val slots: ProductionSlots = ProductionSlots(), val releaseDay: Int? = null, val gameDay: Int = 0, val stageReadyDay: Int = 0, val ottDeal: RightsOffer? = null, val ottOffers: List<RightsNegotiation> = emptyList(), val streamingPayments: List<StreamingPayment> = emptyList(), val accounts: BusinessAccounts = BusinessAccounts(), val theaters: List<StudioTheater> = emptyList(), val relationships: StudioRelationships = StudioRelationships(), val talentRoster: TalentRoster = TalentRoster(), val studioIdentity: StudioIdentity = StudioIdentity(), val storyLibrary: StoryLibrary = StoryLibrary(), val craftStaff: CraftStaff = CraftStaff(), val requiresOwnedCrew: Boolean = false)
+internal data class Save(val career: Career = Career(seed = kotlin.random.Random.nextInt()), val history: List<FilmResult> = emptyList(), val pending: Production? = null, val owned: List<StudioAsset> = emptyList(), val research: Set<String> = emptySet(), val stage: Int = 0, val response: Response? = null, val crafts: Map<FilmCraft,CraftInvestment> = emptyMap(), val contracts: List<TalentContract> = emptyList(), val loans: List<StudioLoan> = emptyList(), val overdue: Int = 0, val managers: List<StudioManager> = emptyList(), val slots: ProductionSlots = ProductionSlots(), val releaseDay: Int? = null, val gameDay: Int = 0, val stageReadyDay: Int = 0, val ottDeal: RightsOffer? = null, val ottOffers: List<RightsNegotiation> = emptyList(), val streamingPayments: List<StreamingPayment> = emptyList(), val accounts: BusinessAccounts = BusinessAccounts(), val theaters: List<StudioTheater> = emptyList(), val relationships: StudioRelationships = StudioRelationships(), val talentRoster: TalentRoster = TalentRoster(), val studioIdentity: StudioIdentity = StudioIdentity(), val storyLibrary: StoryLibrary = StoryLibrary(), val craftStaff: CraftStaff = CraftStaff(), val requiresOwnedCrew: Boolean = false, val craftAssets: CraftAssets = CraftAssets())
 internal fun newStudioSave(seed: Int, difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD): Save =
     Save(career = Career.newStudio(seed, difficulty), requiresOwnedCrew = true)
 
@@ -188,7 +188,7 @@ internal class CareerStore(context: Context) {
         return Save(career, history, pending, j.optJSONArray("owned")?.let { arr -> (0 until arr.length()).map { i -> val x = arr.getJSONObject(i); StudioAsset(x.getString("id"), x.getString("technology"), x.optString("owner","player"), x.getInt("value"), x.optInt("debt",0), x.optString("renter","").takeIf { it.isNotEmpty() }, x.optInt("bookedUntil",0), x.optBoolean("auction",false)) } } ?: emptyList(), j.optJSONArray("research")?.let { arr -> (0 until arr.length()).map { arr.getString(it) }.toSet() } ?: emptySet(), j.optInt("stage",0), j.optString("response","").takeIf { it.isNotEmpty() }?.let { Response.valueOf(it) }, FilmCraft.values().mapNotNull { craft -> j.optJSONObject("crafts")?.optString(craft.name)?.takeIf { it.isNotEmpty() }?.let { craft to CraftInvestment.valueOf(it) } }.toMap(), j.optJSONArray("contracts")?.let { arr -> (0 until arr.length()).map { i -> val t = arr.getJSONObject(i); TalentContract(t.getString("id"),t.getString("talent"),"player",ContractType.valueOf(t.getString("type")),t.getInt("remaining"),t.getInt("fee"),t.getInt("advance"),t.getInt("share"),t.getInt("expires")) } } ?: emptyList(), j.optJSONArray("loans")?.let { arr -> (0 until arr.length()).map { i -> val l=arr.getJSONObject(i); StudioLoan(l.getString("id"),l.getInt("principal"),l.getInt("outstanding"),l.getInt("rate"),l.getInt("months")) } } ?: emptyList(), j.optInt("overdue",0), j.optJSONArray("managers")?.let { arr -> (0 until arr.length()).map { i -> val m=arr.getJSONObject(i); StudioManager(m.getString("id"),Department.valueOf(m.getString("department")),m.getInt("skill"),m.getInt("reliability"),m.getInt("salary"),m.optInt("experience")) } } ?: emptyList(), decodeSlots(j), j.optInt("releaseDay",-1).takeIf { it >= 0 }, j.optInt("gameDay", j.getInt("completed")*30), j.optInt("stageReadyDay",0), decodeOtt(j.optJSONObject("ottDeal")), decodeNegotiations(j.optJSONArray("ottOffers")), j.optJSONArray("streamingPayments")?.let { arr -> (0 until arr.length()).map { i -> val t=arr.getJSONObject(i); StreamingPayment(t.getString("film"),t.getString("buyer"),t.getInt("day"),t.getInt("amount")) } } ?: emptyList(), BusinessAccounts(j.optLong("taxableProfit"),j.optLong("businessArrears"),j.optLong("lastTax")), j.optJSONArray("theaters")?.let { a -> (0 until a.length()).map { i -> val t=a.getJSONObject(i); StudioTheater(t.getString("id"),TheaterAcquisition.valueOf(t.getString("type")),t.getInt("opening")) } } ?: emptyList(), StudioRelationships(j.optJSONObject("relationships")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } } ?: emptyMap()), decodeTalentRoster(j.optJSONObject("talentRoster")), studioIdentity = StudioIdentityPersistence.decode(j.optJSONObject("studioIdentity")),
             storyLibrary = StoryLibraryPersistence.decode(j.optJSONArray("storyLibrary")),
             craftStaff = StudioCraftStaffPersistence.decode(j.optJSONObject("craftStaff")),
-            requiresOwnedCrew = j.optBoolean("requiresOwnedCrew"))
+            requiresOwnedCrew = j.optBoolean("requiresOwnedCrew"), craftAssets = CraftAssets.decode(j.optJSONObject("craftAssets")))
     }
     fun write(
         s: Save,
@@ -224,6 +224,7 @@ internal class CareerStore(context: Context) {
             .put("studioIdentity", StudioIdentityPersistence.encode(s.studioIdentity))
             .put("storyLibrary", StoryLibraryPersistence.encode(s.storyLibrary))
             .put("requiresOwnedCrew", s.requiresOwnedCrew)
+            .put("craftAssets", s.craftAssets.encode())
             .put("craftStaff", StudioCraftStaffPersistence.encode(s.craftStaff))
             .put("cashJournal", nextJournal.encode()).toString()).commit()
         if (committed) {
@@ -564,7 +565,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     .forecast(day, "Telugu", p.releaseAppeal(), 100, studioScreensOnDay(day), p.plan.genre)
             }
             val rights = save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook()
-            val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, rights, forecast, staff = save.craftStaff)
+            val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, rights, forecast, staff = save.craftStaff, craftAssets = save.craftAssets)
             val agreements = p.plan.leads.mapNotNull { talent ->
                 save.contracts.firstOrNull {
                     it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay
@@ -743,7 +744,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         val canSelectDifficulty = save.gameDay == 0 && c.completed == 0 &&
             c.cash == openingFunds(c.difficulty) && save.pending == null && save.slots.movies.isEmpty() &&
             save.loans.isEmpty() && save.owned.isEmpty() && save.theaters.isEmpty() &&
-            save.contracts.isEmpty() && save.managers.isEmpty() && save.craftStaff.specialists.isEmpty() && save.research.isEmpty()
+            save.contracts.isEmpty() && save.managers.isEmpty() && save.craftStaff.specialists.isEmpty() && save.craftAssets.levels.isEmpty() && save.research.isEmpty()
         Text("Economic difficulty • ${c.difficulty.label}")
         if (canSelectDifficulty) {
             var chooseDifficulty by remember { mutableStateOf(false) }
@@ -1571,10 +1572,15 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if (tab == "Career" && pending == null && save.slots.movies.isEmpty()) {
         var showCraftStaff by remember { mutableStateOf(false) }
         OutlinedButton(onClick = { showCraftStaff = true }) {
-            Text("Permanent craft staff · ${save.craftStaff.specialists.size}/${CraftStaffRole.entries.size}")
+            Text("Craft ownership and staff · ${save.craftStaff.specialists.size}/${CraftStaffRole.entries.size}")
         }
         if (showCraftStaff) {
-            StudioCraftStaffDialog(save.craftStaff, studioSpendingCash, save.managers.sumOf { it.salary },
+            StudioCraftStaffDialog(save.craftStaff, studioSpendingCash, save.managers.sumOf { it.salary }, save.craftAssets,
+                onInvest = { role, kind ->
+                    val updated = save.investInCraft(role, kind)
+                    if (updated == null || !store.write(updated, reason = "${kind.label} investment · ${role.name}")) false
+                    else { save = updated; true }
+                },
                 onSave = { change ->
                     val updated = save.applyStaffChange(change)
                     if (updated == null || !store.write(updated, reason = "Permanent staff recruitment or training")) {

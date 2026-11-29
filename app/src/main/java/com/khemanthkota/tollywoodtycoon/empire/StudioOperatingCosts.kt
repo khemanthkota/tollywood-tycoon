@@ -15,7 +15,7 @@ internal fun Save.monthlyOperatingCosts(day: Int): StudioOperatingCosts {
     val assets = owned.filter { it.owner == "player" }
     val internalCrew = CraftInvestment.IN_HOUSE in crafts.values ||
         slots.movies.any { CraftInvestment.IN_HOUSE in it.crafts.values }
-    val operating = assets.isNotEmpty() || internalCrew || craftStaff.specialists.isNotEmpty() || managers.isNotEmpty()
+    val operating = craftAssets.levels.isNotEmpty() || assets.isNotEmpty() || internalCrew || craftStaff.specialists.isNotEmpty() || managers.isNotEmpty()
     val annualMaintenance = assets.sumOf {
         (it.value.toLong() * (studioTechnologyById[it.technologyId]?.maintenancePercent ?: 0) / 100).coerceAtLeast(1)
     }
@@ -23,7 +23,7 @@ internal fun Save.monthlyOperatingCosts(day: Int): StudioOperatingCosts {
     val period = (day.toLong() * 12 / 365 - 1) % 12 + 1
     fun monthlyShare(annual: Long): Long = annual * period / 12 - annual * (period - 1) / 12
     return StudioOperatingCosts(
-        maintenance = if (internalCrew && assets.isEmpty()) 1 else monthlyShare(annualMaintenance),
+        maintenance = craftAssets.upkeep.toLong() + if (internalCrew && assets.isEmpty()) 1 else monthlyShare(annualMaintenance),
         utilities = if (operating) 1 else 0,
         insurance = if (internalCrew && assets.isEmpty()) 1 else monthlyShare(annualInsurance),
     )

@@ -105,13 +105,16 @@ object EmpireEngine {
     }
     fun finish(career: Career, production: Production, response: Response? = null, crafts: Map<FilmCraft,CraftInvestment> = emptyMap()): Pair<Career, FilmResult> = finishWithRights(career, production, response, crafts, null)
     internal fun finishWithRights(career: Career, production: Production, response: Response?, crafts: Map<FilmCraft,CraftInvestment>, rightsBook: RightsBook?, forecast: ReleaseForecast? = null,
-        staff: CraftStaff = CraftStaff()
+        staff: CraftStaff = CraftStaff(), craftAssets: CraftAssets = CraftAssets()
     ): Pair<Career, FilmResult> {
         val p = production.plan
         require(p.budget in p.minimumCost..career.cash)
         require(!production.event || response != null)
         val choice = if (production.event) response else null
         val assessment = EmpireProductionCrafts.assess(crafts, production.craftFees)
+        val equipmentBonus = crafts.entries.sumOf { (craft, source) ->
+            if (source == CraftInvestment.IN_HOUSE) craft.weight * craftAssets.bonus(craft) else 0
+        } / FilmCraft.entries.sumOf { it.weight }
         val cost = p.budget + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
@@ -133,7 +136,7 @@ object EmpireEngine {
             if (p.chemistryTest) pair.rehearsedQuality else pair.quality
         } ?: 0
         val quality = (underlyingQuality + p.creativeControl.qualityAdjustment(p.director, p.genre) +
-            production.eventLedger.balancedQualityDelta + leadFit + ensembleFit + chemistry + staff.qualityBonus(crafts)).coerceIn(0, 100)
+            production.eventLedger.balancedQualityDelta + leadFit + ensembleFit + chemistry + staff.qualityBonus(crafts) + equipmentBonus).coerceIn(0, 100)
         val genreDemand = when (p.genre) {
             Genre.ACTION -> 1.15
             Genre.COMEDY -> 1.05
