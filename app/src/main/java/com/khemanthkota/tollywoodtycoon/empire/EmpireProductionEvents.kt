@@ -39,7 +39,9 @@ object EmpireEventCatalog {
         EmpireMarketingEvents.catalog + EmpireDistributionEvents.catalog
     private val byId = all.associateBy { it.id }
     init { require(byId.size == all.size) }
-    fun find(id: String): ProductionEvent? = byId[id]
+    fun find(id: String): ProductionEvent? = byId[id] ?: PrivateTestScreening.find(id)
+
+    internal fun scheduledStage(id: String): EventStage? = byId[id]?.stage
     fun next(stage: EventStage, ledger: EventLedger, seed: Int, day: Int): ProductionEvent? {
         if (ledger.pendingId != null) return null
         val resolved = ledger.decisions.map { it.eventId }.toSet()
@@ -63,7 +65,7 @@ object EmpireEventFrequency {
     }
     fun remaining(stage: EventStage, ledger: EventLedger, budget: Int, seed: Int): Int =
         (target(stage, budget, seed) - ledger.decisions.count {
-            EmpireEventCatalog.find(it.eventId)?.stage == stage
+            EmpireEventCatalog.scheduledStage(it.eventId) == stage
         }).coerceAtLeast(0)
 }
 

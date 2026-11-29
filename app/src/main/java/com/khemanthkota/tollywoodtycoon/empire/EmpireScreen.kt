@@ -343,6 +343,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if (movie != null) {
             val available = studioSpendingCash.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
             val recommended = queuedEvent.managerChoice(save.managers, available)
+            val screeningFeedback = PrivateTestScreening.feedback(queuedEvent.id)
             fun resolveEvent(choice: EventChoice) {
                 val current = save.pending ?: return
                 if (current.eventLedger.pendingId != queuedEvent.id || choice.cost > available) return
@@ -356,14 +357,16 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         EmpireStageScene(queuedEvent.stage.ordinal.coerceAtMost(3))
                     }
                     Text("Clock paused · ₹${available}L available")
+                    screeningFeedback?.let { Text(it) }
                     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
                     queuedEvent.choices.forEach { choice ->
                         val enabled = choice.cost <= available
                         val content: @Composable RowScope.() -> Unit = {
                             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                                 Text(choice.label)
+                                val qualityEffect = if (screeningFeedback == null) " · Quality ${choice.quality}" else ""
                                 Text(
-                                    "₹${choice.cost}L · Quality ${choice.quality} · ${choice.delay} days",
+                                    "₹${choice.cost}L$qualityEffect · ${choice.delay} days",
                                     style = MaterialTheme.typography.labelSmall
                                 )
                                 if (choice == recommended) Text("Manager recommends", style = MaterialTheme.typography.labelSmall)
@@ -779,6 +782,17 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 if (!ready) return
                 val updated = save.copy(stage = stage+1, response = response, stageReadyDay = save.gameDay + when(stage) { 0 -> 45; 1 -> 20; else -> 0 })
                 if (store.write(updated)) { save = updated; audio.event("clapper"); error = "" } else error = "Save failed."
+            }
+            if (stage == 2) {
+                if (PrivateTestScreening.wasBooked(p)) Text("Private test screening completed")
+                else if (ready) {
+                    OutlinedButton(enabled = studioSpendingCash >= PrivateTestScreening.FEE, onClick = {
+                        PrivateTestScreening.arrange(save, studioSpendingCash)?.let { updated ->
+                            if (store.write(updated)) { save = updated; pending = updated.pending; error = "" }
+                            else error = "Screening save failed."
+                        }
+                    }) { Text("Hold private test screening · ₹${PrivateTestScreening.FEE}L") }
+                }
             }
             if (stage == 1 && p.event && save.response == null) {
                 if (ready) {
