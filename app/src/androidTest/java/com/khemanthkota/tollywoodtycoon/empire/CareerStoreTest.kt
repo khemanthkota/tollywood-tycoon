@@ -82,7 +82,7 @@ class CareerStoreTest {
         try {
             fun film(title: String) = Production(FilmPlan(title, Genre.ACTION, Talent.NEWCOMER, Director.DEBUT, 150), false, 42)
             val signed = RightsOffer("PremierePlay",RightsCategory.OTT,220,directStreaming=true)
-            val open = RightsNegotiation(RightsOffer("StreamVista",RightsCategory.OTT,140,theatricalWindowDays=56),1)
+            val open = RightsNegotiation(RightsOffer("StreamVista",RightsCategory.OTT,140,theatricalWindowDays=56),1, expiresDay = 14)
             val rejected = RightsNegotiation(RightsOffer("CinemaPlus",RightsCategory.OTT,100,50,300,28),2,DealStatus.WALKED_AWAY)
             val parked = ProductionSlot("B",film("B"),1,ottOffers=listOf(open,rejected))
             assertTrue(CareerStore(context).write(Save(pending=film("A"),ottDeal=signed,slots=ProductionSlots(listOf(parked)))))
