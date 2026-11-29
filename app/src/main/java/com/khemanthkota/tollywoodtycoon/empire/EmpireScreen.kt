@@ -477,10 +477,11 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val c = save.career
     val castRoster = save.talentRoster.available(c.completed)
     val directorRoster = Director.available(c.completed)
-    val monthlyPayroll = BusinessCalendar.employeeCost(save.managers.sumOf { it.salary } + save.craftStaff.salaries,false)
-    val loanReserve = (c.cash.toLong() - FinanceLedger(c.cash,save.loans,save.overdue).month().cash).coerceAtLeast(0L)
-    val otherMovieReserve = save.slots.movies.sumOf { it.commitment().total + monthlyPayroll.toLong() + loanReserve }
-    val productionCash = (c.cash.toLong() - loanReserve - otherMovieReserve).coerceIn(0L,Int.MAX_VALUE.toLong()).toInt()
+    val reserves = save.productionReserves()
+    val monthlyPayroll = reserves.payroll
+    val loanReserve = reserves.loans
+    val otherMovieReserve = reserves.parkedFilms
+    val productionCash = reserves.cash
     val studioSpendingCash = productionCash.toLong() - monthlyPayroll - (save.pending?.let { movie ->
         movie.plan.budget.toLong() + movie.eventLedger.totalCost +
             EmpireProductionCrafts.assess(save.crafts, movie.craftFees).extraCost + movie.crisisReserve(save.response)
@@ -1201,21 +1202,23 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 title.isNotBlank() && (budget.toIntOrNull() ?: 0) >= minimum &&
                 productionFundsAvailable(productionCash, budget.toIntOrNull() ?: 0, payrollReserve, contingency = contingency) >= 0,
                 onClick = {
-                    val performers = listOf(cast, leadActress) + activeSupporting.values
-                    if (performers.any { save.slots.bookedProduction(it) != null || !save.talentRoster.isAvailable(it, save.career.completed) } ||
-                        save.slots.bookedProduction(director) != null) {
-                        error = "Choose cast and a director who are available for this production."
-                        return@Button
-                    }
-                    audio.event("clapper")
                     val primary = StoryGenre.valueOf(genre.name)
-                    val hybrid = if (c.completed >= 3) HybridFilm(primary,secondary?.takeIf { it != primary },scale = scale) else null
-                    val hired = hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 } ?: emptyMap()
-                    val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(), hybrid, creativeControl, supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee, otherLead = leadActress,
-                        otherLeadPremiumLakh = actressFee - leadActress.fee),
-                        AssetEconomy(save.owned,mapOf("player" to c.cash)),startDay = save.gameDay, endDay = estimateDay, hiredCapabilities = hired, script = script, originalPremise = premise)
-                    val updated = save.copy(pending = production, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, stageReadyDay = save.gameDay + ProductionEventSchedule.plannedStageDuration(0, creativeControl), ottDeal = null, ottOffers = emptyList())
-                    if (store.write(updated)) { save = updated; pending = production; selectedScript = null; originalSelected = false; originalPremise = ""; supportingSelection = emptyMap() } else error = "Save failed."
+                    val hybrid = if (c.completed >= 3) HybridFilm(primary, secondary?.takeIf { it != primary }, scale = scale) else null
+                    val plan = FilmPlan(title.trim(), genre, cast, director, budget.toInt(), hybrid, creativeControl,
+                        supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee, otherLead = leadActress,
+                        otherLeadPremiumLakh = actressFee - leadActress.fee)
+                    val updated = save.greenlight(plan, script, premise, estimateDay)
+                    if (updated == null) {
+                        error = "Review story rights, bookings, and available funds before greenlight."
+                    } else if (store.write(updated)) {
+                        audio.event("clapper")
+                        save = updated
+                        pending = updated.pending
+                        selectedScript = null
+                        originalSelected = false
+                        originalPremise = ""
+                        supportingSelection = emptyMap()
+                    } else error = "Save failed."
                 }) { Text("Greenlight movie") }
             if (c.cash < 115) Text("Insufficient capital for another film. Financing is not implemented yet.")
         }
