@@ -32,7 +32,7 @@ class MarketIntelligenceGameplayTest {
             compose.onNodeWithText("Produce").performClick()
             val signal = MarketIntelligence.genreSignals(0, ProductionEventSchedule.baseDuration, career.rivals)
                 .first { it.genre == Genre.DRAMA }
-            compose.onNodeWithText("DRAMA • ${signal.demandAtPremiere}% demand")
+            compose.onNodeWithText("DRAMA · ${signal.demandAtPremiere}%")
                 .performScrollTo().performClick()
             compose.onNodeWithText("Today ${signal.demandToday}% of normal • Rival studios focused: ${signal.rivalsFocused}")
                 .performScrollTo().assertIsDisplayed()

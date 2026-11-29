@@ -124,6 +124,7 @@ internal class CareerStore(context: Context) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -527,8 +528,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val extra = EmpireProductionCrafts.assess(save.crafts).extraCost + p.eventLedger.totalCost
             val payrollReserve = monthlyPayroll
             val responseReserve = p.crisisReserve(save.response)
-            Text("Payroll reserve: ₹$payrollReserve lakh • Available: ₹${productionCash-p.plan.budget-extra-payrollReserve-responseReserve} lakh")
-            val assessment = EmpireProductionCrafts.assess(save.crafts)
+
             // Reprice only open negotiations using the change in committed craft investment.
             fun repriceCraftOffers(choices: Map<FilmCraft,CraftInvestment>): List<RightsNegotiation> {
                 if (save.ottDeal != null) return save.ottOffers
@@ -543,8 +543,13 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Production decision review", style = MaterialTheme.typography.titleMedium)
-                    Text("Base film: ₹${p.plan.budget}L • Craft investment: ₹${assessment.extraCost}L")
+                    var expanded by remember(p.seed) { mutableStateOf(false) }
+                    val remainingCash = productionFundsAvailable(productionCash, p.plan.budget, payrollReserve, extra, responseReserve)
+                    TextButton(onClick = { expanded = !expanded }) {
+                        Text(if (expanded) "Hide production finances" else "Production finances · ₹${remainingCash}L available")
+                    }
+                    if (expanded) {
+                    Text("Base film: ₹${p.plan.budget}L • Craft investment: ₹${extra - p.eventLedger.totalCost}L")
                     Text("Payroll: ₹${payrollReserve}L • Crisis reserve: ₹${responseReserve}L")
                     Text("Uncommitted cash: ₹${productionFundsAvailable(productionCash,p.plan.budget,payrollReserve,extra,responseReserve)}L")
                     Text("Event commitments: ₹${p.eventLedger.totalCost}L")
@@ -552,7 +557,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     save.crafts.entries.forEach { (craft, investment) ->
                         Text("${craft.name.replace('_',' ')}: ${investment.name} (+₹${investment.cost}L)")
                     }
-                    Text("Choices are saved with your production and affect the final film.")
+                    }
                 }
             }
             if(save.managers.isNotEmpty()) {
@@ -674,16 +679,18 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             OutlinedTextField(title, { title = it }, label = { Text("Movie title") }, singleLine = true)
             val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration
             Text("Genre • Audience forecast for ${empireCalendarDate(estimateDay)}")
-            MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals).forEach { signal ->
-                FilterChip(
-                    selected = genre == signal.genre,
-                    onClick = { genre = signal.genre },
-                    label = { Text("${signal.genre.name} • ${signal.demandAtPremiere}% demand") },
-                )
-                if (genre == signal.genre) {
-                    Text("Today ${signal.demandToday}% of normal • Rival studios focused: ${signal.rivalsFocused}")
+            val genreSignals = MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                genreSignals.forEach { signal ->
+                    FilterChip(
+                        selected = genre == signal.genre,
+                        onClick = { genre = signal.genre },
+                        label = { Text("${signal.genre.name} · ${signal.demandAtPremiere}%") }
+                    )
                 }
             }
+            val signal = genreSignals.first { it.genre == genre }
+            Text("Today ${signal.demandToday}% of normal • Rival studios focused: ${signal.rivalsFocused}")
             if (c.completed >= 3) {
                 TextButton(onClick = { genrePopup = true }) { Text("Secondary genre: ${secondary?.name ?: "None"}") }
                 if (genrePopup) AlertDialog(onDismissRequest = { genrePopup = false }, title = { Text("Blend genres") },
