@@ -12,7 +12,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 private enum class LearningMode(val title: String) {
-    PRACTICE("Practice studio"), QUESTIONS("Questionnaires")
+    PRACTICE("Practice studio"), QUESTIONS("Questionnaires"), WALKTHROUGHS("Walkthroughs")
 }
 
 @Composable
@@ -52,7 +52,11 @@ internal fun EmpireLearningCenter(onClose: () -> Unit) {
                                 Text("Questionnaires")
                             }
                             Text("48 questions with feedback across three difficulty levels.")
+                            OutlinedButton(onClick = { mode = LearningMode.WALKTHROUGHS }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Walkthroughs")
+                            }
                         }
+                        selectedMode == LearningMode.WALKTHROUGHS -> EmpireWalkthroughs()
                         selectedLevel == null -> Column(learningBody(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             LearningLevel.entries.forEach { choice ->
                                 val detail = if (selectedMode == LearningMode.PRACTICE) {
