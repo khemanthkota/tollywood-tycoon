@@ -64,3 +64,15 @@ private fun Genre.directingWork(): String = when (this) {
     Genre.THRILLER -> "slow-building suspense and economical staging"
     Genre.DRAMA -> "naturalistic performances and close character work"
 }
+
+internal fun CelebrityProfile.studioFilmography(history: List<FilmResult>): List<FilmResult> =
+    history.asReversed().filter { film ->
+        val performer = talent
+        val filmmaker = director
+        when {
+            performer != null -> film.credits?.leadActor == performer ||
+                film.credits?.leadActress == performer || film.supportingCast.any { it.talent == performer }
+            filmmaker != null -> film.credits?.director == filmmaker
+            else -> false
+        }
+    }

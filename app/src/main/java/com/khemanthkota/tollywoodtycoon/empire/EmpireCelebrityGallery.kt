@@ -42,6 +42,9 @@ internal data class CelebrityPhoto(val album: CelebrityAlbum, @DrawableRes val i
 internal fun CelebrityProfile.portrait(): Int? = when (talent) {
     Talent.MADHAV_KARAMSETTI -> R.drawable.empire_portrait_madhav
     Talent.SARATH_VELLANKI -> R.drawable.empire_portrait_sarath
+    Talent.SRAVYA_GUMMADI -> R.drawable.empire_portrait_sravya
+    Talent.KAVYA_PEDDANA -> R.drawable.empire_portrait_kavya
+    Talent.VIHAN_RAYAPUDI -> R.drawable.empire_portrait_vihan
     Talent.NEWCOMER -> R.drawable.empire_portrait_aadi
     Talent.ESTABLISHED -> R.drawable.empire_portrait_sahiti
     Talent.STAR -> R.drawable.empire_portrait_rayan
@@ -51,6 +54,7 @@ internal fun CelebrityProfile.portrait(): Int? = when (talent) {
     Talent.KIRAN_TELAGAM -> R.drawable.empire_portrait_kiran
     null -> when (director) {
         Director.ANYA_TATINENI -> R.drawable.empire_portrait_anya
+        Director.SUMAN_PATURI -> R.drawable.empire_portrait_suman
         Director.DEBUT -> R.drawable.empire_portrait_leela
         Director.EXPERIENCED -> R.drawable.empire_portrait_rohan
         Director.PREMIUM -> R.drawable.empire_portrait_veda

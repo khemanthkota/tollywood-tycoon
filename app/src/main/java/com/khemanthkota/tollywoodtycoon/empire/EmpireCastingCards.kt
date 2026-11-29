@@ -101,6 +101,8 @@ internal fun EmpireCelebrityProfile(
     profile: CelebrityProfile,
     trust: Int?,
     activeAgreement: TalentContract?,
+    filmography: List<FilmResult> = emptyList(),
+    booking: String? = null,
     onDismiss: () -> Unit
 ) {
     val photos = remember(profile) { profile.albumPhotos() }
@@ -135,6 +137,14 @@ internal fun EmpireCelebrityProfile(
                 trust?.let { Text("Studio trust $it/100") }
                 activeAgreement?.let {
                     Text("Multi-film agreement: ${it.remainingFilms} films remaining • ₹${it.fee}L per film")
+                }
+                Text(booking?.let { "Booked · $it" } ?: "No current studio booking")
+                if (filmography.isNotEmpty()) {
+                    Text("Studio filmography · ${filmography.size} films", style = MaterialTheme.typography.titleSmall)
+                    filmography.take(5).forEach { film ->
+                        val released = film.actualReleaseDay.takeIf { it >= 0 }?.let(::empireCalendarDate)
+                        Text(listOfNotNull(film.title, released, film.commercialOutcome?.label).joinToString(" · "))
+                    }
                 }
                 if (photos.isNotEmpty()) {
                     Text("Photo albums", style = MaterialTheme.typography.titleSmall)
