@@ -9,6 +9,40 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CareerStoreTest {
+    @Test fun purchasedCraftAndNewCareerPolicySurviveReload() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
+        val original = prefs.getString("career", null)
+        try {
+            assertTrue(prefs.edit().remove("career").commit())
+            val store = CareerStore(context)
+            val opening = store.load()
+            assertTrue(opening.requiresOwnedCrew)
+            assertEquals(1500, opening.career.cash)
+            assertTrue(opening.craftAssets.levels.isEmpty())
+            val bought = requireNotNull(opening.investInCraft(FilmCraft.EDITING, CraftAssetKind.FACILITY))
+            assertTrue(store.write(bought))
+            val restored = CareerStore(context).load()
+            assertTrue(restored.requiresOwnedCrew)
+            assertEquals(bought.craftAssets, restored.craftAssets)
+            assertEquals(bought.career.cash, restored.career.cash)
+
+            val oldCareer = JSONObject(requireNotNull(prefs.getString("career", null))).apply {
+                remove("requiresOwnedCrew")
+                remove("craftAssets")
+            }
+            assertTrue(prefs.edit().putString("career", oldCareer.toString()).commit())
+            val legacy = CareerStore(context).load()
+            assertFalse(legacy.requiresOwnedCrew)
+            assertTrue(legacy.craftAssets.levels.isEmpty())
+            assertEquals(bought.career.cash, legacy.career.cash)
+        } finally {
+            val editor = prefs.edit()
+            if (original == null) editor.remove("career") else editor.putString("career", original)
+            editor.commit()
+        }
+    }
+
     @Test fun economicDifficultySurvivesReloadAndLegacySavesUseStandardTerms() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("cinema_empire_v1", 0)

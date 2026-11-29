@@ -746,6 +746,12 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             save.loans.isEmpty() && save.owned.isEmpty() && save.theaters.isEmpty() &&
             save.contracts.isEmpty() && save.managers.isEmpty() && save.craftStaff.specialists.isEmpty() && save.craftAssets.levels.isEmpty() && save.research.isEmpty()
         Text("Economic difficulty • ${c.difficulty.label}")
+        if (save.requiresOwnedCrew) {
+            var setupGuide by remember { mutableStateOf(false) }
+            EmpireGameplayAction("Studio setup guide", "Learn which jobs to fund, how to save money for the movie, and how to start your first film.",
+                onClick = { clockSpeed = 0; setupGuide = true })
+            if (setupGuide) StudioSetupGuide { setupGuide = false }
+        }
         if (canSelectDifficulty) {
             var chooseDifficulty by remember { mutableStateOf(false) }
             OutlinedButton(onClick = { clockSpeed = 0; chooseDifficulty = true }) { Text("Choose starting difficulty") }
