@@ -156,7 +156,9 @@ internal class CareerStore(context: Context) {
                 supportingCast = EnsembleCastingPersistence.decode(f.optJSONArray("supportingCast")),
                 performance = FilmPerformance.decode(f.optJSONObject("performance")),
                 exhibition = ExhibitionRun.decode(f.optJSONObject("exhibition")),
-                credits = FilmCreditsPersistence.decode(f.optJSONObject("credits")))
+                credits = FilmCreditsPersistence.decode(f.optJSONObject("credits")),
+                posterGenre = StoryGenre.entries.firstOrNull { it.name == f.optString("posterGenre") },
+                posterStory = StoryScript.entries.firstOrNull { it.name == f.optString("posterStory") })
         }
         val rivals = j.optJSONArray("rivals")?.let { arr ->
             (0 until arr.length()).map { i ->
@@ -202,7 +204,9 @@ internal class CareerStore(context: Context) {
                 .put("supportingCast", EnsembleCastingPersistence.encode(f.supportingCast))
                 .put("performance", f.performance?.encode())
                 .put("exhibition", f.exhibition?.encode())
-                .put("credits", FilmCreditsPersistence.encode(f.credits)))
+                .put("credits", FilmCreditsPersistence.encode(f.credits))
+                .put("posterGenre", f.posterGenre?.name)
+                .put("posterStory", f.posterStory?.name))
         }
         val rivals = JSONArray()
         c.rivals.forEach { s -> rivals.put(JSONObject().put("name", s.name).put("cash", s.cash).put("genre", s.preferredGenre.name).put("ambition", s.ambition)) }
@@ -700,7 +704,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (tab == "Studio") {
         StudioIdentityHeader(save.studioIdentity)
-        Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth()) { Text("Start / resume production") }
+        EmpireActionButton("Start / resume production", { tab = "Produce" }, Modifier.fillMaxWidth())
         EmpireStudioOverview(save, visibleDeadlines, ::reviewDeadline, { showFinances = true },
             { tab = "Assets" }, { tab = "Market" })
         var editIdentity by remember { mutableStateOf(false) }

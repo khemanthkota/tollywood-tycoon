@@ -1,6 +1,9 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -66,5 +70,16 @@ internal fun EmpireMetric(label: String, value: String, accent: Color, modifier:
     Column(modifier.padding(vertical = 4.dp)) {
         Text(value, color = accent, style = MaterialTheme.typography.titleLarge)
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+internal fun EmpireActionButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale = animateFloatAsState(if (pressed) .975f else 1f, label = "Primary action press")
+    Button(onClick = onClick, interactionSource = interaction,
+        modifier = modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }) {
+        Text(label)
     }
 }

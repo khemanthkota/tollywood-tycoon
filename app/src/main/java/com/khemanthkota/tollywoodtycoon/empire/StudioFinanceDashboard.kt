@@ -53,15 +53,20 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
             }
             when (report) {
                 "Balance" -> {
-                    Text("Available cash ₹${available.coerceAtLeast(0)}L", style = MaterialTheme.typography.titleLarge)
-                    Text("Total studio cash ₹${save.career.cash}L")
+                    Row(Modifier.fillMaxWidth()) {
+                        EmpireMetric("Available cash", "₹${available.coerceAtLeast(0)}L", EmpireMint, Modifier.weight(1f))
+                        EmpireMetric("Total studio cash", "₹${save.career.cash}L", EmpireLilac, Modifier.weight(1f))
+                    }
                     Text("Committed to productions ₹${production}L")
                     Text("Outstanding rights receivables ₹${receivables}L")
                     Text("Recorded liabilities ₹${liabilities}L")
                     if (liabilities > 0) {
                         Text("Bank principal ₹${loanPrincipal}L · Facility debt ₹${facilityDebt}L · Past due ₹${pastDue}L")
                     }
-                    Text("Estimated net worth ₹${save.career.cash + assets + receivables - liabilities}L")
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("Estimated net worth ₹${save.career.cash + assets + receivables - liabilities}L")
+                        EmpireHelpIcon("Net worth", "Cash and estimated asset value plus unpaid rights, minus recorded loans, debt and overdue bills. Asset valuations can change.")
+                    }
                     Text("Films ${save.career.completed} · Credibility ${save.career.credibility} · Audience ${save.career.audience}")
                     Text("Upcoming bills", style = MaterialTheme.typography.titleSmall)
                     Text("Payroll ₹${payroll}L · ${empireCalendarDate(nextMonth)}")
@@ -82,7 +87,10 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
                     CashStatement("Current financial year", journal.statement { CashJournal.year(it) == year })
                     if (year > 0) CashStatement("Previous financial year", journal.statement { CashJournal.year(it) == year - 1 })
                     Text("Current taxable result ₹${save.accounts.taxableProfit}L")
-                    Text("Last annual tax assessed ₹${save.accounts.lastTax}L")
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("Last annual tax assessed ₹${save.accounts.lastTax}L")
+                        EmpireHelpIcon("Annual tax", "Tax is assessed at the annual close on positive taxable profit. A bill can remain overdue if cash is already reserved.")
+                    }
                 }
             }
             if (report != "Balance") Text(

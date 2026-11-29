@@ -29,7 +29,7 @@ internal fun EmpireStudioOverview(
                 EmpireMetric("Credibility", "${save.career.credibility}", EmpireLilac, Modifier.weight(1f))
                 EmpireMetric("Parked", "${save.slots.movies.size}", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
             }
-            Text("Productions · ${if (active != null) active.plan.title else "No active film"} · ${save.slots.movies.size} parked")
+            Text("Productions · ${if (active != null) active.plan.title else "No active film"}")
             next?.let {
                 TextButton(onClick = { onReview(it) }, contentPadding = PaddingValues(horizontal = 0.dp)) {
                     Text("${it.title} · Due ${empireCalendarDate(it.expiresDay)}")
