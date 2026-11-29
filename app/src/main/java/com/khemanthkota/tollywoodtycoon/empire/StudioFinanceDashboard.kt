@@ -31,7 +31,7 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
     val production = save.slots.movies.sumOf { it.commitment().total } +
         (save.pending?.let { movie ->
             movie.plan.budget.toLong() + movie.eventLedger.totalCost +
-                EmpireProductionCrafts.assess(save.crafts).extraCost + movie.crisisReserve(save.response)
+                EmpireProductionCrafts.assess(save.crafts, movie.craftFees).extraCost + movie.crisisReserve(save.response)
         } ?: 0)
     val nextMonth = (save.gameDay + 1..save.gameDay + 32).first(BusinessCalendar::monthBoundary)
     var report by remember { mutableStateOf("Balance") }

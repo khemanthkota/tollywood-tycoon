@@ -52,6 +52,7 @@ internal fun EmpireToolbar(
                 TextButton(onClick = { studioMenu = true }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("More") }
                 DropdownMenu(expanded = studioMenu, onDismissRequest = { studioMenu = false }) {
                     DropdownMenuItem(text = { Text("Studio finances and stats") }, onClick = { studioMenu = false; onFinances() })
+                    DropdownMenuItem(text = { Text("Learning center") }, onClick = { studioMenu = false; onLearning() })
                     DropdownMenuItem(text = { Text("Audio settings") }, onClick = { studioMenu = false; onAudio() })
                     DropdownMenuItem(text = { Text("Deadline alerts") }, onClick = { studioMenu = false; onDeadlineSettings() })
                 }

@@ -154,7 +154,10 @@ internal class CareerStore(context: Context) {
         reason: String = "Studio transaction",
         known: List<Pair<String, Long>> = emptyList(),
     ): Boolean {
-        val nextJournal = journal.record(s.gameDay, lastCash ?: Career().cash, s.career.cash, known, reason)
+        val startingCash = lastCash ?: Career().cash
+        val restarting = reason == "New studio"
+        val nextJournal = if (restarting) CashJournal(started = s.gameDay)
+            else journal.record(s.gameDay, startingCash, s.career.cash, known, reason)
         val c = s.career
         val a = JSONArray()
         s.history.forEach { f ->
@@ -178,12 +181,14 @@ internal class CareerStore(context: Context) {
             .put("craftStaff", StudioCraftStaffPersistence.encode(s.craftStaff))
             .put("cashJournal", nextJournal.encode()).toString()).commit()
         if (committed) {
-            val change = s.career.cash.toLong() - (lastCash ?: Career().cash)
+            val change = s.career.cash.toLong() - startingCash
             val keyItems = known.filter { (label, amount) ->
                 amount != 0L && (label.startsWith("Streaming") || label.startsWith("Salaries") || label.startsWith("Annual tax"))
             }
             if (keyItems.isNotEmpty()) {
                 notice = keyItems.joinToString(" · ") { (label, amount) -> "$label ₹${kotlin.math.abs(amount)}L" }
+            } else if (restarting) {
+                notice = ""
             } else if (kotlin.math.abs(change) >= 25 && known.none { it.first == "Theater operations" }) {
                 notice = "$reason · ${if (change > 0) "+" else "−"}₹${kotlin.math.abs(change)}L"
             }
@@ -232,6 +237,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var originalSelected by remember { mutableStateOf(false) }
     var originalPremise by remember { mutableStateOf("") }
     var showScripts by remember { mutableStateOf(false) }
+    var learningOpen by remember { mutableStateOf(false) }
     var secondary by remember { mutableStateOf<StoryGenre?>(null) }
     var scale by remember { mutableStateOf(ProductionScale.INDEPENDENT) }
     var genrePopup by remember { mutableStateOf(false) }
@@ -352,8 +358,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     LaunchedEffect(incidentPending) {
         if (incidentPending) tab = "Produce"
     }
-    LaunchedEffect(simulationSpeed, foreground, incidentPending) {
-        while (simulationSpeed > 0 && foreground && loaded.isSuccess && !incidentPending) {
+    LaunchedEffect(simulationSpeed, foreground, incidentPending, learningOpen) {
+        while (simulationSpeed > 0 && foreground && loaded.isSuccess && !incidentPending && !learningOpen) {
             kotlinx.coroutines.delay(4000L / simulationSpeed)
             if (save.hasBlockingProductionEvent() || effectiveSpeed(save) != simulationSpeed) break
             val day = save.gameDay + 1
@@ -402,6 +408,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             else { clockSpeed = 0; error = "Clock save failed." }
         }
     }
+    val stages = listOf("Pre-production", "Principal photography", "Post-production", "Premiere")
     val c = save.career
     val castRoster = save.talentRoster.available(c.completed)
     val directorRoster = Director.available(c.completed)
@@ -457,6 +464,18 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
     fun studioScreensOnDay(day: Int): Int =
         StudioExhibition.availableScreens(day, save.theaters, save.history, save.ottDeal?.directStreaming == true)
+    fun stageIsReady(movie: Production): Boolean = save.gameDay >= save.stageReadyDay &&
+        ProductionEventSchedule.complete(save.stage, movie) && movie.eventLedger.pendingId == null
+    fun advanceStage(movie: Production, response: Response? = save.response) {
+        if (save.pending != movie || !stageIsReady(movie) || save.stage >= 3) return
+        val duration = when (save.stage) {
+            0 -> 45
+            1 -> 20
+            else -> 0
+        }
+        val updated = save.copy(stage = save.stage + 1, response = response, stageReadyDay = save.gameDay + duration)
+        if (store.write(updated)) { save = updated; audio.event("clapper"); error = "" } else error = "Save failed."
+    }
     fun finish(p: Production, response: Response? = null) {
         try {
             require(productionFundsAvailable(productionCash, p.plan.budget, monthlyPayroll, EmpireProductionCrafts.assess(save.crafts, p.craftFees).extraCost + p.eventLedger.totalCost, response?.cost ?: 0) >= 0) { "Insufficient reserved funds for production and payroll." }
@@ -509,7 +528,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         var showFinances by remember { mutableStateOf(false) }
         EmpireToolbar(save.gameDay, simulationSpeed, studioSpendingCash, { if (loaded.isSuccess) chooseDeadlineSpeed(it) }, onBack,
-            { showFinances = true }, { audio.cue(); audioSettings = true }, { deadlineSettingsOpen = true }, {})
+            { showFinances = true }, { audio.cue(); audioSettings = true }, { deadlineSettingsOpen = true }, { learningOpen = true })
+        if (learningOpen) EmpireLearningCenter { learningOpen = false }
         val cashNotice = store.notice
         var showCashNotice by remember { mutableStateOf(false) }
         LaunchedEffect(cashNotice) {
@@ -645,7 +665,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             OutlinedButton(onClick={confirmBankruptcy=true}) { Text("Declare bankruptcy") }
             if(confirmBankruptcy) AlertDialog(onDismissRequest={confirmBankruptcy=false},title={Text("Close studio and restart?")},text={Text("This ends your current career, cancels productions and removes assets, debts and film history. Start a new studio.")},confirmButton={TextButton(onClick={
                 val updated = Save(career = Career.newStudio(kotlin.random.Random.nextInt(), c.difficulty))
-                if(store.write(updated)) { clockSpeed=0; save=updated; pending=null; cast=Talent.NEWCOMER; director=Director.DEBUT; confirmBankruptcy=false; error="" } else error="Save failed."
+                if(store.write(updated, reason = "New studio")) { clockSpeed=0; save=updated; pending=null; cast=Talent.NEWCOMER; director=Director.DEBUT; confirmBankruptcy=false; error="" } else error="Save failed."
             }) { Text("Restart career") }},dismissButton={TextButton(onClick={confirmBankruptcy=false}) { Text("Cancel") }})
         }
         if(save.managers.isNotEmpty()) Text("Managers send affordable birthday gifts to studio contacts.")
@@ -681,7 +701,6 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
         val p = pending
         if (p != null) {
-            val stages = listOf("Pre-production","Principal photography","Post-production","Premiere")
             val stage = save.stage.coerceIn(0,3)
             val earliestRelease = maxOf(save.gameDay, save.stageReadyDay) + listOf(65,20,0,0)[stage]
             val forecastRelease = maxOf(earliestRelease, save.releaseDay ?: earliestRelease)
@@ -895,13 +914,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         }
                     } }, confirmButton = { TextButton(onClick = { ottDialogSeed=null }) { Text("Close") } })
             }
-            val ready = save.gameDay >= save.stageReadyDay && ProductionEventSchedule.complete(stage, p) && p.eventLedger.pendingId == null
+            val ready = stageIsReady(p)
             if (save.gameDay < save.stageReadyDay) Text("Production in progress • ${save.stageReadyDay-save.gameDay} days remaining. Use the game clock to advance.")
-            fun advance(response: Response? = save.response) {
-                if (!ready) return
-                val updated = save.copy(stage = stage+1, response = response, stageReadyDay = save.gameDay + when(stage) { 0 -> 45; 1 -> 20; else -> 0 })
-                if (store.write(updated)) { save = updated; audio.event("clapper"); error = "" } else error = "Save failed."
-            }
             if (stage == 1 && p.event && save.response == null) {
                 if (ready) {
                     AlertDialog(onDismissRequest = {}, title = { Text("Equipment failure") },
@@ -909,7 +923,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             Text("Choose a response to continue production.")
                             Response.values().forEach { response ->
                                 Button(enabled = productionFundsAvailable(productionCash, p.plan.budget, payrollReserve, extra, response.cost) >= 0,
-                                    onClick = { advance(response) }) {
+                                    onClick = { advanceStage(p, response) }) {
                                     Text("${response.name} • ₹${response.cost}L • Left ₹${productionFundsAvailable(productionCash,p.plan.budget,payrollReserve,extra,response.cost)}L")
                                 }
                             }
@@ -927,9 +941,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     val updated = save.copy(releaseDay=day)
                     if (store.write(updated)) save=updated else error="Save failed."
                 }
-                Button(enabled = save.releaseDay?.let { it <= save.gameDay } == true && ready, onClick = { finish(p,save.response) }) { Text(if(save.ottDeal?.directStreaming == true) "Release on OTT" else "Premiere movie") }
-            } else {
-                Button(enabled = ready, onClick = { advance() }) { Text("Complete ${stages[stage]}") }
+
             }
             if (stage == 0) TextButton(onClick = {
                 val updated = save.copy(pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
@@ -1468,9 +1480,25 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         }
         }
+        if (tab == "Produce") save.pending?.let { movie ->
+            if (stageIsReady(movie) && !(save.stage == 1 && movie.event && save.response == null)) {
+                val canRelease = save.stage == 3 && save.releaseDay?.let { it <= save.gameDay } == true
+                if (save.stage < 3 || canRelease) {
+                    Surface(color = MaterialTheme.colorScheme.surface) {
+                        Button(onClick = {
+                            if (canRelease) finish(movie, save.response) else advanceStage(movie)
+                        }, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                            Text(if (canRelease) {
+                                if (save.ottDeal?.directStreaming == true) "Release on OTT" else "Premiere movie"
+                            } else "Complete ${stages[save.stage]}")
+                        }
+                    }
+                }
+            }
+        }
         EmpireBottomNavigation(tab) { name -> audio.cue(); tab = name }
         SimulationDeadlineOverlay(
-            if (incidentPending || !foreground || deadlineSettingsOpen) emptyList() else visibleDeadlines,
+            if (incidentPending || !foreground || deadlineSettingsOpen || learningOpen) emptyList() else visibleDeadlines,
             save.gameDay, simulationSpeed, deadlineReducedMotion, ::chooseDeadlineSpeed,
             ::acknowledgeDeadline, ::reviewDeadline
         )
