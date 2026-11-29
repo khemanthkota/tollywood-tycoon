@@ -309,6 +309,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var error by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("Studio") }
     var showCraftStaff by remember { mutableStateOf(false) }
+    var showCraftLessons by remember { mutableStateOf(false) }
     fun chooseScript(script: StoryScript) {
         selectedScript = script
         originalSelected = false
@@ -636,6 +637,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         var showHelp by remember { mutableStateOf(false) }
         EmpireToolbar(save.gameDay, simulationSpeed, studioSpendingCash, { if (loaded.isSuccess) chooseDeadlineSpeed(it) }, onBack,
             { showFinances = true }, { audio.cue(); audioSettings = true }, { deadlineSettingsOpen = true }, { learningOpen = true }, { showHelp = true })
+        if (showCraftLessons) EmpireCraftLessons { showCraftLessons = false }
         if (showHelp) EmpireBeginnerHelp(tab, save, { showHelp = false; learningOpen = true }) { showHelp = false }
         if (learningOpen) EmpireLearningCenter { learningOpen = false }
         val cashNotice = store.notice
@@ -726,6 +728,15 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         key(tab) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (c.completed == 0) {
+            EmpirePanel(accent = EmpireMint) {
+                Text("Try this next", color = EmpireMint, style = MaterialTheme.typography.titleSmall)
+                Text(beginnerNextAction(tab, save))
+                if (tab == "Studio") TextButton(onClick = { clockSpeed = 0; showCraftLessons = true }) {
+                    Text("Meet the movie crew")
+                }
+            }
+        }
         if (tab == "Studio") {
         StudioIdentityHeader(save.studioIdentity)
         if (pending == null && save.slots.movies.isEmpty()) {
@@ -1630,6 +1641,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 },
                 gameDay = save.gameDay,
                 firstFilmReserve = save.firstFilmReserve,
+                onLearnCrafts = { showCraftStaff = false; showCraftLessons = true },
                 rentalOffer = save::craftRentalOffer,
                 onRent = { role, kind ->
                     val updated = save.rentCraftAsset(role, kind)

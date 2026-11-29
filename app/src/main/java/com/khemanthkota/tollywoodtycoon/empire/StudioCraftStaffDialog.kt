@@ -33,6 +33,7 @@ internal fun StudioCraftStaffDialog(
     onRent: (FilmCraft, CraftAssetKind) -> Boolean,
     gameDay: Int,
     firstFilmReserve: Int,
+    onLearnCrafts: () -> Unit,
     onSave: (StaffChange) -> Boolean,
     onDismiss: () -> Unit
 ) {
@@ -55,6 +56,10 @@ internal fun StudioCraftStaffDialog(
                         }
                     }
                 }
+                TextButton(onClick = onLearnCrafts) { Text("Learn the 24 crafts") }
+                EmpireInfo("Buy, rent, hire or upgrade", "🧰 Buy a camera to keep it. 📅 Rent a camera to use it for a while. 👤 Hire someone to run it. ⬆️ Upgrade a camera you own to improve your shots.")
+                EmpireInfo("First movie tip", "Choose one job you will use often, like editing. Buy its tools only if you plan to use them again. You can hire other studios for the remaining jobs when you plan your movie.")
+                EmpireInfo("Rent or own?", "Outside quotes change with the length and needs of your movie and which crews are free. Compare a quote in Plan film crew with the shop price plus monthly care and staff pay. Renting out your own gear pays you, but ties it up for 30 days.")
                 Text("₹${staff.salaries}L monthly wages · +${staff.potentialQualityBonus} potential quality when assigned")
                 Text("Equipment and facilities cost ₹${assets.upkeep}L each month · ₹${assets.upkeep * 12}L each year.")
                 EmpireInfo("Build your studio", "Hire people for the jobs you use often. Buy tools and workspaces to help them do better work. Start with a few crafts and pay other studios for the rest.")
@@ -152,7 +157,7 @@ internal fun StudioCraftStaffDialog(
     }
 }
 
-private val CraftStaffRole.purpose: String get() = when (this) {
+internal val CraftStaffRole.purpose: String get() = when (this) {
     CraftStaffRole.WRITING -> "Turns a story into scenes and dialogue."
     CraftStaffRole.CAMERA -> "Plans how the pictures look."
     CraftStaffRole.POSTPRODUCTION -> "Puts scenes in order and keeps the story moving."

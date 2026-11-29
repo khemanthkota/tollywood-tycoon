@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 
 internal fun beginnerNextAction(tab: String, save: Save): String = when (tab) {
     "Produce" -> when {
-        save.pending == null -> "Name your movie and choose a story."
+        save.pending == null -> "Name your movie and pick a story. Then choose actors and plan who will do each job."
         save.hasBlockingProductionEvent() -> "Read the choices and decide what your crew should do."
         save.stage == 3 && save.releaseDay == null -> "Pick a day to show your movie."
         save.gameDay < save.stageReadyDay -> "Use the clock to move to the next work day."
@@ -18,12 +18,12 @@ internal fun beginnerNextAction(tab: String, save: Save): String = when (tab) {
     }
     "Market" -> "Compare which kinds of movies people want to see."
     "Assets" -> "Check what a purchase costs now and each month."
-    "Career" -> "Open a movie card to see how it did."
+    "Career" -> if (save.history.isEmpty()) "Make a movie to see its results here." else "Open a movie card. Take away what it cost from what your studio earned to find the profit."
     else -> when {
         save.pending != null -> "Resume your active film in Produce before starting another project."
         save.slots.movies.isNotEmpty() -> "Open Produce to resume a parked film. Its cast and budget are still booked."
         save.history.any { it.exhibition?.complete == false } -> "Open Career to see daily collections for your theatrical release."
-        else -> "Start a movie or open a project you already began."
+        else -> "Start with the crew lessons or make your first movie. You can hire help without buying every tool."
     }
 }
 
