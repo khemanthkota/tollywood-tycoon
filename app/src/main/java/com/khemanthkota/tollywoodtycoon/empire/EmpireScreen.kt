@@ -870,6 +870,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 val signed = save.ottDeal
                 AlertDialog(onDismissRequest = { ottDialogSeed = null }, title = { Text("Streaming rights") },
                     text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EmpireInfo("OTT exclusivity", "A streaming-only agreement replaces theatrical revenue. A 28-day theatrical window keeps cinemas first and schedules payment after release.")
                         if (signed != null) Text("${signed.buyer}: ₹${signed.guaranteedLakh}L • ${if(signed.directStreaming) "Direct OTT" else "${signed.theatricalWindowDays}-day theatrical window"}")
                         else {
                             val offers = save.ottOffers

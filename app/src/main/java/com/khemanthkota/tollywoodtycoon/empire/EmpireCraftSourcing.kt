@@ -41,7 +41,7 @@ internal fun EmpireCraftSourcing(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val uncommitted = (craftBudget - plan.cost).coerceAtLeast(0)
                 Text("₹${uncommitted}L available after current commitments.")
-                Text("Market quotes update weekly. Accepted prices are locked.")
+                EmpireInfo("Department sourcing", "Use permanent crew within studio capacity or compare outside quotes. For example, a freelance editor adds a film cost while permanent crew wages run through studio payroll.")
                 val autoPlan = plan.autoPlan(stage, craftBudget, filmBudget, market)
                 TextButton(enabled = autoPlan != plan, onClick = onAutoPlan) {
                     Text("Auto-plan ${autoPlan.assignments.size - choices.size} roles · ₹${autoPlan.cost - plan.cost}L")
