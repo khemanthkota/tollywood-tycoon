@@ -11,7 +11,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,4 +41,38 @@ class CelebrityGalleryTest {
         compose.onNodeWithText("Back to profile").performClick()
         compose.onNodeWithText("Skill ratings").performScrollTo().assertIsDisplayed()
     }
+    @Test fun premierePosterUsesOnlyAStillMatchedToItsLeadAndGenre() {
+        val lead = Talent.NEWCOMER
+        assertEquals(CelebrityAlbum.ACTION, lead.matchingPremierePhoto(Genre.ACTION)?.album)
+        assertEquals(CelebrityAlbum.HISTORICAL, lead.matchingPremierePhoto(Genre.ACTION, historical = true)?.album)
+        assertNull(lead.matchingPremierePhoto(Genre.THRILLER))
+        assertNull(Talent.STAR.matchingPremierePhoto(Genre.ACTION))
+
+        val film = FilmResult("Action premiere", 77, 300, 100, 235, 200, 0, genre = Genre.ACTION)
+        compose.setContent { MaterialTheme { EmpirePremierePoster(film, lead) } }
+        compose.onNodeWithText("Action premiere").assertIsDisplayed()
+        compose.onNodeWithContentDescription("${lead.displayName} in action publicity art").assertIsDisplayed()
+    }
+
+    @Test fun searchableCastingRosterOpensPhotoProfilesWithoutSelectingTheActor() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
+        val original = prefs.getString("career", null)
+        val store = CareerStore(context)
+        try {
+            assertTrue(store.write(Save(career = Career(seed = 42))))
+            compose.setContent { MaterialTheme { EmpireScreen(onBack = {}) } }
+            compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
+            compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Open profile for ${Talent.ESTABLISHED.displayName}").performClick()
+            compose.onNodeWithContentDescription("Open Headshots album").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("Headshots photo of ${Talent.ESTABLISHED.displayName}").assertIsDisplayed()
+            assertNull(store.load().pending)
+        } finally {
+            val editor = prefs.edit()
+            if (original == null) editor.remove("career") else editor.putString("career", original)
+            editor.commit()
+        }
+    }
+
 }

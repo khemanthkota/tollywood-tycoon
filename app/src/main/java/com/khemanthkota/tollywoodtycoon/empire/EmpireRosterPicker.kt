@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 internal data class RosterPickerEntry<T : Enum<T>>(
@@ -42,6 +44,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
     scoutingLeads: Int = 0,
+    onProfile: ((CelebrityProfile) -> Unit)? = null
 ) {
     var query by remember { mutableStateOf("") }
     var role by remember { mutableStateOf<LeadRole?>(null) }
@@ -75,16 +78,25 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                 LazyColumn(Modifier.heightIn(max = 280.dp)) {
                     items(results, key = { it.person.name }) { item ->
                         val unlocked = item.requiredFilms <= completedFilms
-                        Column(Modifier.fillMaxWidth().clickable(enabled = unlocked && item.bookedTitle == null) { onSelect(item.person) }
-                            .padding(vertical = 9.dp)) {
-                            Text(item.profile.name, style = MaterialTheme.typography.titleSmall)
-                            val details = when {
-                                !unlocked -> "Available after ${item.requiredFilms} released films"
-                                item.bookedTitle != null -> "Assigned to ${item.bookedTitle}"
-                                item.person == selected -> "Selected • ₹${item.profile.fee}L"
-                                else -> "₹${item.profile.fee}L • Skill ${item.profile.skill}"
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)
+                                .clickable(enabled = unlocked && item.bookedTitle == null) { onSelect(item.person) }
+                                .padding(vertical = 9.dp)) {
+                                Text(item.profile.name, style = MaterialTheme.typography.titleSmall)
+                                val details = when {
+                                    !unlocked -> "Available after ${item.requiredFilms} released films"
+                                    item.bookedTitle != null -> "Assigned to ${item.bookedTitle}"
+                                    item.person == selected -> "Selected • ₹${item.profile.fee}L"
+                                    else -> "₹${item.profile.fee}L • Skill ${item.profile.skill}"
+                                }
+                                Text(details, style = MaterialTheme.typography.bodySmall)
                             }
-                            Text(details, style = MaterialTheme.typography.bodySmall)
+                            if (onProfile != null) {
+                                TextButton(
+                                    onClick = { onProfile(item.profile) },
+                                    modifier = Modifier.semantics { contentDescription = "Open profile for ${item.profile.name}" }
+                                ) { Text("Profile") }
+                            }
                         }
                         HorizontalDivider()
                     }
