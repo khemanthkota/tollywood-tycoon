@@ -9,6 +9,31 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CareerStoreTest {
+    @Test fun prepaidCrewAndRentalPersistInAnIsolatedCareer() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val slots = EmpireCareerSlots(context)
+        val slot = requireNotNull(slots.create(StudioIdentity("Crew test"), EconomicDifficulty.STANDARD, false))
+        try {
+            val store = CareerStore(context, slot.id)
+            val starting = store.load()
+            val role = CraftStaffRole.POSTPRODUCTION
+            val equipped = requireNotNull(starting.investInCraft(role.craft, CraftAssetKind.EQUIPMENT))
+            val offer = requireNotNull(equipped.craftStaff.contract(role, equipped.gameDay, equipped.career.cash.toLong()))
+            val booked = requireNotNull(equipped.applyStaffChange(offer))
+            val rented = requireNotNull(booked.rentCraftAsset(role.craft, CraftAssetKind.EQUIPMENT))
+            assertTrue(store.write(rented))
+
+            val restored = CareerStore(context, slot.id).load()
+            assertEquals(rented.career.cash, restored.career.cash)
+            assertEquals(rented.craftStaff, restored.craftStaff)
+            assertEquals(rented.craftAssets, restored.craftAssets)
+            assertEquals(0, restored.craftStaff.salaries)
+            assertNull(restored.rentCraftAsset(role.craft, CraftAssetKind.EQUIPMENT))
+        } finally {
+            slots.delete(slot.id)
+        }
+    }
+
     @Test fun namedCareersRestartAndDeleteIndependently() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val storage = EmpireCareerSlots(context)
