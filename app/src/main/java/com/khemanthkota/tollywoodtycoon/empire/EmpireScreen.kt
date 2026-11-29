@@ -132,7 +132,8 @@ internal class CareerStore(context: Context) {
             val f = a.getJSONObject(it)
             FilmResult(f.getString("title"), f.getInt("quality"), f.getInt("gross"), f.getInt("rights"), f.getInt("revenue"), f.getInt("cost"), f.getInt("delay"), f.optInt("actualReleaseDay",-1), f.optBoolean("ottSold",true), f.optInt("ottRound",-1), f.optString("ottNegotiationJson",""), Genre.values().firstOrNull { it.name == f.optString("genre") }, EmpireEventPersistence.decodeDecisions(f.optJSONArray("productionDecisions")), StudioIdentityPersistence.decode(f.optJSONObject("studioIdentity")),
                 supportingCast = EnsembleCastingPersistence.decode(f.optJSONArray("supportingCast")),
-                performance = FilmPerformance.decode(f.optJSONObject("performance")))
+                performance = FilmPerformance.decode(f.optJSONObject("performance")),
+                exhibition = ExhibitionRun.decode(f.optJSONObject("exhibition")))
         }
         val rivals = j.optJSONArray("rivals")?.let { arr ->
             (0 until arr.length()).map { i ->
@@ -176,7 +177,8 @@ internal class CareerStore(context: Context) {
                 .put("productionDecisions", EmpireEventPersistence.encodeDecisions(f.productionDecisions))
                 .put("studioIdentity", StudioIdentityPersistence.encode(f.studioIdentity))
                 .put("supportingCast", EnsembleCastingPersistence.encode(f.supportingCast))
-                .put("performance", f.performance?.encode()))
+                .put("performance", f.performance?.encode())
+                .put("exhibition", f.exhibition?.encode()))
         }
         val rivals = JSONArray()
         c.rivals.forEach { s -> rivals.put(JSONObject().put("name", s.name).put("cash", s.cash).put("genre", s.preferredGenre.name).put("ambition", s.ambition)) }
@@ -374,6 +376,25 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             if (save.hasBlockingProductionEvent() || effectiveSpeed(save) != simulationSpeed) break
             val day = save.gameDay + 1
             val settlement = settleStreaming(save.streamingPayments,day)
+            var filmReceipts = 0
+            var credibility = save.career.credibility
+            var genreHits = save.career.genreHits
+            val films = save.history.map { previous ->
+                val run = previous.exhibition
+                if (run == null || run.complete) previous
+                else {
+                    val collected = run.collect(previous, day)
+                    filmReceipts = Math.addExact(filmReceipts, collected.revenue - previous.revenue)
+                    val genre = collected.genre
+                    if (genre != null && !EmpireMastery.isHit(previous) && EmpireMastery.isHit(collected)) {
+                        genreHits = genreHits + (genre to ((genreHits[genre] ?: 0) + 1))
+                    }
+                    if (collected.exhibition?.complete == true) {
+                        credibility = (credibility + if (collected.profit >= 0) 4 else -5).coerceIn(0, 100)
+                    }
+                    collected
+                }
+            }
             val reserved = save.slots.movies.sumOf { it.commitment().total } + (save.pending?.let { it.plan.budget.toLong() + it.eventLedger.totalCost + EmpireProductionCrafts.assess(save.crafts, it.craftFees).extraCost + it.crisisReserve(save.response) } ?: 0L)
             val ownFilm = save.history.any { it.actualReleaseDay >= 0 && day-it.actualReleaseDay in 1..28 && it.gross > 0 }
             val forecast = ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",60,100)
@@ -393,8 +414,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val theaterNet = save.theaters.sumOf { t -> t.dailyMargin(day,occupancy,ownFilm) - if(BusinessCalendar.monthBoundary(day) && t.operating(day)) t.acquisition.monthly else 0 }
             val facilities = closeStudioFacilities(save.owned, day)
             val business = BusinessCalendar.closeDay(
-                day, Math.addExact(Math.addExact(save.career.cash, settlement.received), theaterNet - gifts),
-                save.accounts.record(theaterNet.toLong()), save.managers.sumOf { it.salary } + save.craftStaff.salaries,
+                day, Math.addExact(Math.addExact(save.career.cash, settlement.received), Math.addExact(filmReceipts, theaterNet - gifts)),
+                save.accounts.record(theaterNet.toLong() + filmReceipts), save.managers.sumOf { it.salary } + save.craftStaff.salaries,
                 reserved, operatingExpense = facilities.upkeep
             )
             val finance = FinanceLedger(business.cash,save.loans,save.overdue)
@@ -403,9 +424,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 val paid = FinanceLedger(available,save.loans,save.overdue).month()
                 FinanceLedger(Math.addExact(business.cash-available,paid.cash),paid.loans,paid.overdue)
             } else finance
-            val updated = save.copy(relationships=relations, owned = facilities.assets, gameDay = day, streamingPayments = settlement.remaining, accounts = business.accounts, loans = monthly.loans, overdue = monthly.overdue, career = save.career.copy(cash = monthly.cash, rivals = if(BusinessCalendar.monthBoundary(day)) StudioEvents.rivalMonth(save.career.rivals,day,save.career.seed) else save.career.rivals))
+            val updated = save.copy(history = films, relationships=relations, owned = facilities.assets, gameDay = day, streamingPayments = settlement.remaining, accounts = business.accounts, loans = monthly.loans, overdue = monthly.overdue, career = save.career.copy(cash = monthly.cash, credibility = credibility, genreHits = genreHits, rivals = if(BusinessCalendar.monthBoundary(day)) StudioEvents.rivalMonth(save.career.rivals,day,save.career.seed) else save.career.rivals))
             val cashMovements = listOf(
                 "Streaming payments collected" to settlement.received.toLong(),
+                "Theatrical receipts" to filmReceipts.toLong(),
                 "Theater operations" to theaterNet.toLong(),
                 "Talent gifts" to -gifts.toLong(),
                 "Salaries and benefits paid" to -business.payrollPaid,
@@ -498,14 +520,16 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, rights, forecast, staff = save.craftStaff)
             val agreement = save.contracts.firstOrNull { it.talent == p.plan.cast.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
             val discount = agreement?.let { (p.plan.cast.fee-it.fee).coerceAtLeast(0) } ?: 0
-            val film = rawFilm.copy(
+            val projectedFilm = rawFilm.copy(
                 cost = rawFilm.cost - discount,
                 actualReleaseDay = save.gameDay,
                 ottSold = save.ottDeal != null,
                 studioIdentity = save.studioIdentity
             )
-            val payment = save.ottDeal?.let { StreamingPayment.from(p.plan.title,it,save.gameDay,film.gross) }?.takeIf { it.dueDay > save.gameDay }
-            val next = rawNext.copy(cash=rawNext.cash+discount-(payment?.amount ?: 0), genreHits = if (EmpireMastery.isHit(film)) c.genreHits + (p.plan.genre to ((c.genreHits[p.plan.genre] ?: 0) + 1)) else c.genreHits)
+            val film = ExhibitionRun.open(projectedFilm)
+            val payment = save.ottDeal?.let { StreamingPayment.from(p.plan.title,it,save.gameDay,projectedFilm.gross) }?.takeIf { it.dueDay > save.gameDay }
+            val next = rawNext.copy(cash=c.cash+film.profit-(payment?.amount ?: 0),
+                credibility = if (film.exhibition != null) c.credibility else rawNext.credibility, genreHits = if (EmpireMastery.isHit(film)) c.genreHits + (p.plan.genre to ((c.genreHits[p.plan.genre] ?: 0) + 1)) else c.genreHits)
             val updatedContracts = save.contracts.map { if(it.id==agreement?.id) it.copy(remainingFilms=it.remainingFilms-1) else it }
             val payroll = monthlyPayroll
             val finance = FinanceLedger(next.cash,save.loans,save.overdue)
@@ -520,7 +544,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             pending = null
             title = ""
             resultPopup = PremiereResult(film, payment, p.plan.cast, StoryGenre.HISTORICAL in p.plan.hybrid?.genres.orEmpty())
-            audio.event(if (film.profit > 0) "applause" else "crisis")
+            audio.event(if (film.exhibition != null || film.profit > 0) "applause" else "crisis")
             tab = "Studio"
             error = ""
         } catch (e: Exception) { error = e.message ?: "Cannot complete film." }
@@ -596,12 +620,14 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text("Premiere") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     EmpirePremierePoster(film, lead, historical)
-                    Text("Box office ₹${animatedGross} lakh")
+                    if (film.exhibition != null) Text("Opening day box office ₹${animatedGross} lakh")
+                    else if (film.gross > 0) Text("Box office ₹${animatedGross} lakh")
+                    film.exhibition?.let { Text("Collections update daily over a ${ExhibitionRun.DURATION}-day run. Follow them in the movie library.") }
                     val pendingAmount = payment?.amount ?: 0
-                    Text("Profit at release ₹${film.profit.toLong() - pendingAmount} lakh")
+                    Text("Cash result to date ₹${film.profit.toLong() - pendingAmount} lakh")
                     if (payment != null && payment.amount > 0) {
                         Text("OTT payment due from ${payment.buyer} · ₹${payment.amount} lakh · ${empireCalendarDate(payment.dueDay)}")
-                        Text("Profit after OTT payment ₹${film.profit} lakh")
+                        Text("Recognized result to date ₹${film.profit} lakh")
                     } else if (!film.ottSold) {
                         Text("OTT rights available to sell after release")
                     } else if (film.rights > 0) {

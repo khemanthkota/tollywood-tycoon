@@ -128,6 +128,10 @@ private fun CashStatement(label: String, totals: Pair<Long, Long>) {
 @Composable
 internal fun FilmPerformanceSummary(film: FilmResult, finances: FilmProfitAndLoss) {
     val details = film.performance
+    film.exhibition?.let {
+        Text(if (it.complete) "Theatrical run complete"
+            else "Theatrical run · Day ${it.daysCollected} of ${ExhibitionRun.DURATION} · Figures to date")
+    }
     Text("Production quality ${film.quality}/100 · ${if (finances.recognizedProfit >= 0) "Broke even or profitable" else "Commercial loss"}")
     EmpireInfo("Production quality", "Craft, casting and production decisions shape the quality score. Even a 97/100 film can lose money if studio receipts fall short of its cost.")
     if (details != null) {
