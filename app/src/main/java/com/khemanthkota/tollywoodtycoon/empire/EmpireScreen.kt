@@ -789,18 +789,21 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if (tab == "Produce") {
             EmpireSection("Production portfolio", "Greenlight commits cash and principal cast. Park an active project to start another. Parked films continue to reserve their budgets and talent.")
             if (pending != null) {
-                OutlinedButton(onClick = {
-                    val current = pending ?: return@OutlinedButton
+                EmpireGameplayAction("Park movie / start another",
+                    "Switch away from this film and open a new draft. Its budget, crew bookings and signed agreements stay committed.",
+                    onClick = {
+                    val current = pending ?: return@EmpireGameplayAction
                     val slot = ProductionSlot(java.util.UUID.randomUUID().toString(), current, save.stage, save.response, save.crafts, save.releaseDay, save.stageReadyDay, save.ottDeal, save.ottOffers)
                     val parked = ProductionSlots(save.slots.movies + slot)
                     val updated = save.copy(slots = parked, pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
                     if (store.write(updated)) { save = updated; pending = null; title = ""; error = "" } else error = "Save failed."
-                }) { Text("Park movie / start another") }
+                })
             }
             save.slots.movies.forEach { slot ->
-                OutlinedButton(onClick = {
+                EmpireGameplayAction("Resume ${slot.production.plan.title} • Stage ${slot.stage + 1}",
+                    "Open this production with its saved decisions and commitments. Any active film moves to the parked portfolio.") {
                     activateSlot(slot)
-                }) { Text("Resume ${slot.production.plan.title} • Stage ${slot.stage + 1}") }
+                }
             }
 
         val p = pending
@@ -950,8 +953,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val stageRoleCount = FilmCraft.entries.count { it.stage.ordinal >= craftStage.ordinal }
             val assignedRoleCount = save.crafts.keys.count { it.stage.ordinal >= craftStage.ordinal }
             var showCraftSources by remember(p.seed, stage) { mutableStateOf(false) }
-            OutlinedButton(onClick = { showCraftSources = true }) {
-                Text("Department sourcing · $assignedRoleCount/$stageRoleCount roles assigned")
+            EmpireGameplayAction("Department sourcing · $assignedRoleCount/$stageRoleCount roles assigned",
+                "Compare fees, quality and availability by stage. Available internal resources are assigned when a stage begins. Accept paid alternatives individually or choose the base crew.") {
+                showCraftSources = true
             }
             if (showCraftSources) {
                 EmpireCraftSourcing(
@@ -1211,7 +1215,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val directorConflict = save.slots.bookedProduction(director)
             castConflicts.forEach { (actor, booking) -> Text("${actor.displayName} is assigned to ${booking.production.plan.title}.") }
             directorConflict?.let { Text("${director.displayName} is assigned to ${it.production.plan.title}.") }
-            Button(enabled = (script != null || premise != null) && cast in castRoster && leadActress in castRoster && director in directorRoster &&
+            EmpireGameplayAction("Greenlight movie",
+                "Commit ₹${budget.toIntOrNull() ?: 0}L and book the selected cast and director. The film starts in pre-production, with free in-house bookings where available.",
+                emphasized = true, enabled = (script != null || premise != null) && cast in castRoster && leadActress in castRoster && director in directorRoster &&
                 castConflicts.isEmpty() && activeSupporting.values.all { it in castRoster } && directorConflict == null &&
                 title.isNotBlank() && (budget.toIntOrNull() ?: 0) >= minimum &&
                 productionFundsAvailable(productionCash, budget.toIntOrNull() ?: 0, payrollReserve, contingency = contingency) >= 0,
@@ -1233,7 +1239,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         originalPremise = ""
                         supportingSelection = emptyMap()
                     } else error = "Save failed."
-                }) { Text("Greenlight movie") }
+                })
             if (c.cash < 115) Text("Insufficient capital for another film. Financing is not implemented yet.")
         }
         }
@@ -1594,12 +1600,17 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 val canRelease = save.stage == 3 && save.releaseDay?.let { it <= save.gameDay } == true
                 if (save.stage < 3 || canRelease) {
                     Surface(color = MaterialTheme.colorScheme.surface) {
-                        Button(onClick = {
-                            if (canRelease) finish(movie, save.response) else advanceStage(movie)
-                        }, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-                            Text(if (canRelease) {
-                                if (save.ottDeal?.directStreaming == true) "Release on OTT" else "Premiere movie"
-                            } else "Complete ${stages[save.stage]}")
+                        val action = if (canRelease) {
+                            if (save.ottDeal?.directStreaming == true) "Release on OTT" else "Premiere movie"
+                        } else "Complete ${stages[save.stage]}"
+                        Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                            EmpireGameplayAction(action, if (canRelease) {
+                                "Settle production costs and start collecting revenue on the selected release path. Signed streaming payments follow their contract dates."
+                            } else {
+                                "Lock this stage's decisions and begin the next stage. Available studio crews are assigned automatically at no rental cost."
+                            }, emphasized = true) {
+                                if (canRelease) finish(movie, save.response) else advanceStage(movie)
+                            }
                         }
                     }
                 }

@@ -83,3 +83,18 @@ internal fun EmpireActionButton(label: String, onClick: () -> Unit, modifier: Mo
         Text(label)
     }
 }
+
+@Composable
+internal fun EmpireGameplayAction(
+    label: String,
+    explanation: String,
+    enabled: Boolean = true,
+    emphasized: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (emphasized) Button(onClick = onClick, enabled = enabled) { Text(label) }
+        else OutlinedButton(onClick = onClick, enabled = enabled) { Text(label) }
+        EmpireHelpIcon(label, explanation)
+    }
+}
