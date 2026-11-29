@@ -77,6 +77,9 @@ internal object ProductionEventSchedule {
 
     val baseDuration = (0..2).sumOf(::stageDuration)
 
+    fun plannedStageDuration(stage: Int, control: DirectorCreativeControl): Int =
+        stageDuration(stage) + if (stage == 0) control.preproductionDaysAdjustment else 0
+
     fun stages(stage: Int): List<EventStage> = when (stage) {
         0 -> listOf(EventStage.PREPRODUCTION)
         1 -> listOf(EventStage.SHOOTING)
@@ -92,7 +95,7 @@ internal object ProductionEventSchedule {
         val eventStage = stages(stage).firstOrNull { remaining(it, production) > 0 } ?: return null
         if (eventStage == EventStage.DISTRIBUTION && (releaseDay == null || day < releaseDay)) return null
         val target = EmpireEventFrequency.target(eventStage, production.plan.budget, production.seed)
-        val duration = stageDuration(stage)
+        val duration = plannedStageDuration(stage, production.plan.creativeControl)
         val dueDay = readyDay - duration * remaining(eventStage, production) / (target + 1)
         if (day < dueDay) return null
         return EmpireEventCatalog.next(eventStage, production.eventLedger, production.seed, day)
