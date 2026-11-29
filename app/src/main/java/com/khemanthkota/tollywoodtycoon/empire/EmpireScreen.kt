@@ -590,7 +590,14 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             error = ""
         } catch (e: Exception) { error = e.message ?: "Cannot complete film." }
     }
-    MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFFFD080), secondary = Color(0xFF75D9E8), background = Color(0xFF101522), surface = Color(0xFF192235))) {
+    MaterialTheme(colorScheme = darkColorScheme(
+        primary = Color(0xFFFFD080), onPrimary = Color(0xFF372400),
+        secondary = EmpireMint, tertiary = EmpireLilac,
+        background = Color(0xFF0D1120), surface = Color(0xFF171E32),
+        surfaceVariant = Color(0xDD252D48), onSurfaceVariant = Color(0xFFCDD4ED),
+        secondaryContainer = Color(0xDD293D53), onSecondaryContainer = Color(0xFFD8F8F3),
+        error = EmpireCoral,
+    )) {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     Box(Modifier.fillMaxSize()) {
     val scene = when (tab) {
@@ -773,7 +780,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         }
         if (tab == "Produce") {
-            Text("Production portfolio", style = MaterialTheme.typography.titleMedium)
+            EmpireSection("Production portfolio", "Greenlight commits cash and principal cast. Park an active project to start another. Parked films continue to reserve their budgets and talent.")
             if (pending != null) {
                 OutlinedButton(onClick = {
                     val current = pending ?: return@OutlinedButton
@@ -1275,7 +1282,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
         if (tab == "Market") {
-            EmpireInfo("Audience demand", "100% means normal demand. A 110% forecast indicates increased interest. Screen supply, competing films and word of mouth still affect receipts.")
+            EmpireSection("Audience demand", "100% means normal demand. A 110% forecast indicates increased interest. Screen supply, competing films and word of mouth still affect receipts.")
             Text("Audience trends • ${empireCalendarDate(save.gameDay)}", style = MaterialTheme.typography.titleLarge)
             val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration
             MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals)
@@ -1295,7 +1302,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if (tab == "Assets" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing assets.") }
         if (tab == "Assets" && pending == null && save.slots.movies.isEmpty()) {
         Text("Theater business", style = MaterialTheme.typography.titleLarge)
-        EmpireInfo("Theater occupancy", "Occupancy estimates the share of seats filled. At 60%, a 100-seat screening sells about 60 tickets. The studio only receives its contracted share.")
+        EmpireSection("Theater occupancy", "Occupancy estimates the share of seats filled. At 60%, a 100-seat screening sells about 60 tickets. The studio only receives its contracted share.")
         if (save.theaters.isNotEmpty()) {
             val open = save.theaters.count { it.operating(save.gameDay) }
             val available = StudioExhibition.availableScreens(save.gameDay, save.theaters, save.history, false)
@@ -1571,7 +1578,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Text(if (next == null) "Mastery complete" else "$hits / ${next.hits} hits toward ${next.name}")
             } }
         }
-        EmpireInfo("Genre achievements", "Hits in a genre improve audience demand for later films in that genre. A hit needs both sufficient quality and a profit.")
+        EmpireSection("Genre achievements", "Hits in a genre improve audience demand for later films in that genre. A hit needs both sufficient quality and a profit.")
         }
         }
         }

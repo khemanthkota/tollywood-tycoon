@@ -1,6 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -21,9 +22,13 @@ internal fun EmpireStudioOverview(
     val next = deadlines.minByOrNull { it.expiresDay }
     val assets = save.owned.filter { it.owner == "player" }
     val leased = assets.count { it.renter != null && it.bookedUntil > save.gameDay }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Studio operations", style = MaterialTheme.typography.titleMedium)
+    EmpirePanel(Modifier.fillMaxWidth()) {
+            EmpireSection("Studio operations", "Parked movies retain their budgets and booked talent. Keep enough available cash for payroll and new work. Streaming receivables arrive on their contract date.")
+            Row(Modifier.fillMaxWidth()) {
+                EmpireMetric("Films released", "${save.career.completed}", EmpireMint, Modifier.weight(1f))
+                EmpireMetric("Credibility", "${save.career.credibility}", EmpireLilac, Modifier.weight(1f))
+                EmpireMetric("Parked", "${save.slots.movies.size}", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+            }
             Text("Productions · ${if (active != null) active.plan.title else "No active film"} · ${save.slots.movies.size} parked")
             next?.let {
                 TextButton(onClick = { onReview(it) }, contentPadding = PaddingValues(horizontal = 0.dp)) {
@@ -36,13 +41,12 @@ internal fun EmpireStudioOverview(
                 TextButton(onClick = onMarket) { Text("Market") }
                 TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Less" else "Details") }
             }
-            if (expanded) {
+            AnimatedVisibility(expanded) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Staff · ${save.managers.size} managers · ${save.craftStaff.specialists.size} permanent specialists")
                 Text("Facilities · $leased of ${assets.size} rented out · ${save.theaters.count { it.operating(save.gameDay) }} open theaters")
                 save.career.rivals.minByOrNull { StudioEvents.targetDay(it, save.gameDay) }?.let {
                     Text("Next rival target · ${it.name} · ${empireCalendarDate(StudioEvents.targetDay(it, save.gameDay))}")
                 }
-                Text("Career · ${save.career.completed} completed films · Credibility ${save.career.credibility}")
                 TextButton(onClick = onAssets) { Text("View assets") }
             }
         }

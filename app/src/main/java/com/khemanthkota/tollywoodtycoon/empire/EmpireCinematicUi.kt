@@ -1,0 +1,70 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
+internal val EmpireMint = Color(0xFF7FE0C0)
+internal val EmpireCoral = Color(0xFFFFA19E)
+internal val EmpireLilac = Color(0xFFC5B5F5)
+
+@Composable
+internal fun EmpirePanel(
+    modifier: Modifier = Modifier,
+    accent: Color = MaterialTheme.colorScheme.primary,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, accent.copy(alpha = .24f)),
+    ) {
+        Column(Modifier.fillMaxWidth()
+            .background(Brush.linearGradient(listOf(
+                Color(0xE51F263E), Color(0xED121829), Color(0xCC161D31),
+            ))).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+    }
+}
+
+@Composable
+internal fun EmpireSection(title: String, explanation: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        EmpireHelpIcon(title, explanation)
+    }
+}
+
+@Composable
+internal fun EmpireHelpIcon(label: String, explanation: String) {
+    var open by remember(label) { mutableStateOf(false) }
+    TextButton(
+        onClick = { open = true },
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+            .semantics { contentDescription = "About $label" },
+    ) {
+        Text("ⓘ", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
+    }
+    if (open) AlertDialog(onDismissRequest = { open = false }, title = { Text(label) },
+        text = { Text(explanation) },
+        confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } })
+}
+
+@Composable
+internal fun EmpireMetric(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    Column(modifier.padding(vertical = 4.dp)) {
+        Text(value, color = accent, style = MaterialTheme.typography.titleLarge)
+        Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+    }
+}

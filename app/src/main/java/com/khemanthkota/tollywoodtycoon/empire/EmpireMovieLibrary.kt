@@ -45,7 +45,7 @@ internal fun EmpireMovieLibrary(
     onDistribution: (Int, DistributionAction) -> Unit,
     offers: @Composable (Int, FilmResult) -> Unit,
 ) {
-    Text("Movie library", style = MaterialTheme.typography.titleLarge)
+    EmpireSection("Movie library", "Commercial results use profit relative to film cost. Quality is tracked separately. During a theatrical run, both receipts and classifications can change.")
     if (history.isEmpty()) {
         Text("Released films will appear here.")
         return
@@ -154,8 +154,7 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
     var showFinances by remember { mutableStateOf(false) }
     var showDecisions by remember { mutableStateOf(false) }
     val credits = film.credits
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    EmpirePanel(Modifier.fillMaxWidth(), EmpireLilac) {
             EmpirePremierePoster(film, credits?.leadActor ?: credits?.leadActress,
                 cast = listOfNotNull(credits?.leadActor, credits?.leadActress) + film.supportingCast.map { it.talent })
             val release = film.actualReleaseDay.takeIf { it >= 0 }?.let(::empireCalendarDate) ?: "Release date unavailable"
@@ -172,7 +171,8 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
             val result = if (finances.recognizedProfit < 0) {
                 "Loss ₹${-finances.recognizedProfit}L"
             } else "Profit ₹${finances.recognizedProfit}L"
-            Text(result + (finances.roiPercent?.let { " · $it% ROI" } ?: ""))
+            Text(result + (finances.roiPercent?.let { " · $it% ROI" } ?: ""),
+                color = if (finances.recognizedProfit < 0) EmpireCoral else EmpireMint)
             Text("Production quality ${film.quality}/100")
             film.performance?.takeUnless { it.directStreaming }?.audienceResponse?.let {
                 Text("Audience word of mouth · ${performanceLabel(it)}")
@@ -184,7 +184,6 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
                 }
                 if (hasOffers) TextButton(onClick = onOpenOffers) { Text("OTT offers") }
             }
-        }
     }
     if (showDecisions) ProductionDecisionHistory(film) { showDecisions = false }
     if (showFinances) {

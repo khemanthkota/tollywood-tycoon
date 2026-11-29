@@ -1,6 +1,9 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
@@ -68,7 +71,14 @@ internal fun EmpireBottomNavigation(current: String, onSelect: (String) -> Unit)
         Row(Modifier.fillMaxWidth().selectableGroup()) {
             destinations.forEach { (name, symbol) ->
                 val selected = current == name
-                val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val color by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    label = "Tab text"
+                )
+                val highlight by animateColorAsState(
+                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .15f) else androidx.compose.ui.graphics.Color.Transparent,
+                    label = "Tab highlight"
+                )
                 Column(
                     Modifier.weight(1f).heightIn(min = 52.dp).selectable(
                         selected = selected, role = Role.Tab, onClick = { onSelect(name) }
@@ -76,7 +86,10 @@ internal fun EmpireBottomNavigation(current: String, onSelect: (String) -> Unit)
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(symbol, color = color, style = MaterialTheme.typography.titleMedium)
+                    Box(Modifier.background(highlight, RoundedCornerShape(20.dp)).padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text(symbol, color = color, style = MaterialTheme.typography.titleMedium)
+                    }
                     Text(name, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelSmall)
                 }
