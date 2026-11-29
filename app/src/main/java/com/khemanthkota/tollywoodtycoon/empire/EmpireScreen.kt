@@ -978,11 +978,46 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if(save.streamingPayments.isEmpty()) Text("No outstanding streaming payments")
         save.streamingPayments.sortedBy { it.dueDay }.forEach { Text("${it.film} • ${it.buyer} • ₹${it.amount}L • ${empireCalendarDate(it.dueDay)}") }
         Text("Studio history", style = MaterialTheme.typography.titleLarge)
+        val filmFinances = remember(save.history, save.streamingPayments) {
+            FilmProfitAndLoss.forHistory(save.history, save.streamingPayments)
+        }
         save.history.indices.reversed().forEach { index ->
             val film = save.history[index]
-            Text("${film.title} • ₹${film.profit} lakh profit/loss")
-            Text("Quality: ${film.quality}/100 • Cost: ₹${film.cost}L • Revenue: ₹${film.revenue}L")
-            Text("OTT/rights: ₹${film.rights}L • ${if (EmpireMastery.isHit(film)) "Hit" else if (film.quality < 60) "Below quality threshold" else "Below hit profit threshold"}")
+            val finances = filmFinances[index]
+            val hitVerdict = when {
+                EmpireMastery.isHit(film) -> "Hit"
+                film.quality < 60 -> "Below quality threshold"
+                else -> "Below hit profit threshold"
+            }
+            Text("${film.title} • ₹${finances.recognizedProfit}L recognized profit/loss")
+            Text("Quality ${film.quality}/100 • ${finances.roiPercent?.let { "ROI $it%" } ?: "ROI unavailable"} • $hitVerdict")
+            var showFinances by remember(index) { mutableStateOf(false) }
+            TextButton(onClick = { showFinances = true }) { Text("Financial breakdown") }
+            if (showFinances) AlertDialog(
+                onDismissRequest = { showFinances = false },
+                title = { Text("${film.title} finances") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Theatrical gross ₹${finances.theatricalGross}L")
+                        Text("Studio share of box office ₹${finances.studioBoxOfficeShare}L")
+                        Text("Recognized OTT and rights ₹${finances.recognizedRights}L")
+                        Text("Total recognized revenue ₹${finances.recognizedRevenue}L")
+                        Text("Production cost ₹${finances.productionCost}L")
+                        Text("Recognized profit/loss ₹${finances.recognizedProfit}L")
+                        finances.roiPercent?.let { Text("Return on production cost $it%") }
+                        HorizontalDivider()
+                        val outstanding = finances.outstandingRights
+                        if (outstanding == null) {
+                            Text("Cash breakdown unavailable for films with overlapping payment records. See upcoming streaming payments.")
+                        } else {
+                            Text("Outstanding rights payments ₹${outstanding}L")
+                            Text("Revenue collected ₹${finances.collectedRevenue}L")
+                            Text("Cash net after production cost ₹${finances.collectedNet}L")
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showFinances = false }) { Text("Close") } },
+            )
             if (film.productionDecisions.isNotEmpty()) {
                 var showDecisions by remember(index) { mutableStateOf(false) }
                 TextButton(onClick = { showDecisions = true }) {
