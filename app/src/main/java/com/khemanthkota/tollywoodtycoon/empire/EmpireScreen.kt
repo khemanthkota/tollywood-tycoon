@@ -34,6 +34,7 @@ private fun decodeProduction(p: JSONObject): Production =
                 HybridFilm(
                     StoryGenre.valueOf(primary),
                     p.optString("secondary").takeIf { it.isNotEmpty() }?.let(StoryGenre::valueOf),
+                    p.optString("tertiary").takeIf { it.isNotEmpty() }?.let(StoryGenre::valueOf),
                     scale = ProductionScale.valueOf(p.optString("scale", "INDEPENDENT"))
                 )
             },
@@ -62,7 +63,7 @@ private fun encodeProduction(p: Production): JSONObject = JSONObject().put("titl
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
             .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
             .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh)
-            .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
+            .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("tertiary",p.plan.hybrid?.tertiary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
             .put("storyScript", p.script?.name ?: "").put("originalPremise", p.originalPremise ?: "")
             .put("craftFees", CraftQuotePersistence.encode(p.craftFees))
             .put("craftSuppliers", CraftQuotePersistence.encodeSuppliers(p.craftSuppliers))
@@ -278,7 +279,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var originalPremise by remember { mutableStateOf("") }
     var showScripts by remember { mutableStateOf(false) }
     var learningOpen by remember { mutableStateOf(false) }
-    var secondary by remember { mutableStateOf<StoryGenre?>(null) }
+    var secondaryGenres by remember { mutableStateOf(emptyList<StoryGenre>()) }
     var scale by remember { mutableStateOf(ProductionScale.INDEPENDENT) }
     var genrePopup by remember { mutableStateOf(false) }
     var cast by remember { mutableStateOf(Talent.NEWCOMER) }
@@ -1109,15 +1110,34 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
             val signal = genreSignals.first { it.genre == genre }
             Text("Today ${signal.demandToday}% of normal • Rival studios focused: ${signal.rivalsFocused}")
+            val primaryGenre = StoryGenre.valueOf(genre.name)
+            val blend = genrePlan(primaryGenre, secondaryGenres, c.completed, scale)
+            val extras = blend?.genres.orEmpty().drop(1)
+            EmpireGameplayAction("Extra genres · " + if (extras.isEmpty()) "None" else extras.joinToString { it.name },
+                "Add up to two unlocked genres. A sports comedy can reach sports fans and may need stunt workers.") {
+                genrePopup = true
+            }
+            if (genrePopup) AlertDialog(onDismissRequest = { genrePopup = false }, title = { Text("Mix in other genres") },
+                text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    Text("Release your first film to unlock Sports and College. Other types unlock as you make more films.")
+                    StoryGenre.entries.filter { it != primaryGenre }.forEach { option ->
+                        val unlocked = c.completed >= option.unlockAfter()
+                        val selected = option in extras
+                        FilterChip(selected = selected, enabled = unlocked && (selected || extras.size < 2),
+                            onClick = { secondaryGenres = if (selected) extras - option else extras + option },
+                            label = {
+                                val label = option.name.lowercase().replace('_', '-').replaceFirstChar { it.titlecase() }
+                                Text(if (unlocked) label else "$label · ${option.unlockAfter()} films")
+                            })
+                    }
+                } }, confirmButton = { TextButton(onClick = { genrePopup = false }) { Text("Done") } })
+            if (blend != null && extras.isNotEmpty()) {
+                val forecast = ((blend.audienceAdjustment(estimateDay) - 1.0) * 100).toInt()
+                Text("Audience forecast change: $forecast%")
+                val extraNeeds = extras.flatMap { it.needs }.toSet() - primaryGenre.needs
+                if (extraNeeds.isNotEmpty()) Text("Extra crew or gear: ${extraNeeds.sorted().joinToString()}")
+            }
             if (c.completed >= 3) {
-                TextButton(onClick = { genrePopup = true }) { Text("Secondary genre: ${secondary?.name ?: "None"}") }
-                if (genrePopup) AlertDialog(onDismissRequest = { genrePopup = false }, title = { Text("Blend genres") },
-                    text = { Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                        TextButton(onClick = { secondary = null; genrePopup = false }) { Text("None") }
-                        StoryGenre.values().filter { it.name != genre.name }.forEach { g ->
-                            TextButton(onClick = { secondary = g; genrePopup = false }) { Text(g.name) }
-                        }
-                    } }, confirmButton = { TextButton(onClick = { genrePopup = false }) { Text("Close") } })
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     ProductionScale.values().forEach { s -> FilterChip(scale == s,{ scale = s },{ Text(s.name) }) }
                 }
@@ -1223,7 +1243,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 productionFundsAvailable(productionCash, budget.toIntOrNull() ?: 0, payrollReserve, contingency = contingency) >= 0,
                 onClick = {
                     val primary = StoryGenre.valueOf(genre.name)
-                    val hybrid = if (c.completed >= 3) HybridFilm(primary, secondary?.takeIf { it != primary }, scale = scale) else null
+                    val hybrid = genrePlan(primary, secondaryGenres, c.completed, scale)
                     val plan = FilmPlan(title.trim(), genre, cast, director, budget.toInt(), hybrid, creativeControl,
                         supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee, otherLead = leadActress,
                         otherLeadPremiumLakh = actressFee - leadActress.fee)
@@ -1238,6 +1258,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         originalSelected = false
                         originalPremise = ""
                         supportingSelection = emptyMap()
+                        secondaryGenres = emptyList()
                     } else error = "Save failed."
                 })
             if (c.cash < 115) Text("Insufficient capital for another film. Financing is not implemented yet.")

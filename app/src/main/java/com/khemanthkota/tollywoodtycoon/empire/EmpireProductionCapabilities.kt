@@ -8,7 +8,7 @@ enum class StoryGenre(val needs: Set<String>) {
     HORROR(setOf("lighting","costume")), SCI_FI(setOf("vfx","virtual")),
     FANTASY(setOf("vfx","costume")), HISTORICAL(setOf("sets","costume")),
     MYTHOLOGY(setOf("sets","costume","vfx")), ADVENTURE(setOf("transport","stunt")),
-    SPORTS(setOf("camera","stunt")), MUSICAL(setOf("music","sound"))
+    SPORTS(setOf("camera","stunt")), MUSICAL(setOf("music","sound")), COLLEGE(setOf("sets","sound"))
 }
 enum class ProductionScale(val target: Int) { INDEPENDENT(1), COMMERCIAL(3), BLOCKBUSTER(6), EPIC(8) }
 data class CreativeDirector(val creativity: Int, val technicalSkill: Int,

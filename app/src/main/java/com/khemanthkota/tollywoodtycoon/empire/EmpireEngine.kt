@@ -141,7 +141,8 @@ object EmpireEngine {
         }
         val market = EmpireMarket.round(career.seed, career.rivals)
         val demand = rng.nextInt(65, 136) / 100.0 * genreDemand * market.multiplier(p.genre) * EmpireMastery.multiplier(career.genreHits[p.genre] ?: 0)
-        val opening = (30 + p.castAppeal * 2 + career.audience) * demand
+        val blendDemand = p.hybrid?.audienceAdjustment(forecast?.day ?: 0) ?: 1.0
+        val opening = (30 + p.castAppeal * 2 + career.audience) * demand * blendDemand
         val surprise = ReleaseSurprises.outcome(production.seed xor 0x5A17, quality)
         val releaseFactor = forecast?.let {
             val publicScreens = (it.availableScreens - it.studioScreens).coerceIn(0, 100)
