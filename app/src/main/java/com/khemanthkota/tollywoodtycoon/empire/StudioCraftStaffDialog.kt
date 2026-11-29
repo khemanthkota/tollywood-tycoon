@@ -3,9 +3,11 @@ package com.khemanthkota.tollywoodtycoon.empire
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +28,7 @@ internal fun StudioCraftStaffDialog(
     onSave: (StaffChange) -> Boolean,
     onDismiss: () -> Unit
 ) {
+    var stage by remember { mutableStateOf(CraftStage.PRE_PRODUCTION) }
     var saveError by remember { mutableStateOf(false) }
     fun apply(change: StaffChange) { saveError = !onSave(change) }
 
@@ -38,7 +41,14 @@ internal fun StudioCraftStaffDialog(
                 Text("Use In-house or Freelance on a specialist's craft to involve them and earn film credits.")
                 Text("Specialists gain experience on each completed film. Wages come from studio payroll.")
                 if (saveError) Text("Staff change could not be saved.", color = MaterialTheme.colorScheme.error)
-                CraftStaffRole.entries.forEach { role ->
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CraftStage.entries.forEach { group ->
+                        FilterChip(selected = stage == group, onClick = { stage = group }, label = {
+                            Text(group.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() })
+                        })
+                    }
+                }
+                CraftStaffRole.entries.filter { it.craft.stage == stage }.forEach { role ->
                     HorizontalDivider()
                     Text(role.label, style = MaterialTheme.typography.titleSmall)
                     val specialist = staff.specialists[role]

@@ -648,7 +648,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 save.contracts.firstOrNull { it.talent == actor.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
             }
             val activeBooking = save.pending?.takeIf {
-                save.stage < 3 && (talent in it.plan.castMembers || profile.director == it.plan.director)
+                save.stage < 3 && ((talent != null && talent in it.plan.castMembers) || profile.director == it.plan.director)
             }?.plan?.title
             val parkedBooking = talent?.let(save.slots::bookedProduction)
                 ?: profile.director?.let(save.slots::bookedProduction)

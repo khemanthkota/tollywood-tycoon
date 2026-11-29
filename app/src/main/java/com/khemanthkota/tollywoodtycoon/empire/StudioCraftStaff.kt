@@ -2,9 +2,29 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 internal enum class CraftStaffRole(val label: String, val salary: Int, val craft: FilmCraft) {
     WRITING("Story and writing", 4, FilmCraft.WRITING),
-    CAMERA("Camera and lighting", 5, FilmCraft.CINEMATOGRAPHY),
-    POSTPRODUCTION("Editing and sound", 5, FilmCraft.EDITING),
-    MARKETING("Marketing and release", 4, FilmCraft.PUBLICITY);
+    CAMERA("Cinematography", 5, FilmCraft.CINEMATOGRAPHY),
+    POSTPRODUCTION("Editing", 5, FilmCraft.EDITING),
+    MARKETING("Publicity", 4, FilmCraft.PUBLICITY),
+    DIRECTION("Direction", 6, FilmCraft.DIRECTION),
+    ACTING("Acting", 6, FilmCraft.ACTING),
+    CAMERA_OPERATIONS("Camera operations", 4, FilmCraft.CAMERA_OPERATIONS),
+    LIGHTING("Lighting", 4, FilmCraft.LIGHTING),
+    ART_DIRECTION("Art direction", 5, FilmCraft.ART_DIRECTION),
+    SET_CONSTRUCTION("Set construction", 4, FilmCraft.SET_CONSTRUCTION),
+    MAKEUP("Makeup", 3, FilmCraft.MAKEUP),
+    COSTUMES("Costumes", 3, FilmCraft.COSTUME),
+    HAIR_STYLING("Hair styling", 3, FilmCraft.HAIR_STYLING),
+    STUNTS("Stunts", 5, FilmCraft.STUNTS),
+    CHOREOGRAPHY("Choreography", 4, FilmCraft.CHOREOGRAPHY),
+    MUSIC("Music", 5, FilmCraft.MUSIC),
+    SINGING("Singing", 4, FilmCraft.SINGING),
+    SOUND_RECORDING("Sound recording", 4, FilmCraft.PRODUCTION_SOUND),
+    DUBBING("Dubbing", 4, FilmCraft.DUBBING),
+    VISUAL_EFFECTS("Visual effects", 6, FilmCraft.VISUAL_EFFECTS),
+    PRACTICAL_EFFECTS("Practical effects", 5, FilmCraft.PRACTICAL_EFFECTS),
+    COLOR_GRADING("Color grading", 4, FilmCraft.COLOR_GRADING),
+    PRODUCTION_MANAGEMENT("Production management", 5, FilmCraft.PRODUCTION_MANAGEMENT),
+    TRANSPORTATION("Transportation", 3, FilmCraft.TRANSPORTATION);
 
     val hiringCost get() = salary * 5
     val trainingCost get() = salary * 3
@@ -35,10 +55,16 @@ internal data class CraftSpecialist(val skill: Int = 55, val filmCredits: Int = 
 
 internal data class CraftStaff(val specialists: Map<CraftStaffRole, CraftSpecialist> = emptyMap()) {
     val salaries get() = specialists.keys.sumOf { it.salary }
-    val potentialQualityBonus get() = specialists.values.sumOf { it.qualityBonus }
+    val potentialQualityBonus get() = qualityContribution(specialists.values)
 
     fun qualityBonus(assignments: Map<FilmCraft, CraftInvestment>): Int =
-        specialists.filterKeys { it.worksOn(assignments) }.values.sumOf { it.qualityBonus }
+        qualityContribution(specialists.filterKeys { it.worksOn(assignments) }.values)
+
+    private fun qualityContribution(crew: Collection<CraftSpecialist>): Int {
+        val raw = crew.sumOf { it.qualityBonus }
+        val extra = (raw - 12).coerceAtLeast(0)
+        return raw.coerceAtMost(12) + 6 * extra / (6 + extra)
+    }
 
     private fun CraftStaffRole.worksOn(assignments: Map<FilmCraft, CraftInvestment>): Boolean =
         assignments[craft] == CraftInvestment.IN_HOUSE || assignments[craft] == CraftInvestment.FREELANCE

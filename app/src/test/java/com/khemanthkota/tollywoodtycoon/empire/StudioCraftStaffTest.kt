@@ -1,10 +1,21 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class StudioCraftStaffTest {
+    @Test fun allRequestedCraftsCanHireSpecialistsWithoutUnboundedQuality() {
+        val roles = CraftStaffRole.entries
+        assertEquals(24, roles.map { it.craft }.toSet().size)
+        val staff = CraftStaff(roles.associateWith { CraftSpecialist(CraftSpecialist.MAX_SKILL) })
+        val assignments = roles.associate { it.craft to CraftInvestment.IN_HOUSE }
+        assertEquals(17, staff.qualityBonus(assignments))
+        assertEquals(0, staff.qualityBonus(emptyMap()))
+        assertTrue(staff.completeFilm(assignments).specialists.values.all { it.filmCredits == 1 })
+    }
+
     @Test fun hiringProtectsTheFirstMonthOfPayrollAndCannotBeDuplicated() {
         val roster = CraftStaff()
         val role = CraftStaffRole.CAMERA
