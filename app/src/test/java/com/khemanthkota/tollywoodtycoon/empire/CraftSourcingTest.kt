@@ -8,7 +8,7 @@ import org.junit.Test
 class CraftSourcingTest {
     @Test fun preproductionCanPlanEveryRoleAndCompletedStagesStayLocked() {
         val allRoles = CraftStage.entries.flatMap { EmpireProductionCrafts.departments(it).values.flatten() }
-        assertEquals(24, allRoles.size)
+        assertEquals(29, allRoles.size)
         assertEquals(FilmCraft.entries.toSet(), allRoles.toSet())
         val futureRole = listOf(FilmCraft.DISTRIBUTION)
         val plan = checkNotNull(EmpireProductionCrafts.source(emptyMap(), CraftStage.PRE_PRODUCTION,
@@ -51,6 +51,17 @@ class CraftSourcingTest {
         assertEquals(230L, slot.commitment().total)
         val film = EmpireEngine.finish(career, production, crafts = plans.last()).second
         assertEquals(230, film.cost)
+    }
+
+    @Test fun additionalRolesAffectQualityOnlyWhenAssigned() {
+        val assessment = EmpireProductionCrafts.assess(emptyMap())
+        assertEquals(CraftAssessment(0, 70), assessment)
+        val newRoles = FilmCraft.entries.filter { it.requiresAssignment }
+        assertEquals(5, newRoles.size)
+        val outsourced = newRoles.associateWith { CraftInvestment.OUTSOURCED }
+        val updated = EmpireProductionCrafts.assess(outsourced)
+        assertEquals(75, updated.extraCost)
+        assertTrue(updated.quality > assessment.quality)
     }
 
     @Test fun legacyAssignmentsAndManagerSpendingLimitKeepTheirTerms() {

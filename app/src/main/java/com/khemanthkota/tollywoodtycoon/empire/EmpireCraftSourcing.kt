@@ -57,8 +57,7 @@ internal fun EmpireCraftSourcing(
                         CraftSourceChoices(stage, choices, roles, craftBudget, onAssign)
                     }
                     roles.forEach { role ->
-                        val name = if (role == FilmCraft.CINEMATOGRAPHY) "Cinematography and camera operation"
-                            else role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
+                        val name = role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
                         Text(name, style = MaterialTheme.typography.labelLarge)
                         Text(choices[role]?.sourceLabel ?: "Covered by base production budget", style = MaterialTheme.typography.bodySmall)
                         CraftSourceChoices(stage, choices, listOf(role), craftBudget, onAssign)

@@ -55,9 +55,11 @@ class StudioCraftStaffTest {
         val career = Career(seed = 42)
         val plan = FilmPlan("Festival Road", Genre.DRAMA, Talent.NEWCOMER, Director.DEBUT, 150)
         val movie = EmpireEngine.start(career, plan)
-        val defaultFilm = EmpireEngine.finish(career, movie).second
+        val assignments = listOf(CraftStaffRole.WRITING, CraftStaffRole.CAMERA)
+            .associate { it.craft to CraftInvestment.IN_HOUSE }
+        val defaultFilm = EmpireEngine.finish(career, movie, crafts = assignments).second
         val staff = CraftStaff(mapOf(CraftStaffRole.WRITING to CraftSpecialist(80), CraftStaffRole.CAMERA to CraftSpecialist()))
-        val (_, supported) = EmpireEngine.finishWithRights(career, movie, null, emptyMap(), null, staff = staff)
+        val (_, supported) = EmpireEngine.finishWithRights(career, movie, null, assignments, null, staff = staff)
 
         assertEquals(defaultFilm.quality + 4, supported.quality)
         assertEquals(defaultFilm.cost, supported.cost)
