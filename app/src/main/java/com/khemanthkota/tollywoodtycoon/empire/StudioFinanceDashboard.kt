@@ -25,8 +25,10 @@ internal fun EmpireInfo(label: String, explanation: String) {
 @Composable
 internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJournal, payroll: Int, onClose: () -> Unit) {
     val receivables = save.streamingPayments.sumOf { it.amount.toLong() }
-    val liabilities = save.accounts.arrears + save.overdue + save.loans.sumOf { it.outstanding.toLong() } +
-        save.owned.sumOf { it.debt.toLong() }
+    val loanPrincipal = save.loans.sumOf { it.outstanding.toLong() }
+    val facilityDebt = save.owned.sumOf { it.debt.toLong() }
+    val pastDue = save.accounts.arrears + save.overdue
+    val liabilities = loanPrincipal + facilityDebt + pastDue
     val assets = save.owned.sumOf { it.value.toLong() } + save.theaters.sumOf { StudioEvents.resale(it).toLong() }
     val production = save.slots.movies.sumOf { it.commitment().total } +
         (save.pending?.let { movie ->
@@ -34,6 +36,9 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
                 EmpireProductionCrafts.assess(save.crafts, movie.craftFees).extraCost + movie.crisisReserve(save.response)
         } ?: 0)
     val nextMonth = (save.gameDay + 1..save.gameDay + 32).first(BusinessCalendar::monthBoundary)
+    val nextLoanPayment = save.career.cash.toLong() -
+        FinanceLedger(save.career.cash, save.loans, save.overdue).month().cash
+    val nextTheaterBills = save.theaters.filter { it.operating(nextMonth) }.sumOf { it.acquisition.monthly }
     var report by remember { mutableStateOf("Balance") }
     val lastCompletedMonth = CashJournal.month(nextMonth) - 1
     val month = CashJournal.month(save.gameDay + 1)
@@ -53,9 +58,15 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
                     Text("Committed to productions ₹${production}L")
                     Text("Outstanding rights receivables ₹${receivables}L")
                     Text("Recorded liabilities ₹${liabilities}L")
+                    if (liabilities > 0) {
+                        Text("Bank principal ₹${loanPrincipal}L · Facility debt ₹${facilityDebt}L · Past due ₹${pastDue}L")
+                    }
                     Text("Estimated net worth ₹${save.career.cash + assets + receivables - liabilities}L")
                     Text("Films ${save.career.completed} · Credibility ${save.career.credibility} · Audience ${save.career.audience}")
-                    Text("Next payroll ₹${payroll}L · ${empireCalendarDate(nextMonth)}")
+                    Text("Upcoming bills", style = MaterialTheme.typography.titleSmall)
+                    Text("Payroll ₹${payroll}L · ${empireCalendarDate(nextMonth)}")
+                    if (nextLoanPayment > 0) Text("Estimated bank payment ₹${nextLoanPayment}L · ${empireCalendarDate(nextMonth)}")
+                    if (nextTheaterBills > 0) Text("Theater operating bills ₹${nextTheaterBills}L · ${empireCalendarDate(nextMonth)}")
                     save.streamingPayments.sortedBy { it.dueDay }.take(5).forEach {
                         Text("${empireCalendarDate(it.dueDay)} · ${it.buyer} owes ₹${it.amount}L for ${it.film}")
                     }
