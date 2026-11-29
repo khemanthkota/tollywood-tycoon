@@ -35,6 +35,33 @@ class LiveDistributionTest {
         assertEquals(regular.rights, boosted.rights)
     }
 
+    @Test fun remainingScreensGoToLargestUnmetProportionalShares() {
+        val requests = linkedMapOf(0 to 1, 1 to 99, 2 to 0)
+        assertEquals(mapOf(0 to 0, 1 to 1, 2 to 0), LiveDistribution.allocate(requests, 1))
+        assertEquals(mapOf(0 to 1, 1 to 98, 2 to 0), LiveDistribution.allocate(requests, 99))
+        assertEquals(requests, LiveDistribution.allocate(requests, 100))
+        val reversed = linkedMapOf(1 to 100, 0 to 100)
+        assertEquals(mapOf(0 to 33, 1 to 32), LiveDistribution.allocate(reversed, 65))
+    }
+
+    @Test fun catchUpSettlesOnlyTheActualThreePromotedDays() {
+        val opening = ExhibitionRun.open(projection, forecast)
+        val state = Save(history = listOf(opening), gameDay = 100)
+        val normallyCollected = (101..106).fold(opening) { film, day ->
+            film.exhibition!!.collect(film, day, 81)
+        }
+        val promoted = requireNotNull(state.manageDistribution(0, DistributionAction.PROMOTE, 6)).history.single()
+        val daily = (101..106).fold(promoted) { film, day -> film.exhibition!!.collect(film, day, 81) }
+        val caughtUp = promoted.exhibition!!.collect(promoted, 106, 81)
+
+        assertEquals(daily, caughtUp)
+        assertTrue(caughtUp.gross > normallyCollected.gross)
+        assertTrue(caughtUp.revenue > normallyCollected.revenue)
+        val throughCampaign = promoted.exhibition.collect(promoted, 103, 81)
+        val normalLateDays = (104..106).fold(throughCampaign) { film, day -> film.exhibition!!.collect(film, day, 81) }
+        assertEquals(normalLateDays, caughtUp)
+    }
+
     @Test fun screenRequestChangesWithoutAffectingPastReceipts() {
         val film = ExhibitionRun.open(projection, forecast)
         val state = Save(history = listOf(film), gameDay = 100)

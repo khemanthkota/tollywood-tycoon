@@ -9,6 +9,22 @@ class StudioOwnershipTest {
     private val premise = "Two friends help a new school."
     private val movie = Production(plan, false, 42)
 
+    @Test fun rentalTransfersCashOnceAndReservesTheCraftUntilItsReturn() {
+        val role = FilmCraft.EDITING
+        val equipment = CraftAssetKind.EQUIPMENT
+        val purchased = requireNotNull(newStudioSave(42).investInCraft(role, equipment))
+        val studio = purchased.copy(craftStaff = CraftStaff(mapOf(CraftStaffRole.POSTPRODUCTION to CraftSpecialist())))
+        val offer = requireNotNull(studio.craftRentalOffer(role, equipment))
+        val rented = requireNotNull(studio.rentCraftAsset(role, equipment))
+        assertEquals(studio.career.cash + offer.fee, rented.career.cash)
+        assertEquals(studio.career.rivals.sumOf { it.cash } - offer.fee, rented.career.rivals.sumOf { it.cash })
+        assertEquals(studio.craftAssets.upkeep, rented.craftAssets.upkeep)
+        assertNull(rented.rentCraftAsset(role, equipment))
+        assertNull(rented.sellCraftAsset(role, equipment))
+        assertNull(rented.resourceMarket(movie).quote(role, CraftInvestment.IN_HOUSE))
+        assertEquals(0, rented.copy(gameDay = offer.untilDay).resourceMarket(movie).quote(role, CraftInvestment.IN_HOUSE)?.fee)
+    }
+
     @Test fun resaleCreditsCashAndRemovesOnlyTheSoldAssetsUpkeep() {
         val save = newStudioSave(42)
         val role = FilmCraft.EDITING

@@ -20,20 +20,29 @@ data class ExhibitionRun(
         .put("share", targetStudioShare).put("days", daysCollected).put("distribution", distribution?.encode())
 
     internal fun collect(film: FilmResult, day: Int, allocatedScreens: Int? = null): FilmResult {
-        val elapsed = (day - film.actualReleaseDay + 1).coerceIn(0, DURATION)
+        val elapsed = (day.toLong() - film.actualReleaseDay + 1).coerceIn(0L, DURATION.toLong()).toInt()
         if (elapsed <= daysCollected) return film
-        val grossDelta = total(targetGross, elapsed) - total(targetGross, daysCollected)
-        val receipts = total(targetStudioShare, elapsed) - total(targetStudioShare, daysCollected)
         val deployment = distribution
         val screens = allocatedScreens ?: deployment?.openingScreens
         val capacity = if (deployment != null && screens != null) {
             (screens.toDouble() / deployment.openingScreens).coerceIn(0.0, 1.5)
         } else 1.0
-        val promoted = deployment?.promotionThrough?.let { day <= it } == true
-        val exposure = capacity * if (promoted) 1.25 else 1.0
+        var gross = film.gross
+        var revenue = film.revenue
+        for (collected in daysCollected + 1..elapsed) {
+            val collectionDay = film.actualReleaseDay.toLong() + collected - 1
+            val promoted = deployment?.promotionThrough?.let { through ->
+                collectionDay <= through && collectionDay > through.toLong() - LiveDistribution.PROMOTION_DAYS
+            } ?: false
+            val exposure = capacity * if (promoted) 1.25 else 1.0
+            val grossDelta = total(targetGross, collected) - total(targetGross, collected - 1)
+            val receipts = total(targetStudioShare, collected) - total(targetStudioShare, collected - 1)
+            gross = Math.addExact(gross, (grossDelta * exposure).roundToInt())
+            revenue = Math.addExact(revenue, (receipts * exposure).roundToInt())
+        }
         return film.copy(
-            gross = Math.addExact(film.gross, (grossDelta * exposure).roundToInt()),
-            revenue = Math.addExact(film.revenue, (receipts * exposure).roundToInt()),
+            gross = gross,
+            revenue = revenue,
             exhibition = copy(daysCollected = elapsed,
                 distribution = deployment?.copy(lastScreens = screens ?: deployment.lastScreens)),
         )

@@ -45,7 +45,7 @@ internal fun EmpireMovieLibrary(
     onDistribution: (Int, DistributionAction) -> Unit,
     offers: @Composable (Int, FilmResult) -> Unit,
 ) {
-    EmpireSection("Movie library", "Commercial results use profit relative to film cost. Quality is tracked separately. During a theatrical run, both receipts and classifications can change.")
+    EmpireSection("Movie library", "Follow collections during a theatrical run. The commercial result uses return on film cost once the run closes. Production quality is tracked separately.")
     if (history.isEmpty()) {
         Text("Released films will appear here.")
         return
@@ -166,14 +166,20 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
                 if (leads.isNotEmpty()) Text(leads.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
                 Text("Directed by ${credits.director.displayName}", style = MaterialTheme.typography.bodySmall)
             }
-            val resultLabel = if (film.exhibition?.complete == false) "Commercial result to date" else "Commercial result"
-            Text("$resultLabel · ${film.commercialOutcome?.label ?: "Unavailable"}",
-                style = MaterialTheme.typography.titleSmall)
-            val result = if (finances.recognizedProfit < 0) {
-                "Loss ₹${-finances.recognizedProfit}L"
-            } else "Profit ₹${finances.recognizedProfit}L"
-            Text(result + (finances.roiPercent?.let { " · $it% ROI" } ?: ""),
-                color = if (finances.recognizedProfit < 0) EmpireCoral else EmpireMint)
+            val liveRun = film.exhibition?.takeUnless { it.complete }
+            if (liveRun != null) {
+                Text("Theatrical run · Day ${liveRun.daysCollected}/${ExhibitionRun.DURATION}",
+                    style = MaterialTheme.typography.titleSmall)
+                Text("Studio result to date ₹${finances.recognizedProfit}L")
+            } else {
+                Text("Commercial result · ${film.commercialOutcome?.label ?: "Unavailable"}",
+                    style = MaterialTheme.typography.titleSmall)
+                val result = if (finances.recognizedProfit < 0) {
+                    "Loss ₹${-finances.recognizedProfit}L"
+                } else "Profit ₹${finances.recognizedProfit}L"
+                Text(result + (finances.roiPercent?.let { " · $it% ROI" } ?: ""),
+                    color = if (finances.recognizedProfit < 0) EmpireCoral else EmpireMint)
+            }
             Text("Production quality ${film.quality}/100")
             film.performance?.takeUnless { it.directStreaming }?.audienceResponse?.let {
                 Text("Audience word of mouth · ${performanceLabel(it)}")
@@ -208,7 +214,7 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, o
                 Text("Production cost ₹${finances.productionCost}L")
                 Text("Recognized profit/loss ₹${finances.recognizedProfit}L")
                 finances.roiPercent?.let { Text("Return on production cost $it%") }
-                EmpireInfo("Revenue and ROI", "The commercial result uses recognized profit as a share of production cost. Cash received is tracked separately.")
+                EmpireInfo("Revenue and ROI", "During a theatrical run these figures reflect collections to date. The commercial result uses recognized profit as a share of production cost after the run closes.")
                 HorizontalDivider()
                 val outstanding = finances.outstandingRights
                 if (outstanding == null) {

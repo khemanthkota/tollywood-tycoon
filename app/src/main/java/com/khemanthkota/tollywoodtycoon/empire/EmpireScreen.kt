@@ -320,7 +320,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var resultPopup by remember { mutableStateOf<PremiereResult?>(null) }
     LaunchedEffect(tab, foreground, resultPopup, pending, save.stage, save.response) {
         if (foreground) audio.scene(when {
-            resultPopup != null -> if ((resultPopup?.film?.profit ?: 0) > 0) "Premiere" else "Crisis"
+            resultPopup != null -> if (resultPopup?.film?.exhibition?.complete == false ||
+                (resultPopup?.film?.profit ?: 0) > 0) "Premiere" else "Crisis"
             pending?.event == true && save.stage == 1 && save.response == null && tab == "Produce" -> "Crisis"
             else -> tab
         })
@@ -697,7 +698,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         listOfNotNull(film.credits?.leadActor, film.credits?.leadActress) + film.supportingCast.map { it.talent })
                     if (film.exhibition != null) Text("Opening day box office ₹${animatedGross} lakh")
                     else if (film.gross > 0) Text("Box office ₹${animatedGross} lakh")
-                    film.exhibition?.let { Text("Collections update daily over a ${ExhibitionRun.DURATION}-day run. Follow them in the movie library.") }
+                    if (film.exhibition?.complete == false) {
+                        Text("Theatrical run underway. Follow daily collections in the movie library. The commercial result appears after day ${ExhibitionRun.DURATION}.")
+                    }
                     val pendingAmount = payment?.amount ?: 0
                     Text("Cash result to date ₹${film.profit.toLong() - pendingAmount} lakh")
                     if (payment != null && payment.amount > 0) {
@@ -801,8 +804,13 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             EmpirePanel {
                 val leads = listOfNotNull(last.credits?.leadActor, last.credits?.leadActress)
                 EmpirePremierePoster(last, leads.firstOrNull(), cast = leads + last.supportingCast.map { it.talent })
-                Text("Box office ₹${last.gross}L · Studio profit ₹${last.profit}L",
-                    color = if (last.profit >= 0) EmpireMint else EmpireCoral)
+                val liveRun = last.exhibition?.takeUnless { it.complete }
+                if (liveRun != null) {
+                    Text("Theatrical run · Day ${liveRun.daysCollected}/${ExhibitionRun.DURATION} · Box office to date ₹${last.gross}L")
+                } else {
+                    Text("Box office ₹${last.gross}L · Studio profit ₹${last.profit}L",
+                        color = if (last.profit >= 0) EmpireMint else EmpireCoral)
+                }
             }
         }
         }
@@ -1605,6 +1613,13 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 onSell = { role, kind ->
                     val updated = save.sellCraftAsset(role, kind)
                     if (updated == null || !store.write(updated, reason = "${kind.label} resale · ${role.name}")) false
+                    else { save = updated; true }
+                },
+                gameDay = save.gameDay,
+                rentalOffer = save::craftRentalOffer,
+                onRent = { role, kind ->
+                    val updated = save.rentCraftAsset(role, kind)
+                    if (updated == null || !store.write(updated, reason = "${kind.label} rental · ${role.name}")) false
                     else { save = updated; true }
                 },
                 onSave = { change ->

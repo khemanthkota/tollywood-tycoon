@@ -29,6 +29,9 @@ internal fun StudioCraftStaffDialog(
     canChange: Boolean,
     onInvest: (FilmCraft, CraftAssetKind) -> Boolean,
     onSell: (FilmCraft, CraftAssetKind) -> Boolean,
+    rentalOffer: (FilmCraft, CraftAssetKind) -> CraftRental?,
+    onRent: (FilmCraft, CraftAssetKind) -> Boolean,
+    gameDay: Int,
     onSave: (StaffChange) -> Boolean,
     onDismiss: () -> Unit
 ) {
@@ -62,11 +65,23 @@ internal fun StudioCraftStaffDialog(
                         val level = assets.level(role.craft, kind)
                         val next = CraftCapability.entries.getOrNull((level?.ordinal ?: -1) + 1)
                         Text("${kind.label} · ${level?.label ?: "Unowned"}")
+                        val booking = assets.rental(role.craft, kind, gameDay)
+                        if (booking != null) {
+                            Text("Rented to ${booking.renter} until ${empireCalendarDate(booking.untilDay)}.")
+                        }
+                        val offer = rentalOffer(role.craft, kind)
+                        if (offer != null) {
+                            EmpireGameplayAction(
+                                "Rent to ${offer.renter} · ₹${offer.fee}L",
+                                "Collect the rent now. The craft is unavailable in-house for 30 days. You still pay monthly upkeep.",
+                                onClick = { saveError = !onRent(role.craft, kind) },
+                            )
+                        }
                         if (level != null) {
                             EmpireGameplayAction(
                                 "Sell ${kind.label.lowercase()} · ₹${kind.resale(role.craft, level)}L",
                                 "Gives you cash and removes this asset’s upkeep and craft quality bonus. Your employees keep their jobs.",
-                                enabled = canChange,
+                                enabled = canChange && booking == null,
                                 onClick = { sale = role.craft to kind },
                             )
                         }
@@ -76,7 +91,7 @@ internal fun StudioCraftStaffDialog(
                             EmpireGameplayAction(
                                 "${if (level == null) "Buy" else "Upgrade to"} ${next.label} ${kind.label.lowercase()} · ₹${price}L",
                                 "Adds ₹${extraUpkeep}L each month (₹${extraUpkeep * 12}L a year). Helps your own staff make better work. Each purchased level gives one more craft quality point.",
-                                enabled = canChange && availableCash >= price + extraUpkeep,
+                                enabled = canChange && booking == null && availableCash >= price + extraUpkeep,
                                 onClick = { saveError = !onInvest(role.craft, kind) },
                             )
                         }

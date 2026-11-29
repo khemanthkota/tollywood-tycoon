@@ -31,7 +31,8 @@ internal enum class FilmCommercialOutcome(val label: String) {
 }
 
 internal val FilmResult.commercialOutcome: FilmCommercialOutcome?
-    get() = FilmCommercialOutcome.classify(revenue.toLong() - cost, cost.toLong())
+    get() = if (exhibition?.complete == false) null
+        else FilmCommercialOutcome.classify(revenue.toLong() - cost, cost.toLong())
 
 internal enum class MovieLibraryOrder(val label: String) {
     RECENT("Newest"), PROFIT("Highest profit"), QUALITY("Highest quality")
