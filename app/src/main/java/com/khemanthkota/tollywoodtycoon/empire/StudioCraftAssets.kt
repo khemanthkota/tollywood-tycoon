@@ -85,13 +85,18 @@ internal data class CraftAssets(
     }
 }
 
+internal val Save.firstFilmReserve: Int
+    get() = if (requiresOwnedCrew && career.completed == 0) 700 else 0
+
+internal fun Save.craftSpendingCash(reserves: ProductionReserves = productionReserves()): Long =
+    (reserves.cash.toLong() - reserves.payroll - firstFilmReserve).coerceAtLeast(0)
+
 internal fun Save.investInCraft(role: FilmCraft, kind: CraftAssetKind): Save? {
     if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay) != null) return null
     val next = CraftCapability.entries.getOrNull((craftAssets.level(role, kind)?.ordinal ?: -1) + 1) ?: return null
     val upgraded = craftAssets.upgrade(role, kind, next)
     val cost = kind.investment(role, next)
-    val reserves = productionReserves()
-    if (reserves.cash.toLong() - reserves.payroll < cost.toLong() + upgraded.upkeep - craftAssets.upkeep) return null
+    if (craftSpendingCash() < cost.toLong() + upgraded.upkeep - craftAssets.upkeep) return null
     return copy(craftAssets = upgraded, career = career.copy(cash = career.cash - cost))
 }
 

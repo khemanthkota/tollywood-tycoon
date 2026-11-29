@@ -1616,7 +1616,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         }
         if (showCraftStaff) {
-            StudioCraftStaffDialog(save.craftStaff, studioSpendingCash, save.managers.sumOf { it.salary }, save.craftAssets,
+            StudioCraftStaffDialog(save.craftStaff, save.craftSpendingCash(reserves), save.managers.sumOf { it.salary }, save.craftAssets,
                 canChange = pending == null && save.slots.movies.isEmpty(),
                 onInvest = { role, kind ->
                     val updated = save.investInCraft(role, kind)
@@ -1629,6 +1629,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     else { save = updated; true }
                 },
                 gameDay = save.gameDay,
+                firstFilmReserve = save.firstFilmReserve,
                 rentalOffer = save::craftRentalOffer,
                 onRent = { role, kind ->
                     val updated = save.rentCraftAsset(role, kind)

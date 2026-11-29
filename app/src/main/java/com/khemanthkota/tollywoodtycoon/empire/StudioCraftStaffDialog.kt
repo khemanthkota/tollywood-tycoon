@@ -32,6 +32,7 @@ internal fun StudioCraftStaffDialog(
     rentalOffer: (FilmCraft, CraftAssetKind) -> CraftRental?,
     onRent: (FilmCraft, CraftAssetKind) -> Boolean,
     gameDay: Int,
+    firstFilmReserve: Int,
     onSave: (StaffChange) -> Boolean,
     onDismiss: () -> Unit
 ) {
@@ -45,6 +46,15 @@ internal fun StudioCraftStaffDialog(
         title = { Text("Craft ownership and staff") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (firstFilmReserve > 0) {
+                    EmpirePanel(accent = EmpireMint) {
+                        Text("Craft shopping budget · ₹${availableCash}L", style = MaterialTheme.typography.titleSmall)
+                        Text("Keep ₹${firstFilmReserve}L for your first film, after upcoming studio bills. You can hire outside crews for crafts you don’t own.")
+                        if (availableCash == 0L) {
+                            Text("You can sell unused equipment or facilities to raise cash.")
+                        }
+                    }
+                }
                 Text("₹${staff.salaries}L monthly wages · +${staff.potentialQualityBonus} potential quality when assigned")
                 Text("Equipment and facilities cost ₹${assets.upkeep}L each month · ₹${assets.upkeep * 12}L each year.")
                 EmpireInfo("Build your studio", "Hire people for the jobs you use often. Buy tools and workspaces to help them do better work. Start with a few crafts and pay other studios for the rest.")

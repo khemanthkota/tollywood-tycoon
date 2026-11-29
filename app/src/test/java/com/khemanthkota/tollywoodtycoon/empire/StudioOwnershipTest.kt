@@ -9,6 +9,32 @@ class StudioOwnershipTest {
     private val premise = "Two friends help a new school."
     private val movie = Production(plan, false, 42)
 
+    @Test fun firstFilmCashStaysAvailableAfterShopping() {
+        var studio = newStudioSave(42)
+        val roles = CraftStaffRole.entries
+        for (role in roles) {
+            for (kind in CraftAssetKind.entries) {
+                studio = studio.investInCraft(role.craft, kind) ?: studio
+            }
+        }
+        assertTrue(studio.craftAssets.levels.isNotEmpty())
+        assertTrue(studio.craftAssets.levels.size < roles.size)
+        val reserves = studio.productionReserves()
+        val filmCash = reserves.cash - reserves.payroll
+        assertTrue(filmCash >= studio.firstFilmReserve)
+        val crew = CraftSourcingPlan(emptyMap()).autoPlan(
+            CraftStage.PRE_PRODUCTION, (filmCash - plan.budget).toLong(), plan.budget, studio.resourceMarket(movie))
+        assertNotNull(studio.greenlight(plan, null, premise, 80, crew))
+
+        val low = newStudioSave(42).copy(career = Career(cash = 710))
+        val role = CraftStaffRole.POSTPRODUCTION
+        val contract = requireNotNull(low.craftStaff.contract(role, 0, 710))
+        assertNull(low.applyStaffChange(contract))
+        assertNull(low.investInCraft(role.craft, CraftAssetKind.EQUIPMENT))
+        val established = low.copy(career = low.career.copy(completed = 1))
+        assertNotNull(established.investInCraft(role.craft, CraftAssetKind.EQUIPMENT))
+    }
+
     @Test fun prepaidContractCoversOnlyWorkThatFitsItsTerm() {
         val studio = newStudioSave(42)
         val role = CraftStaffRole.POSTPRODUCTION

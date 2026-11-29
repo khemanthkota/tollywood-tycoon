@@ -115,9 +115,7 @@ internal data class StaffChange(val previous: CraftStaff, val staff: CraftStaff,
 internal fun Save.applyStaffChange(change: StaffChange): Save? {
     if (pending != null || slots.movies.isNotEmpty() || craftStaff != change.previous) return null
     if (change.cost > 0) {
-        val payroll = BusinessCalendar.employeeCost(managers.sumOf { it.salary } + craftStaff.salaries, false)
-        val loanReserve = (career.cash.toLong() - FinanceLedger(career.cash, loans, overdue).month().cash).coerceAtLeast(0L)
-        if (career.cash.toLong() - payroll - loanReserve < change.cost.toLong() + change.addedPayrollReserve) return null
+        if (craftSpendingCash() < change.cost.toLong() + change.addedPayrollReserve) return null
     }
     return copy(
         craftStaff = change.staff,
