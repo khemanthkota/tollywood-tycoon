@@ -650,7 +650,11 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     } else if (film.rights > 0) {
                         Text("OTT revenue included at release · ₹${film.rights} lakh")
                     }
+                    film.commercialOutcome?.let { Text("Commercial result · ${it.label}") }
                     Text("Quality ${film.quality}/100")
+                    film.performance?.takeUnless { it.directStreaming }?.audienceResponse?.let {
+                        Text("Audience word of mouth · ${performanceLabel(it)}")
+                    }
                 } },
                 confirmButton = { Button(onClick = { resultPopup = null }) { Text("Continue") } })
         }
@@ -1401,6 +1405,54 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
         }
+        if (tab == "Career") {
+            EmpireMovieLibrary(
+                history = save.history,
+                pendingPayments = save.streamingPayments,
+                gameDay = save.gameDay,
+                deadline = deadlineJump?.takeIf { it.destination == DeadlineDestination.LIBRARY },
+                onDeadlineReached = { deadlineJump = null },
+            ) { index, film ->
+                val openRound = PostReleaseStreaming.openRound(film, save.gameDay)
+                if (openRound != null) {
+                    val market = PostReleaseStreaming.offers(film,film.actualReleaseDay,save.gameDay,false)
+                    val round = openRound
+                    val offers = if(market.isEmpty()) emptyList() else if(film.ottRound==round && film.ottNegotiationJson.isNotEmpty()) decodeNegotiations(JSONArray(film.ottNegotiationJson)) else market.map { RightsNegotiation(it) }
+                    fun canUseOffer(): Boolean = save.history.getOrNull(index) == film &&
+                        PostReleaseStreaming.openRound(film, save.gameDay) == round
+                    fun reviseOffer(updatedOffer: RightsNegotiation) {
+                        if (!canUseOffer()) return
+                        val revised = film.copy(ottRound=round,ottNegotiationJson=encodeNegotiations(offers.map { if(it.offer.buyer==updatedOffer.offer.buyer) updatedOffer else it }).toString())
+                        val updated = save.copy(history=save.history.mapIndexed { i,f -> if(i==index) revised else f })
+                        if(store.write(updated)) save=updated else error="Save failed."
+                    }
+                    val openOffers = offers.filter { it.status == DealStatus.OPEN }
+                    if (openOffers.isEmpty()) Text("No open offers in the current negotiation round.")
+                    openOffers.forEach { negotiation ->
+                        val offer = negotiation.offer
+                        OutlinedButton(onClick={ reviseOffer(PostReleaseStreaming.counter(negotiation,film,save.career.credibility,offers.count { it.status==DealStatus.OPEN }-1,save.gameDay-film.actualReleaseDay)) }) { Text("Counter +20%: ${offer.buyer}") }
+                        OutlinedButton(onClick={ reviseOffer(negotiation.copy(status=DealStatus.WALKED_AWAY)) }) { Text("Reject: ${offer.buyer}") }
+                        OutlinedButton(onClick = {
+                            if (canUseOffer()) {
+                                val current = save.history[index]
+                                val payment = PostReleaseStreaming.payment(current,offer,current.actualReleaseDay,save.gameDay)
+                                val revised = current.copy(ottSold=true,rights=Math.addExact(current.rights,payment.amount),revenue=Math.addExact(current.revenue,payment.amount))
+                                val immediate = payment.dueDay <= save.gameDay
+                                val updated = save.copy(accounts=save.accounts.record(payment.amount.toLong()),history=save.history.mapIndexed { i,f -> if(i==index) revised else f },
+                                    streamingPayments=save.streamingPayments + if(immediate) emptyList() else listOf(payment),
+                                    career=save.career.copy(cash=Math.addExact(save.career.cash,if(immediate) payment.amount else 0), genreHits = current.genre?.let { genre -> if (!EmpireMastery.isHit(current) && EmpireMastery.isHit(revised)) save.career.genreHits + (genre to ((save.career.genreHits[genre] ?: 0) + 1)) else save.career.genreHits } ?: save.career.genreHits))
+                                if(store.write(updated, reason = "OTT rights · ${current.title}")) save=updated else error="Save failed."
+                            }
+                        }) { Text("Sell OTT: ${offer.buyer} • ₹${offer.guaranteedLakh}L") }
+                    }
+                }
+            }
+            Text("Upcoming streaming payments", style = MaterialTheme.typography.titleMedium)
+            if (save.streamingPayments.isEmpty()) Text("No outstanding streaming payments")
+            save.streamingPayments.sortedBy { it.dueDay }.forEach {
+                Text("${it.film} • ${it.buyer} • ₹${it.amount}L • ${empireCalendarDate(it.dueDay)}")
+            }
+        }
         if (tab == "Career" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing studio finances or staff.") }
         if (tab == "Career" && pending == null && save.slots.movies.isEmpty()) {
         var showCraftStaff by remember { mutableStateOf(false) }
@@ -1483,93 +1535,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             } }
         }
         EmpireInfo("Genre achievements", "Hits in a genre improve audience demand for later films in that genre. A hit needs both sufficient quality and a profit.")
-        Text("Upcoming streaming payments", style = MaterialTheme.typography.titleMedium)
-        if(save.streamingPayments.isEmpty()) Text("No outstanding streaming payments")
-        save.streamingPayments.sortedBy { it.dueDay }.forEach { Text("${it.film} • ${it.buyer} • ₹${it.amount}L • ${empireCalendarDate(it.dueDay)}") }
-        Text("Studio history", style = MaterialTheme.typography.titleLarge)
-        val filmFinances = remember(save.history, save.streamingPayments) {
-            FilmProfitAndLoss.forHistory(save.history, save.streamingPayments)
-        }
-        save.history.indices.reversed().forEach { index ->
-            val film = save.history[index]
-            DeadlineAnchor(deadlineJump?.takeIf { it.filmIndex == index }) { deadlineJump = null }
-            val finances = filmFinances[index]
-            val hitVerdict = when {
-                EmpireMastery.isHit(film) -> "Hit"
-                film.quality < 60 -> "Below quality threshold"
-                else -> "Below hit profit threshold"
-            }
-            Text("${film.title} • ₹${finances.recognizedProfit}L recognized profit/loss")
-            Text("Quality ${film.quality}/100 • ${finances.roiPercent?.let { "ROI $it%" } ?: "ROI unavailable"} • $hitVerdict")
-            var showFinances by remember(index) { mutableStateOf(false) }
-            TextButton(onClick = { showFinances = true }) { Text("Performance and finances") }
-            if (showFinances) AlertDialog(
-                onDismissRequest = { showFinances = false },
-                title = { Text("${film.title} performance") },
-                text = {
-                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilmPerformanceSummary(film, finances)
-                        HorizontalDivider()
-                        Text("Theatrical gross ₹${finances.theatricalGross}L")
-                        Text("Studio share of box office ₹${finances.studioBoxOfficeShare}L")
-                        Text("Recognized OTT and rights ₹${finances.recognizedRights}L")
-                        Text("Total recognized revenue ₹${finances.recognizedRevenue}L")
-                        Text("Production cost ₹${finances.productionCost}L")
-                        Text("Recognized profit/loss ₹${finances.recognizedProfit}L")
-                        finances.roiPercent?.let { Text("Return on production cost $it%") }
-                        EmpireInfo("Revenue and ROI", "Recognized revenue includes earned rights payments. The cash section shows what has arrived. ROI divides recognized profit by production cost. A ₹20L loss on ₹100L of costs is −20% ROI.")
-                        HorizontalDivider()
-                        val outstanding = finances.outstandingRights
-                        if (outstanding == null) {
-                            Text("Cash breakdown unavailable for films with overlapping payment records. See upcoming streaming payments.")
-                        } else {
-                            Text("Outstanding rights payments ₹${outstanding}L")
-                            Text("Revenue collected ₹${finances.collectedRevenue}L")
-                            Text("Cash net after production cost ₹${finances.collectedNet}L")
-                        }
-                    }
-                },
-                confirmButton = { TextButton(onClick = { showFinances = false }) { Text("Close") } },
-            )
-            if (film.productionDecisions.isNotEmpty()) {
-                var showDecisions by remember(index) { mutableStateOf(false) }
-                TextButton(onClick = { showDecisions = true }) {
-                    Text("Production decisions (${film.productionDecisions.size})")
-                }
-                if (showDecisions) ProductionDecisionHistory(film) { showDecisions = false }
-            }
-            val openRound = PostReleaseStreaming.openRound(film, save.gameDay)
-            if (openRound != null) {
-                val market = PostReleaseStreaming.offers(film,film.actualReleaseDay,save.gameDay,false)
-                val round = openRound
-                val offers = if(market.isEmpty()) emptyList() else if(film.ottRound==round && film.ottNegotiationJson.isNotEmpty()) decodeNegotiations(JSONArray(film.ottNegotiationJson)) else market.map { RightsNegotiation(it) }
-                fun canUseOffer(): Boolean = save.history.getOrNull(index) == film &&
-                    PostReleaseStreaming.openRound(film, save.gameDay) == round
-                fun reviseOffer(updatedOffer: RightsNegotiation) {
-                    if (!canUseOffer()) return
-                    val revised = film.copy(ottRound=round,ottNegotiationJson=encodeNegotiations(offers.map { if(it.offer.buyer==updatedOffer.offer.buyer) updatedOffer else it }).toString())
-                    val updated = save.copy(history=save.history.mapIndexed { i,f -> if(i==index) revised else f })
-                    if(store.write(updated)) save=updated else error="Save failed."
-                }
-                offers.filter { it.status==DealStatus.OPEN }.forEach { negotiation ->
-                    val offer = negotiation.offer
-                    OutlinedButton(onClick={ reviseOffer(PostReleaseStreaming.counter(negotiation,film,save.career.credibility,offers.count { it.status==DealStatus.OPEN }-1,save.gameDay-film.actualReleaseDay)) }) { Text("Counter +20%: ${offer.buyer}") }
-                    OutlinedButton(onClick={ reviseOffer(negotiation.copy(status=DealStatus.WALKED_AWAY)) }) { Text("Reject: ${offer.buyer}") }
-                    OutlinedButton(onClick = {
-                        if (canUseOffer()) {
-                            val current = save.history[index]
-                            val payment = PostReleaseStreaming.payment(current,offer,current.actualReleaseDay,save.gameDay)
-                            val revised = current.copy(ottSold=true,rights=Math.addExact(current.rights,payment.amount),revenue=Math.addExact(current.revenue,payment.amount))
-                            val immediate = payment.dueDay <= save.gameDay
-                            val updated = save.copy(accounts=save.accounts.record(payment.amount.toLong()),history=save.history.mapIndexed { i,f -> if(i==index) revised else f },
-                                streamingPayments=save.streamingPayments + if(immediate) emptyList() else listOf(payment),
-                                career=save.career.copy(cash=Math.addExact(save.career.cash,if(immediate) payment.amount else 0), genreHits = current.genre?.let { genre -> if (!EmpireMastery.isHit(current) && EmpireMastery.isHit(revised)) save.career.genreHits + (genre to ((save.career.genreHits[genre] ?: 0) + 1)) else save.career.genreHits } ?: save.career.genreHits))
-                            if(store.write(updated, reason = "OTT rights · ${current.title}")) save=updated else error="Save failed."
-                        }
-                    }) { Text("Sell OTT: ${offer.buyer} • ₹${offer.guaranteedLakh}L") }
-                }
-            }
-        }
+
         }
         }
         }

@@ -132,7 +132,9 @@ internal fun FilmPerformanceSummary(film: FilmResult, finances: FilmProfitAndLos
         Text(if (it.complete) "Theatrical run complete"
             else "Theatrical run · Day ${it.daysCollected} of ${ExhibitionRun.DURATION} · Figures to date")
     }
-    Text("Production quality ${film.quality}/100 · ${if (finances.recognizedProfit >= 0) "Broke even or profitable" else "Commercial loss"}")
+    Text("Production quality ${film.quality}/100")
+    film.commercialOutcome?.let { Text("Commercial result · ${it.label}") }
+    if (EmpireMastery.isHit(film)) Text("Qualifies for genre mastery")
     EmpireInfo("Production quality", "Craft, casting and production decisions shape the quality score. Even a 97/100 film can lose money if studio receipts fall short of its cost.")
     if (details != null) {
         val budgetDifference = finances.productionCost - details.approvedBudget
@@ -166,4 +168,4 @@ internal fun FilmPerformanceSummary(film: FilmResult, finances: FilmProfitAndLos
     }
 }
 
-private fun performanceLabel(name: String) = name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
+internal fun performanceLabel(name: String) = name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
