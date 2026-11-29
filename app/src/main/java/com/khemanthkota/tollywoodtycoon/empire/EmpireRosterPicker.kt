@@ -30,14 +30,15 @@ internal data class RosterPickerEntry<T : Enum<T>>(
     val person: T,
     val profile: CelebrityProfile,
     val requiredFilms: Int,
-    val bookedTitle: String? = null
+    val bookedTitle: String? = null,
+    val details: String? = null
 )
 
 @Composable
 internal fun <T : Enum<T>> EmpireRosterPicker(
     title: String,
     entries: List<RosterPickerEntry<T>>,
-    selected: T,
+    selected: T?,
     completedFilms: Int,
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
@@ -81,6 +82,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                             val details = when {
                                 !unlocked -> "Available after ${item.requiredFilms} released films"
                                 item.bookedTitle != null -> "Assigned to ${item.bookedTitle}"
+                                item.details != null -> if (item.person == selected) "Selected • ${item.details}" else item.details
                                 item.person == selected -> "Selected • ₹${item.profile.fee}L"
                                 else -> "₹${item.profile.fee}L • Skill ${item.profile.skill}"
                             }
