@@ -57,7 +57,7 @@ The checkpoint integrates **4/4 recovered worktrees (100%)**. The program denomi
 
 ## Numbered requirement tracker
 
-A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/86 (1.2%)**, **partial 80/86**, **open 5/86**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
+A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/87 (1.1%)**, **partial 81/87**, **open 5/87**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
 
 | # | Requirement | Status and outstanding acceptance |
 | --- | --- | --- |
@@ -147,6 +147,7 @@ A row is complete only when its requested behaviors have been implemented and ve
 | 84 | Beginner gameplay guidance | Partial · First-film prompts and contextual next steps complement automatic crew reservations and director advice. A full tutorial through the first premiere remains. |
 | 85 | Manual feedback validation | Partial · Focused regressions and build checks cover this batch. Full phone and TV beginner playthrough and per-screen interaction audit remain. |
 | 86 | New studio capital and empty setup | Partial · New careers receive ₹500L extra and begin without assets or staff. Android blank-career storage check passes. Restart and setup tutorial playthrough validation remain. |
+| 87 | Named Cinema Empire careers | Partial · Continue, create, confirm restart and confirm deletion are implemented with independently stored careers, setup preferences and legacy save access. API 35 storage regression passes. Complete phone and TV interaction validation remains. |
 
 
 ## Career and distribution checkpoint
@@ -258,3 +259,10 @@ Existing career saves default to their original sourcing rules so an upgrade doe
 - Fixed the base camera and stage entries appearing in unrelated categories. Both base and roadmap assets now respect the selected category, discovery, prerequisites, and calendar year. Empty categories and unavailable research show a message.
 - The industry year now comes from the same game date as the header. Completed films still control purchase progression.
 - The targeted marketplace and calendar JVM suites passed. A phone walkthrough of category switching remains open.
+
+### Career management and marketplace checkpoint
+
+- Basic equipment is purchasable from the first film in all 15 technology categories. Assets and Career share the 24-craft ownership catalog with individual upgrade, staffing and upkeep information. Locked listings describe remaining film and achievement requirements.
+- Named Cinema Empire slots use distinct preference files. The original save remains accessible. Restart preserves the selected studio identity, difficulty and tutorial preference while resetting game progress and owned resources.
+- Debug and instrumentation APKs assembled from pushed commit `dbf53a16c074f4eb136ad617c161336befe81ec8`. All seven targeted JVM tests passed, including category filtering, first-film eligibility, Greenlight, mixed sourcing and upkeep. The API 35 emulator passed the independent career create, restart and delete test. Its original Cinema Empire career file remained byte-for-byte identical.
+- Full phone and TV interaction checks, rental and resale for individual craft assets, contract duration, and a complete financial reconciliation through release remain pending. Previous integration gates still apply.
