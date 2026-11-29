@@ -7,6 +7,11 @@ internal data class AnnouncedRelease(val id: String,val title: String,val day: I
     init { require(id.isNotBlank() && day >= 0 && appeal in 0..100 && requestedScreens > 0) }
 }
 internal data class ReleaseForecast(val day: Int,val holidays: List<String>,val rivals: List<AnnouncedRelease>,val demandMultiplier: Double,val availableScreens: Int,val occupancy: Double, val studioScreens: Int = 0, val genreTrend: Double = 1.0)
+internal fun recommendedReleaseDates(forecasts: Collection<ReleaseForecast>): List<ReleaseForecast> =
+    forecasts.filter { it.availableScreens > 0 }
+        .sortedWith(compareByDescending<ReleaseForecast> { it.occupancy * it.availableScreens }.thenBy { it.day })
+        .take(3)
+
 internal data class ReleaseMarketCalendar(val holidays: List<MarketHoliday> = emptyList(),val releases: List<AnnouncedRelease> = emptyList(),val startWeekday: Int = 0) {
     init { require(startWeekday in 0..6) }
     fun forecast(
@@ -27,7 +32,16 @@ internal data class ReleaseMarketCalendar(val holidays: List<MarketHoliday> = em
         val publicScreens = (totalScreens.toLong() - rivals.sumOf { it.requestedScreens.toLong() }).coerceAtLeast(0)
         val free = (publicScreens + studioScreens).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val competition = 1.0+rivals.sumOf { it.appeal/100.0 }*.35
-        val occupancy = if(free == 0) 0.0 else ((.15+appeal*.006)*boost/competition).coerceIn(0.0,1.0)
+        val demand = (.15 + appeal * .006) * boost / competition
+        val occupancy = when {
+            free == 0 -> 0.0
+            demand <= .65 -> demand
+            else -> {
+                // Convert demand above 65% with diminishing returns as seats fill.
+                val excess = demand - .65
+                .65 + .35 * excess / (.35 + excess)
+            }
+        }
         return ReleaseForecast(day,events.map { it.name },rivals, boost, free, occupancy, studioScreens, genreTrend)
     }
     fun dailyAudience(openingOccupancy: Double,quality: Int,daysSinceRelease: Int): Double {

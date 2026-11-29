@@ -25,7 +25,7 @@ internal fun ReleaseDatePicker(
     var offset by remember(earliestDay) { mutableStateOf(0) }
     val dates = (0..27).map { earliestDay + offset + it }
     val forecasts = dates.associateWith { calendar.forecast(it, region, appeal, screens, studioScreensOnDay(it), genre) }
-    val best = dates.sortedByDescending { forecasts.getValue(it).let { f -> f.occupancy * f.availableScreens } }.take(3)
+    val best = recommendedReleaseDates(forecasts.values)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Plan your release", style = MaterialTheme.typography.titleMedium)
         Text("Earliest release · ${empireCalendarDate(earliestDay)}")
@@ -43,7 +43,7 @@ internal fun ReleaseDatePicker(
                         color = if (day == selectedDay) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
                         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(empireCalendarDate(day).substringBefore(' '), maxLines = 1, style = MaterialTheme.typography.labelMedium)
-                            LinearProgressIndicator(progress = (f.demandMultiplier/2).toFloat().coerceIn(0f,1f), modifier = Modifier.fillMaxWidth().height(4.dp))
+                            LinearProgressIndicator(progress = { (f.demandMultiplier / 2).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp))
                         }
                     }
                 }
@@ -51,10 +51,21 @@ internal fun ReleaseDatePicker(
         }
         Text("Demand bars • full bar = 200% of normal")
         Text("Recommended release dates", style = MaterialTheme.typography.titleSmall)
-        best.forEach { day ->
-            val f = forecasts.getValue(day)
-            OutlinedButton(onClick = { onSelect(day) }, modifier = Modifier.fillMaxWidth()) {
-                Text("${empireCalendarDate(day)} • ${(f.occupancy*100).roundToInt()}% occupancy • ${f.availableScreens} screens")
+        if (best.isEmpty()) Text("No screens available in this window.")
+        best.forEach { forecast ->
+            val date = empireCalendarDate(forecast.day)
+            val rivalCount = forecast.rivals.size
+            OutlinedButton(onClick = { onSelect(forecast.day) }, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(date)
+                    Text(
+                        "${(forecast.occupancy * 100).roundToInt()}% occupancy · ${forecast.availableScreens} screens · $rivalCount rival releases",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    val waitDays = forecast.day - earliestDay
+                    val timing = if (waitDays == 0) "Earliest available" else "+$waitDays days from earliest"
+                    Text((forecast.holidays + timing).joinToString(" · "), style = MaterialTheme.typography.labelSmall)
+                }
             }
         }
         selectedDay?.let { day ->
