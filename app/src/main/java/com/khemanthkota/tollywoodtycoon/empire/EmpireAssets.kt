@@ -118,3 +118,18 @@ object EmpireAssetCatalog {
             industry.discovered.containsAll(it.prerequisites)
     }.flatMap { t -> (1..t.supply).map { n -> StudioAsset("${t.id}-$n",t.id,null,t.price) } }
 }
+
+internal data class FacilityClose(val assets: List<StudioAsset>, val upkeep: Long)
+
+internal fun closeStudioFacilities(assets: List<StudioAsset>, day: Int): FacilityClose {
+    val economy = AssetEconomy(assets, emptyMap())
+    val bookings = if (assets.any { it.renter != null && it.bookedUntil <= day }) economy.releaseBookings(day) else economy
+    if (day % 365 != 0) return FacilityClose(bookings.assets, 0)
+    val playerAssets = bookings.assets.filter { it.owner == "player" }
+    if (playerAssets.isEmpty()) return FacilityClose(bookings.assets, 0)
+    // Invoice the year’s upkeep through the studio ledger, which protects production reserves.
+    val annual = AssetEconomy(playerAssets, emptyMap()).annualUpdate()
+    val depreciated = annual.economy.assets.associateBy { it.id }
+    return FacilityClose(bookings.assets.map { depreciated[it.id] ?: it },
+        annual.unpaid["player"]?.toLong() ?: 0)
+}
