@@ -279,7 +279,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             require(productionFundsAvailable(productionCash, p.plan.budget, monthlyPayroll, EmpireProductionCrafts.assess(save.crafts).extraCost + p.eventLedger.totalCost, response?.cost ?: 0) >= 0) { "Insufficient reserved funds for production and payroll." }
             val forecast = save.releaseDay?.let {
                 val day = save.gameDay
-                ReleaseSeasonPlanner.year(day / 365, "Telugu", 0)
+                ReleaseSeasonPlanner.around(day, "Telugu", 0)
                     .forecast(day, "Telugu", p.releaseAppeal(), 100, studioScreensOnDay(day), p.plan.genre)
             }
             val rights = save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook()
@@ -654,11 +654,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             } else if (stage == 3) {
                 val earliest = maxOf(save.gameDay, save.stageReadyDay)
-                val year = earliest / 365
-                val first = ReleaseSeasonPlanner.year(year,"Telugu",0)
-                val second = ReleaseSeasonPlanner.year(year+1,"Telugu",0)
+                val releaseCalendar = remember(earliest / 365) { ReleaseSeasonPlanner.around(earliest, "Telugu", 0) }
                 ReleaseDatePicker(
-                    ReleaseMarketCalendar(first.holidays + second.holidays, first.releases + second.releases),
+                    releaseCalendar,
                     earliest, "Telugu", p.releaseAppeal(), 100, save.releaseDay, p.plan.genre, ::studioScreensOnDay,
                 ) { day ->
                     val updated = save.copy(releaseDay=day)

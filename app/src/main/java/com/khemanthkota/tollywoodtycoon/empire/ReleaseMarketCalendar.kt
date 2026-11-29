@@ -52,6 +52,16 @@ internal data class ReleaseMarketCalendar(val holidays: List<MarketHoliday> = em
 }
 
 internal object ReleaseSeasonPlanner {
+    fun around(day: Int, region: String, seed: Int): ReleaseMarketCalendar {
+        val currentYear = day / 365
+        val seasons = ((currentYear - 1).coerceAtLeast(0)..currentYear + 1).map { year(it, region, seed) }
+        return ReleaseMarketCalendar(
+            holidays = seasons.flatMap { it.holidays },
+            releases = seasons.flatMap { it.releases },
+            startWeekday = seasons.first().startWeekday
+        )
+    }
+
     // Fictional 365-day game years, with approximate festival seasons rather than civil dates.
     fun year(year: Int, region: String, seed: Int): ReleaseMarketCalendar {
         require(year in 0..(Int.MAX_VALUE/365-1) && region.isNotBlank())
@@ -72,7 +82,8 @@ internal object ReleaseSeasonPlanner {
             val day = if(index%3==0) peakDays[rng.nextInt(peakDays.size)] else offset+rng.nextInt(365)
             AnnouncedRelease("$year-$region-$index","Rival film ${index+1}",day,region,rng.nextInt(30,96),rng.nextInt(5,31))
         }
-        return ReleaseMarketCalendar(holidays,rivals)
+        // 1 January 2026 was a Thursday, with Monday indexed as zero.
+        return ReleaseMarketCalendar(holidays, rivals, startWeekday = 3)
     }
 }
 
