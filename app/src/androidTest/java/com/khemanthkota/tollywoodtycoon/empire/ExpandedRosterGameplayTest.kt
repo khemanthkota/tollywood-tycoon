@@ -37,16 +37,21 @@ class ExpandedRosterGameplayTest {
             compose.onNodeWithText("Greenlight movie").performScrollTo().assertIsNotEnabled()
 
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
+            compose.onNodeWithText("Search by name").performTextInput(Talent.VIHAN_RAYAPUDI.displayName)
+            compose.onNodeWithText(Talent.VIHAN_RAYAPUDI.displayName).performClick()
+
+            compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextInput(Talent.KAVYA_PEDDANA.displayName)
             compose.onNodeWithText(Talent.KAVYA_PEDDANA.displayName).performClick()
 
             compose.onNodeWithText("Find a director").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextInput(Director.SUMAN_PATURI.displayName)
             compose.onNodeWithText(Director.SUMAN_PATURI.displayName).performClick()
-            compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("250")
+            compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("300")
             compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
             compose.waitForIdle()
-            assertEquals(Talent.KAVYA_PEDDANA, store.load().pending?.plan?.cast)
+            assertEquals(Talent.VIHAN_RAYAPUDI, store.load().pending?.plan?.leadActor)
+            assertEquals(Talent.KAVYA_PEDDANA, store.load().pending?.plan?.leadActress)
             assertEquals(Director.SUMAN_PATURI, store.load().pending?.plan?.director)
             assertEquals(parked, store.load().slots.movies.single())
         } finally {

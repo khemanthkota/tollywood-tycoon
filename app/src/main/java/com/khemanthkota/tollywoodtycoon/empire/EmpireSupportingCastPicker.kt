@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun EmpireSupportingCastPicker(
     selected: Map<SupportingRole, Talent>,
-    lead: Talent,
+    leads: Set<Talent>,
     genre: Genre,
     script: StoryScript?,
     roster: TalentRoster,
@@ -47,7 +47,7 @@ internal fun EmpireSupportingCastPicker(
     }
     roleToCast?.let { role ->
         val character = supportingCharacter(role, genre, script) ?: return@let
-        val occupied = selected.filterKeys { it != role }.values.toSet() + lead
+        val occupied = selected.filterKeys { it != role }.values.toSet() + leads
         val quotes = Talent.entries.filter { roster.canBrowse(it) && it !in occupied }
             .map { quoteSupportingCast(role, it, career, day) }
         val committedFees = selected.filterKeys { it != role }.entries.sumOf { (otherRole, talent) ->
