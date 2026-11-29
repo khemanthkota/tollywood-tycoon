@@ -10,6 +10,9 @@ internal enum class CraftAssetKind(val label: String, private val priceFactor: I
     EQUIPMENT("Equipment", 3, 1), FACILITY("Facility", 5, 2);
 
     fun investment(role: FilmCraft, level: CraftCapability) = (role.weight + 4) * priceFactor * (level.ordinal + 1)
+    fun resale(role: FilmCraft, level: CraftCapability) =
+        CraftCapability.entries.take(level.ordinal + 1).sumOf { investment(role, it) } / 2
+
     fun upkeep(level: CraftCapability) = upkeepFactor * (level.ordinal + 1)
 }
 
@@ -22,6 +25,15 @@ internal data class CraftAssets(val levels: Map<FilmCraft, Map<CraftAssetKind, C
 
     fun upgrade(role: FilmCraft, kind: CraftAssetKind, next: CraftCapability): CraftAssets =
         copy(levels = levels + (role to (levels[role].orEmpty() + (kind to next))))
+
+    val liquidationValue: Long get() = levels.entries.sumOf { (role, assets) ->
+        assets.entries.sumOf { (kind, level) -> kind.resale(role, level).toLong() }
+    }
+
+    fun remove(role: FilmCraft, kind: CraftAssetKind): CraftAssets {
+        val remaining = levels[role].orEmpty() - kind
+        return copy(levels = if (remaining.isEmpty()) levels - role else levels + (role to remaining))
+    }
 
     fun encode() = JSONObject().apply {
         levels.forEach { (role, assets) ->
@@ -47,4 +59,15 @@ internal fun Save.investInCraft(role: FilmCraft, kind: CraftAssetKind): Save? {
     val reserves = productionReserves()
     if (reserves.cash.toLong() - reserves.payroll < cost.toLong() + upgraded.upkeep - craftAssets.upkeep) return null
     return copy(craftAssets = upgraded, career = career.copy(cash = career.cash - cost))
+}
+
+internal fun Save.sellCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
+    if (pending != null || slots.movies.isNotEmpty()) return null
+    val level = craftAssets.level(role, kind) ?: return null
+    val proceeds = kind.resale(role, level)
+    if (career.cash > Int.MAX_VALUE - proceeds) return null
+    return copy(
+        craftAssets = craftAssets.remove(role, kind),
+        career = career.copy(cash = career.cash + proceeds),
+    )
 }

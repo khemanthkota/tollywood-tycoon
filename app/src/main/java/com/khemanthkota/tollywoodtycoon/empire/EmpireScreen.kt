@@ -1602,6 +1602,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     if (updated == null || !store.write(updated, reason = "${kind.label} investment · ${role.name}")) false
                     else { save = updated; true }
                 },
+                onSell = { role, kind ->
+                    val updated = save.sellCraftAsset(role, kind)
+                    if (updated == null || !store.write(updated, reason = "${kind.label} resale · ${role.name}")) false
+                    else { save = updated; true }
+                },
                 onSave = { change ->
                     val updated = save.applyStaffChange(change)
                     if (updated == null || !store.write(updated, reason = "Permanent staff recruitment or training")) {

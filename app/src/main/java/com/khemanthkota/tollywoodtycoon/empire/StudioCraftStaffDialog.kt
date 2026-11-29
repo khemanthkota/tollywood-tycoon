@@ -28,10 +28,12 @@ internal fun StudioCraftStaffDialog(
     assets: CraftAssets,
     canChange: Boolean,
     onInvest: (FilmCraft, CraftAssetKind) -> Boolean,
+    onSell: (FilmCraft, CraftAssetKind) -> Boolean,
     onSave: (StaffChange) -> Boolean,
     onDismiss: () -> Unit
 ) {
     var stage by remember { mutableStateOf(CraftStage.PRE_PRODUCTION) }
+    var sale by remember { mutableStateOf<Pair<FilmCraft, CraftAssetKind>?>(null) }
     var saveError by remember { mutableStateOf(false) }
     fun apply(change: StaffChange) { saveError = !onSave(change) }
 
@@ -60,6 +62,14 @@ internal fun StudioCraftStaffDialog(
                         val level = assets.level(role.craft, kind)
                         val next = CraftCapability.entries.getOrNull((level?.ordinal ?: -1) + 1)
                         Text("${kind.label} · ${level?.label ?: "Unowned"}")
+                        if (level != null) {
+                            EmpireGameplayAction(
+                                "Sell ${kind.label.lowercase()} · ₹${kind.resale(role.craft, level)}L",
+                                "Gives you cash and removes this asset’s upkeep and craft quality bonus. Your employees keep their jobs.",
+                                enabled = canChange,
+                                onClick = { sale = role.craft to kind },
+                            )
+                        }
                         if (next != null) {
                             val price = kind.investment(role.craft, next)
                             val extraUpkeep = kind.upkeep(next) - (level?.let(kind::upkeep) ?: 0)
@@ -94,6 +104,16 @@ internal fun StudioCraftStaffDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
+    sale?.let { (role, kind) ->
+        val level = assets.level(role, kind)
+        if (level != null) AlertDialog(
+            onDismissRequest = { sale = null },
+            title = { Text("Sell ${kind.label.lowercase()}?") },
+            text = { Text("The studio receives ₹${kind.resale(role, level)}L and loses this asset's craft bonus.") },
+            confirmButton = { TextButton(onClick = { sale = null; saveError = !onSell(role, kind) }) { Text("Sell asset") } },
+            dismissButton = { TextButton(onClick = { sale = null }) { Text("Cancel") } },
+        )
+    }
 }
 
 private val CraftStaffRole.purpose: String get() = when (this) {

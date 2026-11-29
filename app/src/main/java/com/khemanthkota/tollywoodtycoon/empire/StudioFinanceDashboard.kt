@@ -29,7 +29,7 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
     val facilityDebt = save.owned.sumOf { it.debt.toLong() }
     val pastDue = save.accounts.arrears + save.overdue
     val liabilities = loanPrincipal + facilityDebt + pastDue
-    val assets = save.owned.sumOf { it.value.toLong() } + save.theaters.sumOf { StudioEvents.resale(it).toLong() }
+    val assets = save.craftAssets.liquidationValue + save.owned.sumOf { it.value.toLong() } + save.theaters.sumOf { StudioEvents.resale(it).toLong() }
     val production = save.slots.movies.sumOf { it.commitment().total } +
         (save.pending?.let { movie ->
             movie.plan.budget.toLong() + movie.eventLedger.totalCost +

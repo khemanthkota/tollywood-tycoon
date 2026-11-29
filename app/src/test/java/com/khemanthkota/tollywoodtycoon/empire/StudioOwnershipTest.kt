@@ -9,6 +9,21 @@ class StudioOwnershipTest {
     private val premise = "Two friends help a new school."
     private val movie = Production(plan, false, 42)
 
+    @Test fun resaleCreditsCashAndRemovesOnlyTheSoldAssetsUpkeep() {
+        val save = newStudioSave(42)
+        val role = FilmCraft.EDITING
+        val equipment = CraftAssetKind.EQUIPMENT
+        val withEquipment = requireNotNull(save.investInCraft(role, equipment))
+        val studio = requireNotNull(withEquipment.investInCraft(role, CraftAssetKind.FACILITY))
+        assertNull(studio.copy(pending = movie).sellCraftAsset(role, equipment))
+        val sold = requireNotNull(studio.sellCraftAsset(role, equipment))
+        assertEquals(studio.career.cash + equipment.resale(role, CraftCapability.BASIC), sold.career.cash)
+        assertNull(sold.craftAssets.level(role, equipment))
+        assertEquals(CraftCapability.BASIC, sold.craftAssets.level(role, CraftAssetKind.FACILITY))
+        assertEquals(2L, sold.nextStudioOperatingCosts().maintenance)
+        assertNull(sold.sellCraftAsset(role, equipment))
+    }
+
     @Test fun openingStudioHasNoCrewAndNeedsACompleteFundedPlan() {
         val save = newStudioSave(42)
         assertEquals(1500, save.career.cash)
