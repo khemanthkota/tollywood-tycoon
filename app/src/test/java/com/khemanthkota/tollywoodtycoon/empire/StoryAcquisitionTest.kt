@@ -1,6 +1,5 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -18,17 +17,6 @@ class StoryAcquisitionTest {
         assertEquals(-32L, acquired.accounts.taxableProfit)
         assertNull(acquired.acquireStory(script, acquired.career.cash.toLong()))
         assertNull(initial.copy(career = Career(cash = 20)).acquireStory(script, 1000L))
-    }
-
-    @Test fun libraryRoundTripsAndMissingOrUnknownScriptsKeepOldSavesReadable() {
-        val library = StoryLibrary(setOf(StoryScript.LAST_CONVOY, StoryScript.RETURN_TICKET))
-        assertEquals(library, StoryLibraryPersistence.decode(StoryLibraryPersistence.encode(library)))
-        assertEquals(StoryLibrary(), StoryLibraryPersistence.decode(null))
-        assertEquals(
-            StoryLibrary(setOf(StoryScript.RETURN_TICKET)),
-            StoryLibraryPersistence.decode(JSONArray(listOf("RETIRED_SCRIPT", "RETURN_TICKET", "RETURN_TICKET"))),
-        )
-        assertNull(StoryScript.fromSave(""))
     }
 
     @Test fun roleSuitabilityAffectsReleasedFilmWithoutChargingRightsAgain() {

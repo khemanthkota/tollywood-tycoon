@@ -97,4 +97,31 @@ class CareerStoreTest {
             editor.commit()
         }
     }
+
+    @Test fun storyRightsAndDirectorAgreementSurviveProductionReload() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
+        val original = prefs.getString("career", null)
+        try {
+            val script = StoryScript.LAST_CONVOY
+            val initial = Save(career = Career(cash = 600))
+            val acquired = requireNotNull(initial.acquireStory(script, 600L))
+            val choice = DirectorCreativeControl.entries.first { it != DirectorCreativeControl.SHARED }
+            val plan = FilmPlan(script.title, script.genre, Talent.NEWCOMER, Director.DEBUT, 300, creativeControl = choice)
+            val production = EmpireEngine.start(acquired.career, plan, script = script)
+            val store = CareerStore(context)
+            assertTrue(store.write(acquired.copy(pending = production)))
+            val restored = store.load()
+            assertEquals(setOf(script), restored.storyLibrary.owned)
+            assertEquals(script, restored.pending?.script)
+            assertEquals(choice, restored.pending?.plan?.creativeControl)
+            assertEquals(acquired.career.cash, restored.career.cash)
+            assertEquals(StoryLibrary(), StoryLibraryPersistence.decode(null))
+            assertNull(StoryScript.fromSave(""))
+        } finally {
+            val editor = prefs.edit()
+            if (original == null) editor.remove("career") else editor.putString("career", original)
+            editor.commit()
+        }
+    }
 }
