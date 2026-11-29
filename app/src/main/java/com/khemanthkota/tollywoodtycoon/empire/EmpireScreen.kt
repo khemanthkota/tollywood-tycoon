@@ -72,6 +72,8 @@ private fun encodeTalentRoster(roster: TalentRoster) = JSONObject()
     .put("discovered", JSONArray(roster.discovered.map { it.name }))
     .put("nextScoutingDay", roster.nextScoutingDay)
 
+private data class PremiereResult(val film: FilmResult, val pendingOttPayment: StreamingPayment?)
+
 internal data class Save(val career: Career = Career(seed = kotlin.random.Random.nextInt()), val history: List<FilmResult> = emptyList(), val pending: Production? = null, val owned: List<StudioAsset> = emptyList(), val research: Set<String> = emptySet(), val stage: Int = 0, val response: Response? = null, val crafts: Map<FilmCraft,CraftInvestment> = emptyMap(), val contracts: List<TalentContract> = emptyList(), val loans: List<StudioLoan> = emptyList(), val overdue: Int = 0, val managers: List<StudioManager> = emptyList(), val slots: ProductionSlots = ProductionSlots(), val releaseDay: Int? = null, val gameDay: Int = 0, val stageReadyDay: Int = 0, val ottDeal: RightsOffer? = null, val ottOffers: List<RightsNegotiation> = emptyList(), val streamingPayments: List<StreamingPayment> = emptyList(), val accounts: BusinessAccounts = BusinessAccounts(), val theaters: List<StudioTheater> = emptyList(), val relationships: StudioRelationships = StudioRelationships(), val talentRoster: TalentRoster = TalentRoster())
 internal class CareerStore(context: Context) {
     private val prefs = context.getSharedPreferences("cinema_empire_v1", Context.MODE_PRIVATE)
@@ -166,10 +168,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var pending by remember { mutableStateOf<Production?>(save.pending) }
     var error by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("Studio") }
-    var resultPopup by remember { mutableStateOf<FilmResult?>(null) }
+    var resultPopup by remember { mutableStateOf<PremiereResult?>(null) }
     LaunchedEffect(tab, foreground, resultPopup, pending, save.stage, save.response) {
         if (foreground) audio.scene(when {
-            resultPopup != null -> if ((resultPopup?.profit ?: 0) > 0) "Premiere" else "Crisis"
+            resultPopup != null -> if ((resultPopup?.film?.profit ?: 0) > 0) "Premiere" else "Crisis"
             pending?.event == true && save.stage == 1 && save.response == null && tab == "Produce" -> "Crisis"
             else -> tab
         })
@@ -281,7 +283,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             save = updated
             pending = null
             title = ""
-            resultPopup = film
+            resultPopup = PremiereResult(film, payment)
             audio.event(if (film.profit > 0) "applause" else "crisis")
             tab = "Studio"
             error = ""
@@ -326,12 +328,25 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         if (pending != null) TextButton(onClick = { audio.cue(); tab = "Produce" }) { Text("Active production • resume") }
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
-        resultPopup?.let { film ->
+        resultPopup?.let { (film, payment) ->
             val animatedGross by animateIntAsState(targetValue = film.gross, animationSpec = tween(1200))
             AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text("Premiere") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     EmpirePremierePoster(film)
-                    Text("Box office ₹${animatedGross} lakh\nProfit/loss ₹${film.profit} lakh\nQuality ${film.quality}/100")
+                    Text("Box office ₹${animatedGross} lakh")
+                    val pendingAmount = payment?.amount ?: 0
+                    Text("Profit at release ₹${film.profit.toLong() - pendingAmount} lakh")
+                    if (payment != null && payment.amount > 0) {
+                        val year = 2026 + payment.dueDay / 365
+                        val day = payment.dueDay % 365 + 1
+                        Text("OTT payment due from ${payment.buyer} · ₹${payment.amount} lakh · Year $year, day $day")
+                        Text("Profit after OTT payment ₹${film.profit} lakh")
+                    } else if (!film.ottSold) {
+                        Text("OTT rights available to sell after release")
+                    } else if (film.rights > 0) {
+                        Text("OTT revenue included at release · ₹${film.rights} lakh")
+                    }
+                    Text("Quality ${film.quality}/100")
                 } },
                 confirmButton = { Button(onClick = { resultPopup = null }) { Text("Continue") } })
         }
