@@ -219,3 +219,10 @@ Requirements 80–85 are mandatory before Cinema Empire is integrated into Cinem
 - `cccad64` shows optional blend choices during genre selection. Sports and College open after one released film, Historical and Horror after three, and Fantasy and Sci-fi after five. Saved productions retain both extra genres.
 - `331b89d` makes Help available on every major screen and puts the newest movie poster on Studio with its result.
 - `985a77a` separates profile information, skill charts and available photo albums. Displayed age advances with the game calendar. Fees and celebrity supply still use the existing model.
+
+### Beginner experience checkpoint validation
+
+- APK source `ae5c58e686b835a141ed63639698d4991d1f4e4b` was pushed before assembly. Debug and Android test APK assembly succeeded.
+- All six focused JVM tests passed (genre blends, dual-lead casting, and Greenlight).
+- On the API 35 phone emulator, the gallery regression passed. It opened the photo tab, swiped between two genre photos, returned to the profile, and opened the graphical skills tab. The installed APK hash matched the build and the existing career save matched its original bytes.
+- The new genre choices and Help interactions still need device coverage. The complete beginner career, narrow-screen and TV navigation, and full popup and control audit remain open for validation.
