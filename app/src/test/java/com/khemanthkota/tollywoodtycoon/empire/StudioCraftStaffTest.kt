@@ -42,10 +42,10 @@ class StudioCraftStaffTest {
             staff = change.staff
         }
         assertEquals(CraftSpecialist(65, 0), staff.specialists[role])
-        assertEquals(2, staff.qualityBonus)
-        repeat(3) { staff = staff.completeFilm() }
+        assertEquals(2, staff.potentialQualityBonus)
+        repeat(3) { staff = staff.completeFilm(CraftStaffRole.entries.associate { it.craft to CraftInvestment.IN_HOUSE }) }
         assertEquals(CraftSpecialist(68, 3), staff.specialists[role])
-        repeat(30) { staff = staff.completeFilm() }
+        repeat(30) { staff = staff.completeFilm(CraftStaffRole.entries.associate { it.craft to CraftInvestment.IN_HOUSE }) }
         assertEquals(CraftSpecialist(CraftSpecialist.MAX_SKILL, 33), staff.specialists[role])
         assertNull(staff.train(role, 1_000))
         assertEquals(0, staff.dismiss(role).staff.salaries)
@@ -62,5 +62,17 @@ class StudioCraftStaffTest {
         assertEquals(defaultFilm.quality + 4, supported.quality)
         assertEquals(defaultFilm.cost, supported.cost)
         assertEquals(0, staff.specialists.getValue(CraftStaffRole.WRITING).filmCredits)
+    }
+
+    @Test fun onlyHandsOnAssignmentsDevelopTheSpecialist() {
+        val role = CraftStaffRole.WRITING
+        val specialist = CraftSpecialist()
+        val staff = CraftStaff(mapOf(role to specialist))
+        val outsourced = mapOf(role.craft to CraftInvestment.OUTSOURCED)
+        assertEquals(0, staff.qualityBonus(outsourced))
+        assertEquals(staff, staff.completeFilm(outsourced))
+        val internal = mapOf(role.craft to CraftInvestment.IN_HOUSE)
+        assertEquals(1, staff.qualityBonus(internal))
+        assertEquals(1, staff.completeFilm(internal).specialists.getValue(role).filmCredits)
     }
 }

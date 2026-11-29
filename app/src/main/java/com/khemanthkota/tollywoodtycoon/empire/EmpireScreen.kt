@@ -426,7 +426,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val finance = FinanceLedger(next.cash,save.loans,save.overdue)
             val reserved = save.slots.movies.sumOf { it.commitment().total + payroll.toLong() + loanReserve }
             require(finance.cash.toLong() >= reserved) { "Settlement would consume funds reserved for other productions." }
-            val updated = save.copy(relationships = save.ottDeal?.let { save.relationships.change(it.buyer,3) } ?: save.relationships, accounts = save.accounts.record(film.profit.toLong()), career = next.copy(cash=finance.cash), loans=finance.loans, overdue=finance.overdue, history = save.history + film, craftStaff = save.craftStaff.completeFilm(), streamingPayments = save.streamingPayments + listOfNotNull(payment), contracts = updatedContracts, pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
+            val updated = save.copy(relationships = save.ottDeal?.let { save.relationships.change(it.buyer,3) } ?: save.relationships, accounts = save.accounts.record(film.profit.toLong()), career = next.copy(cash=finance.cash), loans=finance.loans, overdue=finance.overdue, history = save.history + film, craftStaff = save.craftStaff.completeFilm(save.crafts), streamingPayments = save.streamingPayments + listOfNotNull(payment), contracts = updatedContracts, pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
             if (!store.write(updated)) { error = "Save failed. Please retry."; return }
             save = updated
             pending = null

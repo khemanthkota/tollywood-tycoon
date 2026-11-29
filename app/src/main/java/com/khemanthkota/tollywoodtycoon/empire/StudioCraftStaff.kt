@@ -1,10 +1,10 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal enum class CraftStaffRole(val label: String, val salary: Int) {
-    WRITING("Story and writing", 4),
-    CAMERA("Camera and lighting", 5),
-    POSTPRODUCTION("Editing and sound", 5),
-    MARKETING("Marketing and release", 4);
+internal enum class CraftStaffRole(val label: String, val salary: Int, val craft: FilmCraft) {
+    WRITING("Story and writing", 4, FilmCraft.WRITING),
+    CAMERA("Camera and lighting", 5, FilmCraft.CINEMATOGRAPHY),
+    POSTPRODUCTION("Editing and sound", 5, FilmCraft.EDITING),
+    MARKETING("Marketing and release", 4, FilmCraft.PUBLICITY);
 
     val hiringCost get() = salary * 5
     val trainingCost get() = salary * 3
@@ -35,7 +35,13 @@ internal data class CraftSpecialist(val skill: Int = 55, val filmCredits: Int = 
 
 internal data class CraftStaff(val specialists: Map<CraftStaffRole, CraftSpecialist> = emptyMap()) {
     val salaries get() = specialists.keys.sumOf { it.salary }
-    val qualityBonus get() = specialists.values.sumOf { it.qualityBonus }
+    val potentialQualityBonus get() = specialists.values.sumOf { it.qualityBonus }
+
+    fun qualityBonus(assignments: Map<FilmCraft, CraftInvestment>): Int =
+        specialists.filterKeys { it.worksOn(assignments) }.values.sumOf { it.qualityBonus }
+
+    private fun CraftStaffRole.worksOn(assignments: Map<FilmCraft, CraftInvestment>): Boolean =
+        assignments[craft] == CraftInvestment.IN_HOUSE || assignments[craft] == CraftInvestment.FREELANCE
 
     fun recruit(role: CraftStaffRole, availableLakh: Long, managerSalaries: Int): StaffChange? {
         val payroll = managerSalaries + salaries
@@ -55,7 +61,10 @@ internal data class CraftStaff(val specialists: Map<CraftStaffRole, CraftSpecial
     fun dismiss(role: CraftStaffRole): StaffChange =
         StaffChange(this, copy(specialists = specialists - role), 0)
 
-    fun completeFilm(): CraftStaff = copy(specialists = specialists.mapValues { (_, specialist) -> specialist.completeFilm() })
+    fun completeFilm(assignments: Map<FilmCraft, CraftInvestment>): CraftStaff =
+        copy(specialists = specialists.mapValues { (role, specialist) ->
+            if (role.worksOn(assignments)) specialist.completeFilm() else specialist
+        })
 }
 
 internal data class StaffChange(val previous: CraftStaff, val staff: CraftStaff, val cost: Int, val addedPayrollReserve: Int = 0)

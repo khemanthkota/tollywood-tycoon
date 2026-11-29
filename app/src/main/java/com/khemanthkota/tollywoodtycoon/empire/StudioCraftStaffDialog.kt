@@ -34,7 +34,8 @@ internal fun StudioCraftStaffDialog(
         title = { Text("Permanent craft staff") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("₹${staff.salaries}L monthly wages · +${staff.qualityBonus} film quality")
+                Text("₹${staff.salaries}L monthly wages · +${staff.potentialQualityBonus} potential quality when assigned")
+                Text("Use In-house or Freelance on a specialist's craft to involve them and earn film credits.")
                 Text("Specialists gain experience on each completed film. Wages come from studio payroll.")
                 if (saveError) Text("Staff change could not be saved.", color = MaterialTheme.colorScheme.error)
                 CraftStaffRole.entries.forEach { role ->
