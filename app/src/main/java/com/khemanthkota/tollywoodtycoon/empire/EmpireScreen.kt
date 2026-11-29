@@ -502,7 +502,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 if (store.write(updated)) { save = updated; pending = updated.pending; error = "" }
                 else error = "Decision save failed."
             }
-            AlertDialog(onDismissRequest = {}, title = { Text(queuedEvent.title) },
+            AlertDialog(onDismissRequest = {}, title = {
+                EmpireSection(queuedEvent.title, "Cost reduces the remaining film budget. Quality changes affect audience appeal and offer valuations. Delays push the stage schedule and may change your release date. The clock stays paused until you decide.")
+            },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.fillMaxWidth().height(60.dp)) {
                         EmpireStageScene(queuedEvent.stage.ordinal.coerceAtMost(3))
@@ -839,11 +841,11 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     Text(activity, color = Color.White)
                     Spacer(Modifier.height(8.dp))
                     Text("Production work: ${(overall*100).toInt()}%", color = Color.White)
-                    LinearProgressIndicator(progress = overall, modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(progress = { overall }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
                     Spacer(Modifier.height(8.dp))
                     Text("Estimated release: ${empireCalendarDate(forecastRelease)}", color = Color.White)
                     Text("Current stage: ${(fraction*100).toInt()}%", color = Color.White)
-                    LinearProgressIndicator(progress = fraction, modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = EmpireLilac)
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState())) {

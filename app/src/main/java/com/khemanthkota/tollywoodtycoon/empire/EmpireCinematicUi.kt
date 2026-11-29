@@ -44,7 +44,7 @@ internal fun EmpirePanel(
 @Composable
 internal fun EmpireSection(title: String, explanation: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
         EmpireHelpIcon(title, explanation)
     }
 }

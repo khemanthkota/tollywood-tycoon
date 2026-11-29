@@ -33,7 +33,7 @@ import com.khemanthkota.tollywoodtycoon.R
 import kotlinx.coroutines.launch
 
 internal enum class CelebrityAlbum(val label: String) {
-    HEADSHOTS("Headshots"), ACTION("Action"), ROMANCE("Romance"), COMEDY("Comedy"), HISTORICAL("Historical")
+    HEADSHOTS("Headshots"), ACTION("Action"), ROMANCE("Romance"), COMEDY("Comedy"), HISTORICAL("Historical"), SCI_FI("Sci-fi"), DRAMA("Drama")
 }
 
 internal data class CelebrityPhoto(val album: CelebrityAlbum, @DrawableRes val image: Int)
@@ -67,28 +67,51 @@ internal fun CelebrityProfile.albumPhotos(): List<CelebrityPhoto> = buildList {
     val cover = portrait() ?: return@buildList
     add(CelebrityPhoto(CelebrityAlbum.HEADSHOTS, cover))
     when (talent) {
+        Talent.SRAVYA_GUMMADI -> {
+            add(CelebrityPhoto(CelebrityAlbum.ACTION, R.drawable.empire_gallery_sravya_action))
+            add(CelebrityPhoto(CelebrityAlbum.ROMANCE, R.drawable.empire_gallery_sravya_romance))
+            add(CelebrityPhoto(CelebrityAlbum.COMEDY, R.drawable.empire_gallery_sravya_comedy))
+            add(CelebrityPhoto(CelebrityAlbum.HISTORICAL, R.drawable.empire_gallery_sravya_historical))
+            add(CelebrityPhoto(CelebrityAlbum.SCI_FI, R.drawable.empire_gallery_sravya_sci_fi))
+            add(CelebrityPhoto(CelebrityAlbum.DRAMA, R.drawable.empire_gallery_sravya_drama))
+        }
+        Talent.VIHAN_RAYAPUDI -> {
+            add(CelebrityPhoto(CelebrityAlbum.ACTION, R.drawable.empire_gallery_vihan_action))
+            add(CelebrityPhoto(CelebrityAlbum.ROMANCE, R.drawable.empire_gallery_vihan_romance))
+            add(CelebrityPhoto(CelebrityAlbum.COMEDY, R.drawable.empire_gallery_vihan_comedy))
+            add(CelebrityPhoto(CelebrityAlbum.HISTORICAL, R.drawable.empire_gallery_vihan_historical))
+            add(CelebrityPhoto(CelebrityAlbum.SCI_FI, R.drawable.empire_gallery_vihan_sci_fi))
+            add(CelebrityPhoto(CelebrityAlbum.DRAMA, R.drawable.empire_gallery_vihan_drama))
+        }
         Talent.NEWCOMER -> {
             add(CelebrityPhoto(CelebrityAlbum.ACTION, R.drawable.empire_gallery_aadi_action))
             add(CelebrityPhoto(CelebrityAlbum.ROMANCE, R.drawable.empire_gallery_aadi_romance))
             add(CelebrityPhoto(CelebrityAlbum.COMEDY, R.drawable.empire_gallery_aadi_comedy))
             add(CelebrityPhoto(CelebrityAlbum.HISTORICAL, R.drawable.empire_gallery_aadi_historical))
+            add(CelebrityPhoto(CelebrityAlbum.SCI_FI, R.drawable.empire_gallery_aadi_sci_fi))
         }
         Talent.ESTABLISHED -> {
             add(CelebrityPhoto(CelebrityAlbum.ACTION, R.drawable.empire_gallery_sahiti_action))
             add(CelebrityPhoto(CelebrityAlbum.ROMANCE, R.drawable.empire_gallery_sahiti_romance))
             add(CelebrityPhoto(CelebrityAlbum.COMEDY, R.drawable.empire_gallery_sahiti_comedy))
             add(CelebrityPhoto(CelebrityAlbum.HISTORICAL, R.drawable.empire_gallery_sahiti_historical))
+            add(CelebrityPhoto(CelebrityAlbum.SCI_FI, R.drawable.empire_gallery_sahiti_sci_fi))
         }
         else -> Unit
     }
 }
 
-internal fun Talent.matchingPremierePhoto(genre: Genre?, historical: Boolean = false): CelebrityPhoto? {
-    val album = if (historical) CelebrityAlbum.HISTORICAL else when (genre) {
-        Genre.ACTION -> CelebrityAlbum.ACTION
-        Genre.COMEDY -> CelebrityAlbum.COMEDY
-        Genre.ROMANCE -> CelebrityAlbum.ROMANCE
-        Genre.THRILLER, Genre.DRAMA, null -> return null
+internal fun Talent.matchingPremierePhoto(genre: Genre?, historical: Boolean = false, sciFi: Boolean = false): CelebrityPhoto? {
+    val album = when {
+        sciFi -> CelebrityAlbum.SCI_FI
+        historical -> CelebrityAlbum.HISTORICAL
+        else -> when (genre) {
+            Genre.ACTION -> CelebrityAlbum.ACTION
+            Genre.COMEDY -> CelebrityAlbum.COMEDY
+            Genre.ROMANCE -> CelebrityAlbum.ROMANCE
+            Genre.DRAMA -> CelebrityAlbum.DRAMA
+            Genre.THRILLER, null -> return null
+        }
     }
     return profile().albumPhotos().firstOrNull { it.album == album }
 }

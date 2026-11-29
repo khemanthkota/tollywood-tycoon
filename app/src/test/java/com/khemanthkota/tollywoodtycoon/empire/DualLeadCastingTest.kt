@@ -29,6 +29,16 @@ class DualLeadCastingTest {
         assertEquals(FilmCredits(actor, null, Director.DEBUT), soloFilm.credits)
     }
 
+    @Test fun posterCreditsRetainStoryAndHybridTreatment() {
+        val career = Career(seed = 42, completed = 3)
+        val plan = solo.copy(hybrid = HybridFilm(StoryGenre.ROMANCE, StoryGenre.SCI_FI))
+        val production = EmpireEngine.start(career, plan, script = StoryScript.RETURN_TICKET)
+        val film = EmpireEngine.finish(career, production, Response.REPAIR.takeIf { production.event }).second
+        assertEquals(StoryGenre.SCI_FI, film.posterGenre)
+        assertEquals(StoryScript.RETURN_TICKET, film.posterStory)
+        assertEquals(Talent.NEWCOMER, film.credits?.leadActor)
+    }
+
     @Test fun eitherLeadCanCauseAConflictAndOnlyDifferentLeadRolesCanPair() {
         val plan = solo.copy(otherLead = actress)
         val occupied = ProductionSlot("duet", Production(plan, false, 42))

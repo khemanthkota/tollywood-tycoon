@@ -26,8 +26,8 @@ class CelebrityGalleryTest {
     @Test fun albumUsesDistinctPhotosAndSwipeReturnsToTheProfile() {
         val profile = Talent.NEWCOMER.profile()
         val photos = profile.albumPhotos()
-        assertEquals(CelebrityAlbum.entries.toList(), photos.map { it.album })
-        assertEquals(5, photos.map { it.image }.distinct().size)
+        assertEquals(CelebrityAlbum.entries.filter { it != CelebrityAlbum.DRAMA }, photos.map { it.album })
+        assertEquals(6, photos.map { it.image }.distinct().size)
         assertEquals(1, Director.DEBUT.profile().albumPhotos().size)
         assertEquals(0, Talent.NAVEEN_CHERUVU.profile().albumPhotos().size)
         compose.setContent {
@@ -47,6 +47,8 @@ class CelebrityGalleryTest {
         assertEquals(CelebrityAlbum.HISTORICAL, lead.matchingPremierePhoto(Genre.ACTION, historical = true)?.album)
         assertNull(lead.matchingPremierePhoto(Genre.THRILLER))
         assertNull(Talent.STAR.matchingPremierePhoto(Genre.ACTION))
+        assertEquals(CelebrityAlbum.SCI_FI, Talent.SRAVYA_GUMMADI.matchingPremierePhoto(Genre.ACTION, sciFi = true)?.album)
+        assertEquals(CelebrityAlbum.DRAMA, Talent.VIHAN_RAYAPUDI.matchingPremierePhoto(Genre.DRAMA)?.album)
 
         val film = FilmResult("Action premiere", 77, 300, 100, 235, 200, 0, genre = Genre.ACTION)
         compose.setContent { MaterialTheme { EmpirePremierePoster(film, lead) } }

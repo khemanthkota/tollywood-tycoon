@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,23 +43,35 @@ internal fun EmpirePremierePoster(
 ) {
     val genre = film.genre ?: Genre.DRAMA
     val seed = film.title.hashCode() xor film.actualReleaseDay
-    val artwork = remember(lead, cast, film.genre, historical) {
-        (listOfNotNull(lead) + cast).distinct().mapNotNull { person ->
-            val image = person.matchingPremierePhoto(film.genre, historical)
-                ?: person.profile().albumPhotos().firstOrNull()
-            image?.let { person to it }
+    val people = remember(lead, cast) { (listOfNotNull(lead) + cast).distinct() }
+    val treatment = film.posterGenre ?: StoryGenre.HISTORICAL.takeIf { historical }
+    val artwork = remember(people, genre, treatment) {
+        people.mapNotNull { person ->
+            person.matchingPremierePhoto(genre, treatment == StoryGenre.HISTORICAL, treatment == StoryGenre.SCI_FI)
+                ?.let { person to it }
         }.take(4)
     }
     val design = remember(genre, seed) {
         val focus = PosterFocus.entries[(seed and Int.MAX_VALUE) % PosterFocus.entries.size]
         EmpirePosterDesign.campaign(genre, seed).first { it.focus == focus }
     }
-    val genreAccent = when (genre) {
-        Genre.ACTION -> Color(0xFFF36A34)
-        Genre.COMEDY -> Color(0xFFFABA54)
-        Genre.ROMANCE -> Color(0xFFE887AD)
-        Genre.THRILLER -> Color(0xFF799CDD)
-        Genre.DRAMA -> Color(0xFF6DAE9D)
+    val genreAccent = when (treatment) {
+        StoryGenre.SCI_FI -> Color(0xFF8DD8FE)
+        StoryGenre.HISTORICAL -> Color(0xFFF9BC73)
+        else -> when (genre) {
+            Genre.ACTION -> Color(0xFFF36A34)
+            Genre.COMEDY -> Color(0xFFFABA54)
+            Genre.ROMANCE -> Color(0xFFE887AD)
+            Genre.THRILLER -> Color(0xFF799CDD)
+            Genre.DRAMA -> Color(0xFF6DAE9D)
+        }
+    }
+    val location = when {
+        treatment == StoryGenre.SCI_FI -> R.drawable.empire_poster_orbit
+        treatment == StoryGenre.HISTORICAL -> R.drawable.empire_poster_period
+        film.posterStory == StoryScript.THIRD_FLOOR || genre == Genre.COMEDY -> R.drawable.empire_poster_market
+        film.posterStory == StoryScript.RIVER_HOUSE -> R.drawable.empire_stage_planning
+        else -> R.drawable.empire_poster_city
     }
     val identity = film.studioIdentity
     val accent = lerp(genreAccent, Color(identity.palette.accentArgb), .4f)
@@ -68,24 +81,19 @@ internal fun EmpirePremierePoster(
         Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.BottomCenter
     ) {
-        if (artwork.isNotEmpty()) {
-            Row(Modifier.matchParentSize()) {
-                artwork.forEach { (person, photo) ->
-                    Image(
-                        painterResource(photo.image),
-                        contentDescription = "${person.displayName} in ${photo.album.label.lowercase()} publicity art",
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentScale = ContentScale.Crop,
-                        alignment = Alignment.TopCenter,
-                    )
+        Image(painterResource(location), contentDescription = null, modifier = Modifier.matchParentSize(),
+            contentScale = ContentScale.Crop)
+        artwork.firstOrNull()?.let { (person, photo) ->
+            PosterCastStill(person, photo, Modifier.align(Alignment.TopStart)
+                .fillMaxWidth(if (artwork.size > 1) .66f else .72f).fillMaxHeight(.92f).clip(leadFrame))
+        }
+        if (artwork.size > 1) {
+            Column(Modifier.align(Alignment.TopEnd).fillMaxWidth(.48f).fillMaxHeight(.82f)
+                .clip(ensembleFrame), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                artwork.drop(1).forEach { (person, photo) ->
+                    PosterCastStill(person, photo, Modifier.fillMaxWidth().weight(1f))
                 }
             }
-        } else if (genre == Genre.THRILLER || historical) {
-            Image(painterResource(R.drawable.empire_stage_planning), null,
-                Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        } else {
-            Image(painterResource(if (genre == Genre.ACTION) R.drawable.empire_stage_shooting else R.drawable.empire_stage_premiere),
-                null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         }
         Canvas(Modifier.matchParentSize()) {
             val glow = Offset(size.width * (.22f + design.composition * .08f), size.height * .36f)
@@ -118,10 +126,38 @@ internal fun EmpirePremierePoster(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            if (people.isNotEmpty()) {
+                Text(people.joinToString(" · ") { it.displayName }, color = accent,
+                    style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             if (identity.tagline.isNotEmpty()) {
                 Text(identity.tagline, color = Color.White, style = MaterialTheme.typography.labelMedium,
                     textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
+}
+
+private val leadFrame = GenericShape { size, _ ->
+    moveTo(0f, 0f)
+    lineTo(size.width, 0f)
+    lineTo(size.width * .77f, size.height)
+    lineTo(0f, size.height)
+    close()
+}
+
+private val ensembleFrame = GenericShape { size, _ ->
+    moveTo(size.width * .24f, 0f)
+    lineTo(size.width, 0f)
+    lineTo(size.width, size.height)
+    lineTo(0f, size.height)
+    close()
+}
+
+@Composable
+private fun PosterCastStill(person: Talent, photo: CelebrityPhoto, modifier: Modifier) {
+    Image(painterResource(photo.image),
+        contentDescription = "${person.displayName} in ${photo.album.label.lowercase()} publicity art",
+        modifier = modifier, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
 }
