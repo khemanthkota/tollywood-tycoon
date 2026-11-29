@@ -5,14 +5,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EarlyCareerEconomyTest {
-    @Test fun firstFilmProfitabilityByBudgetAndStreamingStrategy() {
+    @Test fun firstFilmProfitabilityByBudgetAndStreamingStrategy() = simulate(includeRivalBids = false)
+
+    @Test fun rivalBidsChangeWhichFirstFilmBudgetsCanGreenlight() = simulate(includeRivalBids = true)
+
+    private fun simulate(includeRivalBids: Boolean) {
         for (budget in listOf(165, 200, 275)) {
             val outcomes = mutableMapOf<String, MutableList<FilmResult>>()
+            var rejected = 0
             for (genre in Genre.entries) {
                 for (seed in 0 until 24) {
                     val career = Career.newStudio(seed)
-                    val plan = FilmPlan("First film", genre, Talent.NEWCOMER, Director.DEBUT, budget,
-                        otherLead = Talent.SRAVYA_GUMMADI)
+                    val actor = Talent.NEWCOMER
+                    val actress = Talent.SRAVYA_GUMMADI
+                    fun premium(talent: Talent): Int = if (includeRivalBids) {
+                        (StudioEvents.rivalBid(career.rivals, talent, 0, seed) - talent.fee).coerceAtLeast(0)
+                    } else 0
+                    val plan = FilmPlan("First film", genre, actor, Director.DEBUT, budget,
+                        leadPremiumLakh = premium(actor), otherLead = actress, otherLeadPremiumLakh = premium(actress))
+                    if (budget < plan.minimumCost) {
+                        rejected++
+                        continue
+                    }
                     val original = EmpireEngine.start(career, plan, originalPremise = "A crew races to open a cinema.")
                     val film = completeEvents(original, career)
                     val appeal = film.releaseAppeal()
@@ -37,11 +51,12 @@ class EarlyCareerEconomyTest {
                     }
                 }
             }
+            if (includeRivalBids) println("Bids · ₹${budget}L · $rejected/120 budgets blocked by minimum")
             outcomes.forEach { (name, films) ->
                 val profitable = films.count { it.profit > 0 }
-                assertEquals(120, films.size)
+                assertEquals(120 - rejected, films.size)
                 assertTrue(films.all { it.cost <= EconomicDifficulty.STANDARD.openingCash })
-                println("First film ₹${budget}L · $name · $profitable/${films.size} profitable · mean P/L ₹${films.map { it.profit }.average().toInt()}L")
+                println("${if (includeRivalBids) "With bids" else "First film"} ₹${budget}L · $name · $profitable/${films.size} profitable · mean P/L ₹${films.map { it.profit }.average().toInt()}L")
             }
         }
     }
