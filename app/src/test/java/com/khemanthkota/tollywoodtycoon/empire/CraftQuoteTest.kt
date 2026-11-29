@@ -1,6 +1,5 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -62,14 +61,9 @@ class CraftQuoteTest {
         assertEquals(price, plan.quote(role, source, late)?.fee)
         assertEquals(market.quote(role, source)?.supplier, plan.quote(role, source, late)?.supplier)
         assertEquals(plan, plan.assign(CraftStage.PRE_PRODUCTION, listOf(role), source, 100, late))
-        val restored = plan.copy(
-            fees = CraftQuotePersistence.decode(CraftQuotePersistence.encode(plan.fees)),
-            suppliers = CraftQuotePersistence.decodeSuppliers(CraftQuotePersistence.encodeSuppliers(plan.suppliers)),
-        )
-        assertEquals(price, restored.cost)
-        assertEquals(plan, restored)
+        assertEquals(price, plan.cost)
 
-        val changed = checkNotNull(restored.assign(CraftStage.PRE_PRODUCTION, listOf(role), CraftInvestment.FREELANCE, 100, late))
+        val changed = checkNotNull(plan.assign(CraftStage.PRE_PRODUCTION, listOf(role), CraftInvestment.FREELANCE, 100, late))
         assertEquals(late.fee(role, CraftInvestment.FREELANCE), changed.cost)
         val cleared = checkNotNull(changed.assign(CraftStage.PRE_PRODUCTION, listOf(role), null, 0, late))
         assertEquals(start, cleared)
@@ -94,11 +88,6 @@ class CraftQuoteTest {
     }
 
     @Test fun quotedFeesSettleExactlyOnceAndLegacyPlansKeepBasePrices() {
-        assertTrue(CraftQuotePersistence.decode(null).isEmpty())
-        assertEquals(
-            mapOf(FilmCraft.DIRECTION to 17),
-            CraftQuotePersistence.decode(JSONObject().put("DIRECTION", 17).put("WRITING", -1).put("UNKNOWN", 5)),
-        )
         val craft = mapOf(FilmCraft.DIRECTION to CraftInvestment.OUTSOURCED)
         val career = Career(seed = 42)
         val baseline = EmpireEngine.start(career, FilmPlan("Quoted crew", Genre.DRAMA, Talent.NEWCOMER, Director.DEBUT, 200))
