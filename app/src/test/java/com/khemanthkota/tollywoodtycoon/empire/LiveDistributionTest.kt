@@ -1,0 +1,46 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class LiveDistributionTest {
+    private val projection = FilmResult("Premiere", 73, 931, 0, 419, 314, 0, actualReleaseDay = 100)
+    private val forecast = ReleaseForecast(100, emptyList(), emptyList(), 1.0, 100, .65)
+
+    @Test fun overlappingRunsShareAvailableScreens() {
+        val opening = ExhibitionRun.open(projection, forecast)
+        val second = ExhibitionRun.open(projection.copy(title = "Second"), forecast)
+        assertEquals(mapOf(0 to 33, 1 to 32), LiveDistribution.screensFor(listOf(opening, second), 101, 65, 0))
+        val reduced = opening.exhibition!!.collect(opening, 101, 30)
+        val full = opening.exhibition.collect(opening, 101, 100)
+        assertTrue(reduced.gross > opening.gross)
+        assertTrue(full.gross > reduced.gross)
+        assertEquals(reduced, reduced.exhibition!!.collect(reduced, 101, 100))
+    }
+
+    @Test fun promotionChargesOnceAndOnlyChangesFutureCollections() {
+        val opening = ExhibitionRun.open(projection, forecast)
+        val state = Save(career = Career(cash = 100), history = listOf(opening), gameDay = 100)
+        assertNull(state.manageDistribution(0, DistributionAction.PROMOTE, 5))
+        val promoted = requireNotNull(state.manageDistribution(0, DistributionAction.PROMOTE, 6))
+        assertEquals(94, promoted.career.cash)
+        assertEquals(-6L, promoted.accounts.taxableProfit)
+        val film = promoted.history.single()
+        assertEquals(opening.cost + 6, film.cost)
+        assertEquals(opening.gross, film.gross)
+        assertNull(promoted.manageDistribution(0, DistributionAction.PROMOTE, 100))
+        val regular = opening.exhibition!!.collect(opening, 101, 100)
+        val boosted = film.exhibition!!.collect(film, 101, 100)
+        assertTrue(boosted.gross > regular.gross)
+        assertEquals(regular.rights, boosted.rights)
+    }
+
+    @Test fun screenRequestChangesWithoutAffectingPastReceipts() {
+        val film = ExhibitionRun.open(projection, forecast)
+        val state = Save(history = listOf(film), gameDay = 100)
+        val reduced = requireNotNull(state.manageDistribution(0, DistributionAction.DROP_SCREENS, 0))
+        assertEquals(state.career.cash, reduced.career.cash)
+        assertEquals(film.gross, reduced.history.single().gross)
+        assertEquals(mapOf(0 to 90), LiveDistribution.screensFor(reduced.history, 101, 100, 0))
+    }
+}

@@ -407,14 +407,19 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             var filmReceipts = 0
             var credibility = save.career.credibility
             var genreHits = save.career.genreHits
-            val films = save.history.map { previous ->
+            val forecast = ReleaseSeasonPlanner.year(day/365, "Telugu", 0).forecast(day, "Telugu", 60, 100)
+            val screenAllocations = LiveDistribution.screensFor(save.history, day, forecast.availableScreens,
+                save.theaters.count { it.operating(day) })
+            val films = save.history.mapIndexed { index, previous ->
                 val run = previous.exhibition
                 if (run == null || run.complete) previous
                 else {
-                    val collected = run.collect(previous, day)
+                    val collected = run.collect(previous, day, screenAllocations[index])
                     filmReceipts = Math.addExact(filmReceipts, collected.revenue - previous.revenue)
                     val genre = collected.genre
-                    if (genre != null && !EmpireMastery.isHit(previous) && EmpireMastery.isHit(collected)) {
+                    val earnedHit = if (run.distribution != null) collected.exhibition?.complete == true
+                        else !EmpireMastery.isHit(previous)
+                    if (genre != null && earnedHit && EmpireMastery.isHit(collected)) {
                         genreHits = genreHits + (genre to ((genreHits[genre] ?: 0) + 1))
                     }
                     if (collected.exhibition?.complete == true) {
@@ -425,7 +430,6 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
             val reserved = save.slots.movies.sumOf { it.commitment().total } + (save.pending?.let { it.plan.budget.toLong() + it.eventLedger.totalCost + EmpireProductionCrafts.assess(save.crafts, it.craftFees).extraCost + it.crisisReserve(save.response) } ?: 0L)
             val ownFilm = save.history.any { it.actualReleaseDay >= 0 && day-it.actualReleaseDay in 1..28 && it.gross > 0 }
-            val forecast = ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",60,100)
             val occupancy = StudioEvents.occupancy(forecast.occupancy,ownFilm,forecast.rivals.size)
             val birthdays = StudioEvents.birthdays(day).filter { talent ->
                 save.talentRoster.isAvailable(talent, save.career.completed) &&
@@ -559,10 +563,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 ottSold = save.ottDeal != null,
                 studioIdentity = save.studioIdentity
             )
-            val film = ExhibitionRun.open(projectedFilm)
+            val film = ExhibitionRun.open(projectedFilm, forecast)
             val payment = save.ottDeal?.let { StreamingPayment.from(p.plan.title,it,save.gameDay,projectedFilm.gross) }?.takeIf { it.dueDay > save.gameDay }
             val next = rawNext.copy(cash=c.cash+film.profit-(payment?.amount ?: 0),
-                credibility = if (film.exhibition != null) c.credibility else rawNext.credibility, genreHits = if (EmpireMastery.isHit(film)) c.genreHits + (p.plan.genre to ((c.genreHits[p.plan.genre] ?: 0) + 1)) else c.genreHits)
+                credibility = if (film.exhibition != null) c.credibility else rawNext.credibility, genreHits = if (film.exhibition?.distribution == null && EmpireMastery.isHit(film)) c.genreHits + (p.plan.genre to ((c.genreHits[p.plan.genre] ?: 0) + 1)) else c.genreHits)
             val agreementIds = agreements.map { it.second.id }.toSet()
             val updatedContracts = save.contracts.map {
                 if (it.id in agreementIds) it.copy(remainingFilms = it.remainingFilms - 1) else it
@@ -1185,7 +1189,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val contingency = Response.values().minOf { it.cost }
             EmpireBudgetPlanner(budget, { budget = it }, minimum, remuneration,
                 leadFee - cast.fee + actressFee - leadActress.fee, testCost,
-                payrollReserve, loanReserve + otherMovieReserve, contingency, script)
+                payrollReserve, loanReserve + otherMovieReserve, contingency, script, firstFilm = c.completed == 0)
             val castConflicts = (listOf(cast, leadActress) + activeSupporting.values).mapNotNull { actor ->
                 save.slots.bookedProduction(actor)?.let { actor to it }
             }
@@ -1442,6 +1446,13 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 gameDay = save.gameDay,
                 deadline = deadlineJump?.takeIf { it.destination == DeadlineDestination.LIBRARY },
                 onDeadlineReached = { deadlineJump = null },
+                availableCash = studioSpendingCash,
+                onDistribution = { index, action ->
+                    save.manageDistribution(index, action, studioSpendingCash)?.let { updated ->
+                        val reason = if (action == DistributionAction.PROMOTE) "Theatrical promotion" else "Screen allocation"
+                        if (store.write(updated, reason = reason)) save = updated else error = "Save failed."
+                    }
+                },
             ) { index, film ->
                 val openRound = PostReleaseStreaming.openRound(film, save.gameDay)
                 if (openRound != null) {

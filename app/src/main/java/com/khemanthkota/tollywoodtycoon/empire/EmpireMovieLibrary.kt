@@ -41,6 +41,8 @@ internal fun EmpireMovieLibrary(
     gameDay: Int,
     deadline: SimulationDeadline?,
     onDeadlineReached: () -> Unit,
+    availableCash: Long,
+    onDistribution: (Int, DistributionAction) -> Unit,
     offers: @Composable (Int, FilmResult) -> Unit,
 ) {
     Text("Movie library", style = MaterialTheme.typography.titleLarge)
@@ -91,6 +93,24 @@ internal fun EmpireMovieLibrary(
             val film = history[index]
             val openOffers = PostReleaseStreaming.openRound(film, gameDay) != null
             MovieLibraryCard(film, finances[index], openOffers) { offersIndex = index }
+            val run = film.exhibition?.takeUnless { it.complete }
+            val distribution = run?.distribution
+            if (run != null && distribution != null) {
+                Text("Live run · Day ${run.daysCollected}/${ExhibitionRun.DURATION} · ${distribution.lastScreens} screens")
+                Text("Requested public screens · ${distribution.requestedPublicScreens}")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(enabled = distribution.requestedPublicScreens > 0,
+                        onClick = { onDistribution(index, DistributionAction.DROP_SCREENS) }) { Text("−10 screens") }
+                    TextButton(enabled = distribution.requestedPublicScreens < 100,
+                        onClick = { onDistribution(index, DistributionAction.ADD_SCREENS) }) { Text("+10 screens") }
+                    val promotionLive = (distribution.promotionThrough ?: -1) > gameDay
+                    TextButton(enabled = !promotionLive && availableCash >= LiveDistribution.PROMOTION_COST &&
+                        ExhibitionRun.DURATION - run.daysCollected >= LiveDistribution.PROMOTION_DAYS,
+                        onClick = { onDistribution(index, DistributionAction.PROMOTE) }) {
+                        Text(if (promotionLive) "Promotion running" else "Promote · ₹${LiveDistribution.PROMOTION_COST}L")
+                    }
+                }
+            }
             if (openOffers && offersIndex == index) AlertDialog(
                 onDismissRequest = { offersIndex = null },
                 title = { Text("OTT offers · ${film.title}") },
@@ -136,7 +156,8 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
     val credits = film.credits
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            EmpirePremierePoster(film, credits?.leadActor ?: credits?.leadActress)
+            EmpirePremierePoster(film, credits?.leadActor ?: credits?.leadActress,
+                cast = listOfNotNull(credits?.leadActor, credits?.leadActress) + film.supportingCast.map { it.talent })
             val release = film.actualReleaseDay.takeIf { it >= 0 }?.let(::empireCalendarDate) ?: "Release date unavailable"
             Text(listOfNotNull(film.genre?.name?.let(::performanceLabel), release).joinToString(" · "),
                 style = MaterialTheme.typography.labelLarge)
@@ -145,7 +166,8 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
                 if (leads.isNotEmpty()) Text(leads.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
                 Text("Directed by ${credits.director.displayName}", style = MaterialTheme.typography.bodySmall)
             }
-            Text("Commercial result · ${film.commercialOutcome?.label ?: "Unavailable"}",
+            val resultLabel = if (film.exhibition?.complete == false) "Commercial result to date" else "Commercial result"
+            Text("$resultLabel · ${film.commercialOutcome?.label ?: "Unavailable"}",
                 style = MaterialTheme.typography.titleSmall)
             val result = if (finances.recognizedProfit < 0) {
                 "Loss ₹${-finances.recognizedProfit}L"

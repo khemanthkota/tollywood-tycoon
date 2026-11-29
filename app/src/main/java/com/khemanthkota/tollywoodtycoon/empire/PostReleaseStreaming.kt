@@ -72,7 +72,8 @@ internal fun Save.acceptPostReleaseOtt(index: Int, expected: FilmResult, offer: 
     )
     val paidNow = payment.dueDay <= gameDay
     val genre = film.genre
-    val hits = if (genre != null && !EmpireMastery.isHit(film) && EmpireMastery.isHit(revised)) {
+    val hits = if (genre != null && (film.exhibition?.distribution == null || film.exhibition.complete) &&
+        !EmpireMastery.isHit(film) && EmpireMastery.isHit(revised)) {
         career.genreHits + (genre to ((career.genreHits[genre] ?: 0) + 1))
     } else career.genreHits
     return copy(

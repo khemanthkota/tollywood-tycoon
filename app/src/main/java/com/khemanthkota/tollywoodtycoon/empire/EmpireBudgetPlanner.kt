@@ -29,6 +29,7 @@ internal fun EmpireBudgetPlanner(
     otherReserves: Long,
     contingency: Int,
     story: StoryScript?,
+    firstFilm: Boolean,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val entered = budget.toIntOrNull() ?: 0
@@ -50,6 +51,7 @@ internal fun EmpireBudgetPlanner(
                 Text(if (expanded) "Hide budget details" else "Show budget details")
             }
             if (expanded) {
+                if (firstFilm) Text("For your first film, keep the budget close to the minimum so you have room for production decisions. Compare theatrical dates and streaming offers before committing to release.")
                 Text("Estimated before greenlight", style = MaterialTheme.typography.titleSmall)
                 Text("Cast and director remuneration ₹${castAndDirector}L")
                 if (chemistry > 0) Text("Chemistry test and rehearsal ₹${chemistry}L")
