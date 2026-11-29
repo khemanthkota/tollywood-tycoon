@@ -26,8 +26,11 @@ enum class Director(val fee: Int, val skill: Int, val displayName: String) {
     PREMIUM(150, 91, "Veda Dhanikonda")
 }
 data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
-    val director: Director, val budget: Int, val hybrid: HybridFilm? = null) {
-    val minimumCost get() = cast.fee + director.fee + 60
+    val director: Director, val budget: Int, val hybrid: HybridFilm? = null,
+    val creativeControl: DirectorCreativeControl = DirectorCreativeControl.SHARED
+) {
+    val directorFee get() = creativeControl.directorFee(director)
+    val minimumCost get() = cast.fee + directorFee + 60
 }
 enum class EconomicDifficulty(
     val label: String,
@@ -94,13 +97,14 @@ object EmpireEngine {
         val cost = p.budget + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
-        val craft = ((p.budget - p.cast.fee - p.director.fee) / 12).coerceIn(0, 20)
+        val craft = ((p.budget - p.cast.fee - p.directorFee) / 12).coerceIn(0, 20)
         val baseQuality = (p.cast.skill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
         val adjustedQuality = (baseQuality + (assessment.quality-70)*.5).roundToInt().coerceIn(0,100)
         val underlyingQuality = production.capability?.let {
             (adjustedQuality * .65 + it.qualityPotential * .35).roundToInt().coerceIn(0,100)
         } ?: adjustedQuality
-        val quality = (underlyingQuality + production.eventLedger.balancedQualityDelta).coerceIn(0,100)
+        val quality = (underlyingQuality + p.creativeControl.qualityAdjustment(p.director) +
+            production.eventLedger.balancedQualityDelta).coerceIn(0, 100)
         val genreDemand = when (p.genre) {
             Genre.ACTION -> 1.15
             Genre.COMEDY -> 1.05

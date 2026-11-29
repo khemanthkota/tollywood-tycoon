@@ -21,10 +21,33 @@ internal fun productionFundsAvailable(cash: Int, budget: Int, payroll: Int, craf
     cash.toLong() - budget - payroll - craft - contingency
 
 private fun decodeProduction(p: JSONObject): Production =
-Production(FilmPlan(p.getString("title"), Genre.valueOf(p.getString("genre")), Talent.valueOf(p.getString("cast")), Director.valueOf(p.getString("director")), p.getInt("budget"), p.optString("primary").takeIf { it.isNotEmpty() }?.let { HybridFilm(StoryGenre.valueOf(it),p.optString("secondary").takeIf { it.isNotEmpty() }?.let { g -> StoryGenre.valueOf(g) },scale = ProductionScale.valueOf(p.optString("scale","INDEPENDENT"))) }), p.getBoolean("event"), p.getInt("seed"), p.optInt("potential",-1).takeIf { it >= 0 }?.let { CapabilityAssessment(emptyMap(),emptyMap(),it,0,0,false) }, EmpireEventPersistence.decode(p.optJSONObject("eventLedger")))
+    Production(
+        plan = FilmPlan(
+            title = p.getString("title"),
+            genre = Genre.valueOf(p.getString("genre")),
+            cast = Talent.valueOf(p.getString("cast")),
+            director = Director.valueOf(p.getString("director")),
+            budget = p.getInt("budget"),
+            hybrid = p.optString("primary").takeIf { it.isNotEmpty() }?.let { primary ->
+                HybridFilm(
+                    StoryGenre.valueOf(primary),
+                    p.optString("secondary").takeIf { it.isNotEmpty() }?.let(StoryGenre::valueOf),
+                    scale = ProductionScale.valueOf(p.optString("scale", "INDEPENDENT"))
+                )
+            },
+            creativeControl = DirectorCreativeControl.fromSave(p.optString("creativeControl"))
+        ),
+        event = p.getBoolean("event"),
+        seed = p.getInt("seed"),
+        capability = p.optInt("potential", -1).takeIf { it >= 0 }?.let {
+            CapabilityAssessment(emptyMap(), emptyMap(), it, 0, 0, false)
+        },
+        eventLedger = EmpireEventPersistence.decode(p.optJSONObject("eventLedger"))
+    )
 
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
             .put("cast", p.plan.cast.name).put("director", p.plan.director.name).put("budget", p.plan.budget)
+            .put("creativeControl", p.plan.creativeControl.name)
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
 
 private fun encodeOtt(offer: RightsOffer?): Any = offer?.let { JSONObject().put("buyer",it.buyer).put("guarantee",it.guaranteedLakh).put("bonus",it.bonusLakh).put("threshold",it.grossThresholdLakh).put("window",it.theatricalWindowDays).put("direct",it.directStreaming) } ?: JSONObject.NULL
@@ -165,6 +188,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var genrePopup by remember { mutableStateOf(false) }
     var cast by remember { mutableStateOf(Talent.NEWCOMER) }
     var director by remember { mutableStateOf(Director.DEBUT) }
+    var creativeControl by remember { mutableStateOf(DirectorCreativeControl.SHARED) }
     var budget by remember { mutableStateOf("200") }
     var pending by remember { mutableStateOf<Production?>(save.pending) }
     var error by remember { mutableStateOf("") }
@@ -494,7 +518,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val stage = save.stage.coerceIn(0,3)
             val earliestRelease = maxOf(save.gameDay, save.stageReadyDay) + listOf(65,20,0,0)[stage]
             val forecastRelease = maxOf(earliestRelease, save.releaseDay ?: earliestRelease)
-            val baseDuration = listOf(15, 45, 20, 0)[stage]
+            val plannedDays = (0..3).map { ProductionEventSchedule.plannedStageDuration(it, p.plan.creativeControl) }
+            val baseDuration = plannedDays[stage]
             val stageEvents = ProductionEventSchedule.stages(stage)
             val addedDays = p.eventLedger.decisions.sumOf { decision ->
                 if (EmpireEventCatalog.find(decision.eventId)?.stage in stageEvents) decision.delay else 0
@@ -503,7 +528,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val remaining = (save.stageReadyDay - save.gameDay).coerceAtLeast(0)
             val elapsed = (duration - remaining).coerceIn(0, duration)
             val fraction = if (duration == 0) 1f else elapsed.toFloat() / duration
-            val overall = (listOf(0, 15, 60, 80)[stage] + baseDuration * fraction) / 80f
+            val overall = (plannedDays.take(stage).sum() + baseDuration * fraction) / plannedDays.sum()
             Box(Modifier.fillMaxWidth().heightIn(min = 180.dp)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(p.plan.title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
@@ -545,6 +570,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Card { Column(Modifier.padding(16.dp)) {
                 Text(listOf("Finalize cast and production budget.","Shoot the movie on set.","Complete editing and prepare the release.","Release the film and reveal box office results.")[stage])
                 Text("Committed budget: ₹${p.plan.budget} lakh")
+                Text("${p.plan.creativeControl.label} · Director fee ₹${p.plan.directorFee} lakh")
             } }
             val extra = EmpireProductionCrafts.assess(save.crafts).extraCost + p.eventLedger.totalCost
             val payrollReserve = monthlyPayroll
@@ -699,7 +725,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }) { Text("Cancel uncommitted production") }
         } else {
             OutlinedTextField(title, { title = it }, label = { Text("Movie title") }, singleLine = true)
-            val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration
+            val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration + creativeControl.preproductionDaysAdjustment
             Text("Genre • Audience forecast for ${empireCalendarDate(estimateDay)}")
             val genreSignals = MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -730,9 +756,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             EmpireCastingCards(castRoster, cast, Talent::profile, { cast = it }, Modifier.testTag("lead-cast-roster")) { selectedCelebrity = it }
             Text("Director")
             EmpireCastingCards(Director.entries, director, Director::profile, { director = it }) { selectedCelebrity = it }
+            DirectorCreativeControlPicker(creativeControl, director) { creativeControl = it }
             OutlinedTextField(budget, { budget = it.filter(Char::isDigit).take(8) }, label = { Text("Total budget (lakh)") }, singleLine = true)
             val rivalBid = StudioEvents.rivalBid(c.rivals,cast,save.gameDay,c.seed)
-            val minimum = maxOf(cast.fee,rivalBid) + director.fee + 60
+            val minimum = maxOf(cast.fee, rivalBid) + creativeControl.directorFee(director) + 60
             if(rivalBid>cast.fee) Text("Rival talent offer: ₹$rivalBid L • Higher production budget required.")
             val payrollReserve = monthlyPayroll
             val contingency = Response.values().minOf { it.cost }
@@ -745,9 +772,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     val primary = StoryGenre.valueOf(genre.name)
                     val hybrid = if (c.completed >= 3) HybridFilm(primary,secondary?.takeIf { it != primary },scale = scale) else null
                     val hired = hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 } ?: emptyMap()
-                    val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(),hybrid),
+                    val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(), hybrid, creativeControl),
                         AssetEconomy(save.owned,mapOf("player" to c.cash)),startDay = save.gameDay, endDay = estimateDay, hiredCapabilities = hired)
-                    val updated = save.copy(pending = production, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, stageReadyDay = save.gameDay + ProductionEventSchedule.stageDuration(0), ottDeal = null, ottOffers = emptyList())
+                    val updated = save.copy(pending = production, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, stageReadyDay = save.gameDay + ProductionEventSchedule.plannedStageDuration(0, creativeControl), ottDeal = null, ottOffers = emptyList())
                     if (store.write(updated)) { save = updated; pending = production } else error = "Save failed."
                 }) { Text("Greenlight movie") }
             if (c.cash < 115) Text("Insufficient capital for another film. Financing is not implemented yet.")
