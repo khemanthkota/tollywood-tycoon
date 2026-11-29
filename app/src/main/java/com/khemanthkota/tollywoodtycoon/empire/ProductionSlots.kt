@@ -28,7 +28,7 @@ internal data class ProductionSlots(
     }
     val selected: ProductionSlot? get() = movies.firstOrNull { it.id == selectedId }
     fun bookedProduction(talent: Talent): ProductionSlot? =
-        movies.firstOrNull { it.stage < 3 && it.production.plan.cast == talent }
+        movies.firstOrNull { it.stage < 3 && talent in it.production.plan.castMembers }
     fun bookedProduction(director: Director): ProductionSlot? =
         movies.firstOrNull { it.stage < 3 && it.production.plan.director == director }
 
