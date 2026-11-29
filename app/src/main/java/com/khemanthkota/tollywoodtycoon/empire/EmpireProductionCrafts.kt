@@ -1,7 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 enum class CraftStage { PRE_PRODUCTION, SHOOTING, POST_PRODUCTION, RELEASE }
-enum class FilmCraft(val stage: CraftStage, val weight: Int) {
+enum class FilmCraft(val stage: CraftStage, val weight: Int, val requiresAssignment: Boolean = false) {
     WRITING(CraftStage.PRE_PRODUCTION, 10),
     DIRECTION(CraftStage.PRE_PRODUCTION, 10),
     CASTING(CraftStage.PRE_PRODUCTION, 6),
@@ -25,7 +25,12 @@ enum class FilmCraft(val stage: CraftStage, val weight: Int) {
     DUBBING(CraftStage.POST_PRODUCTION, 2),
     COLOR_GRADING(CraftStage.POST_PRODUCTION, 3),
     PUBLICITY(CraftStage.RELEASE, 4),
-    DISTRIBUTION(CraftStage.RELEASE, 4)
+    DISTRIBUTION(CraftStage.RELEASE, 4),
+    CAMERA_OPERATIONS(CraftStage.SHOOTING, 4, requiresAssignment = true),
+    HAIR_STYLING(CraftStage.SHOOTING, 2, requiresAssignment = true),
+    SINGING(CraftStage.POST_PRODUCTION, 3, requiresAssignment = true),
+    PRACTICAL_EFFECTS(CraftStage.SHOOTING, 3, requiresAssignment = true),
+    TRANSPORTATION(CraftStage.PRE_PRODUCTION, 3, requiresAssignment = true)
 }
 enum class CraftInvestment(val cost: Int, val quality: Int, val sourceLabel: String) {
     BASIC(0, 50, "Basic package"),
@@ -75,8 +80,9 @@ object EmpireProductionCrafts {
                 completed < 10 -> crafts.take(4); else -> crafts }
         }
     fun assess(choices: Map<FilmCraft,CraftInvestment>): CraftAssessment {
-        val totalWeight = FilmCraft.values().sumOf { it.weight }
-        val score = FilmCraft.values().sumOf { it.weight * (choices[it] ?: CraftInvestment.STANDARD).quality }
+        val assessedCrafts = FilmCraft.entries.filter { !it.requiresAssignment || it in choices }
+        val totalWeight = assessedCrafts.sumOf { it.weight }
+        val score = assessedCrafts.sumOf { it.weight * (choices[it] ?: CraftInvestment.STANDARD).quality }
         return CraftAssessment(choices.values.sumOf { it.cost },score/totalWeight)
     }
 }
