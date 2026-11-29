@@ -100,9 +100,20 @@ internal fun StudioCraftStaffDialog(
                     val specialist = staff.specialists[role]
                     if (specialist == null) {
                         Text("₹${role.salary}L per month")
-                        val hire = staff.recruit(role, availableCash, managerSalaries)
+                        val hire = staff.recruit(role, availableCash, managerSalaries, gameDay)
                         TextButton(enabled = canChange && hire != null, onClick = { hire?.let(::apply) }) {
                             Text("Recruit · ₹${role.hiringCost}L")
+                        }
+                        val end = staff.contractEnds[role]?.takeIf { gameDay < it }
+                        if (end != null) Text("Contract ends ${empireCalendarDate(end)}")
+                        else {
+                            val agreement = staff.contract(role, gameDay, availableCash)
+                            EmpireGameplayAction(
+                                "Contract for $CRAFT_CONTRACT_DAYS days · ₹${role.salary * 5}L",
+                                "Pay once for a temporary specialist. They can cover planned work before the end date, with no monthly salary or film rental charge.",
+                                enabled = canChange && agreement != null,
+                                onClick = { agreement?.let(::apply) },
+                            )
                         }
                     } else {
                         Text("Skill ${specialist.skill} · Films ${specialist.filmCredits} · ₹${role.salary}L/month")

@@ -1624,7 +1624,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 },
                 onSave = { change ->
                     val updated = save.applyStaffChange(change)
-                    if (updated == null || !store.write(updated, reason = "Permanent staff recruitment or training")) {
+                    if (updated == null || !store.write(updated, reason = "Craft staff transaction")) {
                         false
                     } else {
                         save = updated

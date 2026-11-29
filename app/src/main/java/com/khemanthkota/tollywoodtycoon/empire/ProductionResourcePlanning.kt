@@ -34,12 +34,17 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
             source == CraftInvestment.IN_HOUSE && role.stage.ordinal >= slot.stage
         }.keys
     }
+    val stageEnds = CraftStage.entries.drop(stage).associateWith { phase ->
+        val start = starts[phase]
+        if (start == null) maxOf(gameDay + 1, stageReadyDay)
+        else start + ProductionEventSchedule.plannedStageDuration(phase.ordinal, movie.plan.creativeControl)
+    }
     return CraftQuoteMarket.forProduction(gameDay, movie).copy(
         parkedBookings = bookings + craftAssets.busyRoles(gameDay),
         requiresOwnedCrew = requiresOwnedCrew,
         craftAssets = craftAssets,
         exemptions = exemptions,
-        specialists = craftStaff.specialists.mapKeys { it.key.craft },
+        specialists = craftStaff.availableFor(stageEnds),
         stageStarts = starts,
         directorSkill = movie.plan.director.skill,
         genreNeeds = needs,

@@ -9,6 +9,20 @@ class StudioOwnershipTest {
     private val premise = "Two friends help a new school."
     private val movie = Production(plan, false, 42)
 
+    @Test fun prepaidContractCoversOnlyWorkThatFitsItsTerm() {
+        val studio = newStudioSave(42)
+        val role = CraftStaffRole.POSTPRODUCTION
+        assertNull(studio.craftStaff.contract(role, 0, 1))
+        val agreement = requireNotNull(studio.craftStaff.contract(role, 0, 100))
+        val signed = requireNotNull(studio.applyStaffChange(agreement))
+        assertEquals(studio.career.cash - agreement.cost, signed.career.cash)
+        assertEquals(0, signed.craftStaff.salaries)
+        assertEquals(0, signed.resourceMarket(movie).quote(role.craft, CraftInvestment.IN_HOUSE)?.fee)
+        assertNull(signed.copy(gameDay = 119).resourceMarket(movie).quote(role.craft, CraftInvestment.IN_HOUSE))
+        assertNull(signed.craftStaff.contract(role, 119, 100))
+        assertNotNull(signed.craftStaff.contract(role, 120, 100))
+    }
+
     @Test fun rentalTransfersCashOnceAndReservesTheCraftUntilItsReturn() {
         val role = FilmCraft.EDITING
         val equipment = CraftAssetKind.EQUIPMENT

@@ -53,7 +53,24 @@ internal data class CraftSpecialist(val skill: Int = 55, val filmCredits: Int = 
     }
 }
 
-internal data class CraftStaff(val specialists: Map<CraftStaffRole, CraftSpecialist> = emptyMap()) {
+internal const val CRAFT_CONTRACT_DAYS = 120
+
+internal data class CraftStaff(
+    val specialists: Map<CraftStaffRole, CraftSpecialist> = emptyMap(),
+    val contractEnds: Map<CraftStaffRole, Int> = emptyMap(),
+) {
+    fun contract(role: CraftStaffRole, day: Int, availableLakh: Long): StaffChange? {
+        val cost = role.salary * 5
+        if (role in specialists || (contractEnds[role] ?: 0) > day || availableLakh < cost) return null
+        return StaffChange(this, copy(contractEnds = contractEnds + (role to (day + CRAFT_CONTRACT_DAYS))), cost)
+    }
+
+    fun availableFor(stageEnds: Map<CraftStage, Int>): Map<FilmCraft, CraftSpecialist> {
+        val covered = contractEnds.filter { (role, end) -> (stageEnds[role.craft.stage] ?: Int.MAX_VALUE) <= end }
+        return covered.mapKeys { it.key.craft }.mapValues { CraftSpecialist(skill = 65) } +
+            specialists.mapKeys { it.key.craft }
+    }
+
     val salaries get() = specialists.keys.sumOf { it.salary }
     val potentialQualityBonus get() = qualityContribution(specialists.values)
 
@@ -69,11 +86,11 @@ internal data class CraftStaff(val specialists: Map<CraftStaffRole, CraftSpecial
     private fun CraftStaffRole.worksOn(assignments: Map<FilmCraft, CraftInvestment>): Boolean =
         assignments[craft] == CraftInvestment.IN_HOUSE || assignments[craft] == CraftInvestment.FREELANCE
 
-    fun recruit(role: CraftStaffRole, availableLakh: Long, managerSalaries: Int): StaffChange? {
+    fun recruit(role: CraftStaffRole, availableLakh: Long, managerSalaries: Int, day: Int = 0): StaffChange? {
         val payroll = managerSalaries + salaries
         val salaryReserve = BusinessCalendar.employeeCost(payroll + role.salary, false) -
             BusinessCalendar.employeeCost(payroll, false)
-        if (role in specialists || availableLakh < role.hiringCost.toLong() + salaryReserve) return null
+        if (role in specialists || (contractEnds[role] ?: 0) > day || availableLakh < role.hiringCost.toLong() + salaryReserve) return null
         return StaffChange(this, copy(specialists = specialists + (role to CraftSpecialist())), role.hiringCost, salaryReserve)
     }
 
