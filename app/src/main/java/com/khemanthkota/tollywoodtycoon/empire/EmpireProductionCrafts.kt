@@ -27,11 +27,48 @@ enum class FilmCraft(val stage: CraftStage, val weight: Int) {
     PUBLICITY(CraftStage.RELEASE, 4),
     DISTRIBUTION(CraftStage.RELEASE, 4)
 }
-enum class CraftInvestment(val cost: Int, val quality: Int) {
-    BASIC(0,50), STANDARD(5,70), PREMIUM(15,90)
+enum class CraftInvestment(val cost: Int, val quality: Int, val sourceLabel: String) {
+    BASIC(0, 50, "Basic package"),
+    STANDARD(5, 70, "Standard package"),
+    PREMIUM(15, 90, "Premium package"),
+    IN_HOUSE(0, 74, "In-house"),
+    FREELANCE(5, 80, "Freelance"),
+    OUTSOURCED(15, 90, "Outsource");
+
+    companion object {
+        internal val sourceOptions = listOf(IN_HOUSE, FREELANCE, OUTSOURCED)
+    }
 }
 data class CraftAssessment(val extraCost: Int, val quality: Int)
 object EmpireProductionCrafts {
+    internal const val IN_HOUSE_DEPARTMENT_CAPACITY = 2
+
+    internal fun departments(stage: CraftStage): Map<Department, List<FilmCraft>> =
+        FilmCraft.entries.filter { it.stage == stage }.groupBy(EmpireManagers::department)
+
+    internal fun inHouseUsed(choices: Map<FilmCraft, CraftInvestment>, department: Department): Int =
+        choices.count { (craft, investment) ->
+            investment == CraftInvestment.IN_HOUSE && EmpireManagers.department(craft) == department
+        }
+
+    internal fun source(
+        choices: Map<FilmCraft, CraftInvestment>,
+        stage: CraftStage,
+        roles: List<FilmCraft>,
+        investment: CraftInvestment?,
+        craftBudget: Long,
+    ): Map<FilmCraft, CraftInvestment>? {
+        if (roles.isEmpty() || roles.any { it.stage.ordinal < stage.ordinal }) return null
+        if (investment == null) return choices - roles.toSet()
+        if (investment !in CraftInvestment.sourceOptions) return null
+        val updated = choices + roles.associateWith { investment }
+        if (assess(updated).extraCost > craftBudget) return null
+        if (roles.map(EmpireManagers::department).distinct().any { inHouseUsed(updated, it) > IN_HOUSE_DEPARTMENT_CAPACITY }) {
+            return null
+        }
+        return updated
+    }
+
     fun available(completed: Int, stage: CraftStage): List<FilmCraft> =
         FilmCraft.values().filter { it.stage == stage }.let { crafts ->
             when { completed < 2 -> emptyList(); completed < 5 -> crafts.take(2)

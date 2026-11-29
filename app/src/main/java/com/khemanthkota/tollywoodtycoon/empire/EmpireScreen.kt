@@ -695,13 +695,13 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         Text(if (expanded) "Hide production finances" else "Production finances · ₹${remainingCash}L available")
                     }
                     if (expanded) {
-                        Text("Base film: ₹${p.plan.budget}L • Craft investment: ₹${extra - p.eventLedger.totalCost}L")
+                        Text("Base film: ₹${p.plan.budget}L • Craft sourcing: ₹${extra - p.eventLedger.totalCost}L")
                         Text("Payroll: ₹${payrollReserve}L • Crisis reserve: ₹${responseReserve}L")
                         Text("Uncommitted cash: ₹${productionFundsAvailable(productionCash,p.plan.budget,payrollReserve,extra,responseReserve)}L")
                         Text("Event commitments: ₹${p.eventLedger.totalCost}L")
-                        Text("Selected craft decisions: ${save.crafts.size}")
+                        Text("Craft roles assigned: ${save.crafts.size}/${FilmCraft.entries.size}")
                         save.crafts.entries.forEach { (craft, investment) ->
-                            Text("${craft.name.replace('_',' ')}: ${investment.name} (+₹${investment.cost}L)")
+                            Text("${craft.name.replace('_',' ')}: ${investment.sourceLabel} (+₹${investment.cost}L)")
                         }
                     }
                 }
@@ -713,25 +713,35 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     save.managers.forEach { manager ->
                         val remaining=(productionCash-p.plan.budget-responseReserve-payrollReserve-p.eventLedger.totalCost-EmpireProductionCrafts.assess(choices).extraCost).coerceAtLeast(0)
                         val report=EmpireManagers.recommend(manager,ManagerPolicy(Delegation.AUTOMATIC,30),available.filter { it !in choices },remaining)
-                        choices=choices+report.choices
+                        choices += report.choices.mapValues { (_, recommendation) ->
+                            when (recommendation) {
+                                CraftInvestment.STANDARD -> CraftInvestment.FREELANCE
+                                CraftInvestment.PREMIUM -> CraftInvestment.OUTSOURCED
+                                else -> recommendation
+                            }
+                        }
                     }
                     val updated=save.copy(crafts=choices, ottOffers=repriceCraftOffers(choices))
                     if(store.write(updated)) save=updated else error="Save failed."
                 }) { Text("Apply manager recommendations • max ₹30L each") }
             }
-            EmpireProductionCrafts.available(c.completed, CraftStage.values()[stage]).forEach { craft ->
-                Text(craft.name.replace('_',' '))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CraftInvestment.values().forEach { investment ->
-                        val choices = save.crafts + (craft to investment)
-                        FilterChip(selected = save.crafts[craft] == investment,
-                            enabled = productionFundsAvailable(productionCash, p.plan.budget, payrollReserve, EmpireProductionCrafts.assess(choices).extraCost + p.eventLedger.totalCost, responseReserve) >= 0,
-                            onClick = {
-                                val updated = save.copy(crafts = choices, ottOffers = repriceCraftOffers(choices))
-                                if (store.write(updated)) { save = updated; audio.cue() } else error = "Save failed."
-                            }, label = { Text("${investment.name} +₹${investment.cost}") })
+            val craftStage = CraftStage.entries[stage]
+            val stageRoleCount = FilmCraft.entries.count { it.stage.ordinal >= craftStage.ordinal }
+            val assignedRoleCount = save.crafts.keys.count { it.stage.ordinal >= craftStage.ordinal }
+            var showCraftSources by remember(p.seed, stage) { mutableStateOf(false) }
+            OutlinedButton(onClick = { showCraftSources = true }) {
+                Text("Department sourcing · $assignedRoleCount/$stageRoleCount roles assigned")
+            }
+            if (showCraftSources) {
+                val craftBudget = productionFundsAvailable(
+                    productionCash, p.plan.budget, payrollReserve, p.eventLedger.totalCost, responseReserve,
+                )
+                EmpireCraftSourcing(craftStage, save.crafts, craftBudget, onAssign = { roles, investment ->
+                    EmpireProductionCrafts.source(save.crafts, craftStage, roles, investment, craftBudget)?.let { choices ->
+                        val updated = save.copy(crafts = choices, ottOffers = repriceCraftOffers(choices))
+                        if (store.write(updated)) { save = updated; audio.cue(); error = "" } else error = "Save failed."
                     }
-                }
+                }, onDismiss = { showCraftSources = false })
             }
             OutlinedButton(onClick = {
                 if(save.ottDeal == null && save.ottOffers.all { it.hasExpired(save.gameDay) }) {
