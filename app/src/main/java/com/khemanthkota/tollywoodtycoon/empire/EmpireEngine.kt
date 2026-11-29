@@ -105,7 +105,7 @@ object EmpireEngine {
             (adjustedQuality * .65 + it.qualityPotential * .35).roundToInt().coerceIn(0,100)
         } ?: adjustedQuality
         val characterFit = production.script?.suitability(p.cast)?.qualityDelta ?: 0
-        val quality = (underlyingQuality + p.creativeControl.qualityAdjustment(p.director) +
+        val quality = (underlyingQuality + p.creativeControl.qualityAdjustment(p.director, p.genre) +
             production.eventLedger.balancedQualityDelta + characterFit).coerceIn(0, 100)
         val genreDemand = when (p.genre) {
             Genre.ACTION -> 1.15

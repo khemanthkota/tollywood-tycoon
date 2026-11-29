@@ -11,13 +11,25 @@ enum class DirectorCreativeControl(
 
     fun directorFee(director: Director): Int = director.fee * directorFeePercent / 100
 
-    fun qualityAdjustment(director: Director): Int = when (this) {
-        PRODUCER -> -5
+    fun qualityAdjustment(director: Director, genre: Genre): Int = when (this) {
+        PRODUCER -> if (director.favors(genre)) -5 else 1
         SHARED -> 0
-        DIRECTOR -> 3 + (director.skill - Director.DEBUT.skill) / 7
+        DIRECTOR -> if (director.favors(genre)) 3 + (director.skill - Director.DEBUT.skill) / 7 else -4
+    }
+
+    fun approach(director: Director, genre: Genre): String = when (this) {
+        PRODUCER -> if (director.favors(genre)) "May limit the director's strengths" else "Tighter oversight for an unfamiliar genre"
+        SHARED -> "Joint approval on creative changes"
+        DIRECTOR -> if (director.favors(genre)) "Room to build on the director's strengths" else "Extra creative risk in an unfamiliar genre"
     }
 
     companion object {
         fun fromSave(id: String): DirectorCreativeControl = entries.firstOrNull { it.name == id } ?: SHARED
     }
+}
+
+private fun Director.favors(genre: Genre): Boolean = when (this) {
+    Director.DEBUT -> genre == Genre.DRAMA || genre == Genre.ROMANCE
+    Director.EXPERIENCED -> genre == Genre.COMEDY || genre == Genre.THRILLER
+    Director.PREMIUM -> genre == Genre.ACTION || genre == Genre.DRAMA
 }

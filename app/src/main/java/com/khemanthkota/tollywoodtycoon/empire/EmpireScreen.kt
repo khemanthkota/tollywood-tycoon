@@ -868,7 +868,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
             Text("Director")
             EmpireCastingCards(Director.entries, director, Director::profile, { director = it }) { selectedCelebrity = it }
-            DirectorCreativeControlPicker(creativeControl, director) { creativeControl = it }
+            DirectorCreativeControlPicker(creativeControl, director, genre) { creativeControl = it }
             OutlinedTextField(budget, { budget = it.filter(Char::isDigit).take(8) }, label = { Text("Total budget (lakh)") }, singleLine = true)
             val rivalBid = StudioEvents.rivalBid(c.rivals,cast,save.gameDay,c.seed)
             val minimum = maxOf(cast.fee, rivalBid) + creativeControl.directorFee(director) + 60

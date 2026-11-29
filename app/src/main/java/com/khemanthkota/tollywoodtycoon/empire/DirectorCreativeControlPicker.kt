@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 internal fun DirectorCreativeControlPicker(
     selected: DirectorCreativeControl,
     director: Director,
+    genre: Genre,
     onSelect: (DirectorCreativeControl) -> Unit
 ) {
     Text("Creative control", style = MaterialTheme.typography.titleSmall)
@@ -23,8 +24,7 @@ internal fun DirectorCreativeControlPicker(
             FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(option.label) })
         }
     }
-    val quality = selected.qualityAdjustment(director)
-    val qualityLabel = if (quality > 0) "+$quality" else quality.toString()
     val preproduction = ProductionEventSchedule.plannedStageDuration(0, selected)
-    Text("Director fee ₹${selected.directorFee(director)}L · $preproduction pre-production days · Quality $qualityLabel")
+    Text("Director fee ₹${selected.directorFee(director)}L · $preproduction pre-production days")
+    Text(selected.approach(director, genre), style = MaterialTheme.typography.bodySmall)
 }

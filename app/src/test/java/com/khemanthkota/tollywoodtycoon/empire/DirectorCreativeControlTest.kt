@@ -46,6 +46,14 @@ class DirectorCreativeControlTest {
         }
     }
 
+    @Test fun greaterFreedomCanPraiseStrengthsOrExposeGenreMismatch() {
+        val director = Director.DEBUT
+        assertTrue(DirectorCreativeControl.DIRECTOR.qualityAdjustment(director, Genre.DRAMA) > 0)
+        assertTrue(DirectorCreativeControl.DIRECTOR.qualityAdjustment(director, Genre.ACTION) < 0)
+        assertTrue(DirectorCreativeControl.PRODUCER.qualityAdjustment(director, Genre.ACTION) > 0)
+        assertTrue(DirectorCreativeControl.PRODUCER.qualityAdjustment(director, Genre.DRAMA) < 0)
+    }
+
     @Test fun olderAndUnknownSettingsUseSharedApproval() {
         assertEquals(DirectorCreativeControl.SHARED, DirectorCreativeControl.fromSave(""))
         assertEquals(DirectorCreativeControl.SHARED, DirectorCreativeControl.fromSave("UNKNOWN"))
