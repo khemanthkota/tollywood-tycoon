@@ -32,7 +32,8 @@ class DualLeadCastingTest {
     @Test fun posterCreditsRetainStoryAndHybridTreatment() {
         val career = Career(seed = 42, completed = 3)
         val plan = solo.copy(hybrid = HybridFilm(StoryGenre.ROMANCE, StoryGenre.SCI_FI))
-        val production = EmpireEngine.start(career, plan, script = StoryScript.RETURN_TICKET)
+        val economy = AssetEconomy(emptyList(), mapOf("player" to career.cash))
+        val production = EmpireEngine.start(career, plan, economy, script = StoryScript.RETURN_TICKET)
         val film = EmpireEngine.finish(career, production, Response.REPAIR.takeIf { production.event }).second
         assertEquals(StoryGenre.SCI_FI, film.posterGenre)
         assertEquals(StoryScript.RETURN_TICKET, film.posterStory)
