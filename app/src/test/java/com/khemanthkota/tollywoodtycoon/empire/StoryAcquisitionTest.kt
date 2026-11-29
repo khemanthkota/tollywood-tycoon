@@ -43,4 +43,14 @@ class StoryAcquisitionTest {
         val plan = FilmPlan("Wrong genre", Genre.DRAMA, Talent.NEWCOMER, Director.DEBUT, 200)
         EmpireEngine.start(Career(), plan, script = StoryScript.LAST_CONVOY)
     }
+
+    @Test fun originalPremiseRemainsOnTheGreenlitProduction() {
+        val plan = FilmPlan("New script", Genre.ACTION, Talent.NEWCOMER, Director.DEBUT, 200)
+        val premise = "A retired mechanic rescues a crew during a blackout."
+        assertEquals(premise, EmpireEngine.start(Career(), plan, originalPremise = premise).originalPremise)
+        assertTrue(runCatching { EmpireEngine.start(Career(), plan, originalPremise = " ") }.isFailure)
+        assertTrue(runCatching {
+            EmpireEngine.start(Career(), plan, script = StoryScript.LAST_CONVOY, originalPremise = premise)
+        }.isFailure)
+    }
 }

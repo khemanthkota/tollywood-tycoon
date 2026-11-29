@@ -194,14 +194,6 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var originalSelected by remember { mutableStateOf(false) }
     var originalPremise by remember { mutableStateOf("") }
     var showScripts by remember { mutableStateOf(false) }
-    fun chooseScript(script: StoryScript) {
-        selectedScript = script
-        originalSelected = false
-        genre = script.genre
-        if (title.isBlank()) title = script.title
-        showScripts = false
-        tab = "Produce"
-    }
     var secondary by remember { mutableStateOf<StoryGenre?>(null) }
     var scale by remember { mutableStateOf(ProductionScale.INDEPENDENT) }
     var genrePopup by remember { mutableStateOf(false) }
@@ -212,6 +204,14 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var pending by remember { mutableStateOf<Production?>(save.pending) }
     var error by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("Studio") }
+    fun chooseScript(script: StoryScript) {
+        selectedScript = script
+        originalSelected = false
+        genre = script.genre
+        if (title.isBlank()) title = script.title
+        showScripts = false
+        tab = "Produce"
+    }
     var selectedCelebrity by remember { mutableStateOf<CelebrityProfile?>(null) }
     var resultPopup by remember { mutableStateOf<PremiereResult?>(null) }
     LaunchedEffect(tab, foreground, resultPopup, pending, save.stage, save.response) {
