@@ -1,5 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -103,9 +106,11 @@ internal fun EmpireCelebrityProfile(
     activeAgreement: TalentContract?,
     filmography: List<FilmResult> = emptyList(),
     booking: String? = null,
+    gameDay: Int = 0,
     onDismiss: () -> Unit
 ) {
     val photos = remember(profile) { profile.albumPhotos() }
+    var section by remember(profile) { mutableStateOf("About") }
     var openPhoto by remember(profile) { mutableIntStateOf(-1) }
     if (openPhoto in photos.indices) {
         EmpireCelebrityGallery(profile.name, photos, openPhoto) { openPhoto = -1 }
@@ -123,45 +128,42 @@ internal fun EmpireCelebrityProfile(
             }
         },
         text = {
-            Column(
-                modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(profile.role, style = MaterialTheme.typography.titleSmall)
-                Text(profile.biography)
-                Text("Booking fee ₹${profile.fee}L • Skill ${profile.skill}/100")
-                if (profile.specialties.isNotEmpty()) {
-                    Text("Specialties: " + profile.specialties.joinToString { it.name.lowercase().replaceFirstChar(Char::titlecase) })
-                }
-                profile.appeal?.let { Text("Audience appeal $it/100") }
-                trust?.let { Text("Studio trust $it/100") }
-                activeAgreement?.let {
-                    Text("Multi-film agreement: ${it.remainingFilms} films remaining • ₹${it.fee}L per film")
-                }
-                Text(booking?.let { "Booked · $it" } ?: "No current studio booking")
-                if (filmography.isNotEmpty()) {
-                    Text("Studio filmography · ${filmography.size} films", style = MaterialTheme.typography.titleSmall)
-                    filmography.take(5).forEach { film ->
-                        val released = film.actualReleaseDay.takeIf { it >= 0 }?.let(::empireCalendarDate)
-                        Text(listOfNotNull(film.title, released, film.commercialOutcome?.label).joinToString(" · "))
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    val pages = listOf("About", "Skills") + listOf("Photos").takeIf { photos.isNotEmpty() }.orEmpty()
+                    pages.forEach { label ->
+                        FilterChip(selected = section == label, onClick = { section = label }, label = { Text(label) })
                     }
                 }
-                if (photos.isNotEmpty()) {
-                    Text("Photo albums", style = MaterialTheme.typography.titleSmall)
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        photos.forEachIndexed { index, photo ->
-                            OutlinedButton(
-                                onClick = { openPhoto = index },
-                                modifier = Modifier.semantics { contentDescription = "Open ${photo.album.label} album" }
-                            ) { Text(photo.album.label) }
+                Column(Modifier.heightIn(max = 285.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    when (section) {
+                        "Skills" -> CelebrityRatingChart(profile)
+                        "Photos" -> photos.forEachIndexed { index, photo ->
+                            OutlinedButton(onClick = { openPhoto = index },
+                                modifier = Modifier.semantics { contentDescription = "Open ${photo.album.label} album" }) {
+                                Text(photo.album.label)
+                            }
+                        }
+                        else -> {
+                            val years = gameDay.coerceAtLeast(0) / 365
+                            val baseAge = (if (profile.director != null) 30 else 22) + Math.floorMod(profile.name.hashCode(), 13)
+                            Text("${profile.role} · Age ${baseAge + years}", style = MaterialTheme.typography.titleSmall)
+                            Text(profile.biography)
+                            Text("Booking fee ₹${profile.fee}L")
+                            Text("Films with this studio: ${filmography.size}")
+                            Text(booking?.let { "Booked · $it" } ?: "No current studio booking")
+                            profile.appeal?.let { ProfileBar("Popularity", it, EmpireMint) }
+                            profile.ratings.firstOrNull { it.label == "Action" }?.let {
+                                ProfileBar("Stunt readiness", it.score, EmpireLilac)
+                            }
+                            trust?.let { ProfileBar("Studio trust", it, EmpireMint) }
+                            activeAgreement?.let { Text("Agreement: ${it.remainingFilms} films left · ₹${it.fee}L each") }
+                            filmography.take(3).forEach { film ->
+                                Text(listOfNotNull(film.title, film.commercialOutcome?.label).joinToString(" · "))
+                            }
                         }
                     }
-                }
-                if (profile.ratings.isNotEmpty()) {
-                    CelebrityRatingChart(profile)
                 }
             }
         },
@@ -181,17 +183,15 @@ private fun CelebrityRatingChart(profile: CelebrityProfile) {
         "Genre specialties matter when you choose the director's cut."
     }
     Text(fitGuidance, style = MaterialTheme.typography.bodySmall)
-    profile.ratings.forEach { rating ->
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(rating.label, style = MaterialTheme.typography.bodyMedium)
-                Text("${rating.score}/100", style = MaterialTheme.typography.labelMedium)
-            }
-            LinearProgressIndicator(
-                progress = { rating.score / 100f },
-                modifier = Modifier.fillMaxWidth().height(5.dp)
-            )
-        }
+    profile.ratings.forEach { rating -> ProfileBar(rating.label, rating.score, EmpireLilac) }
+}
+
+@Composable
+private fun ProfileBar(label: String, score: Int, color: Color) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        LinearProgressIndicator(progress = { score.coerceIn(0, 100) / 100f },
+            modifier = Modifier.fillMaxWidth().height(6.dp).semantics { contentDescription = label }, color = color)
     }
 }
 

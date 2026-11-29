@@ -675,7 +675,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val parkedBooking = talent?.let(save.slots::bookedProduction)
                 ?: profile.director?.let(save.slots::bookedProduction)
             EmpireCelebrityProfile(profile, talent?.let { save.relationships.score(it.name) }, agreement,
-                profile.studioFilmography(save.history), activeBooking ?: parkedBooking?.production?.plan?.title) {
+                profile.studioFilmography(save.history), activeBooking ?: parkedBooking?.production?.plan?.title, save.gameDay) {
                 selectedCelebrity = null
             }
         }
@@ -791,6 +791,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         if (tab == "Produce") {
             EmpireSection("Production portfolio", "Greenlight commits cash and principal cast. Park an active project to start another. Parked films continue to reserve their budgets and talent.")
+            if (c.completed == 0 && pending == null) Text(beginnerNextAction("Produce", save), color = EmpireMint)
             if (pending != null) {
                 EmpireGameplayAction("Park movie / start another",
                     "Switch away from this film and open a new draft. Its budget, crew bookings and signed agreements stay committed.",

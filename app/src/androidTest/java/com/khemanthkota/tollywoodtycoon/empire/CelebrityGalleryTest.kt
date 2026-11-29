@@ -34,11 +34,13 @@ class CelebrityGalleryTest {
             MaterialTheme { EmpireCelebrityProfile(profile, trust = 50, activeAgreement = null, onDismiss = {}) }
         }
 
+        compose.onNodeWithText("Photos").performClick()
         compose.onNodeWithContentDescription("Open Action album").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Action photo of ${profile.name}").assertIsDisplayed()
         compose.onNodeWithTag("celebrity-photo-pager").performTouchInput { swipeLeft() }
         compose.onNodeWithContentDescription("Romance photo of ${profile.name}").assertIsDisplayed()
         compose.onNodeWithText("Back to profile").performClick()
+        compose.onNodeWithText("Skills").performClick()
         compose.onNodeWithText("Skill ratings").performScrollTo().assertIsDisplayed()
     }
     @Test fun premierePosterUsesOnlyAStillMatchedToItsLeadAndGenre() {
@@ -67,7 +69,8 @@ class CelebrityGalleryTest {
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Open profile for ${Talent.ESTABLISHED.displayName}").performClick()
-            compose.onNodeWithContentDescription("Open Headshots album").performScrollTo().performClick()
+            compose.onNodeWithText("Photos").performClick()
+        compose.onNodeWithContentDescription("Open Headshots album").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Headshots photo of ${Talent.ESTABLISHED.displayName}").assertIsDisplayed()
             assertNull(store.load().pending)
         } finally {
