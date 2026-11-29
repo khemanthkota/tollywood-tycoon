@@ -7,10 +7,19 @@ import kotlin.math.roundToInt
 enum class Genre { ACTION, COMEDY, ROMANCE, THRILLER, DRAMA }
 data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val director: Director, val budget: Int, val hybrid: HybridFilm? = null,
-    val creativeControl: DirectorCreativeControl = DirectorCreativeControl.SHARED
+    val creativeControl: DirectorCreativeControl = DirectorCreativeControl.SHARED,
+    val supportingCast: List<SupportingCastMember> = emptyList()
 ) {
+    init {
+        require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
+        require(castMembers.toSet().size == castMembers.size) { "A performer can only fill one role." }
+    }
+
+    val castMembers get() = listOf(cast) + supportingCast.map { it.talent }
+    val supportingFees get() = supportingCast.sumOf { it.feeLakh }
+    val castAppeal get() = (cast.appeal + supportingCast.sumOf { it.role.audienceAppeal(it.talent) }).coerceAtMost(100)
     val directorFee get() = creativeControl.directorFee(director)
-    val minimumCost get() = cast.fee + directorFee + 60
+    val minimumCost get() = cast.fee + supportingFees + directorFee + 60
 }
 enum class EconomicDifficulty(
     val label: String,
@@ -49,7 +58,7 @@ enum class Response(val cost: Int, val quality: Int, val delay: Int) {
 }
 data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null, val originalPremise: String? = null, val craftFees: Map<FilmCraft, Int> = emptyMap())
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
-    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val performance: FilmPerformance? = null) {
+    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val supportingCast: List<SupportingCastMember> = emptyList(), val performance: FilmPerformance? = null) {
     val profit get() = revenue - cost
 }
 object EmpireEngine {
@@ -57,7 +66,7 @@ object EmpireEngine {
               studio: String = "player", startDay: Int = 0, endDay: Int = 30,
               hiredCapabilities: Map<String,Int> = emptyMap(), script: StoryScript? = null, originalPremise: String? = null): Production {
         require(plan.title.isNotBlank())
-        require(career.completed >= maxOf(plan.cast.requiredFilms, plan.director.requiredFilms)) {
+        require(career.completed >= maxOf(plan.castMembers.maxOf { it.requiredFilms }, plan.director.requiredFilms)) {
             "Complete more films to unlock the selected cast or director."
         }
         require(script == null || script.genre == plan.genre)
@@ -84,15 +93,18 @@ object EmpireEngine {
         val cost = p.budget + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
-        val craft = ((p.budget - p.cast.fee - p.directorFee) / 12).coerceIn(0, 20)
+        val craft = ((p.budget - p.cast.fee - p.supportingFees - p.directorFee) / 12).coerceIn(0, 20)
         val baseQuality = (p.cast.skill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
         val adjustedQuality = (baseQuality + (assessment.quality-70)*.5).roundToInt().coerceIn(0,100)
         val underlyingQuality = production.capability?.let {
             (adjustedQuality * .65 + it.qualityPotential * .35).roundToInt().coerceIn(0,100)
         } ?: adjustedQuality
         val characterFit = production.script?.suitability(p.cast)?.qualityDelta ?: 0
+        val ensembleFit = p.supportingCast.sumOf {
+            supportingCharacter(it.role, p.genre, production.script).qualityAdjustment(it.talent)
+        }
         val quality = (underlyingQuality + p.creativeControl.qualityAdjustment(p.director, p.genre) +
-            production.eventLedger.balancedQualityDelta + characterFit + staff.qualityBonus(crafts)).coerceIn(0, 100)
+            production.eventLedger.balancedQualityDelta + characterFit + ensembleFit + staff.qualityBonus(crafts)).coerceIn(0, 100)
         val genreDemand = when (p.genre) {
             Genre.ACTION -> 1.15
             Genre.COMEDY -> 1.05
@@ -102,19 +114,20 @@ object EmpireEngine {
         }
         val market = EmpireMarket.round(career.seed, career.rivals)
         val demand = rng.nextInt(65, 136) / 100.0 * genreDemand * market.multiplier(p.genre) * EmpireMastery.multiplier(career.genreHits[p.genre] ?: 0)
-        val opening = (30 + p.cast.appeal * 2 + career.audience) * demand
+        val opening = (30 + p.castAppeal * 2 + career.audience) * demand
         val surprise = ReleaseSurprises.outcome(production.seed xor 0x5A17, quality)
         val releaseFactor = forecast?.let {
             val publicScreens = (it.availableScreens - it.studioScreens).coerceIn(0, 100)
             val screenCapacity = (publicScreens.toLong() + it.studioScreens) / 100.0
-            it.occupancy / (.15 + p.cast.appeal * .006) * screenCapacity
+            it.occupancy / (.15 + p.castAppeal * .006) * screenCapacity
         } ?: 1.0
         val gross = if (rightsBook?.directStreaming == true) 0 else (opening * (0.8 + 5 * (quality / 100.0) * (quality / 100.0)) * surprise.multiplier * releaseFactor).roundToInt()
-        val rights = rightsBook?.totalRevenue(gross)?.let { Math.toIntExact(it) } ?: (p.cast.appeal * 1.2 + quality * .8).roundToInt()
+        val rights = rightsBook?.totalRevenue(gross)?.let { Math.toIntExact(it) } ?: (p.castAppeal * 1.2 + quality * .8).roundToInt()
         val revenue = (gross * (career.difficulty.boxOfficeSharePercent / 100.0)).roundToInt() + rights
         val result = FilmResult(p.title, quality, gross, rights, revenue, cost,
             (choice?.delay ?: 0) + production.eventLedger.delayDays, genre = p.genre,
             productionDecisions = production.eventLedger.decisions,
+            supportingCast = p.supportingCast,
             performance = FilmPerformance(
                 approvedBudget = p.budget,
                 leadAppeal = p.cast.appeal,

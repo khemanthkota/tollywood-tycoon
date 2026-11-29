@@ -107,7 +107,7 @@ internal object ProductionEventSchedule {
 
 internal fun EventLedger.ottQualityFactor(): Int = (100L + balancedQualityDelta * 2L).coerceIn(50, 150).toInt()
 
-internal fun Production.releaseAppeal(): Int = (plan.cast.appeal + eventLedger.balancedQualityDelta).coerceIn(0, 100)
+internal fun Production.releaseAppeal(): Int = (plan.castAppeal + eventLedger.balancedQualityDelta).coerceIn(0, 100)
 
 internal fun Production.crisisReserve(response: Response?): Int =
     response?.cost ?: if (event) Response.values().minOf { it.cost } else 0
