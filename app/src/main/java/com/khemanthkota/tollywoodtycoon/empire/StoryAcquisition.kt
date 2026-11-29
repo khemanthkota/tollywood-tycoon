@@ -41,9 +41,9 @@ enum class StoryScript(
         setOf(Talent.MEERA_VANAM, Talent.ANIKA_VELURI), setOf(Talent.ESTABLISHED, Talent.NEWCOMER),
     );
 
-    fun suitability(talent: Talent): CharacterSuitability = when (talent) {
-        in strongFits -> CharacterSuitability.STRONG
-        in workableFits -> CharacterSuitability.WORKABLE
+    fun suitability(talent: Talent): CharacterSuitability = when {
+        talent in strongFits || talent.specialty == genre -> CharacterSuitability.STRONG
+        talent in workableFits || talent.secondarySpecialty == genre -> CharacterSuitability.WORKABLE
         else -> CharacterSuitability.AGAINST_TYPE
     }
 

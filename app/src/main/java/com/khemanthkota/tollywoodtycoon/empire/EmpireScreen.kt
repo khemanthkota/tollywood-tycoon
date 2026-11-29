@@ -321,7 +321,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val ownFilm = save.history.any { it.actualReleaseDay >= 0 && day-it.actualReleaseDay in 1..28 && it.gross > 0 }
             val forecast = ReleaseSeasonPlanner.year(day/365,"Telugu",0).forecast(day,"Telugu",60,100)
             val occupancy = StudioEvents.occupancy(forecast.occupancy,ownFilm,forecast.rivals.size)
-            val birthdays = StudioEvents.birthdays(day).filter { it in save.talentRoster.available }
+            val birthdays = StudioEvents.birthdays(day).filter { talent ->
+                save.talentRoster.isAvailable(talent, save.career.completed) &&
+                    (talent.specialty == null || talent.name in save.relationships.scores)
+            }
             var relations = save.relationships
             var gifts = 0
             if(save.managers.isNotEmpty()) birthdays.forEach { talent ->
@@ -348,7 +351,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
     val c = save.career
-    val castRoster = save.talentRoster.available
+    val castRoster = save.talentRoster.available(c.completed)
+    val directorRoster = Director.available(c.completed)
     val monthlyPayroll = BusinessCalendar.employeeCost(save.managers.sumOf { it.salary } + save.craftStaff.salaries,false)
     val loanReserve = (c.cash.toLong() - FinanceLedger(c.cash,save.loans,save.overdue).month().cash).coerceAtLeast(0L)
     val otherMovieReserve = save.slots.movies.sumOf { it.commitment().total + monthlyPayroll.toLong() + loanReserve }
@@ -582,10 +586,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             OutlinedButton(onClick={confirmBankruptcy=true}) { Text("Declare bankruptcy") }
             if(confirmBankruptcy) AlertDialog(onDismissRequest={confirmBankruptcy=false},title={Text("Close studio and restart?")},text={Text("This ends your current career, cancels productions and removes assets, debts and film history. Start a new studio.")},confirmButton={TextButton(onClick={
                 val updated = Save(career = Career.newStudio(kotlin.random.Random.nextInt(), c.difficulty))
-                if(store.write(updated)) { clockSpeed=0; save=updated; pending=null; cast=Talent.NEWCOMER; confirmBankruptcy=false; error="" } else error="Save failed."
+                if(store.write(updated)) { clockSpeed=0; save=updated; pending=null; cast=Talent.NEWCOMER; director=Director.DEBUT; confirmBankruptcy=false; error="" } else error="Save failed."
             }) { Text("Restart career") }},dismissButton={TextButton(onClick={confirmBankruptcy=false}) { Text("Cancel") }})
         }
-        if(save.managers.isNotEmpty()) Text("Managers automatically send affordable birthday gifts.")
+        if(save.managers.isNotEmpty()) Text("Managers send affordable birthday gifts to studio contacts.")
         var showNews by remember { mutableStateOf(false) }
         OutlinedButton(onClick={showNews=true}) { Text("Industry news") }
         if(showNews) AlertDialog(onDismissRequest={showNews=false},title={Text("Industry news • ${empireCalendarDate(save.gameDay)}")},text={Column(Modifier.verticalScroll(rememberScrollState())) { IndustryNews.headlines(save.gameDay,c,save.history).forEach { Text(it); HorizontalDivider() } }},confirmButton={TextButton(onClick={showNews=false}) { Text("Close") }})
@@ -896,13 +900,50 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
             Text("Lead cast")
-            EmpireCastingCards(castRoster, cast, Talent::profile, { cast = it }, Modifier.testTag("lead-cast-roster")) { selectedCelebrity = it }
+            var searchCast by remember { mutableStateOf(false) }
+            EmpireCastingCards(castRoster, cast, Talent::profile, { cast = it },
+                Modifier.testTag("lead-cast-roster"), save.slots::bookedProduction) { selectedCelebrity = it }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { selectedCelebrity = cast.profile() }) { Text(cast.displayName) }
+                OutlinedButton(onClick = { searchCast = true }) { Text("Find lead talent") }
+            }
+            if (searchCast) {
+                EmpireRosterPicker(
+                    title = "Lead talent",
+                    entries = Talent.entries.filter(save.talentRoster::canBrowse).map { talent ->
+                        RosterPickerEntry(talent, talent.profile(), talent.requiredFilms, save.slots.bookedProduction(talent)?.production?.plan?.title)
+                    },
+                    selected = cast,
+                    completedFilms = c.completed,
+                    onSelect = { cast = it; searchCast = false },
+                    onDismiss = { searchCast = false },
+                    scoutingLeads = Talent.entries.count { !save.talentRoster.canBrowse(it) }
+                )
+            }
             script?.let {
                 Text("Lead role: ${it.lead}")
                 Text("${cast.displayName} • ${it.suitability(cast).label}")
             }
             Text("Director")
-            EmpireCastingCards(Director.entries, director, Director::profile, { director = it }) { selectedCelebrity = it }
+            var searchDirectors by remember { mutableStateOf(false) }
+            EmpireCastingCards(directorRoster, director, Director::profile, { director = it },
+                booking = save.slots::bookedProduction) { selectedCelebrity = it }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { selectedCelebrity = director.profile() }) { Text(director.displayName) }
+                OutlinedButton(onClick = { searchDirectors = true }) { Text("Find a director") }
+            }
+            if (searchDirectors) {
+                EmpireRosterPicker(
+                    title = "Directors",
+                    entries = Director.entries.map { person ->
+                        RosterPickerEntry(person, person.profile(), person.requiredFilms, save.slots.bookedProduction(person)?.production?.plan?.title)
+                    },
+                    selected = director,
+                    completedFilms = c.completed,
+                    onSelect = { director = it; searchDirectors = false },
+                    onDismiss = { searchDirectors = false }
+                )
+            }
             DirectorCreativeControlPicker(creativeControl, director, genre) { creativeControl = it }
             OutlinedTextField(budget, { budget = it.filter(Char::isDigit).take(8) }, label = { Text("Total budget (lakh)") }, singleLine = true)
             val rivalBid = StudioEvents.rivalBid(c.rivals,cast,save.gameDay,c.seed)
@@ -913,8 +954,19 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Text("Minimum budget: ₹$minimum lakh")
             Text("Payroll: ₹$payrollReserve lakh • Contingency: ₹$contingency lakh")
             Text("Loan and other film reserves: ₹${loanReserve + otherMovieReserve} lakh")
-            Button(enabled = (script != null || premise != null) && cast in castRoster && title.isNotBlank() && (budget.toIntOrNull() ?: 0) >= minimum && productionFundsAvailable(productionCash, budget.toIntOrNull() ?: 0, payrollReserve, contingency = contingency) >= 0,
+            val castConflict = save.slots.bookedProduction(cast)
+            val directorConflict = save.slots.bookedProduction(director)
+            castConflict?.let { Text("${cast.displayName} is assigned to ${it.production.plan.title}.") }
+            directorConflict?.let { Text("${director.displayName} is assigned to ${it.production.plan.title}.") }
+            Button(enabled = (script != null || premise != null) && cast in castRoster && director in directorRoster &&
+                castConflict == null && directorConflict == null &&
+                title.isNotBlank() && (budget.toIntOrNull() ?: 0) >= minimum &&
+                productionFundsAvailable(productionCash, budget.toIntOrNull() ?: 0, payrollReserve, contingency = contingency) >= 0,
                 onClick = {
+                    if (save.slots.bookedProduction(cast) != null || save.slots.bookedProduction(director) != null) {
+                        error = "Choose cast and a director who are available for this production."
+                        return@Button
+                    }
                     audio.event("clapper")
                     val primary = StoryGenre.valueOf(genre.name)
                     val hybrid = if (c.completed >= 3) HybridFilm(primary,secondary?.takeIf { it != primary },scale = scale) else null
@@ -954,15 +1006,19 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             OutlinedButton(onClick = { showScripts = true }) { Text("Story rights") }
             Text("Talent scouting", style = MaterialTheme.typography.titleLarge)
             val roster = save.talentRoster
-            val prospect = roster.prospect(c.seed, save.gameDay)
+            val prospect = roster.prospect(c.seed, save.gameDay, c.completed)
             val scoutingCash = studioSpendingCash
-            if (prospect == null) Text("All scouting prospects are available for casting.")
+            if (prospect == null) {
+                val nextUnlock = roster.nextScoutingUnlock(c.completed)
+                Text(if (nextUnlock == null) "All scouting prospects are available for casting."
+                    else "More scouting prospects open after $nextUnlock released films.")
+            }
             else if (save.gameDay < roster.nextScoutingDay) Text("Next scouting session opens ${empireCalendarDate(roster.nextScoutingDay)}.")
             else {
                 Text("${prospect.displayName} • Skill ${prospect.skill} • Audience appeal ${prospect.appeal}")
-                Text("Casting fee ₹${prospect.fee}L. Scouting adds the actor to your casting roster.")
+                Text("Casting fee ₹${prospect.fee}L. Scouting adds this person to your casting roster.")
                 Button(enabled = scoutingCash >= TalentRoster.SCOUT_COST, onClick = {
-                    val updatedRoster = save.talentRoster.discover(prospect, save.career.seed, save.gameDay, scoutingCash)
+                    val updatedRoster = save.talentRoster.discover(prospect, save.career.seed, save.gameDay, scoutingCash, save.career.completed)
                     if (updatedRoster != null) {
                         val updated = save.copy(
                             career = save.career.copy(cash = save.career.cash - TalentRoster.SCOUT_COST),
@@ -1014,7 +1070,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }) { Text("${mode.name} theater • ₹${mode.upfront}L") }
         }
         Text("Celebrity relationships", style = MaterialTheme.typography.titleLarge)
-        castRoster.forEach { talent ->
+        EmpireRosterPages(castRoster) { talent ->
             TextButton(onClick = { selectedCelebrity = talent.profile() }) { Text(talent.displayName) }
             OutlinedButton(enabled=studioSpendingCash>=5,onClick={
                 val updated=save.copy(relationships=save.relationships.gift(talent.name,5),career=c.copy(cash=c.cash-5))
@@ -1197,7 +1253,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Text("Talent agreements", style = MaterialTheme.typography.titleLarge)
         if (c.completed < 5) Text("Multi-film agreements unlock after five films.")
         else {
-            castRoster.forEach { talent ->
+            EmpireRosterPages(castRoster) { talent ->
                 val existing = save.contracts.firstOrNull { it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
                 if (existing != null) Text("${talent.displayName}: ${existing.remainingFilms} films remaining")
                 else Button(enabled = pending == null && save.slots.movies.isEmpty() && c.cash >= talent.fee/2, onClick = {

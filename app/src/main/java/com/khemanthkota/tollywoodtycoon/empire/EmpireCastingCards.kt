@@ -39,12 +39,14 @@ internal fun <T : Enum<T>> EmpireCastingCards(
     profileFor: (T) -> CelebrityProfile,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    booking: (T) -> ProductionSlot? = { null },
     onProfile: (CelebrityProfile) -> Unit
 ) {
     LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(roster, key = { it.name }) { person ->
             val profile = profileFor(person)
             val selected = person == selection
+            val assigned = booking(person)
             Card(
                 modifier = Modifier.width(214.dp),
                 colors = CardDefaults.cardColors(containerColor = if (selected) {
@@ -64,9 +66,12 @@ internal fun <T : Enum<T>> EmpireCastingCards(
                             Text("₹${profile.fee}L", style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                    assigned?.let {
+                        Text("Assigned to ${it.production.plan.title}", style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    }
                     Row {
                         TextButton(
-                            enabled = !selected,
+                            enabled = !selected && assigned == null,
                             onClick = { onSelect(person) },
                             modifier = Modifier.semantics {
                                 contentDescription = if (selected) "${profile.name} selected" else "Select ${profile.name}"
@@ -109,6 +114,9 @@ internal fun EmpireCelebrityProfile(
                 Text(profile.role, style = MaterialTheme.typography.titleSmall)
                 Text(profile.biography)
                 Text("Booking fee ₹${profile.fee}L • Skill ${profile.skill}/100")
+                if (profile.specialties.isNotEmpty()) {
+                    Text("Specialties: " + profile.specialties.joinToString { it.name.lowercase().replaceFirstChar(Char::titlecase) })
+                }
                 profile.appeal?.let { Text("Audience appeal $it/100") }
                 trust?.let { Text("Studio trust $it/100") }
                 activeAgreement?.let {

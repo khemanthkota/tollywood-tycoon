@@ -12,12 +12,12 @@ class TalentScoutingTest {
         val roster = TalentRoster()
         val candidate = checkNotNull(roster.prospect(seed = 42, day = 0))
         assertEquals(candidate, roster.prospect(seed = 42, day = 27))
-        assertEquals(listOf(Talent.NEWCOMER, Talent.ESTABLISHED, Talent.STAR), roster.available)
-        assertFalse(candidate in roster.available)
+        assertEquals(listOf(Talent.NEWCOMER, Talent.ESTABLISHED, Talent.STAR), roster.available(0).take(3))
+        assertFalse(candidate in roster.available(0))
 
         val updated = checkNotNull(roster.discover(candidate, seed = 42, day = 0, availableCash = 12))
-        assertTrue(candidate in updated.available)
-        assertTrue(updated.available.containsAll(roster.available))
+        assertTrue(candidate in updated.available(0))
+        assertTrue(updated.available(0).containsAll(roster.available(0)))
         assertEquals(28, updated.nextScoutingDay)
 
         val plan = FilmPlan("Scouted lead", Genre.ACTION, candidate, Director.DEBUT, 200)
@@ -43,10 +43,10 @@ class TalentScoutingTest {
         val prospectCount = Talent.entries.count { it.requiresScouting }
         repeat(prospectCount) { session ->
             val day = session * TalentRoster.SCOUT_INTERVAL
-            val prospect = checkNotNull(roster.prospect(seed = 7, day))
-            roster = checkNotNull(roster.discover(prospect, seed = 7, day, availableCash = 12))
+            val prospect = checkNotNull(roster.prospect(seed = 7, day, completedFilms = 16))
+            roster = checkNotNull(roster.discover(prospect, seed = 7, day, availableCash = 12, completedFilms = 16))
         }
         assertEquals(prospectCount, roster.discovered.size)
-        assertNull(roster.prospect(seed = 7, day = 150))
+        assertNull(roster.prospect(seed = 7, day = 150, completedFilms = 16))
     }
 }

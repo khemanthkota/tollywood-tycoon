@@ -5,26 +5,6 @@ import kotlin.math.roundToInt
 
 // All money is in lakh rupees. Fictional talent and simulated outcomes.
 enum class Genre { ACTION, COMEDY, ROMANCE, THRILLER, DRAMA }
-enum class Talent(
-    val fee: Int,
-    val skill: Int,
-    val appeal: Int,
-    val displayName: String,
-    val requiresScouting: Boolean = false,
-) {
-    NEWCOMER(35, 72, 30, "Aadi Peddireddi"),
-    ESTABLISHED(120, 78, 65, "Sahiti Navule"),
-    STAR(280, 82, 90, "Rayan Maddirala"),
-    ANIKA_VELURI(58, 88, 39, "Anika Veluri", requiresScouting = true),
-    DEV_MARLAPUDI(72, 74, 56, "Dev Marlapudi", requiresScouting = true),
-    MEERA_VANAM(48, 84, 33, "Meera Vanam", requiresScouting = true),
-    KIRAN_TELAGAM(84, 79, 62, "Kiran Telagam", requiresScouting = true)
-}
-enum class Director(val fee: Int, val skill: Int, val displayName: String) {
-    DEBUT(20, 68, "Leela Mannava"),
-    EXPERIENCED(75, 82, "Rohan Nalluri"),
-    PREMIUM(150, 91, "Veda Dhanikonda")
-}
 data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val director: Director, val budget: Int, val hybrid: HybridFilm? = null,
     val creativeControl: DirectorCreativeControl = DirectorCreativeControl.SHARED
@@ -77,6 +57,9 @@ object EmpireEngine {
               studio: String = "player", startDay: Int = 0, endDay: Int = 30,
               hiredCapabilities: Map<String,Int> = emptyMap(), script: StoryScript? = null, originalPremise: String? = null): Production {
         require(plan.title.isNotBlank())
+        require(career.completed >= maxOf(plan.cast.requiredFilms, plan.director.requiredFilms)) {
+            "Complete more films to unlock the selected cast or director."
+        }
         require(script == null || script.genre == plan.genre)
         require(originalPremise == null || (script == null && originalPremise.isNotBlank() && originalPremise.length <= 240))
         require(plan.budget in plan.minimumCost..career.cash)

@@ -15,7 +15,7 @@ class CelebrityProfilesTest {
         assertEquals(30, lead.profile().appeal)
         assertEquals(20, director.profile().fee)
         assertEquals(68, director.profile().skill)
-        assertEquals(listOf(Talent.NEWCOMER, Talent.ESTABLISHED, Talent.STAR), TalentRoster().available)
+        assertEquals(listOf(Talent.NEWCOMER, Talent.ESTABLISHED, Talent.STAR), TalentRoster().available(0).take(3))
 
         val profiles = Talent.entries.map(Talent::profile) + Director.entries.map(Director::profile)
         assertEquals(profiles.size, profiles.map { it.name }.toSet().size)

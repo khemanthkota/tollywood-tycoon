@@ -27,9 +27,3 @@ enum class DirectorCreativeControl(
         fun fromSave(id: String): DirectorCreativeControl = entries.firstOrNull { it.name == id } ?: SHARED
     }
 }
-
-private fun Director.favors(genre: Genre): Boolean = when (this) {
-    Director.DEBUT -> genre == Genre.DRAMA || genre == Genre.ROMANCE
-    Director.EXPERIENCED -> genre == Genre.COMEDY || genre == Genre.THRILLER
-    Director.PREMIUM -> genre == Genre.ACTION || genre == Genre.DRAMA
-}
