@@ -1,6 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,8 +13,8 @@ class EnsembleCastingTest {
     private val member = SupportingCastMember(role, actor, role.feeFor(actor.fee))
 
     @Test fun storyRolesFavorDifferentSpecialties() {
-        val action = supportingCharacter(role, Genre.ACTION, StoryScript.LAST_CONVOY)
-        val drama = supportingCharacter(SupportingRole.CO_LEAD, Genre.ACTION, StoryScript.LAST_CONVOY)
+        val action = requireNotNull(supportingCharacter(role, Genre.ACTION, StoryScript.LAST_CONVOY))
+        val drama = requireNotNull(supportingCharacter(SupportingRole.CO_LEAD, Genre.ACTION, StoryScript.LAST_CONVOY))
         assertEquals(CharacterSuitability.STRONG, action.suitability(actor))
         assertEquals(CharacterSuitability.WORKABLE, drama.suitability(actor))
         assertEquals(CharacterSuitability.AGAINST_TYPE, action.suitability(Talent.NAVEEN_CHERUVU))
@@ -56,5 +57,40 @@ class EnsembleCastingTest {
         val active = ProductionSlot("A", Production(plan.copy(supportingCast = listOf(member)), false, 42), stage = 1)
         assertEquals(active, ProductionSlots(listOf(active)).bookedProduction(actor))
         assertNull(ProductionSlots(listOf(active.copy(stage = 3))).bookedProduction(actor))
+    }
+
+    @Test fun antagonistRoleRequiresAnApplicableStory() {
+        val role = SupportingRole.ANTAGONIST
+        assertNotNull(supportingCharacter(role, Genre.ACTION, StoryScript.LAST_CONVOY))
+        assertNull(supportingCharacter(role, Genre.ROMANCE, StoryScript.RETURN_TICKET))
+        val cast = SupportingCastMember(role, actor, role.feeFor(actor.fee))
+        val romance = plan.copy(genre = Genre.ROMANCE, supportingCast = listOf(cast))
+        assertTrue(runCatching { EmpireEngine.start(Career(), romance, script = StoryScript.RETURN_TICKET) }.isFailure)
+    }
+
+    @Test fun screenTestChargesOnceAndAddsRehearsalQuality() {
+        val role = SupportingRole.CO_LEAD
+        val costar = Talent.MADHAV_KARAMSETTI
+        val cast = SupportingCastMember(role, costar, role.feeFor(costar.fee))
+        val pair = plan.copy(genre = Genre.THRILLER, budget = 220, supportingCast = listOf(cast), leadPremiumLakh = 8)
+        val tested = pair.copy(chemistryTest = true, budget = pair.budget + CHEMISTRY_TEST_COST)
+        val story = StoryScript.SIGNAL_ROOM
+        assertEquals(PairChemistry.STRONG, castChemistry(pair.cast, costar, pair.genre, story))
+        assertEquals(PairChemistry.STRAINED, castChemistry(pair.cast, Talent.NAVEEN_CHERUVU, pair.genre, story))
+        assertEquals(pair.cast.fee + 8 + cast.feeLakh + pair.directorFee, tested.remuneration)
+        assertEquals(pair.minimumCost + CHEMISTRY_TEST_COST, tested.minimumCost)
+        val career = Career(seed = 42)
+        fun release(film: FilmPlan) = EmpireEngine.finish(career, EmpireEngine.start(career, film, script = story)).second
+        assertEquals(release(pair).quality + 1, release(tested).quality)
+        assertEquals(release(pair).cost + CHEMISTRY_TEST_COST, release(tested).cost)
+    }
+
+    @Test fun directorRecommendationWeighsFitAndRemainsAffordable() {
+        val story = requireNotNull(supportingCharacter(role, Genre.ACTION, StoryScript.LAST_CONVOY))
+        val weaker = Talent.SARATH_VELLANKI
+        val cheap = SupportingCastMember(role, weaker, role.feeFor(weaker.fee))
+        assertEquals(member, directorCastingRecommendation(story, Director.DEBUT, listOf(cheap, member), member.feeLakh))
+        assertEquals(cheap, directorCastingRecommendation(story, Director.DEBUT, listOf(cheap, member), cheap.feeLakh))
+        assertNull(directorCastingRecommendation(story, Director.DEBUT, listOf(cheap, member), cheap.feeLakh - 1))
     }
 }

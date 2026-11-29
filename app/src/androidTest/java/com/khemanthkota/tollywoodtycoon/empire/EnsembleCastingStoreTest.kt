@@ -20,18 +20,23 @@ class EnsembleCastingStoreTest {
             val actor = Talent.VIHAN_RAYAPUDI
             val quote = SupportingCastMember(role, actor, role.feeFor(actor.fee) + 3)
             val supportingCast = listOf(quote)
-            val plan = FilmPlan("Convoy", Genre.ACTION, Talent.NEWCOMER, Director.DEBUT, 200, supportingCast = supportingCast)
+            val plan = FilmPlan("Convoy", Genre.ACTION, Talent.NEWCOMER, Director.DEBUT, 200,
+                supportingCast = supportingCast, chemistryTest = true, leadPremiumLakh = 7)
             val active = Production(plan, false, 42)
             val parked = ProductionSlot("parked", active.copy(plan = plan.copy(title = "Second film")))
             val released = EmpireEngine.finish(Career(), active).second
             assertTrue(store.write(Save(history = listOf(released), pending = active, slots = ProductionSlots(listOf(parked)))))
             val restored = store.load()
-            assertEquals(supportingCast, restored.pending?.plan?.supportingCast)
+            assertEquals(plan, restored.pending?.plan)
             assertEquals(supportingCast, restored.slots.movies.single().production.plan.supportingCast)
             assertEquals(supportingCast, restored.history.single().supportingCast)
 
             val legacy = JSONObject(requireNotNull(prefs.getString("career", null)))
-            legacy.getJSONObject("pending").remove("supportingCast")
+            legacy.getJSONObject("pending").apply {
+                remove("supportingCast")
+                remove("chemistryTest")
+                remove("leadPremiumLakh")
+            }
             assertTrue(prefs.edit().putString("career", legacy.toString()).commit())
             assertEquals(emptyList<SupportingCastMember>(), store.load().pending?.plan?.supportingCast)
         } finally {

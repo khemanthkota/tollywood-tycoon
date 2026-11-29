@@ -38,7 +38,9 @@ private fun decodeProduction(p: JSONObject): Production =
                 )
             },
             creativeControl = DirectorCreativeControl.fromSave(p.optString("creativeControl")),
-            supportingCast = EnsembleCastingPersistence.decode(p.optJSONArray("supportingCast"))
+            supportingCast = EnsembleCastingPersistence.decode(p.optJSONArray("supportingCast")),
+            chemistryTest = p.optBoolean("chemistryTest"),
+            leadPremiumLakh = p.optInt("leadPremiumLakh")
         ),
         event = p.getBoolean("event"),
         seed = p.getInt("seed"),
@@ -54,6 +56,7 @@ private fun encodeProduction(p: Production): JSONObject = JSONObject().put("titl
             .put("cast", p.plan.cast.name).put("director", p.plan.director.name).put("budget", p.plan.budget)
             .put("creativeControl", p.plan.creativeControl.name)
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
+            .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
             .put("storyScript", p.script?.name ?: "").put("originalPremise", p.originalPremise ?: "")
 
@@ -691,7 +694,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Card { Column(Modifier.padding(16.dp)) {
                 Text(listOf("Finalize cast and production budget.","Shoot the movie on set.","Complete editing and prepare the release.","Release the film and reveal box office results.")[stage])
                 Text("Committed budget: ₹${p.plan.budget} lakh")
-                if (p.plan.supportingCast.isNotEmpty()) Text("Supporting cast fees included · ₹${p.plan.supportingFees}L")
+                Text("Cast and director fees included · ₹${p.plan.remuneration}L")
+                if (p.plan.chemistryTest) Text("Screen test and rehearsal included · ₹${p.plan.chemistryTestCost}L")
                 Text("${p.plan.creativeControl.label} · Director fee ₹${p.plan.directorFee} lakh")
             } }
             p.script?.let { Text("Story · ${it.title}") }
@@ -938,9 +942,26 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Text("Lead role: ${it.lead}")
                 Text("${cast.displayName} • ${it.suitability(cast).label}")
             }
+            val activeSupporting = supportingSelection.filterKeys { supportingCharacter(it, genre, script) != null }
+            val coLead = activeSupporting[SupportingRole.CO_LEAD]
+            var chemistryTest by remember(cast, coLead, genre, script) { mutableStateOf(false) }
+            val testCost = if (chemistryTest) CHEMISTRY_TEST_COST else 0
+            val rivalBid = StudioEvents.rivalBid(c.rivals, cast, save.gameDay, c.seed)
+            val leadFee = maxOf(cast.fee, rivalBid)
+            val directorFee = creativeControl.directorFee(director)
             if (script != null || premise != null) {
-                EmpireSupportingCastPicker(supportingSelection, cast, genre, script, save.talentRoster, save.slots, c, save.gameDay) {
-                    supportingSelection = it
+                val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - directorFee - testCost - 60
+                EmpireSupportingCastPicker(
+                    activeSupporting, cast, genre, script, save.talentRoster, save.slots, c, save.gameDay,
+                    director, supportingFeePool
+                ) { supportingSelection = it }
+                if (coLead != null) {
+                    FilterChip(selected = chemistryTest, onClick = { chemistryTest = !chemistryTest },
+                        label = { Text("Test lead chemistry · ₹${CHEMISTRY_TEST_COST}L") })
+                    if (chemistryTest) {
+                        val chemistry = castChemistry(cast, coLead, genre, script)
+                        Text("${chemistry.label} · Rehearsal adds 1 quality point")
+                    }
                 }
             }
             Text("Director")
@@ -965,27 +986,29 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
             DirectorCreativeControlPicker(creativeControl, director, genre) { creativeControl = it }
             OutlinedTextField(budget, { budget = it.filter(Char::isDigit).take(8) }, label = { Text("Total budget (lakh)") }, singleLine = true)
-            val rivalBid = StudioEvents.rivalBid(c.rivals,cast,save.gameDay,c.seed)
-            val supportingCast = supportingSelection.map { (role, talent) -> quoteSupportingCast(role, talent, c, save.gameDay) }
-            val minimum = maxOf(cast.fee, rivalBid) + supportingCast.sumOf { it.feeLakh } + creativeControl.directorFee(director) + 60
+            val supportingCast = activeSupporting.map { (role, talent) -> quoteSupportingCast(role, talent, c, save.gameDay) }
+            val remuneration = leadFee + supportingCast.sumOf { it.feeLakh } + directorFee
+            val minimum = remuneration + testCost + 60
+            Text("Combined cast and director fees · ₹${remuneration}L")
+            if (testCost > 0) Text("Chemistry test and rehearsal · ₹${testCost}L")
             if(rivalBid>cast.fee) Text("Rival talent offer: ₹$rivalBid L • Higher production budget required.")
             val payrollReserve = monthlyPayroll
             val contingency = Response.values().minOf { it.cost }
             Text("Minimum budget: ₹$minimum lakh")
             Text("Payroll: ₹$payrollReserve lakh • Contingency: ₹$contingency lakh")
             Text("Loan and other film reserves: ₹${loanReserve + otherMovieReserve} lakh")
-            val castConflicts = (listOf(cast) + supportingSelection.values).mapNotNull { actor ->
+            val castConflicts = (listOf(cast) + activeSupporting.values).mapNotNull { actor ->
                 save.slots.bookedProduction(actor)?.let { actor to it }
             }
             val directorConflict = save.slots.bookedProduction(director)
             castConflicts.forEach { (actor, booking) -> Text("${actor.displayName} is assigned to ${booking.production.plan.title}.") }
             directorConflict?.let { Text("${director.displayName} is assigned to ${it.production.plan.title}.") }
             Button(enabled = (script != null || premise != null) && cast in castRoster && director in directorRoster &&
-                castConflicts.isEmpty() && supportingSelection.values.all { it in castRoster } && directorConflict == null &&
+                castConflicts.isEmpty() && activeSupporting.values.all { it in castRoster } && directorConflict == null &&
                 title.isNotBlank() && (budget.toIntOrNull() ?: 0) >= minimum &&
                 productionFundsAvailable(productionCash, budget.toIntOrNull() ?: 0, payrollReserve, contingency = contingency) >= 0,
                 onClick = {
-                    val performers = listOf(cast) + supportingSelection.values
+                    val performers = listOf(cast) + activeSupporting.values
                     if (performers.any { save.slots.bookedProduction(it) != null || !save.talentRoster.isAvailable(it, save.career.completed) } ||
                         save.slots.bookedProduction(director) != null) {
                         error = "Choose cast and a director who are available for this production."
@@ -995,7 +1018,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     val primary = StoryGenre.valueOf(genre.name)
                     val hybrid = if (c.completed >= 3) HybridFilm(primary,secondary?.takeIf { it != primary },scale = scale) else null
                     val hired = hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 } ?: emptyMap()
-                    val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(), hybrid, creativeControl, supportingCast),
+                    val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(), hybrid, creativeControl, supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee),
                         AssetEconomy(save.owned,mapOf("player" to c.cash)),startDay = save.gameDay, endDay = estimateDay, hiredCapabilities = hired, script = script, originalPremise = premise)
                     val updated = save.copy(pending = production, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, stageReadyDay = save.gameDay + ProductionEventSchedule.plannedStageDuration(0, creativeControl), ottDeal = null, ottOffers = emptyList())
                     if (store.write(updated)) { save = updated; pending = production; selectedScript = null; originalSelected = false; originalPremise = ""; supportingSelection = emptyMap() } else error = "Save failed."
