@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -34,6 +35,7 @@ internal fun EmpireCraftSourcing(
 ) {
     val choices = plan.assignments
     var planningStage by remember(stage) { mutableStateOf(stage) }
+    var openDepartment by remember(planningStage) { mutableStateOf<Department?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Department sourcing") },
@@ -58,23 +60,35 @@ internal fun EmpireCraftSourcing(
                 }
                 EmpireProductionCrafts.departments(planningStage).forEach { (department, roles) ->
                     HorizontalDivider()
-                    Text(department.name.lowercase().replaceFirstChar { it.titlecase() }, style = MaterialTheme.typography.titleMedium)
-                    val internalUsed = EmpireProductionCrafts.inHouseUsed(choices, department)
-                    Text("In-house roles: $internalUsed/${EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY} across this film")
-                    if (roles.size > 1) {
-                        Text("Assign all roles below", style = MaterialTheme.typography.labelMedium)
-                        CraftSourceChoices(stage, plan, roles, craftBudget, market, onAssign)
+                    val name = department.name.lowercase().replaceFirstChar { it.titlecase() }
+                    val assignedCount = roles.count { it in choices }
+                    val expanded = openDepartment == department
+                    TextButton(
+                        onClick = { openDepartment = if (expanded) null else department },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("$name · $assignedCount/${roles.size} assigned · ${if (expanded) "Hide" else "Show"}")
                     }
-                    roles.forEach { role ->
-                        val name = role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
-                        Text(name, style = MaterialTheme.typography.labelLarge)
-                        val assigned = choices[role]
-                        Text(
-                            assigned?.let { "${it.sourceLabel} booked · ₹${plan.fee(role, it, market)}L" }
-                                ?: "Covered by base production budget",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        CraftSourceChoices(stage, plan, listOf(role), craftBudget, market, onAssign)
+                    if (expanded) {
+                        val internalUsed = EmpireProductionCrafts.inHouseUsed(choices, department)
+                        Text("In-house roles: $internalUsed/${EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY} across this film")
+                        if (roles.size > 1) {
+                            Text("Assign all roles below", style = MaterialTheme.typography.labelMedium)
+                            CraftSourceChoices(stage, plan, roles, craftBudget, market, onAssign)
+                        }
+                        roles.forEach { role ->
+                            val roleName = role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
+                            Text(roleName, style = MaterialTheme.typography.labelLarge)
+                            val booked = choices[role]?.let { plan.quote(role, it, market) }
+                            Text(
+                                if (booked != null) {
+                                    val provider = booked.supplier ?: choices.getValue(role).sourceLabel
+                                    "$provider booked · ₹${booked.fee}L"
+                                } else "Covered by base production budget",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            CraftSourceChoices(stage, plan, listOf(role), craftBudget, market, onAssign)
+                        }
                     }
                 }
             }
@@ -98,11 +112,23 @@ private fun CraftSourceChoices(
             TextButton(onClick = { onAssign(roles, null) }) { Text("Use base crew") }
         }
         CraftInvestment.sourceOptions.forEach { investment ->
+            val quotes = roles.map { plan.quote(it, investment, market) }
+            val allAvailable = quotes.all { it != null }
+            val amount = quotes.sumOf { it?.fee ?: 0 }
+            val supplier = quotes.singleOrNull()?.supplier
             FilterChip(
                 selected = roles.all { plan.assignments[it] == investment },
                 onClick = { onAssign(roles, investment) },
-                enabled = plan.assign(stage, roles, investment, craftBudget, market) != null,
-                label = { Text("${investment.sourceLabel} · ₹${roles.sumOf { plan.fee(it, investment, market) }}L") },
+                enabled = allAvailable && plan.assign(stage, roles, investment, craftBudget, market) != null,
+                label = {
+                    if (!allAvailable) Text("${investment.sourceLabel} unavailable")
+                    else Column {
+                        Text("${investment.sourceLabel} · ₹${amount}L")
+                        if (supplier != null && investment != CraftInvestment.IN_HOUSE) {
+                            Text(supplier, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                },
             )
         }
     }

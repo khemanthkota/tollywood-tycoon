@@ -11,4 +11,13 @@ internal object CraftQuotePersistence {
         if (json == null) emptyMap() else FilmCraft.entries.mapNotNull { role ->
             json.optInt(role.name, -1).takeIf { it in 0..50 }?.let { role to it }
         }.toMap()
+
+    fun encodeSuppliers(suppliers: Map<FilmCraft, String>): JSONObject = JSONObject().apply {
+        suppliers.forEach { (role, supplier) -> put(role.name, supplier) }
+    }
+
+    fun decodeSuppliers(json: JSONObject?): Map<FilmCraft, String> =
+        if (json == null) emptyMap() else FilmCraft.entries.mapNotNull { role ->
+            json.optString(role.name).takeIf { it.isNotBlank() && it.length <= 60 }?.let { role to it }
+        }.toMap()
 }
