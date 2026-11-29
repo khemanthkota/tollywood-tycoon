@@ -26,5 +26,5 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
         startDay = gameDay, endDay = endDay, hiredCapabilities = hires, script = script, originalPremise = premise)
     return copy(pending = movie, stage = 0, response = null, crafts = emptyMap(), releaseDay = null,
         stageReadyDay = gameDay + ProductionEventSchedule.plannedStageDuration(0, plan.creativeControl),
-        ottDeal = null, ottOffers = emptyList())
+        ottDeal = null, ottOffers = emptyList()).reserveStageCrew()
 }

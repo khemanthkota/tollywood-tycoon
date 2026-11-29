@@ -9,6 +9,11 @@ internal data class CraftQuoteMarket(
     val scale: ProductionScale,
     val plannedDays: Int = 80,
     val storyComplexity: Int = 0,
+    val parkedBookings: List<FilmCraft> = emptyList(),
+    val specialists: Map<FilmCraft, CraftSpecialist> = emptyMap(),
+    val stageStarts: Map<CraftStage, Int> = emptyMap(),
+    val directorSkill: Int = 0,
+    val genreNeeds: Set<FilmCraft> = emptySet(),
 ) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
@@ -22,13 +27,33 @@ internal data class CraftQuoteMarket(
     }
 
     fun quote(role: FilmCraft, source: CraftInvestment): CraftQuote? {
-        if (source == CraftInvestment.IN_HOUSE) return CraftQuote(0, "Studio crew")
+        if (source == CraftInvestment.IN_HOUSE) {
+            return if (role in parkedBookings) null else CraftQuote(0, "Studio crew")
+        }
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return CraftQuote(source.cost, null)
         val options = suppliers.getValue(EmpireManagers.department(role))
         val rng = Random((day / 7) xor (role.ordinal * 0x26CB) xor (source.ordinal * 0x2D47))
         if (rng.nextInt(9) == 0) return null
         val names = if (source == CraftInvestment.OUTSOURCED) options.second else options.first
         return CraftQuote(fee(role, source), names[rng.nextInt(names.size)])
+    }
+
+    fun qualitySignal(role: FilmCraft, source: CraftInvestment): Int =
+        source.quality + if (source == CraftInvestment.IN_HOUSE || source == CraftInvestment.FREELANCE) {
+            specialists[role]?.qualityBonus ?: 0
+        } else 0
+
+    fun qualityTarget(role: FilmCraft): Int =
+        74 + (if (role in genreNeeds) 6 + storyComplexity.coerceAtMost(4) else 0) +
+            if (directorSkill >= 78 && role.weight >= 7) 3 else 0
+
+    fun canReserve(role: FilmCraft, assignments: Map<FilmCraft, CraftInvestment>): Boolean {
+        if (role in parkedBookings) return false
+        val department = EmpireManagers.department(role)
+        fun sameCrew(craft: FilmCraft) = craft.stage == role.stage && EmpireManagers.department(craft) == department
+        val used = parkedBookings.count(::sameCrew) +
+            assignments.count { (craft, source) -> source == CraftInvestment.IN_HOUSE && sameCrew(craft) }
+        return used <= EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY
     }
 
     companion object {
@@ -80,6 +105,8 @@ internal data class CraftSourcingPlan(
             fees = fees - roles.toSet(),
             suppliers = suppliers - roles.toSet(),
         )
+        if (source == CraftInvestment.IN_HOUSE &&
+            roles.any { assignments[it] != source && !market.canReserve(it, updated) }) return null
         val quoted = roles.associateWith { quote(it, source, market) ?: return null }
         val assignedSuppliers = quoted.mapNotNull { (role, price) -> price.supplier?.let { role to it } }.toMap()
         return CraftSourcingPlan(
@@ -87,6 +114,22 @@ internal data class CraftSourcingPlan(
             fees + quoted.mapValues { it.value.fee },
             (suppliers - roles.toSet()) + assignedSuppliers,
         ).takeIf { it.cost <= budget }
+    }
+
+    fun reserveInHouse(stage: CraftStage, budget: Long, market: CraftQuoteMarket): CraftSourcingPlan {
+        var updated = this
+        FilmCraft.entries.filter { it.stage == stage && it !in assignments }
+            .sortedByDescending { it.weight }.forEach { role ->
+                updated = updated.assign(stage, listOf(role), CraftInvestment.IN_HOUSE, budget, market) ?: updated
+            }
+        return updated
+    }
+
+    fun recommend(stage: CraftStage, role: FilmCraft, budget: Long, market: CraftQuoteMarket): CraftInvestment? {
+        val options = CraftInvestment.sourceOptions.filter { assign(stage, listOf(role), it, budget, market) != null }
+        val suitable = options.filter { market.qualitySignal(role, it) >= market.qualityTarget(role) }
+        return suitable.minByOrNull { quote(role, it, market)?.fee ?: Int.MAX_VALUE }
+            ?: options.maxByOrNull { market.qualitySignal(role, it) }
     }
 
     fun autoPlan(stage: CraftStage, budget: Long, filmBudget: Int, market: CraftQuoteMarket): CraftSourcingPlan {

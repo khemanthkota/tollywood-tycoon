@@ -1,0 +1,42 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
+    val starts = mutableMapOf(CraftStage.entries[stage] to gameDay)
+    var next = maxOf(gameDay, stageReadyDay)
+    for (index in stage + 1..CraftStage.entries.lastIndex) {
+        starts[CraftStage.entries[index]] = next
+        next += ProductionEventSchedule.plannedStageDuration(index, movie.plan.creativeControl)
+    }
+    val needs = when (movie.plan.genre) {
+        Genre.ACTION -> setOf(FilmCraft.STUNTS, FilmCraft.PRACTICAL_EFFECTS, FilmCraft.CINEMATOGRAPHY)
+        Genre.COMEDY -> setOf(FilmCraft.WRITING, FilmCraft.ACTING, FilmCraft.EDITING)
+        Genre.ROMANCE -> setOf(FilmCraft.MUSIC, FilmCraft.CHOREOGRAPHY, FilmCraft.COSTUME)
+        Genre.THRILLER -> setOf(FilmCraft.LIGHTING, FilmCraft.PRODUCTION_SOUND, FilmCraft.EDITING)
+        Genre.DRAMA -> setOf(FilmCraft.ACTING, FilmCraft.WRITING, FilmCraft.DIRECTION)
+    } + when (movie.script) {
+        StoryScript.LAST_CONVOY -> setOf(FilmCraft.TRANSPORTATION, FilmCraft.SET_CONSTRUCTION)
+        StoryScript.SIGNAL_ROOM -> setOf(FilmCraft.LIGHTING, FilmCraft.SOUND_DESIGN)
+        else -> emptySet()
+    } + if (StoryGenre.SCI_FI in movie.plan.hybrid?.genres.orEmpty()) setOf(FilmCraft.VISUAL_EFFECTS) else emptySet()
+    val bookings = slots.movies.flatMap { slot ->
+        slot.crafts.filter { (role, source) ->
+            source == CraftInvestment.IN_HOUSE && role.stage.ordinal >= slot.stage
+        }.keys
+    }
+    return CraftQuoteMarket.forProduction(gameDay, movie).copy(
+        parkedBookings = bookings,
+        specialists = craftStaff.specialists.mapKeys { it.key.craft },
+        stageStarts = starts,
+        directorSkill = movie.plan.director.skill,
+        genreNeeds = needs,
+    )
+}
+
+internal fun Save.reserveStageCrew(): Save {
+    val movie = pending ?: return this
+    val phase = CraftStage.entries[stage]
+    if (phase == CraftStage.RELEASE) return this
+    val existing = CraftSourcingPlan(crafts, movie.craftFees, movie.craftSuppliers)
+    val planned = existing.reserveInHouse(phase, existing.cost.toLong(), resourceMarket(movie))
+    return copy(crafts = planned.assignments, pending = movie.copy(craftFees = planned.fees, craftSuppliers = planned.suppliers))
+}

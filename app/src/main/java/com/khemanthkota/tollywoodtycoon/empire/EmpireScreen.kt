@@ -545,7 +545,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             1 -> 20
             else -> 0
         }
-        val updated = OttValuation.reprice(save.copy(stage = save.stage + 1, response = response, stageReadyDay = save.gameDay + duration))
+        val updated = OttValuation.reprice(save.copy(stage = save.stage + 1, response = response, stageReadyDay = save.gameDay + duration).reserveStageCrew())
         if (store.write(updated)) { save = updated; audio.event("clapper"); error = "" } else error = "Save failed."
     }
     fun finish(p: Production, response: Response? = null) {
@@ -892,7 +892,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val craftBudget = productionFundsAvailable(
                 productionCash, p.plan.budget, payrollReserve, p.eventLedger.totalCost, responseReserve,
             )
-            val craftMarket = CraftQuoteMarket.forProduction(save.gameDay, p)
+            val craftMarket = save.resourceMarket(p)
             val craftPlan = CraftSourcingPlan(save.crafts, p.craftFees, p.craftSuppliers)
             fun applyCraftPlan(plan: CraftSourcingPlan) {
                 val movie = save.pending ?: return
@@ -957,7 +957,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     craftStage, craftPlan, craftBudget, p.plan.budget, craftMarket,
                     onAssign = { roles, investment ->
                         val latest = CraftSourcingPlan(save.crafts, save.pending?.craftFees.orEmpty(), save.pending?.craftSuppliers.orEmpty())
-                        latest.assign(craftStage, roles, investment, craftBudget, craftMarket)?.let(::applyCraftPlan)
+                        latest.assign(craftStage, roles, investment ?: CraftInvestment.BASE_CREW, craftBudget, craftMarket)?.let(::applyCraftPlan)
                     },
                     onAutoPlan = {
                         val latest = CraftSourcingPlan(save.crafts, save.pending?.craftFees.orEmpty(), save.pending?.craftSuppliers.orEmpty())

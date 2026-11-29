@@ -38,7 +38,8 @@ enum class CraftInvestment(val cost: Int, val quality: Int, val sourceLabel: Str
     PREMIUM(15, 90, "Premium package"),
     IN_HOUSE(0, 74, "In-house"),
     FREELANCE(5, 80, "Freelance"),
-    OUTSOURCED(15, 90, "Outsource");
+    OUTSOURCED(15, 90, "Outsource"),
+    BASE_CREW(0, 70, "Base crew");
 
     companion object {
         internal val sourceOptions = listOf(IN_HOUSE, FREELANCE, OUTSOURCED)
@@ -65,7 +66,7 @@ object EmpireProductionCrafts {
     ): Map<FilmCraft, CraftInvestment>? {
         if (roles.isEmpty() || roles.any { it.stage.ordinal < stage.ordinal }) return null
         if (investment == null) return choices - roles.toSet()
-        if (investment !in CraftInvestment.sourceOptions) return null
+        if (investment !in CraftInvestment.sourceOptions && investment != CraftInvestment.BASE_CREW) return null
         val updated = choices + roles.associateWith { investment }
         if (assess(updated).extraCost > craftBudget) return null
         if (roles.map(EmpireManagers::department).distinct().any { inHouseUsed(updated, it) > IN_HOUSE_DEPARTMENT_CAPACITY }) {
