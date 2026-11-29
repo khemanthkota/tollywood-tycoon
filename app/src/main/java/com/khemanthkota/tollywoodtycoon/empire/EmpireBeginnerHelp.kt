@@ -19,7 +19,12 @@ internal fun beginnerNextAction(tab: String, save: Save): String = when (tab) {
     "Market" -> "Compare which kinds of movies people want to see."
     "Assets" -> "Check what a purchase costs now and each month."
     "Career" -> "Open a movie card to see how it did."
-    else -> "Start a movie or open a project you already began."
+    else -> when {
+        save.pending != null -> "Resume your active film in Produce before starting another project."
+        save.slots.movies.isNotEmpty() -> "Open Produce to resume a parked film. Its cast and budget are still booked."
+        save.history.any { it.exhibition?.complete == false } -> "Open Career to see daily collections for your theatrical release."
+        else -> "Start a movie or open a project you already began."
+    }
 }
 
 @Composable
@@ -31,13 +36,30 @@ internal fun EmpireBeginnerHelp(tab: String, save: Save, onLearn: () -> Unit, on
                     Text("Try this next", color = EmpireMint, style = MaterialTheme.typography.titleSmall)
                     Text(beginnerNextAction(tab, save))
                 }
-                listOf(
-                    "Greenlight" to "Say yes to making the movie. It sets aside the money and books the cast.",
-                    "OTT" to "A streaming service that shows your movie. Check how much it pays and when.",
-                    "Credibility" to "How much people trust your studio. Finishing a successful film can raise it.",
-                    "ROI" to "How much you made compared with what you spent. Spend ₹100L and make ₹120L back. Your profit is ₹20L and ROI is 20%.",
-                    "Production portfolio" to "Your list of movies in progress. A parked movie still holds the people and money you booked.",
-                ).forEach { (term, explanation) ->
+                val definitions = when (tab) {
+                    "Produce" -> listOf(
+                        "Greenlight" to "Commit the film budget and book the cast. Leave spare cash for payroll and decisions.",
+                        "Production portfolio" to "Your movies in progress. Parking a film keeps its cast and budget booked.",
+                        "OTT" to "A streaming service that shows your movie. Review the payment date and theatrical window before signing."
+                    )
+                    "Market" -> listOf(
+                        "Audience demand" to "Compare demand for your genre around the expected premiere date.",
+                        "Talent scouting" to "Pay to discover the available prospect and add them to your casting roster."
+                    )
+                    "Assets" -> listOf(
+                        "Upfront cost" to "Cash you spend when you buy or lease an asset. Check monthly charges as well.",
+                        "Available cash" to "Studio cash you can spend after setting aside money for films and business commitments."
+                    )
+                    "Career" -> listOf(
+                        "ROI" to "Profit as a share of cost. Spending ₹100L and earning ₹120L gives you 20% ROI.",
+                        "Commercial result" to "A return-based result appears after the theatrical run closes."
+                    )
+                    else -> listOf(
+                        "Credibility" to "How much people trust your studio. Successful films can raise it.",
+                        "Clock controls" to "Use the clock to advance the calendar or pause while you review choices."
+                    )
+                }
+                definitions.forEach { (term, explanation) ->
                     Text(term, style = MaterialTheme.typography.titleSmall)
                     Text(explanation)
                 }
