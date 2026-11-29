@@ -16,6 +16,7 @@ internal data class CraftQuoteMarket(
     val genreNeeds: Set<FilmCraft> = emptySet(),
     val requiresOwnedCrew: Boolean = false,
     val craftAssets: CraftAssets = CraftAssets(),
+    val exemptions: Set<FilmCraft> = emptySet(),
 ) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
@@ -105,6 +106,7 @@ internal data class CraftSourcingPlan(
         market: CraftQuoteMarket,
     ): CraftSourcingPlan? {
         if (market.requiresOwnedCrew && source == CraftInvestment.BASE_CREW) return null
+        if (source == CraftInvestment.EXEMPT && (!market.requiresOwnedCrew || roles.any { it !in market.exemptions })) return null
         val updated = EmpireProductionCrafts.source(assignments, stage, roles, source, Long.MAX_VALUE, !market.requiresOwnedCrew) ?: return null
         if (source == null) return copy(
             assignments = updated,
@@ -123,7 +125,7 @@ internal data class CraftSourcingPlan(
     }
 
     fun completeWithin(budget: Long): Boolean =
-        cost <= budget && FilmCraft.entries.all { assignments[it] in CraftInvestment.sourceOptions }
+        cost <= budget && FilmCraft.entries.all { assignments[it] in CraftInvestment.sourceOptions || assignments[it] == CraftInvestment.EXEMPT }
 
     fun reserveInHouse(stage: CraftStage, budget: Long, market: CraftQuoteMarket): CraftSourcingPlan {
         var updated = this
@@ -148,6 +150,10 @@ internal data class CraftSourcingPlan(
             .sortedByDescending { it.weight }
         var plan = this
         for (role in roles) {
+            if (market.requiresOwnedCrew && role in market.exemptions) {
+                plan = plan.assign(stage, listOf(role), CraftInvestment.EXEMPT, cap, market) ?: plan
+                continue
+            }
             plan = plan.assign(stage, listOf(role), CraftInvestment.IN_HOUSE, cap, market) ?: plan
         }
         for (role in roles.filter { it !in plan.assignments }) {

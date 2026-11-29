@@ -20,6 +20,15 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
         StoryScript.SIGNAL_ROOM -> setOf(FilmCraft.LIGHTING, FilmCraft.SOUND_DESIGN)
         else -> emptySet()
     } + if (StoryGenre.SCI_FI in movie.plan.hybrid?.genres.orEmpty()) setOf(FilmCraft.VISUAL_EFFECTS) else emptySet()
+    val genres = movie.plan.hybrid?.genres.orEmpty().toSet() + StoryGenre.valueOf(movie.plan.genre.name)
+    val exemptions = buildSet {
+        if (genres.none { it in setOf(StoryGenre.ACTION, StoryGenre.ADVENTURE, StoryGenre.SPORTS, StoryGenre.CRIME) }) add(FilmCraft.STUNTS)
+        if (genres.none { it in setOf(StoryGenre.ROMANCE, StoryGenre.MUSICAL) }) {
+            add(FilmCraft.CHOREOGRAPHY)
+            add(FilmCraft.SINGING)
+        }
+        if (genres.none { it in setOf(StoryGenre.FANTASY, StoryGenre.SCI_FI, StoryGenre.HORROR, StoryGenre.HISTORICAL) }) add(FilmCraft.VISUAL_EFFECTS)
+    } - needs
     val bookings = slots.movies.flatMap { slot ->
         slot.crafts.filter { (role, source) ->
             source == CraftInvestment.IN_HOUSE && role.stage.ordinal >= slot.stage
@@ -29,6 +38,7 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
         parkedBookings = bookings,
         requiresOwnedCrew = requiresOwnedCrew,
         craftAssets = craftAssets,
+        exemptions = exemptions,
         specialists = craftStaff.specialists.mapKeys { it.key.craft },
         stageStarts = starts,
         directorSkill = movie.plan.director.skill,

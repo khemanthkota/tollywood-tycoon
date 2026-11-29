@@ -36,6 +36,7 @@ internal fun EmpireCraftSourcing(
     onDismiss: () -> Unit,
 ) {
     val choices = plan.assignments
+    var previewOpen by remember { mutableStateOf(false) }
     var planningStage by remember(stage) { mutableStateOf(stage) }
     var openDepartment by remember(planningStage) { mutableStateOf<Department?>(null) }
     AlertDialog(
@@ -48,10 +49,19 @@ internal fun EmpireCraftSourcing(
                 EmpireInfo("Department sourcing", "Use permanent crew within studio capacity or compare outside quotes. For example, a freelance editor adds a film cost while permanent crew wages run through studio payroll.")
                 val autoPlan = plan.autoPlan(stage, craftBudget, filmBudget, market)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(enabled = autoPlan != plan, onClick = onAutoPlan) {
+                    TextButton(enabled = autoPlan != plan, onClick = { previewOpen = !previewOpen }) {
                         Text("Auto-plan ${autoPlan.assignments.size - choices.size} roles · ₹${autoPlan.cost - plan.cost}L")
                     }
                     EmpireHelpIcon("Auto-plan", "Fill open roles within the budget shown. Can accept paid quotes. Saved choices and overrides keep their terms.")
+                }
+                if (previewOpen) {
+                    val additions = autoPlan.assignments.filterKeys { it !in choices }
+                    Text("${additions.size} new choices · ${FilmCraft.entries.count { it.stage.ordinal >= stage.ordinal && it !in autoPlan.assignments }} still open")
+                    additions.forEach { (role, source) ->
+                        Text("${role.name.lowercase().replace('_', ' ')} · ${source.sourceLabel} · ₹${autoPlan.fees[role] ?: 0}L",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = { onAutoPlan(); previewOpen = false }) { Text("Confirm crew plan") }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CraftStage.entries.drop(stage.ordinal).forEach { phase ->
@@ -133,6 +143,11 @@ private fun CraftSourceChoices(
                 TextButton(onClick = { onAssign(roles, null) }) { Text("Use base crew") }
                 EmpireHelpIcon("Use base crew", "Keep this craft in the film's base package. This releases the selected booking, adds no sourcing fee, and prevents the stage default from replacing your choice.")
             }
+        }
+        if (market.requiresOwnedCrew && roles.size == 1 && roles.single() in market.exemptions) {
+            EmpireGameplayAction("Skip for this story",
+                "Your story and genres do not need this craft. Skipping costs nothing and leaves it out of the craft score.",
+                onClick = { onAssign(roles, CraftInvestment.EXEMPT) })
         }
         CraftInvestment.sourceOptions.forEach { investment ->
             val quotes = roles.map { plan.quote(it, investment, market) }

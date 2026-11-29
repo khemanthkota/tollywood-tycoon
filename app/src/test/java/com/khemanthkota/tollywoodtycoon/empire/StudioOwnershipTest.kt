@@ -1,0 +1,58 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class StudioOwnershipTest {
+    private val plan = FilmPlan("A small film", Genre.DRAMA, Talent.NEWCOMER, Director.DEBUT,
+        350, otherLead = Talent.SRAVYA_GUMMADI)
+    private val premise = "Two friends help a new school."
+    private val movie = Production(plan, false, 42)
+
+    @Test fun openingStudioHasNoCrewAndNeedsACompleteFundedPlan() {
+        val save = newStudioSave(42)
+        assertEquals(1500, save.career.cash)
+        assertTrue(save.owned.isEmpty())
+        assertTrue(save.craftStaff.specialists.isEmpty())
+        assertTrue(save.craftAssets.levels.isEmpty())
+        val market = save.resourceMarket(movie)
+        assertNull(market.quote(FilmCraft.EDITING, CraftInvestment.IN_HOUSE))
+        assertNull(save.greenlight(plan, null, premise, 80))
+        val unplanned = CraftSourcingPlan(emptyMap())
+        val funded = unplanned.autoPlan(CraftStage.PRE_PRODUCTION, 1000, plan.budget, market)
+        assertTrue(funded.completeWithin(1000))
+        assertEquals(CraftInvestment.EXEMPT, funded.assignments[FilmCraft.SINGING])
+        assertTrue(funded.cost > 0)
+        val approved = requireNotNull(save.greenlight(plan, null, premise, 80, funded))
+        assertEquals(funded.assignments, approved.crafts)
+        assertEquals(funded.fees, approved.pending?.craftFees)
+        assertNull(save.copy(career = save.career.copy(cash = plan.budget)).greenlight(plan, null, premise, 80, funded))
+    }
+
+    @Test fun boughtToolsIncreaseUpkeepAndDoNotCreateStaff() {
+        val save = newStudioSave(42)
+        val bought = requireNotNull(save.investInCraft(FilmCraft.EDITING, CraftAssetKind.EQUIPMENT))
+        val upgraded = requireNotNull(bought.investInCraft(FilmCraft.EDITING, CraftAssetKind.EQUIPMENT))
+        assertEquals(CraftCapability.STANDARD, upgraded.craftAssets.level(FilmCraft.EDITING, CraftAssetKind.EQUIPMENT))
+        assertNull(upgraded.craftAssets.level(FilmCraft.EDITING, CraftAssetKind.FACILITY))
+        assertEquals(2, upgraded.craftAssets.upkeep)
+        assertEquals(2L, upgraded.nextStudioOperatingCosts().maintenance)
+        assertNull(upgraded.resourceMarket(movie).quote(FilmCraft.EDITING, CraftInvestment.IN_HOUSE))
+    }
+
+    @Test fun inHouseCrewCanBeReusedButNotDoubleBooked() {
+        val unstaffed = newStudioSave(42)
+        val save = unstaffed.copy(craftStaff = CraftStaff(mapOf(CraftStaffRole.POSTPRODUCTION to CraftSpecialist())))
+        val available = save.resourceMarket(movie)
+        assertEquals(0, available.quote(FilmCraft.EDITING, CraftInvestment.IN_HOUSE)?.fee)
+        val parked = ProductionSlot("parked", movie, stage = 1, stageReadyDay = 30,
+            crafts = mapOf(FilmCraft.EDITING to CraftInvestment.IN_HOUSE))
+        val busy = save.copy(slots = ProductionSlots(listOf(parked)))
+        assertNull(busy.resourceMarket(movie).quote(FilmCraft.EDITING, CraftInvestment.IN_HOUSE))
+        assertEquals(0, busy.copy(slots = ProductionSlots()).resourceMarket(movie).quote(FilmCraft.EDITING, CraftInvestment.IN_HOUSE)?.fee)
+        val mixed = CraftSourcingPlan(emptyMap()).autoPlan(CraftStage.PRE_PRODUCTION, 1000, plan.budget, available)
+        assertEquals(CraftInvestment.IN_HOUSE, mixed.assignments[FilmCraft.EDITING])
+        assertEquals(0, mixed.fees[FilmCraft.EDITING])
+        assertTrue(mixed.assignments.values.any { it == CraftInvestment.OUTSOURCED || it == CraftInvestment.FREELANCE })
+    }
+}

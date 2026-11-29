@@ -30,7 +30,7 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
         val choices = sourcing?.assignments ?: return null
         var verified = CraftSourcingPlan(emptyMap())
         for (role in FilmCraft.entries) {
-            val source = choices[role]?.takeIf { it in CraftInvestment.sourceOptions } ?: return null
+            val source = choices[role]?.takeIf { it in CraftInvestment.sourceOptions || it == CraftInvestment.EXEMPT } ?: return null
             verified = verified.assign(CraftStage.PRE_PRODUCTION, listOf(role), source, budget, market) ?: return null
         }
         if (verified != sourcing) return null

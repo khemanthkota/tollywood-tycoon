@@ -39,7 +39,8 @@ enum class CraftInvestment(val cost: Int, val quality: Int, val sourceLabel: Str
     IN_HOUSE(0, 74, "In-house"),
     FREELANCE(5, 80, "Freelance"),
     OUTSOURCED(15, 90, "Outsource"),
-    BASE_CREW(0, 70, "Base crew");
+    BASE_CREW(0, 70, "Base crew"),
+    EXEMPT(0, 0, "Skip for this story");
 
     companion object {
         internal val sourceOptions = listOf(IN_HOUSE, FREELANCE, OUTSOURCED)
@@ -67,7 +68,7 @@ object EmpireProductionCrafts {
     ): Map<FilmCraft, CraftInvestment>? {
         if (roles.isEmpty() || roles.any { it.stage.ordinal < stage.ordinal }) return null
         if (investment == null) return choices - roles.toSet()
-        if (investment !in CraftInvestment.sourceOptions && investment != CraftInvestment.BASE_CREW) return null
+        if (investment !in CraftInvestment.sourceOptions && investment != CraftInvestment.BASE_CREW && investment != CraftInvestment.EXEMPT) return null
         val updated = choices + roles.associateWith { investment }
         if (assess(updated).extraCost > craftBudget) return null
         if (limitSharedCrew && roles.map { EmpireManagers.department(it) to it.stage }.distinct().any { (department, phase) ->
@@ -84,9 +85,11 @@ object EmpireProductionCrafts {
                 completed < 10 -> crafts.take(4); else -> crafts }
         }
     fun assess(choices: Map<FilmCraft,CraftInvestment>, quotedFees: Map<FilmCraft, Int> = emptyMap()): CraftAssessment {
-        val assessedCrafts = FilmCraft.entries.filter { !it.requiresAssignment || it in choices }
+        val assessedCrafts = FilmCraft.entries.filter {
+            choices[it] != CraftInvestment.EXEMPT && (!it.requiresAssignment || it in choices)
+        }
         val totalWeight = assessedCrafts.sumOf { it.weight }
         val score = assessedCrafts.sumOf { it.weight * (choices[it] ?: CraftInvestment.STANDARD).quality }
-        return CraftAssessment(choices.entries.sumOf { (role, source) -> quotedFees[role] ?: source.cost }, score / totalWeight)
+        return CraftAssessment(choices.entries.sumOf { (role, source) -> quotedFees[role] ?: source.cost }, score / totalWeight.coerceAtLeast(1))
     }
 }
