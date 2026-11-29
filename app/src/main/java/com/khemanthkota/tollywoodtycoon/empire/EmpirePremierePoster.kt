@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -31,12 +31,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.khemanthkota.tollywoodtycoon.R
 
 @Composable
-internal fun EmpirePremierePoster(film: FilmResult, lead: Talent? = null, historical: Boolean = false) {
+internal fun EmpirePremierePoster(
+    film: FilmResult,
+    lead: Talent? = null,
+    historical: Boolean = false,
+    cast: List<Talent> = emptyList(),
+) {
     val genre = film.genre ?: Genre.DRAMA
     val seed = film.title.hashCode() xor film.actualReleaseDay
-    val photo = remember(lead, film.genre, historical) { lead?.matchingPremierePhoto(film.genre, historical) }
+    val artwork = remember(lead, cast, film.genre, historical) {
+        (listOfNotNull(lead) + cast).distinct().mapNotNull { person ->
+            val image = person.matchingPremierePhoto(film.genre, historical)
+                ?: person.profile().albumPhotos().firstOrNull()
+            image?.let { person to it }
+        }.take(4)
+    }
     val design = remember(genre, seed) {
         val focus = PosterFocus.entries[(seed and Int.MAX_VALUE) % PosterFocus.entries.size]
         EmpirePosterDesign.campaign(genre, seed).first { it.focus == focus }
@@ -51,42 +63,35 @@ internal fun EmpirePremierePoster(film: FilmResult, lead: Talent? = null, histor
     val identity = film.studioIdentity
     val accent = lerp(genreAccent, Color(identity.palette.accentArgb), .4f)
     val background = lerp(Color(0xFF100E19), accent, .20f + design.lighting * .08f)
-    val silhouette = lerp(Color(0xFF100E19), accent, design.costume * .035f)
     val textStyle = if (design.typography % 2 == 0) FontFamily.Serif else FontFamily.SansSerif
     Box(
         Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.BottomCenter
     ) {
-        if (photo != null && lead != null) {
-            Image(
-                painterResource(photo.image),
-                contentDescription = "${lead.displayName} in ${photo.album.label.lowercase()} publicity art",
-                modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter
-            )
-            Canvas(Modifier.matchParentSize()) {
-                drawRect(Brush.verticalGradient(listOf(
-                    background.copy(alpha = .13f), Color.Transparent, Color(0xF5100E19)
-                )))
+        if (artwork.isNotEmpty()) {
+            Row(Modifier.matchParentSize()) {
+                artwork.forEach { (person, photo) ->
+                    Image(
+                        painterResource(photo.image),
+                        contentDescription = "${person.displayName} in ${photo.album.label.lowercase()} publicity art",
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
+                    )
+                }
             }
-        } else Canvas(Modifier.matchParentSize()) {
-            drawRect(Brush.verticalGradient(listOf(background, Color(0xFF100E19))))
+        } else if (genre == Genre.THRILLER || historical) {
+            Image(painterResource(R.drawable.empire_stage_planning), null,
+                Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        } else {
+            Image(painterResource(if (genre == Genre.ACTION) R.drawable.empire_stage_shooting else R.drawable.empire_stage_premiere),
+                null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        }
+        Canvas(Modifier.matchParentSize()) {
             val glow = Offset(size.width * (.22f + design.composition * .08f), size.height * .36f)
-            drawCircle(Brush.radialGradient(listOf(accent, background.copy(alpha = 0f)), glow, size.height * .54f),
-                radius = size.height * .54f, center = glow)
-            val cast = when (design.focus) {
-                PosterFocus.ACTOR -> listOf(.39f to .18f)
-                PosterFocus.ACTRESS -> listOf(.62f to .18f)
-                PosterFocus.ENSEMBLE -> listOf(.29f to .13f, .70f to .13f, .50f to .18f)
-            }
-            cast.forEach { (position, relativeScale) ->
-                val x = size.width * position
-                val scale = size.height * relativeScale
-                drawCircle(silhouette, scale * .48f, Offset(x, size.height * .34f))
-                drawOval(silhouette, Offset(x - scale, size.height * .43f), Size(scale * 2f, size.height * .55f))
-            }
-            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF5100E19)), startY = size.height * .36f))
+            drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = .42f), Color.Transparent), glow, size.height * .64f),
+                radius = size.height * .64f, center = glow)
+            drawRect(Brush.verticalGradient(listOf(background.copy(alpha = .24f), Color.Transparent, Color(0xF5100E19))))
         }
         Row(
             modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
