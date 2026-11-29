@@ -20,14 +20,18 @@ internal fun ReleaseDatePicker(
     selectedDay: Int?,
     genre: Genre,
     studioScreensOnDay: (Int) -> Int = { 0 },
+    directStreaming: Boolean = false,
     onSelect: (Int) -> Unit
 ) {
     var offset by remember(earliestDay) { mutableStateOf(0) }
     val dates = (0..27).map { earliestDay + offset + it }
-    val forecasts = dates.associateWith { calendar.forecast(it, region, appeal, screens, studioScreensOnDay(it), genre) }
+    val forecasts = if (directStreaming) emptyMap() else dates.associateWith {
+        calendar.forecast(it, region, appeal, screens, studioScreensOnDay(it), genre)
+    }
     val best = recommendedReleaseDates(forecasts.values)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Plan your release", style = MaterialTheme.typography.titleMedium)
+        Text(if (directStreaming) "Plan your streaming premiere" else "Plan your release", style = MaterialTheme.typography.titleMedium)
+        if (directStreaming) Text("Streaming only · payment at release")
         Text("Earliest release · ${empireCalendarDate(earliestDay)}")
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             TextButton(enabled = offset > 0, onClick = { offset -= 28 }) { Text("Previous") }
@@ -37,17 +41,24 @@ internal fun ReleaseDatePicker(
         dates.chunked(7).forEach { week ->
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 week.forEach { day ->
-                    val f = forecasts.getValue(day)
+                    val forecast = forecasts[day]
                     Surface(modifier = Modifier.weight(1f).height(54.dp).testTag(if (day == earliestDay) "earliest-release" else "release-day-$day").clickable { onSelect(day) },
                         shape = MaterialTheme.shapes.small,
                         color = if (day == selectedDay) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
                         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(empireCalendarDate(day).substringBefore(' '), maxLines = 1, style = MaterialTheme.typography.labelMedium)
-                            LinearProgressIndicator(progress = { (f.demandMultiplier / 2).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(4.dp))
+                            if (forecast != null) {
+                                LinearProgressIndicator(progress = { (forecast.demandMultiplier / 2).toFloat().coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth().height(4.dp))
+                            }
                         }
                     }
                 }
             }
+        }
+        if (directStreaming) {
+            selectedDay?.let { Text("Streaming premiere · ${empireCalendarDate(it)}") }
+            return@Column
         }
         Text("Demand bars • full bar = 200% of normal")
         Text("Recommended release dates", style = MaterialTheme.typography.titleSmall)

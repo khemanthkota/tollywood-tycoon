@@ -549,14 +549,14 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         Text(if (expanded) "Hide production finances" else "Production finances · ₹${remainingCash}L available")
                     }
                     if (expanded) {
-                    Text("Base film: ₹${p.plan.budget}L • Craft investment: ₹${extra - p.eventLedger.totalCost}L")
-                    Text("Payroll: ₹${payrollReserve}L • Crisis reserve: ₹${responseReserve}L")
-                    Text("Uncommitted cash: ₹${productionFundsAvailable(productionCash,p.plan.budget,payrollReserve,extra,responseReserve)}L")
-                    Text("Event commitments: ₹${p.eventLedger.totalCost}L")
-                    Text("Selected craft decisions: ${save.crafts.size}")
-                    save.crafts.entries.forEach { (craft, investment) ->
-                        Text("${craft.name.replace('_',' ')}: ${investment.name} (+₹${investment.cost}L)")
-                    }
+                        Text("Base film: ₹${p.plan.budget}L • Craft investment: ₹${extra - p.eventLedger.totalCost}L")
+                        Text("Payroll: ₹${payrollReserve}L • Crisis reserve: ₹${responseReserve}L")
+                        Text("Uncommitted cash: ₹${productionFundsAvailable(productionCash,p.plan.budget,payrollReserve,extra,responseReserve)}L")
+                        Text("Event commitments: ₹${p.eventLedger.totalCost}L")
+                        Text("Selected craft decisions: ${save.crafts.size}")
+                        save.crafts.entries.forEach { (craft, investment) ->
+                            Text("${craft.name.replace('_',' ')}: ${investment.name} (+₹${investment.cost}L)")
+                        }
                     }
                 }
             }
@@ -663,6 +663,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 ReleaseDatePicker(
                     releaseCalendar,
                     earliest, "Telugu", p.releaseAppeal(), 100, save.releaseDay, p.plan.genre, ::studioScreensOnDay,
+                    directStreaming = save.ottDeal?.directStreaming == true,
                 ) { day ->
                     val updated = save.copy(releaseDay=day)
                     if (store.write(updated)) save=updated else error="Save failed."
