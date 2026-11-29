@@ -9,21 +9,21 @@ enum class Talent(
     val fee: Int,
     val skill: Int,
     val appeal: Int,
-    private val stageName: String? = null,
+    val displayName: String,
+    val requiresScouting: Boolean = false,
 ) {
-    NEWCOMER(35, 72, 30),
-    ESTABLISHED(120, 78, 65),
-    STAR(280, 82, 90),
-    ANIKA_VELURI(58, 88, 39, "Anika Veluri"),
-    DEV_MARLAPUDI(72, 74, 56, "Dev Marlapudi"),
-    MEERA_VANAM(48, 84, 33, "Meera Vanam"),
-    KIRAN_TELAGAM(84, 79, 62, "Kiran Telagam");
-
-    val requiresScouting get() = stageName != null
-    val displayName get() = stageName ?: name
+    NEWCOMER(35, 72, 30, "Aadi Peddireddi"),
+    ESTABLISHED(120, 78, 65, "Sahiti Navule"),
+    STAR(280, 82, 90, "Rayan Maddirala"),
+    ANIKA_VELURI(58, 88, 39, "Anika Veluri", requiresScouting = true),
+    DEV_MARLAPUDI(72, 74, 56, "Dev Marlapudi", requiresScouting = true),
+    MEERA_VANAM(48, 84, 33, "Meera Vanam", requiresScouting = true),
+    KIRAN_TELAGAM(84, 79, 62, "Kiran Telagam", requiresScouting = true)
 }
-enum class Director(val fee: Int, val skill: Int) {
-    DEBUT(20, 68), EXPERIENCED(75, 82), PREMIUM(150, 91)
+enum class Director(val fee: Int, val skill: Int, val displayName: String) {
+    DEBUT(20, 68, "Leela Mannava"),
+    EXPERIENCED(75, 82, "Rohan Nalluri"),
+    PREMIUM(150, 91, "Veda Dhanikonda")
 }
 data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val director: Director, val budget: Int, val hybrid: HybridFilm? = null) {
