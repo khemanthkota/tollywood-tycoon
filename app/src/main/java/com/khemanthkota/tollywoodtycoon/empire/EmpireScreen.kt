@@ -329,14 +329,15 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
             val theaterNet = save.theaters.sumOf { t -> t.dailyMargin(day,occupancy,ownFilm) - if(BusinessCalendar.monthBoundary(day) && t.operating(day)) t.acquisition.monthly else 0 }
-            val business = BusinessCalendar.closeDay(day,Math.addExact(Math.addExact(save.career.cash,settlement.received),theaterNet-gifts),save.accounts.record(theaterNet.toLong()),save.managers.sumOf { it.salary },reserved)
+            val facilities = closeStudioFacilities(save.owned, day)
+            val business = BusinessCalendar.closeDay(day,Math.addExact(Math.addExact(save.career.cash,settlement.received),theaterNet-gifts),save.accounts.record(theaterNet.toLong()),save.managers.sumOf { it.salary },reserved, operatingExpense = facilities.upkeep)
             val finance = FinanceLedger(business.cash,save.loans,save.overdue)
             val monthly = if(BusinessCalendar.monthBoundary(day)) {
                 val available = (business.cash.toLong()-reserved).coerceAtLeast(0).toInt()
                 val paid = FinanceLedger(available,save.loans,save.overdue).month()
                 FinanceLedger(Math.addExact(business.cash-available,paid.cash),paid.loans,paid.overdue)
             } else finance
-            val updated = save.copy(relationships=relations, gameDay = day, streamingPayments = settlement.remaining, accounts = business.accounts, loans = monthly.loans, overdue = monthly.overdue, career = save.career.copy(cash = monthly.cash, rivals = if(BusinessCalendar.monthBoundary(day)) StudioEvents.rivalMonth(save.career.rivals,day,save.career.seed) else save.career.rivals))
+            val updated = save.copy(relationships=relations, owned = facilities.assets, gameDay = day, streamingPayments = settlement.remaining, accounts = business.accounts, loans = monthly.loans, overdue = monthly.overdue, career = save.career.copy(cash = monthly.cash, rivals = if(BusinessCalendar.monthBoundary(day)) StudioEvents.rivalMonth(save.career.rivals,day,save.career.seed) else save.career.rivals))
             if (store.write(updated)) save = updated else { clockSpeed = 0; error = "Clock save failed." }
         }
     }
@@ -1023,10 +1024,12 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         val eligibility = AssetEligibility(c.completed, achievements)
         val inventory = EmpireAssetCatalog.initialAssets(industry).filter { a -> save.owned.none { it.id == a.id } } + save.owned
         val economy = AssetEconomy(inventory, c.rivals.associate { it.name to it.cash } + ("player" to c.cash)).releaseBookings(save.gameDay)
-        fun transact(action: () -> AssetEconomy) {
+        fun transact(rental: Boolean = false, action: () -> AssetEconomy) {
             try {
                 val result = action()
-                val updated = save.copy(career = c.copy(cash = result.balances.getValue("player"), rivals = c.rivals.map { it.copy(cash = result.balances[it.name] ?: it.cash) }),
+                val playerCash = result.balances.getValue("player")
+                val accounts = if (rental) save.accounts.record(playerCash.toLong() - c.cash) else save.accounts
+                val updated = save.copy(accounts = accounts, career = c.copy(cash = playerCash, rivals = c.rivals.map { it.copy(cash = result.balances[it.name] ?: it.cash) }),
                     owned = result.assets.filter { it.owner != null })
                 if (store.write(updated)) { save = updated; error = ""; audio.event("purchase") } else error = "Save failed."
             } catch (e: Exception) { error = e.message ?: "Asset transaction failed." }
@@ -1104,7 +1107,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             else if (a.debt == 0) {
                 val renter = c.rivals.filter { it.cash >= a.value/10+100 }.maxByOrNull { it.cash }
                 if (renter != null) Button(enabled = pending == null && save.slots.movies.isEmpty(), onClick = {
-                    transact { economy.rent(a.id,renter.name,save.gameDay,30,(a.value/10).coerceAtLeast(1)) }
+                    transact(rental = true) { economy.rent(a.id,renter.name,save.gameDay,30,(a.value/10).coerceAtLeast(1)) }
                 }) { Text("Rent to ${renter.name} • ₹${(a.value/10).coerceAtLeast(1)} lakh") }
                 Button(enabled = pending == null && save.slots.movies.isEmpty() && a.value >= 2, onClick = {
                     transact { economy.mortgage(a.id,"player",a.value/2) }

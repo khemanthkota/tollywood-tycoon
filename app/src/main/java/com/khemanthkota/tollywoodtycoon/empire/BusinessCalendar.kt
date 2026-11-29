@@ -14,13 +14,13 @@ internal object BusinessCalendar {
         require(salaries >= 0)
         return Math.toIntExact(salaries.toLong() + salaries.toLong()*15/100 + if(annualBonus) salaries.toLong() else 0L)
     }
-    fun closeDay(day: Int, cash: Int, accounts: BusinessAccounts, salaries: Int, reserved: Long = 0): BusinessDay {
-        require(day > 0 && reserved >= 0)
+    fun closeDay(day: Int, cash: Int, accounts: BusinessAccounts, salaries: Int, reserved: Long = 0, operatingExpense: Long = 0): BusinessDay {
+        require(day > 0 && reserved >= 0 && operatingExpense >= 0)
         val annual = day % 365 == 0
         val payroll = if(monthBoundary(day)) employeeCost(salaries,annual).toLong() else 0L
-        val profit = accounts.taxableProfit - payroll
+        val profit = Math.subtractExact(Math.subtractExact(accounts.taxableProfit, payroll), operatingExpense)
         val tax = if(annual) profit.coerceAtLeast(0)/4 else 0L
-        val due = Math.addExact(accounts.arrears,Math.addExact(payroll,tax))
+        val due = Math.addExact(accounts.arrears, Math.addExact(operatingExpense, Math.addExact(payroll, tax)))
         val paid = minOf(due,(cash.toLong()-reserved).coerceAtLeast(0))
         return BusinessDay(Math.toIntExact(cash.toLong()-paid),BusinessAccounts(if(annual) 0 else profit,due-paid,if(annual) tax else accounts.lastTax))
     }
