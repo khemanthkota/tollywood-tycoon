@@ -141,8 +141,8 @@ internal data class Save(val career: Career = Career(seed = kotlin.random.Random
 internal fun newStudioSave(seed: Int, difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD): Save =
     Save(career = Career.newStudio(seed, difficulty), requiresOwnedCrew = true)
 
-internal class CareerStore(context: Context) {
-    private val prefs = context.getSharedPreferences("cinema_empire_v1", Context.MODE_PRIVATE)
+internal class CareerStore(context: Context, slot: String = "legacy") {
+    private val prefs = empireCareerPreferences(context, slot)
     var journal by mutableStateOf(CashJournal())
         private set
     private var lastCash: Int? = null
@@ -248,9 +248,13 @@ internal class CareerStore(context: Context) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) = EmpireCareerGame(onBack, modifier)
+
+@Composable
+internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: String = "legacy", showSetup: Boolean = false) {
+    androidx.activity.compose.BackHandler(onBack = onBack)
     val context = LocalContext.current
-    val store = remember { CareerStore(context) }
+    val store = remember(context, slot) { CareerStore(context, slot) }
     val audio = remember { EmpireAudio() }
     val audioPrefs = remember { context.getSharedPreferences("empire_audio", Context.MODE_PRIVATE) }
     var musicVolume by remember { mutableStateOf(audioPrefs.getFloat("music", .25f)) }
@@ -747,7 +751,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             save.contracts.isEmpty() && save.managers.isEmpty() && save.craftStaff.specialists.isEmpty() && save.craftAssets.levels.isEmpty() && save.research.isEmpty()
         Text("Economic difficulty • ${c.difficulty.label}")
         if (save.requiresOwnedCrew) {
-            var setupGuide by remember { mutableStateOf(false) }
+            var setupGuide by remember { mutableStateOf(showSetup) }
             EmpireGameplayAction("Studio setup guide", "Learn which jobs to fund, how to save money for the movie, and how to start your first film.",
                 onClick = { clockSpeed = 0; setupGuide = true })
             if (setupGuide) StudioSetupGuide { setupGuide = false }
@@ -784,7 +788,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             var confirmBankruptcy by remember { mutableStateOf(false) }
             OutlinedButton(onClick={confirmBankruptcy=true}) { Text("Declare bankruptcy") }
             if(confirmBankruptcy) AlertDialog(onDismissRequest={confirmBankruptcy=false},title={Text("Close studio and restart?")},text={Text("This ends your current career, cancels productions and removes assets, debts and film history. Start a new studio.")},confirmButton={TextButton(onClick={
-                val updated = newStudioSave(kotlin.random.Random.nextInt(), c.difficulty)
+                val updated = newStudioSave(kotlin.random.Random.nextInt(), c.difficulty).copy(studioIdentity = save.studioIdentity)
                 if(store.write(updated, reason = "New studio")) { clockSpeed=0; save=updated; pending=null; cast=Talent.NEWCOMER; leadActress=Talent.SRAVYA_GUMMADI; director=Director.DEBUT; confirmBankruptcy=false; error="" } else error="Save failed."
             }) { Text("Restart career") }},dismissButton={TextButton(onClick={confirmBankruptcy=false}) { Text("Cancel") }})
         }
