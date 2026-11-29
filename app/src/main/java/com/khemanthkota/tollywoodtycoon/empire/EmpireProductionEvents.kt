@@ -58,6 +58,15 @@ object EmpireEventFrequency {
 }
 
 internal object ProductionEventSchedule {
+    fun stageDuration(stage: Int): Int = when (stage) {
+        0 -> 15
+        1 -> 45
+        2 -> 20
+        else -> 0
+    }
+
+    val baseDuration = (0..2).sumOf(::stageDuration)
+
     fun stages(stage: Int): List<EventStage> = when (stage) {
         0 -> listOf(EventStage.PREPRODUCTION)
         1 -> listOf(EventStage.SHOOTING)
@@ -73,7 +82,7 @@ internal object ProductionEventSchedule {
         val eventStage = stages(stage).firstOrNull { remaining(it, production) > 0 } ?: return null
         if (eventStage == EventStage.DISTRIBUTION && (releaseDay == null || day < releaseDay)) return null
         val target = EmpireEventFrequency.target(eventStage, production.plan.budget, production.seed)
-        val duration = when (stage) { 0 -> 15; 1 -> 45; 2 -> 20; else -> 0 }
+        val duration = stageDuration(stage)
         val dueDay = readyDay - duration * remaining(eventStage, production) / (target + 1)
         if (day < dueDay) return null
         return EmpireEventCatalog.next(eventStage, production.eventLedger, production.seed, day)
