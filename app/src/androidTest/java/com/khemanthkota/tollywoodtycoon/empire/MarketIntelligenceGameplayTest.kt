@@ -26,7 +26,7 @@ class MarketIntelligenceGameplayTest {
             compose.setContent { EmpireScreen(onBack = {}) }
 
             compose.onNodeWithText("Market").performClick()
-            compose.onNodeWithText("Audience trends • Game day 1").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Audience trends • 1 Jan 2026").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Rival studios").performScrollTo().assertIsDisplayed()
 
             compose.onNodeWithText("Produce").performClick()
