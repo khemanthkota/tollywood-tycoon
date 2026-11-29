@@ -1,7 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
-    val starts = mutableMapOf(CraftStage.entries[stage] to gameDay)
+    val starts = mutableMapOf<CraftStage, Int>()
     var next = maxOf(gameDay, stageReadyDay)
     for (index in stage + 1..CraftStage.entries.lastIndex) {
         starts[CraftStage.entries[index]] = next

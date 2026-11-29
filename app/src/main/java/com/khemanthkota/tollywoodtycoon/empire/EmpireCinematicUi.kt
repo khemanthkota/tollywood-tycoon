@@ -93,8 +93,10 @@ internal fun EmpireGameplayAction(
     onClick: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (emphasized) Button(onClick = onClick, enabled = enabled) { Text(label) }
-        else OutlinedButton(onClick = onClick, enabled = enabled) { Text(label) }
+        Box(Modifier.weight(1f, fill = false)) {
+            if (emphasized) Button(onClick = onClick, enabled = enabled) { Text(label) }
+            else OutlinedButton(onClick = onClick, enabled = enabled) { Text(label) }
+        }
         EmpireHelpIcon(label, explanation)
     }
 }

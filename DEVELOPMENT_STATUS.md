@@ -57,7 +57,7 @@ The checkpoint integrates **4/4 recovered worktrees (100%)**. The program denomi
 
 ## Numbered requirement tracker
 
-A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/71 (1.4%)**, **partial 65/71**, **open 5/71**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
+A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/79 (1.3%)**, **partial 73/79**, **open 5/79**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
 
 | # | Requirement | Status and outstanding acceptance |
 | --- | --- | --- |
@@ -132,6 +132,14 @@ A row is complete only when its requested behaviors have been implemented and ve
 | 69 | Contextual help | Partial · All five major areas expose contextual help. Net worth, annual taxes, and production choices have local explanations. Audit remaining unfamiliar stats and decisions. |
 | 70 | Authorized genre artwork | Partial · Aadi, Sahiti, Sravya, and Vihan have Action, Romance, Comedy, Historical, and Sci-fi looks. Full celebrity coverage and identity verification remain. |
 | 71 | Story-driven cinematic posters | Partial · Location plates, slanted lead and supporting frames, cast credits, lighting, and saved treatments are integrated. Full cast art and on-device premiere/library verification remain. |
+| 72 | Information beside gameplay actions | Partial · Production, distribution and resource actions have paired explanations. Audit every remaining gameplay button before release. |
+| 73 | Automatic in-house selection | Partial · Greenlight and production-stage transitions reserve available internal crews. Verify full phone and TV flows. |
+| 74 | Director alternatives | Partial · Genre, script, director skill, available capacity and crew experience inform role recommendations. Verify breadth and device behavior. |
+| 75 | Accept and override | Partial · A producer can accept the director's quote, choose a different source or keep base crew. Full interaction verification remains. |
+| 76 | Monthly in-house expenses | Partial · Payroll and benefits, maintenance, utilities and insurance enter the studio ledger. Validate across a full device career cycle. |
+| 77 | Account for studio resources once | Partial · Internal bookings have zero film rental cost. Vendor quotes remain movie-specific. Validate release settlement across device saves. |
+| 78 | Concurrent resource availability | Partial · Parked projects reserve remaining stage capacity. Sourcing rejects occupied roles and can suggest outside quotes. Exact date-based bookings and device coverage remain. |
+| 79 | Source comparisons | Partial · Sourcing exposes cost, estimated craft quality, current booking availability and projected stage dates. Exact supplier availability by date and phone/TV verification remain. |
 
 
 ## Career and distribution checkpoint
@@ -180,3 +188,13 @@ Requirements 68–71 are pre-integration gates. Keep Cinema Empire on its develo
 - Seven targeted JVM regressions passed on the first run. The new hybrid-poster case initially lacked the asset economy required by the production engine. After correcting its fixture, the focused rerun passed.
 - The exact APK's on-device SHA-256 matched the packaged file. The targeted API 35 Android poster test passed, including rendering the matched lead and selecting the new sci-fi and drama stills. The emulator career save matched its original bytes.
 - Portrait emulator smoke reached Studio after dismissing a transient System UI hang. The redesigned gradient panel, colored metrics, navigation highlight, and contextual help icon rendered. Full help interaction and TV/layout coverage remain open.
+
+
+## Mandatory resource planning and action help gates
+
+Requirements 72–79 must be complete and verified before release. Completing the previously recorded cinematic gates remains mandatory before main-app integration.
+
+- In-house defaults reserve available roles when Greenlight opens pre-production and when shooting or post-production begins. Assignments from completed phases no longer block later phases.
+- Parked films preserve their uncompleted internal bookings. This uses conservative stage-level capacity rather than a supplier-by-day calendar.
+- Directors assess the story needs, role specialization, available crew and budget. Choosing base crew records an explicit override. Outside quotes spend money only after a producer acts.
+- Monthly operating costs are studio expenses, including upkeep, utilities and insurance. Year-end still handles asset depreciation. The old annual upkeep amount is not also charged through the studio ledger.
