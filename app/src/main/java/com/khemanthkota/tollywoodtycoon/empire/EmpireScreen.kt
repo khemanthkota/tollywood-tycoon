@@ -309,10 +309,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var error by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("Studio") }
     var showCraftStaff by remember { mutableStateOf(false) }
-    fun openCraftStaff() {
-        clockSpeed = 0
-        showCraftStaff = true
-    }
     fun chooseScript(script: StoryScript) {
         selectedScript = script
         originalSelected = false
@@ -332,6 +328,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         })
     }
     var clockSpeed by remember { mutableStateOf(0) }
+    fun openCraftStaff() {
+        clockSpeed = 0
+        showCraftStaff = true
+    }
     var ottDialogSeed by remember { mutableStateOf<Int?>(null) }
     var deadlineJump by remember { mutableStateOf<SimulationDeadline?>(null) }
     var deadlineSettingsOpen by remember { mutableStateOf(false) }
