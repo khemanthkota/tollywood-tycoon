@@ -2,23 +2,70 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import kotlin.random.Random
 
-internal data class CraftQuoteMarket(val day: Int, val scale: ProductionScale) {
+internal data class CraftQuote(val fee: Int, val supplier: String?)
+
+internal data class CraftQuoteMarket(
+    val day: Int,
+    val scale: ProductionScale,
+    val plannedDays: Int = 80,
+    val storyComplexity: Int = 0,
+) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
         val weeklyPressure = Random((day / 7) xor (role.ordinal * 0x3511)).nextInt(-2, 3)
         val scalePremium = scale.ordinal * if (source == CraftInvestment.OUTSOURCED) 3 else 1
-        return (source.cost + (role.weight - 4) / 2 + weeklyPressure + scalePremium).coerceAtLeast(2)
+        val durationPremium = ((plannedDays.toLong() - 80) / 10).coerceIn(-2L, 8L).toInt()
+        val complexityPremium = storyComplexity.coerceIn(0, 4) *
+            if (source == CraftInvestment.OUTSOURCED) 2 else 1
+        return (source.cost + (role.weight - 4) / 2 + weeklyPressure + scalePremium + durationPremium +
+            complexityPremium).coerceAtLeast(2)
+    }
+
+    fun quote(role: FilmCraft, source: CraftInvestment): CraftQuote? {
+        if (source == CraftInvestment.IN_HOUSE) return CraftQuote(0, "Studio crew")
+        if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return CraftQuote(source.cost, null)
+        val options = suppliers.getValue(EmpireManagers.department(role))
+        val rng = Random((day / 7) xor (role.ordinal * 0x26CB) xor (source.ordinal * 0x2D47))
+        if (rng.nextInt(9) == 0) return null
+        val names = if (source == CraftInvestment.OUTSOURCED) options.second else options.first
+        return CraftQuote(fee(role, source), names[rng.nextInt(names.size)])
+    }
+
+    companion object {
+        fun forProduction(day: Int, production: Production): CraftQuoteMarket {
+            val plan = production.plan
+            val plannedDays = CraftStage.entries.sumOf {
+                ProductionEventSchedule.plannedStageDuration(it.ordinal, plan.creativeControl)
+            } + production.eventLedger.delayDays
+            val blendedGenres = (plan.hybrid?.genres?.size ?: 1) - 1
+            val storyScope = when (production.script) {
+                StoryScript.LAST_CONVOY -> 2
+                StoryScript.SIGNAL_ROOM -> 1
+                else -> if (plan.genre in setOf(Genre.ACTION, Genre.THRILLER)) 1 else 0
+            }
+            return CraftQuoteMarket(day, plan.hybrid?.scale ?: ProductionScale.INDEPENDENT, plannedDays, blendedGenres + storyScope)
+        }
+
+        private val suppliers = mapOf(
+            Department.CREATIVE to (listOf("Mitra Story Collective", "Nilaa Creative Desk") to listOf("Monsoon Script House", "Kitewing Creative")),
+            Department.PRODUCTION to (listOf("Blue Banyan Crew", "Copper Crane Unit") to listOf("Palmline Production Services", "Gulmohar Stageworks")),
+            Department.TECHNICAL to (listOf("Saffron Edit Bench", "Indigo Signal Crew") to listOf("Lantern Postworks", "Riverglass Technical")),
+            Department.MARKETING to (listOf("Marigold Publicity Desk", "Pepper Kite Media") to listOf("Violet Reel Publicity", "Teal Gate Distribution")),
+            Department.TALENT to (listOf("Jasmine Casting Desk", "Crescent Auditions") to listOf("Aster Casting House", "First Light Casting")),
+            Department.FINANCE to (listOf("Indigo Ledger Desk", "Tamarind Accounts") to listOf("Copper Key Advisory", "Silver Peepal Finance")),
+        )
     }
 }
 
 internal data class CraftSourcingPlan(
     val assignments: Map<FilmCraft, CraftInvestment>,
     val fees: Map<FilmCraft, Int> = emptyMap(),
+    val suppliers: Map<FilmCraft, String> = emptyMap(),
 ) {
     val cost: Int get() = EmpireProductionCrafts.assess(assignments, fees).extraCost
 
-    fun fee(role: FilmCraft, source: CraftInvestment, market: CraftQuoteMarket): Int =
-        if (assignments[role] == source) fees[role] ?: source.cost else market.fee(role, source)
+    fun quote(role: FilmCraft, source: CraftInvestment, market: CraftQuoteMarket): CraftQuote? =
+        if (assignments[role] == source) CraftQuote(fees[role] ?: source.cost, suppliers[role]) else market.quote(role, source)
 
     fun assign(
         stage: CraftStage,
@@ -28,9 +75,18 @@ internal data class CraftSourcingPlan(
         market: CraftQuoteMarket,
     ): CraftSourcingPlan? {
         val updated = EmpireProductionCrafts.source(assignments, stage, roles, source, Long.MAX_VALUE) ?: return null
-        if (source == null) return copy(assignments = updated, fees = fees - roles.toSet())
-        val revisedFees = fees + roles.associateWith { fee(it, source, market) }
-        return CraftSourcingPlan(updated, revisedFees).takeIf { it.cost <= budget }
+        if (source == null) return copy(
+            assignments = updated,
+            fees = fees - roles.toSet(),
+            suppliers = suppliers - roles.toSet(),
+        )
+        val quoted = roles.associateWith { quote(it, source, market) ?: return null }
+        val assignedSuppliers = quoted.mapNotNull { (role, price) -> price.supplier?.let { role to it } }.toMap()
+        return CraftSourcingPlan(
+            updated,
+            fees + quoted.mapValues { it.value.fee },
+            (suppliers - roles.toSet()) + assignedSuppliers,
+        ).takeIf { it.cost <= budget }
     }
 
     fun autoPlan(stage: CraftStage, budget: Long, filmBudget: Int, market: CraftQuoteMarket): CraftSourcingPlan {

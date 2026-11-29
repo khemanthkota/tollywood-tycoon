@@ -48,7 +48,8 @@ private fun decodeProduction(p: JSONObject): Production =
         eventLedger = EmpireEventPersistence.decode(p.optJSONObject("eventLedger")),
         script = StoryScript.fromSave(p.optString("storyScript")),
         originalPremise = p.optString("originalPremise").takeIf { it.isNotBlank() },
-        craftFees = CraftQuotePersistence.decode(p.optJSONObject("craftFees"))
+        craftFees = CraftQuotePersistence.decode(p.optJSONObject("craftFees")),
+        craftSuppliers = CraftQuotePersistence.decodeSuppliers(p.optJSONObject("craftSuppliers"))
     )
 
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
@@ -58,6 +59,7 @@ private fun encodeProduction(p: Production): JSONObject = JSONObject().put("titl
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
             .put("storyScript", p.script?.name ?: "").put("originalPremise", p.originalPremise ?: "")
             .put("craftFees", CraftQuotePersistence.encode(p.craftFees))
+            .put("craftSuppliers", CraftQuotePersistence.encodeSuppliers(p.craftSuppliers))
 
 private fun encodeOtt(offer: RightsOffer?): Any = offer?.let { JSONObject().put("buyer",it.buyer).put("guarantee",it.guaranteedLakh).put("bonus",it.bonusLakh).put("threshold",it.grossThresholdLakh).put("window",it.theatricalWindowDays).put("direct",it.directStreaming) } ?: JSONObject.NULL
 private fun decodeOtt(j: JSONObject?): RightsOffer? = j?.let { RightsOffer(it.getString("buyer"),RightsCategory.OTT,it.getInt("guarantee"),it.optInt("bonus"),it.optInt("threshold"),it.optInt("window"),it.optBoolean("direct")) }
@@ -791,12 +793,12 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val craftBudget = productionFundsAvailable(
                 productionCash, p.plan.budget, payrollReserve, p.eventLedger.totalCost, responseReserve,
             )
-            val craftMarket = CraftQuoteMarket(save.gameDay, p.plan.hybrid?.scale ?: ProductionScale.INDEPENDENT)
-            val craftPlan = CraftSourcingPlan(save.crafts, p.craftFees)
+            val craftMarket = CraftQuoteMarket.forProduction(save.gameDay, p)
+            val craftPlan = CraftSourcingPlan(save.crafts, p.craftFees, p.craftSuppliers)
             fun applyCraftPlan(plan: CraftSourcingPlan) {
                 val movie = save.pending ?: return
                 val updated = save.copy(
-                    pending = movie.copy(craftFees = plan.fees),
+                    pending = movie.copy(craftFees = plan.fees, craftSuppliers = plan.suppliers),
                     crafts = plan.assignments,
                     ottOffers = repriceCraftOffers(plan),
                 )
@@ -855,11 +857,11 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 EmpireCraftSourcing(
                     craftStage, craftPlan, craftBudget, p.plan.budget, craftMarket,
                     onAssign = { roles, investment ->
-                        val latest = CraftSourcingPlan(save.crafts, save.pending?.craftFees.orEmpty())
+                        val latest = CraftSourcingPlan(save.crafts, save.pending?.craftFees.orEmpty(), save.pending?.craftSuppliers.orEmpty())
                         latest.assign(craftStage, roles, investment, craftBudget, craftMarket)?.let(::applyCraftPlan)
                     },
                     onAutoPlan = {
-                        val latest = CraftSourcingPlan(save.crafts, save.pending?.craftFees.orEmpty())
+                        val latest = CraftSourcingPlan(save.crafts, save.pending?.craftFees.orEmpty(), save.pending?.craftSuppliers.orEmpty())
                         applyCraftPlan(latest.autoPlan(craftStage, craftBudget, p.plan.budget, craftMarket))
                     },
                     onDismiss = { showCraftSources = false },
