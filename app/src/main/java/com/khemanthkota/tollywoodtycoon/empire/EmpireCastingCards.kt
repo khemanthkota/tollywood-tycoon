@@ -1,5 +1,6 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import com.khemanthkota.tollywoodtycoon.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -92,7 +97,7 @@ internal fun EmpireCelebrityProfile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                CelebrityInitials(profile)
+                CelebrityInitials(profile, 64.dp)
                 Text(profile.name)
             }
         },
@@ -116,10 +121,32 @@ internal fun EmpireCelebrityProfile(
 }
 
 @Composable
-private fun CelebrityInitials(profile: CelebrityProfile) {
+private fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp) {
+    val portrait = when (profile.talent) {
+        Talent.NEWCOMER -> R.drawable.empire_portrait_aadi
+        Talent.ESTABLISHED -> R.drawable.empire_portrait_sahiti
+        Talent.STAR -> R.drawable.empire_portrait_rayan
+        Talent.ANIKA_VELURI -> R.drawable.empire_portrait_anika
+        Talent.DEV_MARLAPUDI -> R.drawable.empire_portrait_dev
+        Talent.MEERA_VANAM -> R.drawable.empire_portrait_meera
+        Talent.KIRAN_TELAGAM -> R.drawable.empire_portrait_kiran
+        null -> when (profile.name) {
+            Director.DEBUT.displayName -> R.drawable.empire_portrait_leela
+            Director.EXPERIENCED.displayName -> R.drawable.empire_portrait_rohan
+            Director.PREMIUM.displayName -> R.drawable.empire_portrait_veda
+            else -> null
+        }
+        else -> null
+    }
+    if (portrait != null) {
+        Surface(shape = CircleShape, modifier = Modifier.size(size)) {
+            Image(painterResource(portrait), contentDescription = null, contentScale = ContentScale.Crop)
+        }
+        return
+    }
     val initials = profile.name.split(' ').take(2).joinToString("") { it.first().toString() }
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             Text(initials, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
     }
