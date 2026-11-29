@@ -1,0 +1,77 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+
+@Composable
+internal fun EmpireToolbar(
+    day: Int,
+    speed: Int,
+    onSpeed: (Int) -> Unit,
+    onBack: () -> Unit,
+    onFinances: () -> Unit,
+    onAudio: () -> Unit
+) {
+    var speedMenu by remember { mutableStateOf(false) }
+    var studioMenu by remember { mutableStateOf(false) }
+    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = .94f)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Games") }
+            Text(empireCalendarDate(day), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Box {
+                TextButton(onClick = { speedMenu = true }, modifier = Modifier.testTag("clock-speed")) {
+                    Text(if (speed == 0) "Paused" else "${speed}×")
+                }
+                DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
+                    listOf(0, 1, 2, 5, 10).forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(if (option == 0) "Pause" else "${option}×") },
+                            onClick = { onSpeed(option); speedMenu = false }
+                        )
+                    }
+                }
+            }
+            Box {
+                TextButton(onClick = { studioMenu = true }) { Text("More") }
+                DropdownMenu(expanded = studioMenu, onDismissRequest = { studioMenu = false }) {
+                    DropdownMenuItem(text = { Text("Studio finances and stats") }, onClick = { studioMenu = false; onFinances() })
+                    DropdownMenuItem(text = { Text("Audio settings") }, onClick = { studioMenu = false; onAudio() })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EmpireBottomNavigation(current: String, onSelect: (String) -> Unit) {
+    val destinations = listOf("Studio" to "⌂", "Produce" to "▷", "Market" to "↗", "Assets" to "▣", "Career" to "★")
+    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = .96f)) {
+        Row(Modifier.fillMaxWidth().selectableGroup()) {
+            destinations.forEach { (name, symbol) ->
+                val selected = current == name
+                val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                Column(
+                    Modifier.weight(1f).heightIn(min = 52.dp).selectable(
+                        selected = selected, role = Role.Tab, onClick = { onSelect(name) }
+                    ).padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(symbol, color = color, style = MaterialTheme.typography.titleMedium)
+                    Text(name, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}

@@ -28,6 +28,7 @@ class EmpireGameplayTest {
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Smoke Test Film")
             tap("Greenlight movie")
             compose.onNodeWithText("Complete Pre-production").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("clock-speed").performClick()
             compose.onNodeWithText("10×").performClick()
             fun awaitDay(day: Int) {
                 compose.waitUntil(timeoutMillis = 120000) {
@@ -59,10 +60,12 @@ class EmpireGameplayTest {
             awaitDay(CareerStore(context).load().stageReadyDay)
             tap("Complete Post-production")
             awaitDay(CareerStore(context).load().stageReadyDay)
+            compose.onNodeWithTag("clock-speed").performClick()
             compose.onNodeWithText("Pause").performClick()
             compose.onNodeWithTag("earliest-release").performScrollTo().performClick()
             compose.waitForIdle()
             assertNotNull(CareerStore(context).load().releaseDay)
+            compose.onNodeWithTag("clock-speed").performClick()
             compose.onNodeWithText("10×").performClick()
             awaitDay(CareerStore(context).load().stageReadyDay)
             tap("Premiere movie")
@@ -98,6 +101,7 @@ class EmpireGameplayTest {
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Smoke Test Film")
             tap("Greenlight movie")
             compose.onNodeWithText("Complete Pre-production").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("clock-speed").performClick()
             compose.onNodeWithText("10×").performClick()
             fun awaitDay(day: Int) {
                 compose.waitUntil(timeoutMillis = 120000) {
@@ -129,6 +133,7 @@ class EmpireGameplayTest {
             awaitDay(CareerStore(context).load().stageReadyDay)
             tap("Complete Post-production")
             awaitDay(CareerStore(context).load().stageReadyDay)
+            compose.onNodeWithTag("clock-speed").performClick()
             compose.onNodeWithText("Pause").performClick()
             compose.onNodeWithTag("release-day-${CareerStore(context).load().gameDay + 1}").performScrollTo().performClick()
             compose.waitForIdle()

@@ -27,12 +27,12 @@ internal fun ReleaseDatePicker(
     val best = dates.sortedByDescending { forecasts.getValue(it).let { f -> f.occupancy * f.availableScreens } }.take(3)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Plan your release", style = MaterialTheme.typography.titleMedium)
-        Text("Earliest release: game day ${earliestDay+1}")
+        Text("Earliest release · ${empireCalendarDate(earliestDay)}")
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             TextButton(enabled = offset > 0, onClick = { offset -= 28 }) { Text("Previous") }
             TextButton(enabled = offset < 336, onClick = { offset += 28 }) { Text("Next") }
         }
-        Text("Days ${dates.first()+1}–${dates.last()+1}")
+        Text("${empireCalendarDate(dates.first())} – ${empireCalendarDate(dates.last())}")
         dates.chunked(7).forEach { week ->
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 week.forEach { day ->
@@ -41,7 +41,7 @@ internal fun ReleaseDatePicker(
                         shape = MaterialTheme.shapes.small,
                         color = if (day == selectedDay) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
                         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Text("${day%365+1}", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                            Text(empireCalendarDate(day).substringBefore(' '), maxLines = 1, style = MaterialTheme.typography.labelMedium)
                             LinearProgressIndicator(progress = (f.demandMultiplier/2).toFloat().coerceIn(0f,1f), modifier = Modifier.fillMaxWidth().height(4.dp))
                         }
                     }
@@ -53,12 +53,12 @@ internal fun ReleaseDatePicker(
         best.forEach { day ->
             val f = forecasts.getValue(day)
             OutlinedButton(onClick = { onSelect(day) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Day ${day+1} • ${(f.occupancy*100).roundToInt()}% occupancy • ${f.availableScreens} screens")
+                Text("${empireCalendarDate(day)} • ${(f.occupancy*100).roundToInt()}% occupancy • ${f.availableScreens} screens")
             }
         }
         selectedDay?.let { day ->
             val f = calendar.forecast(day, region, appeal, screens, studioScreensOnDay(day))
-            Text("Game day ${day+1} • Expected occupancy ${(f.occupancy*100).roundToInt()}%")
+            Text("${empireCalendarDate(day)} • Expected occupancy ${(f.occupancy*100).roundToInt()}%")
             Text("Available screens: ${f.availableScreens}")
             if (f.studioScreens > 0) Text("Studio screens included: ${f.studioScreens}")
             Text("Demand: ${(f.demandMultiplier*100).roundToInt()}% of normal")

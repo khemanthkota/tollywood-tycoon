@@ -8,9 +8,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -290,13 +287,29 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         } catch (e: Exception) { error = e.message ?: "Cannot complete film." }
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFFFD080), secondary = Color(0xFF75D9E8), background = Color(0xFF101522), surface = Color(0xFF192235))) {
-    Surface(modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onBack) { Text("Back to games") }
-            TextButton(onClick = { audio.cue(); audioSettings = true }) { Text("Audio settings") }
-        }
+    Box(modifier.fillMaxSize()) {
+    val scene = when (tab) {
+        "Produce" -> if (pending == null) 0 else save.stage
+        "Market", "Career" -> 3
+        "Assets" -> 2
+        else -> 1
+    }
+    EmpireStageScene(scene)
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        var showFinances by remember { mutableStateOf(false) }
+        EmpireToolbar(save.gameDay, clockSpeed, { if (loaded.isSuccess) clockSpeed = it }, onBack,
+            { showFinances = true }, { audio.cue(); audioSettings = true })
+        if (showFinances) AlertDialog(
+            onDismissRequest = { showFinances = false },
+            title = { Text("Studio finances and stats") },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Cash ₹${c.cash} lakh")
+                Text("Available to spend ₹${studioSpendingCash.coerceAtLeast(0)} lakh")
+                Text("Films ${c.completed} · Level ${c.unlocked}")
+                Text("Credibility ${c.credibility} · Audience ${c.audience}")
+            } },
+            confirmButton = { TextButton(onClick = { showFinances = false }) { Text("Close") } }
+        )
         if (audioSettings) AlertDialog(
             onDismissRequest = { audioSettings = false },
             title = { Text("Studio audio") },
@@ -311,22 +324,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             } },
             confirmButton = { TextButton(onClick = { audioSettings = false }) { Text("Done") } }
         )
-        Text("Cinema Empire", style = MaterialTheme.typography.headlineMedium)
-        Text("Game day ${save.gameDay+1} • Year ${2026+save.gameDay/365}")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf(0,1,2,5,10).forEach { speed -> FilterChip(selected = clockSpeed == speed, onClick = { clockSpeed = speed }, label = { Text(if (speed == 0) "Pause" else "${speed}×") }) }
-        }
         if (loaded.isFailure) {
             Text("Career save could not be read. Existing data has not been overwritten.")
             return@Column
         }
-        Text("Cash: ₹${c.cash} lakh | Films: ${c.completed}")
-        Text("Credibility: ${c.credibility} | Audience: ${c.audience} | Level: ${c.unlocked}")
-        val tabs = listOf("Studio","Produce","Market","Assets","Career")
-        ScrollableTabRow(selectedTabIndex = tabs.indexOf(tab), edgePadding = 0.dp) {
-            tabs.forEach { name -> Tab(selected = tab == name, onClick = { audio.cue(); tab = name }, text = { Text(name) }) }
-        }
-        if (pending != null) TextButton(onClick = { audio.cue(); tab = "Produce" }) { Text("Active production • resume") }
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
         resultPopup?.let { (film, payment) ->
             val animatedGross by animateIntAsState(targetValue = film.gross, animationSpec = tween(1200))
@@ -337,9 +338,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     val pendingAmount = payment?.amount ?: 0
                     Text("Profit at release ₹${film.profit.toLong() - pendingAmount} lakh")
                     if (payment != null && payment.amount > 0) {
-                        val year = 2026 + payment.dueDay / 365
-                        val day = payment.dueDay % 365 + 1
-                        Text("OTT payment due from ${payment.buyer} · ₹${payment.amount} lakh · Year $year, day $day")
+                        Text("OTT payment due from ${payment.buyer} · ₹${payment.amount} lakh · ${empireCalendarDate(payment.dueDay)}")
                         Text("Profit after OTT payment ₹${film.profit} lakh")
                     } else if (!film.ottSold) {
                         Text("OTT rights available to sell after release")
@@ -351,9 +350,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 confirmButton = { Button(onClick = { resultPopup = null }) { Text("Continue") } })
         }
         key(tab) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (tab == "Studio") {
         Text("Studio command center", style = MaterialTheme.typography.headlineSmall)
+        Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth()) { Text("Start / resume production") }
         var showMilestones by remember { mutableStateOf(false) }
         OutlinedButton(onClick={showMilestones=true}) { Text("Career achievements") }
         if(showMilestones) AlertDialog(onDismissRequest={showMilestones=false},title={Text("Studio milestones")},text={Column {
@@ -403,37 +403,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }) { Text("Restart career") }},dismissButton={TextButton(onClick={confirmBankruptcy=false}) { Text("Cancel") }})
         }
         if(save.managers.isNotEmpty()) Text("Managers automatically send affordable birthday gifts.")
-        Card(Modifier.fillMaxWidth()) {
-            Canvas(Modifier.fillMaxWidth().height(130.dp)) {
-                val w = size.width
-                val h = size.height
-                drawRect(Color(0xFF101522))
-                for (i in 0..7) {
-                    val x = w*i/8
-                    drawLine(Color(0xFF29405A), Offset(x,0f), Offset(w/2+(x-w/2)*1.8f,h), 2f)
-                }
-                drawRect(Color(0xFF263A50), Offset(w*.22f,h*.15f), Size(w*.56f,h*.58f))
-                drawRect(Color(0xFF75D9E8), Offset(w*.25f,h*.19f), Size(w*.5f,h*.45f))
-                drawRect(Color(0xFF101522), Offset(w*.28f,h*.22f), Size(w*.44f,h*.39f))
-                drawCircle(Color(0xFFFFD080), h*.07f, Offset(w*.5f,h*.41f))
-                drawLine(Color(0xFFFFD080),Offset(w*.1f,h*.1f),Offset(w*.35f,h*.65f),4f)
-                drawLine(Color(0xFFFFD080),Offset(w*.9f,h*.1f),Offset(w*.65f,h*.65f),4f)
-            }
-            Text("STAGE 01  •  STUDIO OPERATIONS", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.secondary)
-            Row(Modifier.fillMaxWidth().padding(12.dp),horizontalArrangement=Arrangement.SpaceEvenly) {
-                TextButton(onClick={tab="Produce"}) { Text("Production") }
-                TextButton(onClick={tab="Market"}) { Text("Industry") }
-                TextButton(onClick={tab="Assets"}) { Text("Assets") }
-            }
-        }
-        Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth()) { Text("Start / resume production") }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { audio.cue(); tab = "Assets" }) { Text("Equipment") }
-            OutlinedButton(onClick = { audio.cue(); tab = "Market" }) { Text("Industry") }
-        }
         var showNews by remember { mutableStateOf(false) }
         OutlinedButton(onClick={showNews=true}) { Text("Industry news") }
-        if(showNews) AlertDialog(onDismissRequest={showNews=false},title={Text("Industry news • Day ${save.gameDay+1}")},text={Column(Modifier.verticalScroll(rememberScrollState())) { IndustryNews.headlines(save.gameDay,c,save.history).forEach { Text(it); HorizontalDivider() } }},confirmButton={TextButton(onClick={showNews=false}) { Text("Close") }})
+        if(showNews) AlertDialog(onDismissRequest={showNews=false},title={Text("Industry news • ${empireCalendarDate(save.gameDay)}")},text={Column(Modifier.verticalScroll(rememberScrollState())) { IndustryNews.headlines(save.gameDay,c,save.history).forEach { Text(it); HorizontalDivider() } }},confirmButton={TextButton(onClick={showNews=false}) { Text("Close") }})
         val last = save.history.lastOrNull()
         if (last != null) {
             Card { Column(Modifier.padding(12.dp)) {
@@ -482,11 +454,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val fraction = if (duration == 0) 1f else elapsed.toFloat() / duration
             val overall = (listOf(0, 15, 60, 80)[stage] + baseDuration * fraction) / 80f
             Box(Modifier.fillMaxWidth().heightIn(min = 180.dp)) {
-                EmpireStageScene(stage)
                 Column(Modifier.padding(16.dp)) {
                     Text(p.plan.title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
                     Text("Stage ${stage+1} of 4 • ${stages[stage]}", color = Color.White)
-                    Text("Game day ${save.gameDay + 1}", color = Color.White)
                     if (remaining > 0) Text("$remaining game days remaining", color = Color.White)
                     val activities = listOf(
                         listOf("Script development","Casting discussions","Location scouting","Crew and schedule preparation"),
@@ -498,9 +468,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     Text("Now: ${activities[activityIndex]}", color = Color.White)
                     val activity = when {
                         queuedEvent != null -> queuedEvent.title
-                        remaining > 0 -> "Stage ready on game day ${save.stageReadyDay + 1}"
+                        remaining > 0 -> "Stage ready ${empireCalendarDate(save.stageReadyDay)}"
                         stage == 3 && save.releaseDay == null -> "Choose a release date"
-                        stage == 3 && forecastRelease > save.gameDay -> "Release booked for game day ${forecastRelease + 1}"
+                        stage == 3 && forecastRelease > save.gameDay -> "Release booked for ${empireCalendarDate(forecastRelease)}"
                         else -> "Ready to continue"
                     }
                     Text(activity, color = Color.White)
@@ -508,7 +478,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     Text("Production work: ${(overall*100).toInt()}%", color = Color.White)
                     LinearProgressIndicator(progress = overall, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
-                    Text("Estimated release: Year ${2026+forecastRelease/365} • Day ${forecastRelease%365+1}", color = Color.White)
+                    Text("Estimated release: ${empireCalendarDate(forecastRelease)}", color = Color.White)
                     Text("Current stage: ${(fraction*100).toInt()}%", color = Color.White)
                     LinearProgressIndicator(progress = fraction, modifier = Modifier.fillMaxWidth())
                 }
@@ -1001,6 +971,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         }
         }
+        EmpireBottomNavigation(tab) { name -> audio.cue(); tab = name }
     }
     }
 }
