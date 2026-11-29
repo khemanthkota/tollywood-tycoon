@@ -555,7 +555,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             if (showOtt) {
                 val signed = save.ottDeal
                 AlertDialog(onDismissRequest = { showOtt = false }, title = { Text("Streaming rights") },
-                    text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                    text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (signed != null) Text("${signed.buyer}: ₹${signed.guaranteedLakh}L • ${if(signed.directStreaming) "Direct OTT" else "${signed.theatricalWindowDays}-day theatrical window"}")
                         else {
                             val offers = save.ottOffers
@@ -564,25 +564,32 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                 if(store.write(updated)) save=updated else error="Save failed."
                             }
                             offers.forEachIndexed { index, deal ->
-                                Text("${deal.offer.buyer} • ₹${deal.offer.guaranteedLakh}L")
-                                Text(if(deal.offer.directStreaming) "Direct OTT • no box office" else "${deal.offer.theatricalWindowDays}-day window • bonus ₹${deal.offer.bonusLakh}L")
-                                if(deal.status == DealStatus.OPEN) {
-                                    if(!deal.offer.directStreaming) Row(Modifier.horizontalScroll(rememberScrollState())) {
-                                        listOf(14,28,56,90).forEach { window ->
-                                            FilterChip(selected=deal.offer.theatricalWindowDays==window,onClick={
-                                                val previous=deal.offer.theatricalWindowDays
-                                                val revised=deal.offer.copy(theatricalWindowDays=window,guaranteedLakh=(deal.offer.guaranteedLakh.toLong()*(150-window)/(150-previous)).toInt())
-                                                persistOffers(offers.mapIndexed { i,old -> if(i==index) old.copy(offer=revised) else old })
-                                            },label={Text("$window days")})
-                                        }
-                                    }
-                                    TextButton(onClick = { persistOffers(offers.mapIndexed { i, old -> if(i==index) old.counter(old.offer.guaranteedLakh*120/100,c.credibility) else old }) }) { Text("Counter +20%") }
-                                    TextButton(onClick = {
+                                StreamingComparisonCard(
+                                    deal,
+                                    changeWindow = { window ->
+                                        val previous = deal.offer.theatricalWindowDays
+                                        val revised = deal.offer.copy(
+                                            theatricalWindowDays = window,
+                                            guaranteedLakh = (deal.offer.guaranteedLakh.toLong() *
+                                                (150 - window) / (150 - previous)).toInt()
+                                        )
+                                        persistOffers(offers.mapIndexed { i, old -> if (i == index) old.copy(offer = revised) else old })
+                                    },
+                                    counter = {
+                                        persistOffers(offers.mapIndexed { i, old ->
+                                            if (i == index) old.counter(old.offer.guaranteedLakh * 120 / 100, c.credibility) else old
+                                        })
+                                    },
+                                    accept = {
                                         val updated = save.copy(ottDeal = deal.offer)
-                                        if(store.write(updated)) { save=updated; showOtt=false } else error="Save failed."
-                                    }) { Text("Accept ${deal.offer.buyer}") }
-                                    TextButton(onClick = { persistOffers(offers.mapIndexed { i, old -> if(i==index) old.copy(status=DealStatus.WALKED_AWAY) else old }) }) { Text("Reject") }
-                                } else Text("Offer closed")
+                                        if (store.write(updated)) { save = updated; showOtt = false } else error = "Save failed."
+                                    },
+                                    reject = {
+                                        persistOffers(offers.mapIndexed { i, old ->
+                                            if (i == index) old.copy(status = DealStatus.WALKED_AWAY) else old
+                                        })
+                                    }
+                                )
                             }
                         }
                     } }, confirmButton = { TextButton(onClick = { showOtt=false }) { Text("Close") } })
