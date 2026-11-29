@@ -21,6 +21,16 @@ data class EventLedger(val pendingId: String? = null, val decisions: List<EventD
     val totalCost get() = decisions.sumOf { it.cost }
     val qualityDelta get() = decisions.sumOf { it.quality }
     val delayDays get() = decisions.sumOf { it.delay }
+
+    internal val balancedQualityDelta: Int
+        get() {
+            val gains = decisions.sumOf { it.quality.coerceAtLeast(0).toLong() }
+            val penalties = decisions.sumOf { it.quality.coerceAtMost(0).toLong() }
+            // The first ten gains count in full. Later gains approach fifteen extra points.
+            val extraGains = (gains - 10).coerceAtLeast(0)
+            val bonus = gains.coerceAtMost(10) + 15 * extraGains / (15 + extraGains)
+            return (bonus + penalties).coerceAtLeast(Int.MIN_VALUE.toLong()).toInt()
+        }
 }
 
 object EmpireEventCatalog {
@@ -83,9 +93,9 @@ internal object ProductionEventSchedule {
         EmpireEventFrequency.remaining(stage, production.eventLedger, production.plan.budget, production.seed)
 }
 
-internal fun EventLedger.ottQualityFactor(): Int = (100 + qualityDelta * 2).coerceIn(50, 150)
+internal fun EventLedger.ottQualityFactor(): Int = (100L + balancedQualityDelta * 2L).coerceIn(50, 150).toInt()
 
-internal fun Production.releaseAppeal(): Int = (plan.cast.appeal + eventLedger.qualityDelta).coerceIn(0, 100)
+internal fun Production.releaseAppeal(): Int = (plan.cast.appeal + eventLedger.balancedQualityDelta).coerceIn(0, 100)
 
 internal fun Production.crisisReserve(response: Response?): Int =
     response?.cost ?: if (event) Response.values().minOf { it.cost } else 0
