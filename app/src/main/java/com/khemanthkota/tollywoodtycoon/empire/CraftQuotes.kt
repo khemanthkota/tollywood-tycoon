@@ -14,6 +14,7 @@ internal data class CraftQuoteMarket(
     val stageStarts: Map<CraftStage, Int> = emptyMap(),
     val directorSkill: Int = 0,
     val genreNeeds: Set<FilmCraft> = emptySet(),
+    val requiresOwnedCrew: Boolean = false,
 ) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
@@ -28,12 +29,12 @@ internal data class CraftQuoteMarket(
 
     fun quote(role: FilmCraft, source: CraftInvestment): CraftQuote? {
         if (source == CraftInvestment.IN_HOUSE) {
-            return if (role in parkedBookings) null else CraftQuote(0, "Studio crew")
+            return if (role in parkedBookings || (requiresOwnedCrew && role !in specialists)) null else CraftQuote(0, "Studio crew")
         }
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return CraftQuote(source.cost, null)
         val options = suppliers.getValue(EmpireManagers.department(role))
         val rng = Random((day / 7) xor (role.ordinal * 0x26CB) xor (source.ordinal * 0x2D47))
-        if (rng.nextInt(9) == 0) return null
+        if (rng.nextInt(9) == 0 && (!requiresOwnedCrew || source == CraftInvestment.FREELANCE)) return null
         val names = if (source == CraftInvestment.OUTSOURCED) options.second else options.first
         return CraftQuote(fee(role, source), names[rng.nextInt(names.size)])
     }
@@ -49,6 +50,7 @@ internal data class CraftQuoteMarket(
 
     fun canReserve(role: FilmCraft, assignments: Map<FilmCraft, CraftInvestment>): Boolean {
         if (role in parkedBookings) return false
+        if (requiresOwnedCrew) return role in specialists
         val department = EmpireManagers.department(role)
         fun sameCrew(craft: FilmCraft) = craft.stage == role.stage && EmpireManagers.department(craft) == department
         val used = parkedBookings.count(::sameCrew) +
@@ -99,7 +101,8 @@ internal data class CraftSourcingPlan(
         budget: Long,
         market: CraftQuoteMarket,
     ): CraftSourcingPlan? {
-        val updated = EmpireProductionCrafts.source(assignments, stage, roles, source, Long.MAX_VALUE) ?: return null
+        if (market.requiresOwnedCrew && source == CraftInvestment.BASE_CREW) return null
+        val updated = EmpireProductionCrafts.source(assignments, stage, roles, source, Long.MAX_VALUE, !market.requiresOwnedCrew) ?: return null
         if (source == null) return copy(
             assignments = updated,
             fees = fees - roles.toSet(),
@@ -115,6 +118,9 @@ internal data class CraftSourcingPlan(
             (suppliers - roles.toSet()) + assignedSuppliers,
         ).takeIf { it.cost <= budget }
     }
+
+    fun completeWithin(budget: Long): Boolean =
+        cost <= budget && FilmCraft.entries.all { assignments[it] in CraftInvestment.sourceOptions }
 
     fun reserveInHouse(stage: CraftStage, budget: Long, market: CraftQuoteMarket): CraftSourcingPlan {
         var updated = this
@@ -133,7 +139,7 @@ internal data class CraftSourcingPlan(
     }
 
     fun autoPlan(stage: CraftStage, budget: Long, filmBudget: Int, market: CraftQuoteMarket): CraftSourcingPlan {
-        val cap = minOf(budget, maxOf(cost.toLong(), filmBudget.toLong() / 6))
+        val cap = if (market.requiresOwnedCrew) budget else minOf(budget, maxOf(cost.toLong(), filmBudget.toLong() / 6))
         if (cost > cap) return this
         val roles = FilmCraft.entries.filter { it.stage.ordinal >= stage.ordinal && it !in assignments }
             .sortedByDescending { it.weight }
@@ -142,6 +148,14 @@ internal data class CraftSourcingPlan(
             plan = plan.assign(stage, listOf(role), CraftInvestment.IN_HOUSE, cap, market) ?: plan
         }
         for (role in roles.filter { it !in plan.assignments }) {
+            if (market.requiresOwnedCrew) {
+                // For a complete plan, secure the cheapest available source first.
+                val cheapest = CraftInvestment.sourceOptions.sortedBy { plan.quote(role, it, market)?.fee ?: Int.MAX_VALUE }
+                plan = cheapest.firstNotNullOfOrNull {
+                    plan.assign(stage, listOf(role), it, cap, market)
+                } ?: plan
+                continue
+            }
             val vendor = if (role.weight >= 7) plan.assign(stage, listOf(role), CraftInvestment.OUTSOURCED, cap, market) else null
             plan = vendor ?: plan.assign(stage, listOf(role), CraftInvestment.FREELANCE, cap, market) ?: plan
         }

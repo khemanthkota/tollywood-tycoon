@@ -2,7 +2,9 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
     val starts = mutableMapOf<CraftStage, Int>()
-    var next = maxOf(gameDay, stageReadyDay)
+    if (pending == null) starts[CraftStage.PRE_PRODUCTION] = gameDay
+    var next = if (pending == null) gameDay + ProductionEventSchedule.plannedStageDuration(0, movie.plan.creativeControl)
+        else maxOf(gameDay, stageReadyDay)
     for (index in stage + 1..CraftStage.entries.lastIndex) {
         starts[CraftStage.entries[index]] = next
         next += ProductionEventSchedule.plannedStageDuration(index, movie.plan.creativeControl)
@@ -25,6 +27,7 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
     }
     return CraftQuoteMarket.forProduction(gameDay, movie).copy(
         parkedBookings = bookings,
+        requiresOwnedCrew = requiresOwnedCrew,
         specialists = craftStaff.specialists.mapKeys { it.key.craft },
         stageStarts = starts,
         directorSkill = movie.plan.director.skill,

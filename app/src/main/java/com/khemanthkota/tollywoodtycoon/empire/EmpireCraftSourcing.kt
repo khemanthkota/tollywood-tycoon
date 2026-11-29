@@ -78,7 +78,9 @@ internal fun EmpireCraftSourcing(
                     }
                     if (expanded) {
                         val internalUsed = EmpireProductionCrafts.inHouseUsed(choices, department, planningStage)
-                        Text("In-house roles: $internalUsed/${EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY} this stage")
+                        val ownedCapacity = if (market.requiresOwnedCrew) roles.count { market.quote(it, CraftInvestment.IN_HOUSE) != null }
+                            else EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY
+                        Text("In-house roles: $internalUsed/$ownedCapacity this stage")
                         if (roles.size > 1) {
                             Text("Assign all roles below", style = MaterialTheme.typography.labelMedium)
                             CraftSourceChoices(stage, plan, roles, craftBudget, market, onAssign)
@@ -91,7 +93,7 @@ internal fun EmpireCraftSourcing(
                                 if (booked != null) {
                                     val provider = booked.supplier ?: choices.getValue(role).sourceLabel
                                     "$provider booked · ₹${booked.fee}L"
-                                } else "Covered by base production budget",
+                                } else if (market.requiresOwnedCrew) "Crew still needed" else "Covered by base production budget",
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             val recommended = plan.recommend(stage, role, craftBudget, market)
@@ -126,7 +128,7 @@ private fun CraftSourceChoices(
     onAssign: (List<FilmCraft>, CraftInvestment?) -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (roles.any { it in plan.assignments }) {
+        if (!market.requiresOwnedCrew && roles.any { it in plan.assignments }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { onAssign(roles, null) }) { Text("Use base crew") }
                 EmpireHelpIcon("Use base crew", "Keep this craft in the film's base package. This releases the selected booking, adds no sourcing fee, and prevents the stage default from replacing your choice.")
@@ -153,7 +155,9 @@ private fun CraftSourceChoices(
                     },
                 )
                 val availability = when {
-                    !allAvailable -> "Unavailable for this booking."
+                    !allAvailable && investment == CraftInvestment.IN_HOUSE && market.requiresOwnedCrew ->
+                        "This role needs studio staff who are free for the booking. Check your staff and other films."
+                    !allAvailable -> "No supplier is available for this booking."
                     !canBook -> "The budget or stage crew capacity prevents this assignment."
                     else -> "Available to book now for the selected stage."
                 }

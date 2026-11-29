@@ -10,7 +10,7 @@ class EconomicDifficultyTest {
         val plan = FilmPlan("Festival Road", Genre.DRAMA, Talent.NEWCOMER, Director.DEBUT, 150)
         val results = EconomicDifficulty.entries.associateWith { difficulty ->
             val career = Career.newStudio(42, difficulty)
-            assertEquals(difficulty.openingCash, career.cash)
+            assertEquals(difficulty.openingCash + 500, career.cash)
 
             val (next, film) = EmpireEngine.finish(career, EmpireEngine.start(career, plan))
             assertEquals((film.gross * (difficulty.boxOfficeSharePercent / 100.0)).roundToInt() + film.rights, film.revenue)

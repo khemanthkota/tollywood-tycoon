@@ -63,13 +63,14 @@ object EmpireProductionCrafts {
         roles: List<FilmCraft>,
         investment: CraftInvestment?,
         craftBudget: Long,
+        limitSharedCrew: Boolean = true,
     ): Map<FilmCraft, CraftInvestment>? {
         if (roles.isEmpty() || roles.any { it.stage.ordinal < stage.ordinal }) return null
         if (investment == null) return choices - roles.toSet()
         if (investment !in CraftInvestment.sourceOptions && investment != CraftInvestment.BASE_CREW) return null
         val updated = choices + roles.associateWith { investment }
         if (assess(updated).extraCost > craftBudget) return null
-        if (roles.map { EmpireManagers.department(it) to it.stage }.distinct().any { (department, phase) ->
+        if (limitSharedCrew && roles.map { EmpireManagers.department(it) to it.stage }.distinct().any { (department, phase) ->
             inHouseUsed(updated, department, phase) > IN_HOUSE_DEPARTMENT_CAPACITY
         }) {
             return null

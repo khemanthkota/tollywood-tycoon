@@ -47,6 +47,8 @@ enum class EconomicDifficulty(
     STANDARD("Standard", 1000, 45, 0),
     EXPERT("Expert", 800, 40, 300);
 
+    val newStudioCash get() = openingCash + 500
+
     fun loanRateBps(credibility: Int): Int = 1800 - credibility * 10 + loanRateAdjustmentBps
 
     companion object {
@@ -58,7 +60,7 @@ data class Career(val cash: Int = EconomicDifficulty.STANDARD.openingCash, val c
     val difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD) {
     companion object {
         fun newStudio(seed: Int, difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD): Career =
-            Career(cash = difficulty.openingCash, seed = seed, difficulty = difficulty)
+            Career(cash = difficulty.newStudioCash, seed = seed, difficulty = difficulty)
     }
 
     val unlocked get() = when {

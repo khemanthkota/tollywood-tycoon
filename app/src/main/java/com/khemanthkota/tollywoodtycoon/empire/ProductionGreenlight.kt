@@ -9,7 +9,7 @@ internal fun Save.productionReserves(): ProductionReserves {
     return ProductionReserves(payroll, loan, parked, (career.cash.toLong() - loan - parked - nextStudioOperatingCosts().total).coerceIn(0, Int.MAX_VALUE.toLong()).toInt())
 }
 
-internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: String?, endDay: Int): Save? {
+internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: String?, endDay: Int, sourcing: CraftSourcingPlan? = null): Save? {
     if (pending != null || plan.title.isBlank() || plan.leadActor == null || plan.leadActress == null) return null
     if (script != null) {
         if (script !in storyLibrary.owned || script.genre != plan.genre || premise != null) return null
@@ -24,7 +24,20 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
     val hires = plan.hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 }.orEmpty()
     val movie = EmpireEngine.start(career, plan, AssetEconomy(owned, mapOf("player" to career.cash)),
         startDay = gameDay, endDay = endDay, hiredCapabilities = hires, script = script, originalPremise = premise)
-    return copy(pending = movie, stage = 0, response = null, crafts = emptyMap(), releaseDay = null,
+    val approved = if (requiresOwnedCrew) {
+        val market = resourceMarket(movie)
+        val budget = productionFundsAvailable(reserves.cash, plan.budget, reserves.payroll, contingency = crisis)
+        val choices = sourcing?.assignments ?: return null
+        var verified = CraftSourcingPlan(emptyMap())
+        for (role in FilmCraft.entries) {
+            val source = choices[role]?.takeIf { it in CraftInvestment.sourceOptions } ?: return null
+            verified = verified.assign(CraftStage.PRE_PRODUCTION, listOf(role), source, budget, market) ?: return null
+        }
+        if (verified != sourcing) return null
+        verified
+    } else CraftSourcingPlan(emptyMap())
+    return copy(pending = movie.copy(craftFees = approved.fees, craftSuppliers = approved.suppliers),
+        stage = 0, response = null, crafts = approved.assignments, releaseDay = null,
         stageReadyDay = gameDay + ProductionEventSchedule.plannedStageDuration(0, plan.creativeControl),
         ottDeal = null, ottOffers = emptyList()).reserveStageCrew()
 }
