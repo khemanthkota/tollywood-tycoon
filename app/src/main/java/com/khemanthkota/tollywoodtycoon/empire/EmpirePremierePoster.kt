@@ -1,10 +1,15 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +26,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -31,13 +37,15 @@ internal fun EmpirePremierePoster(film: FilmResult) {
         val focus = PosterFocus.entries[(seed and Int.MAX_VALUE) % PosterFocus.entries.size]
         EmpirePosterDesign.campaign(genre, seed).first { it.focus == focus }
     }
-    val accent = when (genre) {
+    val genreAccent = when (genre) {
         Genre.ACTION -> Color(0xFFF36A34)
         Genre.COMEDY -> Color(0xFFFABA54)
         Genre.ROMANCE -> Color(0xFFE887AD)
         Genre.THRILLER -> Color(0xFF799CDD)
         Genre.DRAMA -> Color(0xFF6DAE9D)
     }
+    val identity = film.studioIdentity
+    val accent = lerp(genreAccent, Color(identity.palette.accentArgb), .4f)
     val background = lerp(Color(0xFF100E19), accent, .20f + design.lighting * .08f)
     val silhouette = lerp(Color(0xFF100E19), accent, design.costume * .035f)
     val textStyle = if (design.typography % 2 == 0) FontFamily.Serif else FontFamily.SansSerif
@@ -63,15 +71,35 @@ internal fun EmpirePremierePoster(film: FilmResult) {
             }
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF5100E19)), startY = size.height * .36f))
         }
-        Text(
-            film.title,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 20.dp),
-            color = Color.White,
-            style = MaterialTheme.typography.headlineSmall,
-            fontFamily = textStyle,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            maxLines = 2
-        )
+        Row(
+            modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                .clip(RoundedCornerShape(16.dp)).background(Color(0xED100E19))
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            StudioEmblemMark(identity, Modifier.size(20.dp))
+            Text(identity.name, Modifier.weight(1f, fill = false), color = Color.White,
+                style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 15.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                film.title,
+                color = Color.White,
+                style = MaterialTheme.typography.headlineSmall,
+                fontFamily = textStyle,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (identity.tagline.isNotEmpty()) {
+                Text(identity.tagline, color = Color.White, style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
