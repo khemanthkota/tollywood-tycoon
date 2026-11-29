@@ -57,7 +57,7 @@ The checkpoint integrates **4/4 recovered worktrees (100%)**. The program denomi
 
 ## Numbered requirement tracker
 
-A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/67 (1.5%)**, **partial 61/67**, **open 5/67**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
+A row is complete only when its requested behaviors have been implemented and verified. **Complete 1/71 (1.4%)**, **partial 65/71**, **open 5/71**. This is verified coverage under the strict completion rule. The numbered additions in the later producer brief take precedence where headings 16–20 overlap earlier briefs. Earlier balance, presentation and validation work remains tracked under the corresponding later rows.
 
 | # | Requirement | Status and outstanding acceptance |
 | --- | --- | --- |
@@ -128,6 +128,10 @@ A row is complete only when its requested behaviors have been implemented and ve
 | 65 | Transparent deadline HUD | Complete · API 35 tested scroll overlay at 10×, Pause and Review, and stable selection. |
 | 66 | Balance study | Partial · Veteran and first-film scenario matrices ran. Long-term balance and stacked event coverage remain. |
 | 67 | End-to-end validation | Open · Selected Android tests pass. Complete playthrough, TV, and full regression gate remain. |
+| 68 | Premium cinematic UI | Partial · Studio and library gradient panels, colored metrics, animated navigation and action feedback are integrated. Complete screen coverage and phone/TV layout validation remain. |
+| 69 | Contextual help | Partial · All five major areas expose contextual help. Net worth, annual taxes, and production choices have local explanations. Audit remaining unfamiliar stats and decisions. |
+| 70 | Authorized genre artwork | Partial · Aadi, Sahiti, Sravya, and Vihan have Action, Romance, Comedy, Historical, and Sci-fi looks. Full celebrity coverage and identity verification remain. |
+| 71 | Story-driven cinematic posters | Partial · Location plates, slanted lead and supporting frames, cast credits, lighting, and saved treatments are integrated. Full cast art and on-device premiere/library verification remain. |
 
 
 ## Career and distribution checkpoint
@@ -160,3 +164,19 @@ With actual opening-day rival fees enabled (`2db47d0`), the ₹165L plan was bel
 - The traced casting UI test on the first checkpoint timed out before emitting its first UI step. The saved career was restored byte-for-byte. The emulator had logged a system input-dispatch timeout on the previous smoke attempt.
 - The focused JVM Greenlight regression passed (`9f2caf9`). It exercises the same transaction as the button and verifies that unowned stories, booked talent, missing premises and commitments exceeding available funds block approval. An approved plan preserves the parked film and all three principal selections.
 - The exact APK was installed and its on-device SHA-256 matched. Android instrumented Greenlight validation remained blocked on this emulator. A fresh boot and retry both produced an instrumentation process crash. Android logged the first as an app process that failed to complete startup, during high guest CPU pressure and system-service failures. The emulator save matched its original bytes after the retry.
+
+
+## Mandatory cinematic integration gates
+
+Requirements 68–71 are pre-integration gates. Keep Cinema Empire on its development branch until these features are complete and verified.
+
+- `1b196ec` and `2ebf04a` add translucent gradient panels, colored metrics and progress, animated navigation and primary-action feedback, and accessible contextual explanations.
+- `1be2173` adds 14 in-character stills and four original location plates. The new stills were generated from fictional character reference headshots already in the project. No third-party photographs were used for this batch.
+- Premiere and library posters use story and supported genre treatments, matched costume stills, angled cast framing, location artwork, and credit text. For cast members without a matching still, retain credits and use the location composition. Previously saved films still load with poster metadata optional.
+
+### Cinematic checkpoint validation
+
+- Code commit `f8e9e17fe78434314d33d5abb55eb09b4f24e2d8` was pushed before packaging. Both Android APKs assembled successfully.
+- Seven targeted JVM regressions passed on the first run. The new hybrid-poster case initially lacked the asset economy required by the production engine. After correcting its fixture, the focused rerun passed.
+- The exact APK's on-device SHA-256 matched the packaged file. The targeted API 35 Android poster test passed, including rendering the matched lead and selecting the new sci-fi and drama stills. The emulator career save matched its original bytes.
+- Portrait emulator smoke reached Studio after dismissing a transient System UI hang. The redesigned gradient panel, colored metrics, navigation highlight, and contextual help icon rendered. Full help interaction and TV/layout coverage remain open.

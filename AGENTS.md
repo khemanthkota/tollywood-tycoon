@@ -12,3 +12,4 @@ These rules are mandatory for Cinema Empire development in this repository.
 - Run automated validation and report any failures.
 - Never merge into `main` or publish without the repository owner's explicit approval.
 - When approaching usage limits, prioritize committing and pushing existing source over starting additional features.
+- Complete and verify the pre-integration gates in `DEVELOPMENT_STATUS.md` before integrating Cinema Empire into the main app.
