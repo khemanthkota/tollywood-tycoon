@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun StreamingComparisonCard(
     negotiation: RightsNegotiation,
+    day: Int,
     changeWindow: (Int) -> Unit,
     counter: () -> Unit,
     accept: () -> Unit,
@@ -28,7 +29,8 @@ internal fun StreamingComparisonCard(
             if (offer.bonusLakh > 0) {
                 Text("+₹${offer.bonusLakh}L at ₹${offer.grossThresholdLakh}L box office", style = MaterialTheme.typography.bodySmall)
             }
-            if (negotiation.status == DealStatus.OPEN) {
+            if (negotiation.isOpenOn(day)) {
+                negotiation.expiresDay?.let { Text("Expires ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelMedium) }
                 if (!offer.directStreaming) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(14, 28, 56, 90).forEach { window ->
@@ -42,7 +44,7 @@ internal fun StreamingComparisonCard(
                     TextButton(onClick = counter) { Text("Counter +20%") }
                     TextButton(onClick = reject) { Text("Reject") }
                 }
-            } else Text("Offer closed", style = MaterialTheme.typography.labelMedium)
+            } else Text(if (negotiation.hasExpired(day)) "Offer expired" else "Offer closed", style = MaterialTheme.typography.labelMedium)
         }
     }
 }

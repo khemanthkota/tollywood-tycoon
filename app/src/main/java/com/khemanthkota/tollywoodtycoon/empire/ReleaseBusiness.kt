@@ -43,7 +43,10 @@ internal object StreamingMarket {
 }
 
 internal enum class DealStatus { OPEN, ACCEPTED, WALKED_AWAY }
-internal data class RightsNegotiation(val offer: RightsOffer, val rounds: Int = 0, val status: DealStatus = DealStatus.OPEN) {
+internal data class RightsNegotiation(val offer: RightsOffer, val rounds: Int = 0, val status: DealStatus = DealStatus.OPEN, val expiresDay: Int? = null) {
+    fun isOpenOn(day: Int): Boolean = status == DealStatus.OPEN && !hasExpired(day)
+    fun hasExpired(day: Int): Boolean = expiresDay?.let { day >= it } ?: false
+
     fun counter(requestedLakh: Int, credibility: Int): RightsNegotiation {
         require(status == DealStatus.OPEN && requestedLakh >= offer.guaranteedLakh && credibility in 0..100)
         val ceiling = offer.guaranteedLakh.toLong() * (110 + credibility / 4) / 100

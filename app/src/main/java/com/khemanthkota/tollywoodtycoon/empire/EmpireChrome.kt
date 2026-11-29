@@ -20,7 +20,8 @@ internal fun EmpireToolbar(
     onSpeed: (Int) -> Unit,
     onBack: () -> Unit,
     onFinances: () -> Unit,
-    onAudio: () -> Unit
+    onAudio: () -> Unit,
+    onDeadlineSettings: () -> Unit
 ) {
     var speedMenu by remember { mutableStateOf(false) }
     var studioMenu by remember { mutableStateOf(false) }
@@ -33,7 +34,7 @@ internal fun EmpireToolbar(
                     Text(if (speed == 0) "Paused" else "${speed}×")
                 }
                 DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
-                    listOf(0, 1, 2, 5, 10).forEach { option ->
+                    simulationSpeeds.forEach { option ->
                         DropdownMenuItem(
                             text = { Text(if (option == 0) "Pause" else "${option}×") },
                             onClick = { onSpeed(option); speedMenu = false }
@@ -46,6 +47,7 @@ internal fun EmpireToolbar(
                 DropdownMenu(expanded = studioMenu, onDismissRequest = { studioMenu = false }) {
                     DropdownMenuItem(text = { Text("Studio finances and stats") }, onClick = { studioMenu = false; onFinances() })
                     DropdownMenuItem(text = { Text("Audio settings") }, onClick = { studioMenu = false; onAudio() })
+                    DropdownMenuItem(text = { Text("Deadline alerts") }, onClick = { studioMenu = false; onDeadlineSettings() })
                 }
             }
         }

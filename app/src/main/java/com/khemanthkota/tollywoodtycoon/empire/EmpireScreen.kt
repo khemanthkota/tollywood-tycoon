@@ -2,6 +2,8 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -31,11 +33,11 @@ private fun encodeOtt(offer: RightsOffer?): Any = offer?.let { JSONObject().put(
 private fun decodeOtt(j: JSONObject?): RightsOffer? = j?.let { RightsOffer(it.getString("buyer"),RightsCategory.OTT,it.getInt("guarantee"),it.optInt("bonus"),it.optInt("threshold"),it.optInt("window"),it.optBoolean("direct")) }
 
 private fun encodeNegotiations(offers: List<RightsNegotiation>): JSONArray = JSONArray().apply {
-    offers.forEach { put(JSONObject().put("offer",encodeOtt(it.offer)).put("rounds",it.rounds).put("status",it.status.name)) }
+    offers.forEach { put(JSONObject().put("offer",encodeOtt(it.offer)).put("rounds",it.rounds).put("status",it.status.name).put("expiresDay", it.expiresDay ?: -1)) }
 }
 private fun decodeNegotiations(arr: JSONArray?): List<RightsNegotiation> = if(arr == null) emptyList() else (0 until arr.length()).mapNotNull { i ->
     val j = arr.getJSONObject(i)
-    decodeOtt(j.optJSONObject("offer"))?.let { RightsNegotiation(it,j.optInt("rounds"),DealStatus.valueOf(j.optString("status","OPEN"))) }
+    decodeOtt(j.optJSONObject("offer"))?.let { RightsNegotiation(it,j.optInt("rounds"),DealStatus.valueOf(j.optString("status","OPEN")), j.optInt("expiresDay", -1).takeIf { day -> day >= 0 }) }
 }
 private fun decodeSlots(j: JSONObject): ProductionSlots {
     val arr = j.optJSONArray("movieSlots") ?: return ProductionSlots()
@@ -179,6 +181,80 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         })
     }
     var clockSpeed by remember { mutableStateOf(0) }
+    var ottDialogSeed by remember { mutableStateOf<Int?>(null) }
+    var deadlineJump by remember { mutableStateOf<SimulationDeadline?>(null) }
+    var deadlineSettingsOpen by remember { mutableStateOf(false) }
+    val deadlinePrefs = remember { context.getSharedPreferences("empire_deadlines", Context.MODE_PRIVATE) }
+    var guard by remember { mutableStateOf(DeadlineGuard.entries.firstOrNull {
+        it.name == deadlinePrefs.getString("guard", "")
+    } ?: DeadlineGuard.PAUSE) }
+    var deadlineSound by remember { mutableStateOf(deadlinePrefs.getBoolean("sound", false)) }
+    var deadlineVibration by remember { mutableStateOf(deadlinePrefs.getBoolean("vibration", false)) }
+    var deadlineReducedMotion by remember { mutableStateOf(deadlinePrefs.getBoolean("reducedMotion", false)) }
+    val haptic = LocalHapticFeedback.current
+    var acknowledgedDeadlines by remember { mutableStateOf(emptySet<String>()) }
+    var overriddenDeadlines by remember { mutableStateOf(emptySet<String>()) }
+    fun activeDeadlines(state: Save): List<SimulationDeadline> =
+        state.simulationDeadlines().filter { it.token(state.gameDay) !in acknowledgedDeadlines }
+    fun effectiveSpeed(state: Save): Int = guardedSimulationSpeed(clockSpeed, guard,
+        activeDeadlines(state).any {
+            it.urgency(state.gameDay) == DeadlineUrgency.CRITICAL && it.token(state.gameDay) !in overriddenDeadlines
+        })
+    val visibleDeadlines = remember(save, acknowledgedDeadlines) { activeDeadlines(save) }
+    val simulationSpeed = effectiveSpeed(save)
+    val firstDeadline = visibleDeadlines.firstOrNull()?.token(save.gameDay)
+    LaunchedEffect(firstDeadline, foreground) {
+        if (firstDeadline != null && foreground && !save.hasBlockingProductionEvent()) {
+            if (deadlineSound) audio.cue()
+            if (deadlineVibration) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    }
+    fun chooseDeadlineSpeed(speed: Int) {
+        overriddenDeadlines = visibleDeadlines.map { it.token(save.gameDay) }.toSet()
+        clockSpeed = speed
+    }
+    fun acknowledgeDeadline(deadline: SimulationDeadline) {
+        if (simulationSpeed < clockSpeed) clockSpeed = simulationSpeed
+        val liveTokens = save.simulationDeadlines().map { it.token(save.gameDay) }.toSet()
+        acknowledgedDeadlines = (acknowledgedDeadlines intersect liveTokens) + deadline.token(save.gameDay)
+    }
+    fun activateSlot(slot: ProductionSlot): Boolean {
+        val current = save.pending
+        val remaining = save.slots.movies.filterNot { it.id == slot.id }
+        val parked = if (current == null) remaining else remaining + ProductionSlot(
+            java.util.UUID.randomUUID().toString(), current, save.stage, save.response, save.crafts,
+            save.releaseDay, save.stageReadyDay, save.ottDeal, save.ottOffers
+        )
+        val updated = save.copy(slots = ProductionSlots(parked), pending = slot.production, stage = slot.stage,
+            response = slot.response, crafts = slot.crafts, releaseDay = slot.releaseDay,
+            stageReadyDay = slot.stageReadyDay, ottDeal = slot.ottDeal, ottOffers = slot.ottOffers)
+        if (!store.write(updated)) { error = "Save failed."; return false }
+        save = updated
+        pending = slot.production
+        error = ""
+        return true
+    }
+    fun reviewDeadline(deadline: SimulationDeadline) {
+        clockSpeed = 0
+        acknowledgeDeadline(deadline)
+        when (deadline.destination) {
+            DeadlineDestination.OTT -> {
+                val slot = deadline.slotId?.let { id -> save.slots.movies.firstOrNull { it.id == id } }
+                if (slot == null || activateSlot(slot)) {
+                    tab = "Produce"
+                    ottDialogSeed = save.pending?.seed
+                }
+            }
+            DeadlineDestination.LIBRARY -> { tab = "Career"; deadlineJump = deadline }
+            DeadlineDestination.CONTRACTS -> {
+                val agreement = save.contracts.firstOrNull { "contract:${it.id}" == deadline.key }
+                selectedCelebrity = Talent.entries.firstOrNull { it.name == agreement?.talent }?.profile()
+                if (selectedCelebrity == null) { tab = "Assets"; deadlineJump = deadline }
+            }
+            DeadlineDestination.ASSETS -> { tab = "Assets"; deadlineJump = deadline }
+        }
+    }
+
     val queuedEvent = save.pending?.eventLedger?.pendingId?.let(EmpireEventCatalog::find)
     LaunchedEffect(save.pending, save.stage, save.gameDay, save.stageReadyDay, save.releaseDay) {
         val movie = save.pending ?: return@LaunchedEffect
@@ -192,10 +268,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     LaunchedEffect(incidentPending) {
         if (incidentPending) tab = "Produce"
     }
-    LaunchedEffect(clockSpeed, foreground, incidentPending) {
-        while (clockSpeed > 0 && foreground && loaded.isSuccess && !incidentPending) {
-            kotlinx.coroutines.delay(4000L / clockSpeed)
-            if (save.hasBlockingProductionEvent()) break
+    LaunchedEffect(simulationSpeed, foreground, incidentPending) {
+        while (simulationSpeed > 0 && foreground && loaded.isSuccess && !incidentPending) {
+            kotlinx.coroutines.delay(4000L / simulationSpeed)
+            if (save.hasBlockingProductionEvent() || effectiveSpeed(save) != simulationSpeed) break
             val day = save.gameDay + 1
             val settlement = settleStreaming(save.streamingPayments,day)
             val reserved = save.slots.movies.sumOf { it.commitment().total } + (save.pending?.let { it.plan.budget.toLong() + it.eventLedger.totalCost + EmpireProductionCrafts.assess(save.crafts).extraCost + it.crisisReserve(save.response) } ?: 0L)
@@ -325,8 +401,16 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     EmpireStageScene(scene)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         var showFinances by remember { mutableStateOf(false) }
-        EmpireToolbar(save.gameDay, clockSpeed, { if (loaded.isSuccess) clockSpeed = it }, onBack,
-            { showFinances = true }, { audio.cue(); audioSettings = true })
+        EmpireToolbar(save.gameDay, simulationSpeed, { if (loaded.isSuccess) chooseDeadlineSpeed(it) }, onBack,
+            { showFinances = true }, { audio.cue(); audioSettings = true }, { deadlineSettingsOpen = true })
+        if (deadlineSettingsOpen) DeadlineSettingsDialog(
+            guard, deadlineSound, deadlineVibration, deadlineReducedMotion,
+            { guard = it; deadlinePrefs.edit().putString("guard", it.name).apply() },
+            { deadlineSound = it; deadlinePrefs.edit().putBoolean("sound", it).apply() },
+            { deadlineVibration = it; deadlinePrefs.edit().putBoolean("vibration", it).apply() },
+            { deadlineReducedMotion = it; deadlinePrefs.edit().putBoolean("reducedMotion", it).apply() },
+            { deadlineSettingsOpen = false }
+        )
         if (showFinances) AlertDialog(
             onDismissRequest = { showFinances = false },
             title = { Text("Studio finances and stats") },
@@ -480,11 +564,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }
             save.slots.movies.forEach { slot ->
                 OutlinedButton(onClick = {
-                    val current = pending
-                    val remaining = save.slots.movies.filterNot { it.id == slot.id }
-                    val parked = if (current == null) remaining else remaining + ProductionSlot(java.util.UUID.randomUUID().toString(), current, save.stage, save.response, save.crafts, save.releaseDay, save.stageReadyDay, save.ottDeal, save.ottOffers)
-                    val updated = save.copy(slots = ProductionSlots(parked), pending = slot.production, stage = slot.stage, response = slot.response, crafts = slot.crafts, releaseDay = slot.releaseDay, stageReadyDay = slot.stageReadyDay, ottDeal = slot.ottDeal, ottOffers = slot.ottOffers)
-                    if (store.write(updated)) { save = updated; pending = slot.production; error = "" } else error = "Save failed."
+                    activateSlot(slot)
                 }) { Text("Resume ${slot.production.plan.title} • Stage ${slot.stage + 1}") }
             }
 
@@ -608,16 +688,15 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     }
                 }
             }
-            var showOtt by remember(p) { mutableStateOf(false) }
             OutlinedButton(onClick = {
-                if(save.ottDeal == null && save.ottOffers.isEmpty()) {
-                    val updated = save.copy(ottOffers = StreamingMarket.offers(p.plan,c.credibility,c.seed+stage).map { RightsNegotiation(it.copy(guaranteedLakh=(it.guaranteedLakh.toLong() * (100 + save.relationships.platformPremium(it.buyer)) * p.eventLedger.ottQualityFactor() / 10_000).toInt().coerceAtLeast(1))) })
-                    if(store.write(updated)) { save=updated; showOtt=true } else error="Save failed."
-                } else showOtt=true
+                if(save.ottDeal == null && save.ottOffers.all { it.hasExpired(save.gameDay) }) {
+                    val updated = save.copy(ottOffers = StreamingMarket.offers(p.plan,c.credibility,c.seed + stage + save.gameDay).map { RightsNegotiation(it.copy(guaranteedLakh=(it.guaranteedLakh.toLong() * (100 + save.relationships.platformPremium(it.buyer)) * p.eventLedger.ottQualityFactor() / 10_000).toInt().coerceAtLeast(1)), expiresDay = save.gameDay + 14) })
+                    if(store.write(updated)) { save=updated; ottDialogSeed=p.seed } else error="Save failed."
+                } else ottDialogSeed=p.seed
             }) { Text(save.ottDeal?.let { "OTT signed: ${it.buyer}" } ?: "Explore OTT offers") }
-            if (showOtt) {
+            if (ottDialogSeed == p.seed) {
                 val signed = save.ottDeal
-                AlertDialog(onDismissRequest = { showOtt = false }, title = { Text("Streaming rights") },
+                AlertDialog(onDismissRequest = { ottDialogSeed = null }, title = { Text("Streaming rights") },
                     text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (signed != null) Text("${signed.buyer}: ₹${signed.guaranteedLakh}L • ${if(signed.directStreaming) "Direct OTT" else "${signed.theatricalWindowDays}-day theatrical window"}")
                         else {
@@ -629,7 +708,9 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             offers.forEachIndexed { index, deal ->
                                 StreamingComparisonCard(
                                     deal,
-                                    changeWindow = { window ->
+                                    day = save.gameDay,
+                                    changeWindow = changeWindow@{ window ->
+                                        if (save.ottOffers.getOrNull(index) != deal || !deal.isOpenOn(save.gameDay)) return@changeWindow
                                         val previous = deal.offer.theatricalWindowDays
                                         val revised = deal.offer.copy(
                                             theatricalWindowDays = window,
@@ -638,16 +719,20 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                         )
                                         persistOffers(offers.mapIndexed { i, old -> if (i == index) old.copy(offer = revised) else old })
                                     },
-                                    counter = {
+                                    counter = counter@{
+                                        if (save.ottOffers.getOrNull(index) != deal || !deal.isOpenOn(save.gameDay)) return@counter
                                         persistOffers(offers.mapIndexed { i, old ->
                                             if (i == index) old.counter(old.offer.guaranteedLakh * 120 / 100, c.credibility) else old
                                         })
                                     },
-                                    accept = {
+                                    accept = accept@{
+                                        if (save.ottDeal != null || save.ottOffers.getOrNull(index) != deal ||
+                                            !deal.isOpenOn(save.gameDay)) return@accept
                                         val updated = save.copy(ottDeal = deal.offer)
-                                        if (store.write(updated)) { save = updated; showOtt = false } else error = "Save failed."
+                                        if (store.write(updated)) { save = updated; ottDialogSeed = null } else error = "Save failed."
                                     },
-                                    reject = {
+                                    reject = reject@{
+                                        if (save.ottOffers.getOrNull(index) != deal || !deal.isOpenOn(save.gameDay)) return@reject
                                         persistOffers(offers.mapIndexed { i, old ->
                                             if (i == index) old.copy(status = DealStatus.WALKED_AWAY) else old
                                         })
@@ -655,7 +740,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                 )
                             }
                         }
-                    } }, confirmButton = { TextButton(onClick = { showOtt=false }) { Text("Close") } })
+                    } }, confirmButton = { TextButton(onClick = { ottDialogSeed=null }) { Text("Close") } })
             }
             val ready = save.gameDay >= save.stageReadyDay && ProductionEventSchedule.complete(stage, p) && p.eventLedger.pendingId == null
             if (save.gameDay < save.stageReadyDay) Text("Production in progress • ${save.stageReadyDay-save.gameDay} days remaining. Use the game clock to advance.")
@@ -918,6 +1003,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Text("Owned assets: ${save.owned.count { it.owner == "player" }}")
         economy.assets.filter { it.owner == "player" }.forEach { a ->
             Text(EmpireAssetCatalog.allTechnologies.first { it.id == a.technologyId }.name + " • ₹${a.value} lakh • Debt ₹${a.debt} lakh")
+            DeadlineAnchor(deadlineJump?.takeIf { it.key == "booking:${a.id}" }) { deadlineJump = null }
             if (a.renter != null) { Text("Booked by ${a.renter} until ${empireCalendarDate(a.bookedUntil)}") }
             else if (a.debt == 0) {
                 val renter = c.rivals.filter { it.cash >= a.value/10+100 }.maxByOrNull { it.cash }
@@ -974,6 +1060,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }) { Text("₹$amount L") }
             }
         }
+        DeadlineAnchor(deadlineJump?.takeIf { it.destination == DeadlineDestination.CONTRACTS }) { deadlineJump = null }
         Text("Talent agreements", style = MaterialTheme.typography.titleLarge)
         if (c.completed < 5) Text("Multi-film agreements unlock after five films.")
         else {
@@ -1010,6 +1097,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         save.history.indices.reversed().forEach { index ->
             val film = save.history[index]
+            DeadlineAnchor(deadlineJump?.takeIf { it.filmIndex == index }) { deadlineJump = null }
             val finances = filmFinances[index]
             val hitVerdict = when {
                 EmpireMastery.isHit(film) -> "Hit"
@@ -1084,6 +1172,11 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         }
         EmpireBottomNavigation(tab) { name -> audio.cue(); tab = name }
+        SimulationDeadlineOverlay(
+            if (incidentPending || !foreground || deadlineSettingsOpen) emptyList() else visibleDeadlines,
+            save.gameDay, simulationSpeed, deadlineReducedMotion, ::chooseDeadlineSpeed,
+            ::acknowledgeDeadline, ::reviewDeadline
+        )
     }
     }
 }
