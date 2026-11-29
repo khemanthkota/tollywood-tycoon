@@ -12,6 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -26,7 +28,8 @@ internal fun EmpireToolbar(
     onFinances: () -> Unit,
     onAudio: () -> Unit,
     onDeadlineSettings: () -> Unit,
-    onLearning: () -> Unit
+    onLearning: () -> Unit,
+    onHelp: () -> Unit,
 ) {
     var speedMenu by remember { mutableStateOf(false) }
     var studioMenu by remember { mutableStateOf(false) }
@@ -50,6 +53,9 @@ internal fun EmpireToolbar(
                         )
                     }
                 }
+            }
+            IconButton(onClick = onHelp, modifier = Modifier.size(44.dp).semantics { contentDescription = "Help" }) {
+                Text("?", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
             }
             Box {
                 TextButton(onClick = { studioMenu = true }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("More") }

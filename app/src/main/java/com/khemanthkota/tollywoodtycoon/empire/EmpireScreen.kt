@@ -617,8 +617,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     EmpireStageScene(scene)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         var showFinances by remember { mutableStateOf(false) }
+        var showHelp by remember { mutableStateOf(false) }
         EmpireToolbar(save.gameDay, simulationSpeed, studioSpendingCash, { if (loaded.isSuccess) chooseDeadlineSpeed(it) }, onBack,
-            { showFinances = true }, { audio.cue(); audioSettings = true }, { deadlineSettingsOpen = true }, { learningOpen = true })
+            { showFinances = true }, { audio.cue(); audioSettings = true }, { deadlineSettingsOpen = true }, { learningOpen = true }, { showHelp = true })
+        if (showHelp) EmpireBeginnerHelp(tab, save, { showHelp = false; learningOpen = true }) { showHelp = false }
         if (learningOpen) EmpireLearningCenter { learningOpen = false }
         val cashNotice = store.notice
         var showCashNotice by remember { mutableStateOf(false) }
@@ -779,12 +781,12 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if(showNews) AlertDialog(onDismissRequest={showNews=false},title={Text("Industry news • ${empireCalendarDate(save.gameDay)}")},text={Column(Modifier.verticalScroll(rememberScrollState())) { IndustryNews.headlines(save.gameDay,c,save.history).forEach { Text(it); HorizontalDivider() } }},confirmButton={TextButton(onClick={showNews=false}) { Text("Close") }})
         val last = save.history.lastOrNull()
         if (last != null) {
-            Card { Column(Modifier.padding(12.dp)) {
-                Text(last.title, style = MaterialTheme.typography.titleLarge)
-                Text("Quality: ${last.quality}/100 | Box office: ₹${last.gross} lakh")
-                Text("Producer revenue: ₹${last.revenue} lakh | Cost: ₹${last.cost} lakh")
-                Text("Profit/loss: ₹${last.profit} lakh | Delay: ${last.delay} days")
-            } }
+            EmpirePanel {
+                val leads = listOfNotNull(last.credits?.leadActor, last.credits?.leadActress)
+                EmpirePremierePoster(last, leads.firstOrNull(), cast = leads + last.supportingCast.map { it.talent })
+                Text("Box office ₹${last.gross}L · Studio profit ₹${last.profit}L",
+                    color = if (last.profit >= 0) EmpireMint else EmpireCoral)
+            }
         }
         }
         if (tab == "Produce") {
