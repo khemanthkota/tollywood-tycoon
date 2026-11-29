@@ -45,14 +45,15 @@ private fun decodeProduction(p: JSONObject): Production =
             CapabilityAssessment(emptyMap(), emptyMap(), it, 0, 0, false)
         },
         eventLedger = EmpireEventPersistence.decode(p.optJSONObject("eventLedger")),
-        script = StoryScript.fromSave(p.optString("storyScript"))
+        script = StoryScript.fromSave(p.optString("storyScript")),
+        originalPremise = p.optString("originalPremise").takeIf { it.isNotBlank() }
     )
 
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
             .put("cast", p.plan.cast.name).put("director", p.plan.director.name).put("budget", p.plan.budget)
             .put("creativeControl", p.plan.creativeControl.name)
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
-            .put("storyScript", p.script?.name ?: "")
+            .put("storyScript", p.script?.name ?: "").put("originalPremise", p.originalPremise ?: "")
 
 private fun encodeOtt(offer: RightsOffer?): Any = offer?.let { JSONObject().put("buyer",it.buyer).put("guarantee",it.guaranteedLakh).put("bonus",it.bonusLakh).put("threshold",it.grossThresholdLakh).put("window",it.theatricalWindowDays).put("direct",it.directStreaming) } ?: JSONObject.NULL
 private fun decodeOtt(j: JSONObject?): RightsOffer? = j?.let { RightsOffer(it.getString("buyer"),RightsCategory.OTT,it.getInt("guarantee"),it.optInt("bonus"),it.optInt("threshold"),it.optInt("window"),it.optBoolean("direct")) }
@@ -190,6 +191,17 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var title by remember { mutableStateOf("") }
     var genre by remember { mutableStateOf(Genre.ACTION) }
     var selectedScript by remember { mutableStateOf<StoryScript?>(null) }
+    var originalSelected by remember { mutableStateOf(false) }
+    var originalPremise by remember { mutableStateOf("") }
+    var showScripts by remember { mutableStateOf(false) }
+    fun chooseScript(script: StoryScript) {
+        selectedScript = script
+        originalSelected = false
+        genre = script.genre
+        if (title.isBlank()) title = script.title
+        showScripts = false
+        tab = "Produce"
+    }
     var secondary by remember { mutableStateOf<StoryGenre?>(null) }
     var scale by remember { mutableStateOf(ProductionScale.INDEPENDENT) }
     var genrePopup by remember { mutableStateOf(false) }
@@ -657,6 +669,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Text("Committed budget: ₹${p.plan.budget} lakh")
                 Text("${p.plan.creativeControl.label} · Director fee ₹${p.plan.directorFee} lakh")
             } }
+            p.script?.let { Text("Story · ${it.title}") }
+            p.originalPremise?.let { Text("Original story · $it") }
             val extra = EmpireProductionCrafts.assess(save.crafts).extraCost + p.eventLedger.totalCost
             val payrollReserve = monthlyPayroll
             val responseReserve = p.crisisReserve(save.response)
@@ -817,19 +831,23 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             OutlinedTextField(title, { title = it }, label = { Text("Movie title") }, singleLine = true)
             val ownedScripts = save.storyLibrary.owned
             val script = selectedScript?.takeIf { it in ownedScripts && it.genre == genre }
-            if (ownedScripts.isNotEmpty()) {
-                Text("Story")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = script == null, onClick = { selectedScript = null }, label = { Text("Original story") })
-                    ownedScripts.forEach { owned ->
-                        FilterChip(selected = owned == script, onClick = {
-                            selectedScript = owned
-                            genre = owned.genre
-                            if (title.isBlank()) title = owned.title
-                        }, label = { Text(owned.title) })
-                    }
+            Text("Story · required", style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = originalSelected, onClick = {
+                    originalSelected = true
+                    selectedScript = null
+                }, label = { Text("Original story") })
+                ownedScripts.forEach { owned ->
+                    FilterChip(selected = owned == script, onClick = { chooseScript(owned) }, label = { Text(owned.title) })
                 }
             }
+            if (originalSelected) {
+                OutlinedTextField(originalPremise, { originalPremise = it.take(240) },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Story premise") }, maxLines = 3)
+            }
+            script?.let { Text(it.premise) }
+            OutlinedButton(onClick = { showScripts = true }) { Text("Browse story rights") }
+            val premise = originalPremise.trim().takeIf { originalSelected && it.isNotEmpty() }
             val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration + creativeControl.preproductionDaysAdjustment
             Text("Genre • Audience forecast for ${empireCalendarDate(estimateDay)}")
             val genreSignals = MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals)
@@ -878,23 +896,20 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             Text("Minimum budget: ₹$minimum lakh")
             Text("Payroll: ₹$payrollReserve lakh • Contingency: ₹$contingency lakh")
             Text("Loan and other film reserves: ₹${loanReserve + otherMovieReserve} lakh")
-            Button(enabled = cast in castRoster && title.isNotBlank() && (budget.toIntOrNull() ?: 0) >= minimum && productionFundsAvailable(productionCash, budget.toIntOrNull() ?: 0, payrollReserve, contingency = contingency) >= 0,
+            Button(enabled = (script != null || premise != null) && cast in castRoster && title.isNotBlank() && (budget.toIntOrNull() ?: 0) >= minimum && productionFundsAvailable(productionCash, budget.toIntOrNull() ?: 0, payrollReserve, contingency = contingency) >= 0,
                 onClick = {
                     audio.event("clapper")
                     val primary = StoryGenre.valueOf(genre.name)
                     val hybrid = if (c.completed >= 3) HybridFilm(primary,secondary?.takeIf { it != primary },scale = scale) else null
                     val hired = hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 } ?: emptyMap()
                     val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(), hybrid, creativeControl),
-                        AssetEconomy(save.owned,mapOf("player" to c.cash)),startDay = save.gameDay, endDay = estimateDay, hiredCapabilities = hired, script = script)
+                        AssetEconomy(save.owned,mapOf("player" to c.cash)),startDay = save.gameDay, endDay = estimateDay, hiredCapabilities = hired, script = script, originalPremise = premise)
                     val updated = save.copy(pending = production, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, stageReadyDay = save.gameDay + ProductionEventSchedule.plannedStageDuration(0, creativeControl), ottDeal = null, ottOffers = emptyList())
-                    if (store.write(updated)) { save = updated; pending = production; selectedScript = null } else error = "Save failed."
+                    if (store.write(updated)) { save = updated; pending = production; selectedScript = null; originalSelected = false; originalPremise = "" } else error = "Save failed."
                 }) { Text("Greenlight movie") }
             if (c.cash < 115) Text("Insufficient capital for another film. Financing is not implemented yet.")
         }
         }
-        if (tab == "Market") {
-            var showScripts by remember { mutableStateOf(false) }
-            OutlinedButton(onClick = { showScripts = true }) { Text("Story rights") }
             if (showScripts) AlertDialog(
                 onDismissRequest = { showScripts = false },
                 title = { Text("Story rights") },
@@ -903,7 +918,10 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         Text("${script.title} • ${script.genre.name}", style = MaterialTheme.typography.titleSmall)
                         Text(script.premise)
                         Text("Lead role: ${script.lead}")
-                        if (script in save.storyLibrary.owned) Text("Owned • Available in production planning")
+                        if (script in save.storyLibrary.owned) {
+                            Text("Rights owned")
+                            if (pending == null) TextButton(onClick = { chooseScript(script) }) { Text("Use ${script.title}") }
+                        }
                         else OutlinedButton(enabled = studioSpendingCash >= script.fee, onClick = {
                             save.acquireStory(script, studioSpendingCash)?.let { updated ->
                                 if (store.write(updated)) { save = updated; error = "" } else error = "Save failed."
@@ -915,6 +933,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 } },
                 confirmButton = { TextButton(onClick = { showScripts = false }) { Text("Close") } },
             )
+        if (tab == "Market") {
+            OutlinedButton(onClick = { showScripts = true }) { Text("Story rights") }
             Text("Talent scouting", style = MaterialTheme.typography.titleLarge)
             val roster = save.talentRoster
             val prospect = roster.prospect(c.seed, save.gameDay)

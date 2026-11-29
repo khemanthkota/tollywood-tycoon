@@ -44,6 +44,8 @@ class TalentScoutingGameplayTest {
             val castIndex = store.load().talentRoster.available.indexOf(prospect)
             compose.onNodeWithTag("lead-cast-roster").performScrollTo().performScrollToIndex(castIndex)
             compose.onNodeWithContentDescription("Select ${prospect.displayName}").performClick()
+            compose.onNodeWithText("Original story").performScrollTo().performClick()
+            compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A touring troupe returns to its first stage.")
             compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
             compose.waitForIdle()
             assertEquals(prospect, store.load().pending?.plan?.cast)

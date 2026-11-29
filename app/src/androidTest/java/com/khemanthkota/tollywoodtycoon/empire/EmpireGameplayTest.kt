@@ -26,6 +26,9 @@ class EmpireGameplayTest {
             }
             tap("Start / resume production")
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Smoke Test Film")
+            compose.onNodeWithText("Greenlight movie").performScrollTo().assertIsNotEnabled()
+            tap("Original story")
+            compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A producer races to save a local theater.")
             tap("Greenlight movie")
             compose.onNodeWithText("Complete Pre-production").performScrollTo().assertIsNotEnabled()
             compose.onNodeWithTag("clock-speed").performClick()
@@ -99,6 +102,9 @@ class EmpireGameplayTest {
             }
             tap("Start / resume production")
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Smoke Test Film")
+            compose.onNodeWithText("Greenlight movie").performScrollTo().assertIsNotEnabled()
+            tap("Original story")
+            compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A producer races to save a local theater.")
             tap("Greenlight movie")
             compose.onNodeWithText("Complete Pre-production").performScrollTo().assertIsNotEnabled()
             compose.onNodeWithTag("clock-speed").performClick()

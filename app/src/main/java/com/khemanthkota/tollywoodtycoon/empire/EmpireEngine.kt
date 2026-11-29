@@ -67,7 +67,7 @@ data class Career(val cash: Int = EconomicDifficulty.STANDARD.openingCash, val c
 enum class Response(val cost: Int, val quality: Int, val delay: Int) {
     REPAIR(15, 0, 3), RENT(30, 2, 1), COMPROMISE(0, -9, 0)
 }
-data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null)
+data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null, val originalPremise: String? = null)
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
     val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity()) {
     val profit get() = revenue - cost
@@ -75,9 +75,10 @@ data class FilmResult(val title: String, val quality: Int, val gross: Int,
 object EmpireEngine {
     fun start(career: Career, plan: FilmPlan, economy: AssetEconomy? = null,
               studio: String = "player", startDay: Int = 0, endDay: Int = 30,
-              hiredCapabilities: Map<String,Int> = emptyMap(), script: StoryScript? = null): Production {
+              hiredCapabilities: Map<String,Int> = emptyMap(), script: StoryScript? = null, originalPremise: String? = null): Production {
         require(plan.title.isNotBlank())
         require(script == null || script.genre == plan.genre)
+        require(originalPremise == null || (script == null && originalPremise.isNotBlank() && originalPremise.length <= 240))
         require(plan.budget in plan.minimumCost..career.cash)
         val random = Random(career.seed)
         val capability = plan.hybrid?.let { film ->
@@ -86,7 +87,7 @@ object EmpireEngine {
                 plan.director.skill, setOf(film.primary))
             EmpireProductionCapabilities.assess(film,director,economy,studio,startDay,endDay,hiredCapabilities)
         }
-        return Production(plan, career.completed >= 2 && random.nextInt(100) < 55, random.nextInt(), capability, script = script)
+        return Production(plan, career.completed >= 2 && random.nextInt(100) < 55, random.nextInt(), capability, script = script, originalPremise = originalPremise)
     }
     fun finish(career: Career, production: Production, response: Response? = null, crafts: Map<FilmCraft,CraftInvestment> = emptyMap()): Pair<Career, FilmResult> = finishWithRights(career, production, response, crafts, null)
     internal fun finishWithRights(career: Career, production: Production, response: Response?, crafts: Map<FilmCraft,CraftInvestment>, rightsBook: RightsBook?, forecast: ReleaseForecast? = null): Pair<Career, FilmResult> {
