@@ -132,15 +132,15 @@ internal fun Save.resolveProductionEvent(event: ProductionEvent, choice: EventCh
     val ledger = movie.eventLedger.resolve(event, choice.id, gameDay, available)
     val decision = ledger.decisions.last()
     val offers = if (ottDeal != null) ottOffers else ottOffers.map { deal ->
-        if (deal.status != DealStatus.OPEN) deal else deal.copy(offer = deal.offer.copy(
+        if (deal.basis != null || !deal.isOpenOn(gameDay)) deal else deal.copy(offer = deal.offer.copy(
             guaranteedLakh = (deal.offer.guaranteedLakh.toLong() * ledger.ottQualityFactor() /
                 movie.eventLedger.ottQualityFactor()).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
         ))
     }
-    return copy(
+    return OttValuation.reprice(copy(
         pending = movie.copy(eventLedger = ledger),
         ottOffers = offers,
         stageReadyDay = if (decision.delay == 0) stageReadyDay else maxOf(stageReadyDay, gameDay) + decision.delay,
         releaseDay = releaseDay?.let { if (decision.delay == 0) it else maxOf(it, gameDay) + decision.delay }
-    )
+    ))
 }

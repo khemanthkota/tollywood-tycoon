@@ -20,14 +20,14 @@ internal fun StreamingComparisonCard(
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(offer.buyer, style = MaterialTheme.typography.titleMedium)
-            Text("₹${offer.guaranteedLakh}L guaranteed")
+            Text("₹${offer.guaranteedLakh}L guaranteed if signed")
             Text(
-                if (offer.directStreaming) "Pays at release · streaming only"
+                if (offer.directStreaming) "Streaming exclusivity · Pays at release"
                 else "Theatrical release · payment after ${offer.theatricalWindowDays} days",
                 style = MaterialTheme.typography.bodySmall
             )
             if (offer.bonusLakh > 0) {
-                Text("+₹${offer.bonusLakh}L at ₹${offer.grossThresholdLakh}L box office", style = MaterialTheme.typography.bodySmall)
+                Text("Additional ₹${offer.bonusLakh}L if theatrical gross reaches ₹${offer.grossThresholdLakh}L", style = MaterialTheme.typography.bodySmall)
             }
             if (negotiation.isOpenOn(day)) {
                 negotiation.expiresDay?.let { Text("Expires ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelMedium) }

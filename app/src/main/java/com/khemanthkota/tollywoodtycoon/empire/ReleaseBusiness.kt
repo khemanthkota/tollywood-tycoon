@@ -43,16 +43,21 @@ internal object StreamingMarket {
 }
 
 internal enum class DealStatus { OPEN, ACCEPTED, WALKED_AWAY }
-internal data class RightsNegotiation(val offer: RightsOffer, val rounds: Int = 0, val status: DealStatus = DealStatus.OPEN, val expiresDay: Int? = null) {
+internal data class RightsNegotiation(val offer: RightsOffer, val rounds: Int = 0, val status: DealStatus = DealStatus.OPEN, val expiresDay: Int? = null, val basis: OttQuoteBasis? = null) {
     fun isOpenOn(day: Int): Boolean = status == DealStatus.OPEN && !hasExpired(day)
     fun hasExpired(day: Int): Boolean = expiresDay?.let { day >= it } ?: false
+
+    fun changeTerms(revised: RightsOffer): RightsNegotiation = copy(
+        offer = revised,
+        basis = basis?.let { OttQuoteBasis(revised.guaranteedLakh, it.currentValuation) },
+    )
 
     fun counter(requestedLakh: Int, credibility: Int): RightsNegotiation {
         require(status == DealStatus.OPEN && requestedLakh >= offer.guaranteedLakh && credibility in 0..100)
         val ceiling = offer.guaranteedLakh.toLong() * (110 + credibility / 4) / 100
         if (rounds >= 2 || requestedLakh.toLong() > ceiling * 12 / 10) return copy(status = DealStatus.WALKED_AWAY)
         val revised = minOf(requestedLakh.toLong(), ceiling, Int.MAX_VALUE.toLong()).toInt()
-        return copy(offer = offer.copy(guaranteedLakh = revised), rounds = rounds + 1)
+        return changeTerms(offer.copy(guaranteedLakh = revised)).copy(rounds = rounds + 1)
     }
     fun accept(book: RightsBook): Pair<RightsNegotiation, RightsBook> {
         require(status == DealStatus.OPEN)
