@@ -198,3 +198,9 @@ Requirements 72–79 must be complete and verified before release. Completing th
 - Parked films preserve their uncompleted internal bookings. This uses conservative stage-level capacity rather than a supplier-by-day calendar.
 - Directors assess the story needs, role specialization, available crew and budget. Choosing base crew records an explicit override. Outside quotes spend money only after a producer acts.
 - Monthly operating costs are studio expenses, including upkeep, utilities and insurance. Year-end still handles asset depreciation. The old annual upkeep amount is not also charged through the studio ledger.
+
+### Resource checkpoint validation
+
+- Source `babaa404f0813394154b5753caa37ffaa3c7610d` was on GitHub before APK assembly. Both Android APKs built successfully and all 17 targeted JVM tests passed.
+- On the exact API 35 emulator build, the Greenlight persistence regression passed. The test blocked a booked lead and verified the approved cast and parked film after reload. The original career save matched byte-for-byte after the run.
+- A complete interaction audit still needs to verify gameplay help coverage, recommendation handling, and studio accounting on phone and TV.
