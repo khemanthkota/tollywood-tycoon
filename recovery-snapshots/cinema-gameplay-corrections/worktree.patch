@@ -1,0 +1,83 @@
+diff --cc app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireEngine.kt
+index 52dce92,9e925eb..0000000
+--- a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireEngine.kt
++++ b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireEngine.kt
+@@@ -64,7 -74,7 +74,11 @@@ enum class Response(val cost: Int, val 
+  }
+  data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null, val originalPremise: String? = null, val craftFees: Map<FilmCraft, Int> = emptyMap(), val craftSuppliers: Map<FilmCraft, String> = emptyMap())
+  data class FilmResult(val title: String, val quality: Int, val gross: Int,
+++<<<<<<< HEAD
+ +    val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val supportingCast: List<SupportingCastMember> = emptyList(), val performance: FilmPerformance? = null, val exhibition: ExhibitionRun? = null) {
+++=======
++     val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val supportingCast: List<SupportingCastMember> = emptyList(), val performance: FilmPerformance? = null, val credits: FilmCredits? = null) {
+++>>>>>>> e2d972d (Cast lead actor, actress and director independently)
+      val profit get() = revenue - cost
+  }
+  object EmpireEngine {
+diff --cc app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireScreen.kt
+index 727f5e6,1bc013c..0000000
+--- a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireScreen.kt
++++ b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireScreen.kt
+@@@ -133,7 -136,7 +136,11 @@@ internal class CareerStore(context: Con
+              FilmResult(f.getString("title"), f.getInt("quality"), f.getInt("gross"), f.getInt("rights"), f.getInt("revenue"), f.getInt("cost"), f.getInt("delay"), f.optInt("actualReleaseDay",-1), f.optBoolean("ottSold",true), f.optInt("ottRound",-1), f.optString("ottNegotiationJson",""), Genre.values().firstOrNull { it.name == f.optString("genre") }, EmpireEventPersistence.decodeDecisions(f.optJSONArray("productionDecisions")), StudioIdentityPersistence.decode(f.optJSONObject("studioIdentity")),
+                  supportingCast = EnsembleCastingPersistence.decode(f.optJSONArray("supportingCast")),
+                  performance = FilmPerformance.decode(f.optJSONObject("performance")),
+++<<<<<<< HEAD
+ +                exhibition = ExhibitionRun.decode(f.optJSONObject("exhibition")))
+++=======
++                 credits = FilmCreditsPersistence.decode(f.optJSONObject("credits")))
+++>>>>>>> e2d972d (Cast lead actor, actress and director independently)
+          }
+          val rivals = j.optJSONArray("rivals")?.let { arr ->
+              (0 until arr.length()).map { i ->
+@@@ -178,7 -181,7 +185,11 @@@
+                  .put("studioIdentity", StudioIdentityPersistence.encode(f.studioIdentity))
+                  .put("supportingCast", EnsembleCastingPersistence.encode(f.supportingCast))
+                  .put("performance", f.performance?.encode())
+++<<<<<<< HEAD
+ +                .put("exhibition", f.exhibition?.encode()))
+++=======
++                 .put("credits", FilmCreditsPersistence.encode(f.credits)))
+++>>>>>>> e2d972d (Cast lead actor, actress and director independently)
+          }
+          val rivals = JSONArray()
+          c.rivals.forEach { s -> rivals.put(JSONObject().put("name", s.name).put("cash", s.cash).put("genre", s.preferredGenre.name).put("ambition", s.ambition)) }
+@@@ -518,19 -505,24 +533,38 @@@ fun EmpireScreen(onBack: () -> Unit, mo
+              }
+              val rights = save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook()
+              val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, rights, forecast, staff = save.craftStaff)
+++<<<<<<< HEAD
+ +            val agreement = save.contracts.firstOrNull { it.talent == p.plan.cast.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
+ +            val discount = agreement?.let { (p.plan.cast.fee-it.fee).coerceAtLeast(0) } ?: 0
+ +            val projectedFilm = rawFilm.copy(
+++=======
++             val agreements = p.plan.leads.mapNotNull { talent ->
++                 save.contracts.firstOrNull {
++                     it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay
++                 }?.let { talent to it }
++             }
++             val discount = agreements.sumOf { (talent, agreement) -> (talent.fee - agreement.fee).coerceAtLeast(0) }
++             val film = rawFilm.copy(
+++>>>>>>> e2d972d (Cast lead actor, actress and director independently)
+                  cost = rawFilm.cost - discount,
+                  actualReleaseDay = save.gameDay,
+                  ottSold = save.ottDeal != null,
+                  studioIdentity = save.studioIdentity
+              )
+++<<<<<<< HEAD
+ +            val film = ExhibitionRun.open(projectedFilm)
+ +            val payment = save.ottDeal?.let { StreamingPayment.from(p.plan.title,it,save.gameDay,projectedFilm.gross) }?.takeIf { it.dueDay > save.gameDay }
+ +            val next = rawNext.copy(cash=c.cash+film.profit-(payment?.amount ?: 0),
+ +                credibility = if (film.exhibition != null) c.credibility else rawNext.credibility, genreHits = if (EmpireMastery.isHit(film)) c.genreHits + (p.plan.genre to ((c.genreHits[p.plan.genre] ?: 0) + 1)) else c.genreHits)
+ +            val updatedContracts = save.contracts.map { if(it.id==agreement?.id) it.copy(remainingFilms=it.remainingFilms-1) else it }
+++=======
++             val payment = save.ottDeal?.let { StreamingPayment.from(p.plan.title,it,save.gameDay,film.gross) }?.takeIf { it.dueDay > save.gameDay }
++             val next = rawNext.copy(cash=rawNext.cash+discount-(payment?.amount ?: 0), genreHits = if (EmpireMastery.isHit(film)) c.genreHits + (p.plan.genre to ((c.genreHits[p.plan.genre] ?: 0) + 1)) else c.genreHits)
++             val agreementIds = agreements.map { it.second.id }.toSet()
++             val updatedContracts = save.contracts.map {
++                 if (it.id in agreementIds) it.copy(remainingFilms = it.remainingFilms - 1) else it
++             }
+++>>>>>>> e2d972d (Cast lead actor, actress and director independently)
+              val payroll = monthlyPayroll
+              val finance = FinanceLedger(next.cash,save.loans,save.overdue)
+              val reserved = save.slots.movies.sumOf { it.commitment().total + payroll.toLong() + loanReserve }

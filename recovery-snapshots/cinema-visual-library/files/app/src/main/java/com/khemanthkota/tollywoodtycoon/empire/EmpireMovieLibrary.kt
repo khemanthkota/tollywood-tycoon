@@ -1,0 +1,203 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+private const val filmPageSize = 4
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun EmpireMovieLibrary(
+    history: List<FilmResult>,
+    pendingPayments: List<StreamingPayment>,
+    gameDay: Int,
+    deadline: SimulationDeadline?,
+    onDeadlineReached: () -> Unit,
+    offers: @Composable (Int, FilmResult) -> Unit,
+) {
+    Text("Movie library", style = MaterialTheme.typography.titleLarge)
+    if (history.isEmpty()) {
+        Text("Released films will appear here.")
+        return
+    }
+    var genre by remember { mutableStateOf<Genre?>(null) }
+    var outcome by remember { mutableStateOf<FilmCommercialOutcome?>(null) }
+    var order by remember { mutableStateOf(MovieLibraryOrder.RECENT) }
+    var page by remember { mutableIntStateOf(0) }
+    var offersIndex by remember { mutableStateOf<Int?>(null) }
+    val finances = remember(history, pendingPayments) { FilmProfitAndLoss.forHistory(history, pendingPayments) }
+    val visibleFilms = remember(history, genre, order, outcome) { orderedMovieIndices(history, genre, order, outcome) }
+    val lastPage = (visibleFilms.size - 1).coerceAtLeast(0) / filmPageSize
+    val displayPage = page.coerceAtMost(lastPage)
+
+    LaunchedEffect(deadline?.key) {
+        val filmIndex = deadline?.filmIndex ?: return@LaunchedEffect
+        val film = history.getOrNull(filmIndex) ?: return@LaunchedEffect
+        genre = null
+        outcome = null
+        order = MovieLibraryOrder.RECENT
+        page = orderedMovieIndices(history, null, MovieLibraryOrder.RECENT).indexOf(filmIndex) / filmPageSize
+        offersIndex = filmIndex.takeIf { PostReleaseStreaming.openRound(film, gameDay) != null }
+    }
+
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        LibraryMenu(genre?.name?.let(::performanceLabel) ?: "All genres",
+            listOf(null) + Genre.entries, { it?.name?.let(::performanceLabel) ?: "All genres" }) { selected ->
+            genre = selected
+            page = 0
+        }
+        LibraryMenu(outcome?.label ?: "All results",
+            listOf(null) + FilmCommercialOutcome.entries, { it?.label ?: "All results" }) { selected ->
+            outcome = selected
+            page = 0
+        }
+        LibraryMenu(order.label, MovieLibraryOrder.entries, MovieLibraryOrder::label) { selected ->
+            order = selected
+            page = 0
+        }
+    }
+    if (visibleFilms.isEmpty()) Text("No films match these filters.")
+    visibleFilms.drop(displayPage * filmPageSize).take(filmPageSize).forEach { index ->
+        key(index) {
+            DeadlineAnchor(deadline?.takeIf { it.filmIndex == index }, onDeadlineReached)
+            val film = history[index]
+            val openOffers = PostReleaseStreaming.openRound(film, gameDay) != null
+            MovieLibraryCard(film, finances[index], openOffers) { offersIndex = index }
+            if (openOffers && offersIndex == index) AlertDialog(
+                onDismissRequest = { offersIndex = null },
+                title = { Text("OTT offers · ${film.title}") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        offers(index, film)
+                    }
+                },
+                confirmButton = { TextButton(onClick = { offersIndex = null }) { Text("Close") } }
+            )
+        }
+    }
+    if (lastPage > 0) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(enabled = displayPage > 0, onClick = { page = displayPage - 1 }) { Text("Previous films") }
+            Text("${displayPage + 1} of ${lastPage + 1}")
+            TextButton(enabled = displayPage < lastPage, onClick = { page = displayPage + 1 }) { Text("Next films") }
+        }
+    }
+}
+
+@Composable
+private fun <T> LibraryMenu(label: String, items: List<T>, name: (T) -> String, onSelect: (T) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }) { Text(label) }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            items.forEach { item ->
+                DropdownMenuItem(text = { Text(name(item)) }, onClick = {
+                    onSelect(item)
+                    expanded = false
+                })
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasOffers: Boolean, onOpenOffers: () -> Unit) {
+    var showFinances by remember { mutableStateOf(false) }
+    var showDecisions by remember { mutableStateOf(false) }
+    val credits = film.credits
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            EmpirePremierePoster(film, credits?.leadActor ?: credits?.leadActress)
+            val release = film.actualReleaseDay.takeIf { it >= 0 }?.let(::empireCalendarDate) ?: "Release date unavailable"
+            Text(listOfNotNull(film.genre?.name?.let(::performanceLabel), release).joinToString(" · "),
+                style = MaterialTheme.typography.labelLarge)
+            if (credits != null) {
+                val leads = listOfNotNull(credits.leadActor?.displayName, credits.leadActress?.displayName)
+                if (leads.isNotEmpty()) Text(leads.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+                Text("Directed by ${credits.director.displayName}", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Commercial result · ${film.commercialOutcome?.label ?: "Unavailable"}",
+                style = MaterialTheme.typography.titleSmall)
+            val result = if (finances.recognizedProfit < 0) {
+                "Loss ₹${-finances.recognizedProfit}L"
+            } else "Profit ₹${finances.recognizedProfit}L"
+            Text(result + (finances.roiPercent?.let { " · $it% ROI" } ?: ""))
+            Text("Production quality ${film.quality}/100")
+            film.performance?.takeUnless { it.directStreaming }?.audienceResponse?.let {
+                Text("Audience word of mouth · ${performanceLabel(it)}")
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { showFinances = true }) { Text("Performance and finances") }
+                if (film.productionDecisions.isNotEmpty()) {
+                    TextButton(onClick = { showDecisions = true }) { Text("Production decisions (${film.productionDecisions.size})") }
+                }
+                if (hasOffers) TextButton(onClick = onOpenOffers) { Text("OTT offers") }
+            }
+        }
+    }
+    if (showDecisions) ProductionDecisionHistory(film) { showDecisions = false }
+    if (showFinances) {
+        FilmLibraryFinances(film, finances) { showFinances = false }
+    }
+}
+
+@Composable
+private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("${film.title} performance") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilmPerformanceSummary(film, finances)
+                HorizontalDivider()
+                Text("Theatrical gross ₹${finances.theatricalGross}L")
+                Text("Studio share of box office ₹${finances.studioBoxOfficeShare}L")
+                Text("Recognized OTT and rights ₹${finances.recognizedRights}L")
+                Text("Total recognized revenue ₹${finances.recognizedRevenue}L")
+                Text("Production cost ₹${finances.productionCost}L")
+                Text("Recognized profit/loss ₹${finances.recognizedProfit}L")
+                finances.roiPercent?.let { Text("Return on production cost $it%") }
+                EmpireInfo("Revenue and ROI", "The commercial result uses recognized profit as a share of production cost. Cash received is tracked separately.")
+                HorizontalDivider()
+                val outstanding = finances.outstandingRights
+                if (outstanding == null) {
+                    Text("Cash breakdown unavailable for films with overlapping payment records. See upcoming streaming payments.")
+                } else {
+                    Text("Outstanding rights payments ₹${outstanding}L")
+                    Text("Revenue collected ₹${finances.collectedRevenue}L")
+                    Text("Cash net after production cost ₹${finances.collectedNet}L")
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+    )
+}

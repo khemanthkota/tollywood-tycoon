@@ -1,0 +1,306 @@
+diff --git a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireProductionEvents.kt b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireProductionEvents.kt
+index 3ffbb1e..2274d4c 100644
+--- a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireProductionEvents.kt
++++ b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireProductionEvents.kt
+@@ -132,15 +132,15 @@ internal fun Save.resolveProductionEvent(event: ProductionEvent, choice: EventCh
+     val ledger = movie.eventLedger.resolve(event, choice.id, gameDay, available)
+     val decision = ledger.decisions.last()
+     val offers = if (ottDeal != null) ottOffers else ottOffers.map { deal ->
+-        if (deal.status != DealStatus.OPEN) deal else deal.copy(offer = deal.offer.copy(
++        if (deal.basis != null || !deal.isOpenOn(gameDay)) deal else deal.copy(offer = deal.offer.copy(
+             guaranteedLakh = (deal.offer.guaranteedLakh.toLong() * ledger.ottQualityFactor() /
+                 movie.eventLedger.ottQualityFactor()).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+         ))
+     }
+-    return copy(
++    return OttValuation.reprice(copy(
+         pending = movie.copy(eventLedger = ledger),
+         ottOffers = offers,
+         stageReadyDay = if (decision.delay == 0) stageReadyDay else maxOf(stageReadyDay, gameDay) + decision.delay,
+         releaseDay = releaseDay?.let { if (decision.delay == 0) it else maxOf(it, gameDay) + decision.delay }
+-    )
++    ))
+ }
+diff --git a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireScreen.kt b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireScreen.kt
+index b33e4f3..b9d5327 100644
+--- a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireScreen.kt
++++ b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireScreen.kt
+@@ -68,11 +68,30 @@ private fun encodeOtt(offer: RightsOffer?): Any = offer?.let { JSONObject().put(
+ private fun decodeOtt(j: JSONObject?): RightsOffer? = j?.let { RightsOffer(it.getString("buyer"),RightsCategory.OTT,it.getInt("guarantee"),it.optInt("bonus"),it.optInt("threshold"),it.optInt("window"),it.optBoolean("direct")) }
+ 
+ private fun encodeNegotiations(offers: List<RightsNegotiation>): JSONArray = JSONArray().apply {
+-    offers.forEach { put(JSONObject().put("offer",encodeOtt(it.offer)).put("rounds",it.rounds).put("status",it.status.name).put("expiresDay", it.expiresDay ?: -1)) }
++    offers.forEach { negotiation ->
++        put(JSONObject()
++            .put("offer", encodeOtt(negotiation.offer))
++            .put("rounds", negotiation.rounds)
++            .put("status", negotiation.status.name)
++            .put("expiresDay", negotiation.expiresDay ?: -1)
++            .put("basis", negotiation.basis?.let { basis ->
++                JSONObject().put("guarantee", basis.guarantee)
++                    .put("valuation", basis.valuation).put("current", basis.currentValuation)
++            }))
++    }
+ }
+ private fun decodeNegotiations(arr: JSONArray?): List<RightsNegotiation> = if(arr == null) emptyList() else (0 until arr.length()).mapNotNull { i ->
+     val j = arr.getJSONObject(i)
+-    decodeOtt(j.optJSONObject("offer"))?.let { RightsNegotiation(it,j.optInt("rounds"),DealStatus.valueOf(j.optString("status","OPEN")), j.optInt("expiresDay", -1).takeIf { day -> day >= 0 }) }
++    val basis = j.optJSONObject("basis")?.let { saved ->
++        val guarantee = saved.optInt("guarantee", -1)
++        val valuation = saved.optInt("valuation")
++        val current = saved.optInt("current", valuation)
++        if (guarantee >= 0 && valuation > 0 && current > 0) OttQuoteBasis(guarantee, valuation, current) else null
++    }
++    decodeOtt(j.optJSONObject("offer"))?.let {
++        RightsNegotiation(it, j.optInt("rounds"), DealStatus.valueOf(j.optString("status", "OPEN")),
++            j.optInt("expiresDay", -1).takeIf { day -> day >= 0 }, basis)
++    }
+ }
+ private fun decodeSlots(j: JSONObject): ProductionSlots {
+     val arr = j.optJSONArray("movieSlots") ?: return ProductionSlots()
+@@ -483,7 +502,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+             1 -> 20
+             else -> 0
+         }
+-        val updated = save.copy(stage = save.stage + 1, response = response, stageReadyDay = save.gameDay + duration)
++        val updated = OttValuation.reprice(save.copy(stage = save.stage + 1, response = response, stageReadyDay = save.gameDay + duration))
+         if (store.write(updated)) { save = updated; audio.event("clapper"); error = "" } else error = "Save failed."
+     }
+     fun finish(p: Production, response: Response? = null) {
+@@ -788,7 +807,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+                 val newCost = plan.cost
+                 fun factor(cost: Int) = 100 + (cost.toLong()*30 / p.plan.budget.coerceAtLeast(1)).toInt().coerceIn(0,30)
+                 return save.ottOffers.map { deal ->
+-                    if (deal.status != DealStatus.OPEN) deal else deal.copy(offer=deal.offer.copy(
++                    if (deal.basis != null || !deal.isOpenOn(save.gameDay)) deal else deal.copy(offer=deal.offer.copy(
+                         guaranteedLakh=(deal.offer.guaranteedLakh.toLong()*factor(newCost)/factor(oldCost)).toInt().coerceAtLeast(1)))
+                 }
+             }
+@@ -801,11 +820,11 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+             val craftPlan = CraftSourcingPlan(save.crafts, p.craftFees, p.craftSuppliers)
+             fun applyCraftPlan(plan: CraftSourcingPlan) {
+                 val movie = save.pending ?: return
+-                val updated = save.copy(
++                val updated = OttValuation.reprice(save.copy(
+                     pending = movie.copy(craftFees = plan.fees, craftSuppliers = plan.suppliers),
+                     crafts = plan.assignments,
+                     ottOffers = repriceCraftOffers(plan),
+-                )
++                ))
+                 if (store.write(updated)) { save = updated; pending = updated.pending; audio.cue(); error = "" }
+                 else error = "Save failed."
+             }
+@@ -873,7 +892,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+             }
+             OutlinedButton(onClick = {
+                 if(save.ottDeal == null && save.ottOffers.all { it.hasExpired(save.gameDay) }) {
+-                    val updated = save.copy(ottOffers = StreamingMarket.offers(p.plan,c.credibility,c.seed + stage + save.gameDay).map { RightsNegotiation(it.copy(guaranteedLakh=(it.guaranteedLakh.toLong() * (100 + save.relationships.platformPremium(it.buyer)) * p.eventLedger.ottQualityFactor() / 10_000).toInt().coerceAtLeast(1)), expiresDay = save.gameDay + 14) })
++                    val updated = save.copy(ottOffers = OttValuation.openOffers(save))
+                     if(store.write(updated)) { save=updated; ottDialogSeed=p.seed } else error="Save failed."
+                 } else ottDialogSeed=p.seed
+             }) { Text(save.ottDeal?.let { "OTT signed: ${it.buyer}" } ?: "Explore OTT offers") }
+@@ -882,7 +901,14 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+                 AlertDialog(onDismissRequest = { ottDialogSeed = null }, title = { Text("Streaming rights") },
+                     text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                         EmpireInfo("OTT exclusivity", "A streaming-only agreement replaces theatrical revenue. A 28-day theatrical window keeps cinemas first and schedules payment after release.")
+-                        if (signed != null) Text("${signed.buyer}: ₹${signed.guaranteedLakh}L • ${if(signed.directStreaming) "Direct OTT" else "${signed.theatricalWindowDays}-day theatrical window"}")
++                        if (signed != null) {
++                            Text("${signed.buyer} · Signed guarantee ₹${signed.guaranteedLakh}L")
++                            Text(if (signed.directStreaming) "Streaming exclusive · Pays at release"
++                                else "Theatrical-first · Pays ${signed.theatricalWindowDays} days after release")
++                            if (signed.bonusLakh > 0) {
++                                Text("Additional ₹${signed.bonusLakh}L if theatrical gross reaches ₹${signed.grossThresholdLakh}L.")
++                            }
++                        }
+                         else {
+                             val offers = save.ottOffers
+                             fun persistOffers(next: List<RightsNegotiation>) {
+@@ -896,17 +922,22 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+                                     changeWindow = changeWindow@{ window ->
+                                         if (save.ottOffers.getOrNull(index) != deal || !deal.isOpenOn(save.gameDay)) return@changeWindow
+                                         val previous = deal.offer.theatricalWindowDays
++                                        if (window == previous) return@changeWindow
+                                         val revised = deal.offer.copy(
+                                             theatricalWindowDays = window,
+                                             guaranteedLakh = (deal.offer.guaranteedLakh.toLong() *
+-                                                (150 - window) / (150 - previous)).toInt()
++                                                (150 - window) / (150 - previous).coerceAtLeast(1))
++                                                .coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
+                                         )
+-                                        persistOffers(offers.mapIndexed { i, old -> if (i == index) old.copy(offer = revised) else old })
++                                        persistOffers(offers.mapIndexed { i, old -> if (i == index) old.changeTerms(revised) else old })
+                                     },
+                                     counter = counter@{
+                                         if (save.ottOffers.getOrNull(index) != deal || !deal.isOpenOn(save.gameDay)) return@counter
+                                         persistOffers(offers.mapIndexed { i, old ->
+-                                            if (i == index) old.counter(old.offer.guaranteedLakh * 120 / 100, c.credibility) else old
++                                            if (i == index) old.counter(
++                                                (old.offer.guaranteedLakh.toLong() * 120 / 100).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
++                                                c.credibility,
++                                            ) else old
+                                         })
+                                     },
+                                     accept = accept@{
+@@ -950,7 +981,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+                     earliest, "Telugu", p.releaseAppeal(), 100, save.releaseDay, p.plan.genre, ::studioScreensOnDay,
+                     directStreaming = save.ottDeal?.directStreaming == true,
+                 ) { day ->
+-                    val updated = save.copy(releaseDay=day)
++                    val updated = OttValuation.reprice(save.copy(releaseDay = day))
+                     if (store.write(updated)) save=updated else error="Save failed."
+                 }
+ 
+@@ -1480,7 +1511,7 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+             }
+             val openRound = PostReleaseStreaming.openRound(film, save.gameDay)
+             if (openRound != null) {
+-                val market = PostReleaseStreaming.offers(film,film.actualReleaseDay,save.gameDay,false)
++                val market = PostReleaseStreaming.offers(film, film.actualReleaseDay, save.gameDay, false, save.relationships, save.career.credibility)
+                 val round = openRound
+                 val offers = if(market.isEmpty()) emptyList() else if(film.ottRound==round && film.ottNegotiationJson.isNotEmpty()) decodeNegotiations(JSONArray(film.ottNegotiationJson)) else market.map { RightsNegotiation(it) }
+                 fun canUseOffer(): Boolean = save.history.getOrNull(index) == film &&
+@@ -1497,16 +1528,11 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+                     OutlinedButton(onClick={ reviseOffer(negotiation.copy(status=DealStatus.WALKED_AWAY)) }) { Text("Reject: ${offer.buyer}") }
+                     OutlinedButton(onClick = {
+                         if (canUseOffer()) {
+-                            val current = save.history[index]
+-                            val payment = PostReleaseStreaming.payment(current,offer,current.actualReleaseDay,save.gameDay)
+-                            val revised = current.copy(ottSold=true,rights=Math.addExact(current.rights,payment.amount),revenue=Math.addExact(current.revenue,payment.amount))
+-                            val immediate = payment.dueDay <= save.gameDay
+-                            val updated = save.copy(accounts=save.accounts.record(payment.amount.toLong()),history=save.history.mapIndexed { i,f -> if(i==index) revised else f },
+-                                streamingPayments=save.streamingPayments + if(immediate) emptyList() else listOf(payment),
+-                                career=save.career.copy(cash=Math.addExact(save.career.cash,if(immediate) payment.amount else 0), genreHits = current.genre?.let { genre -> if (!EmpireMastery.isHit(current) && EmpireMastery.isHit(revised)) save.career.genreHits + (genre to ((save.career.genreHits[genre] ?: 0) + 1)) else save.career.genreHits } ?: save.career.genreHits))
+-                            if(store.write(updated, reason = "OTT rights · ${current.title}")) save=updated else error="Save failed."
++                            save.acceptPostReleaseOtt(index, film, offer)?.let { updated ->
++                                if (store.write(updated, reason = "OTT rights · ${film.title}")) save = updated else error = "Save failed."
++                            }
+                         }
+-                    }) { Text("Sell OTT: ${offer.buyer} • ₹${offer.guaranteedLakh}L") }
++                    }) { Text("Sell OTT: ${offer.buyer} • ₹${offer.guaranteedLakh}L guaranteed") }
+                 }
+             }
+         }
+diff --git a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/PostReleaseStreaming.kt b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/PostReleaseStreaming.kt
+index fb205d8..62c26f2 100644
+--- a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/PostReleaseStreaming.kt
++++ b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/PostReleaseStreaming.kt
+@@ -9,7 +9,14 @@ internal object PostReleaseStreaming {
+         return (age - 7) / 14
+     }
+ 
+-    fun offers(film: FilmResult, releaseDay: Int, currentDay: Int, alreadySold: Boolean): List<RightsOffer> {
++    fun offers(
++        film: FilmResult,
++        releaseDay: Int,
++        currentDay: Int,
++        alreadySold: Boolean,
++        relationships: StudioRelationships = StudioRelationships(),
++        credibility: Int = 50,
++    ): List<RightsOffer> {
+         require(releaseDay >= 0 && currentDay >= releaseDay)
+         if (alreadySold || film.gross <= 0 || currentDay-releaseDay !in 7..LAST_SALE_DAY) return emptyList()
+         val age = currentDay-releaseDay
+@@ -17,9 +24,20 @@ internal object PostReleaseStreaming {
+         val rng = kotlin.random.Random(film.title.hashCode() xor releaseDay xor round)
+         val viral = if(rng.nextInt(100)<8) 125 else 100
+         val base = (PostReleasePricing.price(film, 7+round*14).toLong()*viral*rng.nextInt(85,116)/10000).coerceIn(1,Int.MAX_VALUE.toLong()/2).toInt()
++        fun price(buyer: String, factor: Int): Int {
++            val platformFit = when {
++                buyer == "StreamVista" && film.genre in setOf(Genre.THRILLER, Genre.ACTION) -> 10
++                buyer == "CinemaPlus" && film.genre in setOf(Genre.ROMANCE, Genre.COMEDY) -> 10
++                else -> 0
++            }
++            val qualityPremium = (film.quality - 60).coerceIn(-40, 40) / 2
++            val reputation = (credibility.coerceIn(0, 100) - 50) / 5
++            return (base.toLong() * factor * (100 + qualityPremium + platformFit + reputation + relationships.platformPremium(buyer)) /
++                10_000).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
++        }
+         return listOf(
+-            RightsOffer("StreamVista",RightsCategory.OTT,base,theatricalWindowDays=56),
+-            RightsOffer("CinemaPlus",RightsCategory.OTT,base*85/100,theatricalWindowDays=28)
++            RightsOffer("StreamVista", RightsCategory.OTT, price("StreamVista", 100), theatricalWindowDays = 56),
++            RightsOffer("CinemaPlus", RightsCategory.OTT, price("CinemaPlus", 85), theatricalWindowDays = 28),
+         )
+     }
+     fun counter(deal: RightsNegotiation, film: FilmResult, credibility: Int, competitors: Int, age: Int): RightsNegotiation {
+@@ -41,3 +59,30 @@ internal object PostReleaseStreaming {
+         return scheduled.copy(dueDay=maxOf(acceptedDay,scheduled.dueDay))
+     }
+ }
++
++
++internal fun Save.acceptPostReleaseOtt(index: Int, expected: FilmResult, offer: RightsOffer): Save? {
++    val film = history.getOrNull(index)?.takeIf { it == expected } ?: return null
++    if (PostReleaseStreaming.openRound(film, gameDay) == null) return null
++    val payment = PostReleaseStreaming.payment(film, offer, film.actualReleaseDay, gameDay)
++    val revised = film.copy(
++        ottSold = true,
++        rights = Math.addExact(film.rights, payment.amount),
++        revenue = Math.addExact(film.revenue, payment.amount),
++    )
++    val paidNow = payment.dueDay <= gameDay
++    val genre = film.genre
++    val hits = if (genre != null && !EmpireMastery.isHit(film) && EmpireMastery.isHit(revised)) {
++        career.genreHits + (genre to ((career.genreHits[genre] ?: 0) + 1))
++    } else career.genreHits
++    return copy(
++        history = history.mapIndexed { i, item -> if (i == index) revised else item },
++        accounts = accounts.record(payment.amount.toLong()),
++        streamingPayments = if (paidNow) streamingPayments else streamingPayments + payment,
++        relationships = relationships.change(offer.buyer, 3),
++        career = career.copy(
++            cash = Math.addExact(career.cash, if (paidNow) payment.amount else 0),
++            genreHits = hits,
++        ),
++    )
++}
+diff --git a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/ReleaseBusiness.kt b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/ReleaseBusiness.kt
+index 1a74650..b1417ef 100644
+--- a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/ReleaseBusiness.kt
++++ b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/ReleaseBusiness.kt
+@@ -43,16 +43,21 @@ internal object StreamingMarket {
+ }
+ 
+ internal enum class DealStatus { OPEN, ACCEPTED, WALKED_AWAY }
+-internal data class RightsNegotiation(val offer: RightsOffer, val rounds: Int = 0, val status: DealStatus = DealStatus.OPEN, val expiresDay: Int? = null) {
++internal data class RightsNegotiation(val offer: RightsOffer, val rounds: Int = 0, val status: DealStatus = DealStatus.OPEN, val expiresDay: Int? = null, val basis: OttQuoteBasis? = null) {
+     fun isOpenOn(day: Int): Boolean = status == DealStatus.OPEN && !hasExpired(day)
+     fun hasExpired(day: Int): Boolean = expiresDay?.let { day >= it } ?: false
+ 
++    fun changeTerms(revised: RightsOffer): RightsNegotiation = copy(
++        offer = revised,
++        basis = basis?.let { OttQuoteBasis(revised.guaranteedLakh, it.currentValuation) },
++    )
++
+     fun counter(requestedLakh: Int, credibility: Int): RightsNegotiation {
+         require(status == DealStatus.OPEN && requestedLakh >= offer.guaranteedLakh && credibility in 0..100)
+         val ceiling = offer.guaranteedLakh.toLong() * (110 + credibility / 4) / 100
+         if (rounds >= 2 || requestedLakh.toLong() > ceiling * 12 / 10) return copy(status = DealStatus.WALKED_AWAY)
+         val revised = minOf(requestedLakh.toLong(), ceiling, Int.MAX_VALUE.toLong()).toInt()
+-        return copy(offer = offer.copy(guaranteedLakh = revised), rounds = rounds + 1)
++        return changeTerms(offer.copy(guaranteedLakh = revised)).copy(rounds = rounds + 1)
+     }
+     fun accept(book: RightsBook): Pair<RightsNegotiation, RightsBook> {
+         require(status == DealStatus.OPEN)
+diff --git a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/StreamingComparisonCard.kt b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/StreamingComparisonCard.kt
+index 22655e2..58c3d64 100644
+--- a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/StreamingComparisonCard.kt
++++ b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/StreamingComparisonCard.kt
+@@ -20,14 +20,14 @@ internal fun StreamingComparisonCard(
+     ElevatedCard(Modifier.fillMaxWidth()) {
+         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+             Text(offer.buyer, style = MaterialTheme.typography.titleMedium)
+-            Text("₹${offer.guaranteedLakh}L guaranteed")
++            Text("₹${offer.guaranteedLakh}L guaranteed if signed")
+             Text(
+-                if (offer.directStreaming) "Pays at release · streaming only"
++                if (offer.directStreaming) "Streaming exclusivity · Pays at release"
+                 else "Theatrical release · payment after ${offer.theatricalWindowDays} days",
+                 style = MaterialTheme.typography.bodySmall
+             )
+             if (offer.bonusLakh > 0) {
+-                Text("+₹${offer.bonusLakh}L at ₹${offer.grossThresholdLakh}L box office", style = MaterialTheme.typography.bodySmall)
++                Text("Additional ₹${offer.bonusLakh}L if theatrical gross reaches ₹${offer.grossThresholdLakh}L", style = MaterialTheme.typography.bodySmall)
+             }
+             if (negotiation.isOpenOn(day)) {
+                 negotiation.expiresDay?.let { Text("Expires ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelMedium) }

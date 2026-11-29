@@ -1,0 +1,196 @@
+diff --git a/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/EnsembleCastingStoreTest.kt b/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/EnsembleCastingStoreTest.kt
+index a94aa7f..1bcd936 100644
+--- a/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/EnsembleCastingStoreTest.kt
++++ b/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/EnsembleCastingStoreTest.kt
+@@ -20,8 +20,9 @@ class EnsembleCastingStoreTest {
+             val actor = Talent.VIHAN_RAYAPUDI
+             val quote = SupportingCastMember(role, actor, role.feeFor(actor.fee) + 3)
+             val supportingCast = listOf(quote)
+-            val plan = FilmPlan("Convoy", Genre.ACTION, Talent.NEWCOMER, Director.DEBUT, 200,
+-                supportingCast = supportingCast, chemistryTest = true, leadPremiumLakh = 7)
++            val plan = FilmPlan("Convoy", Genre.ACTION, Talent.NEWCOMER, Director.DEBUT, 250,
++                supportingCast = supportingCast, chemistryTest = true, leadPremiumLakh = 7,
++                otherLead = Talent.SRAVYA_GUMMADI, otherLeadPremiumLakh = 4)
+             val active = Production(plan, false, 42)
+             val parked = ProductionSlot("parked", active.copy(plan = plan.copy(title = "Second film")))
+             val released = EmpireEngine.finish(Career(), active).second
+@@ -30,15 +31,22 @@ class EnsembleCastingStoreTest {
+             assertEquals(plan, restored.pending?.plan)
+             assertEquals(supportingCast, restored.slots.movies.single().production.plan.supportingCast)
+             assertEquals(supportingCast, restored.history.single().supportingCast)
++            assertEquals(FilmCredits(Talent.NEWCOMER, Talent.SRAVYA_GUMMADI, Director.DEBUT), restored.history.single().credits)
+ 
+             val legacy = JSONObject(requireNotNull(prefs.getString("career", null)))
+             legacy.getJSONObject("pending").apply {
+                 remove("supportingCast")
+                 remove("chemistryTest")
+                 remove("leadPremiumLakh")
++                remove("otherLead")
++                remove("otherLeadPremiumLakh")
+             }
++            legacy.getJSONArray("history").getJSONObject(0).remove("credits")
+             assertTrue(prefs.edit().putString("career", legacy.toString()).commit())
+-            assertEquals(emptyList<SupportingCastMember>(), store.load().pending?.plan?.supportingCast)
++            val restoredLegacy = store.load()
++            assertEquals(emptyList<SupportingCastMember>(), restoredLegacy.pending?.plan?.supportingCast)
++            assertEquals(null, restoredLegacy.pending?.plan?.otherLead)
++            assertEquals(null, restoredLegacy.history.single().credits)
+         } finally {
+             val editor = prefs.edit()
+             if (original == null) editor.remove("career") else editor.putString("career", original)
+diff --git a/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/ExpandedRosterGameplayTest.kt b/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/ExpandedRosterGameplayTest.kt
+index bf0831e..99f1937 100644
+--- a/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/ExpandedRosterGameplayTest.kt
++++ b/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/ExpandedRosterGameplayTest.kt
+@@ -37,16 +37,21 @@ class ExpandedRosterGameplayTest {
+             compose.onNodeWithText("Greenlight movie").performScrollTo().assertIsNotEnabled()
+ 
+             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
++            compose.onNodeWithText("Search by name").performTextInput(Talent.VIHAN_RAYAPUDI.displayName)
++            compose.onNodeWithText(Talent.VIHAN_RAYAPUDI.displayName).performClick()
++
++            compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
+             compose.onNodeWithText("Search by name").performTextInput(Talent.KAVYA_PEDDANA.displayName)
+             compose.onNodeWithText(Talent.KAVYA_PEDDANA.displayName).performClick()
+ 
+             compose.onNodeWithText("Find a director").performScrollTo().performClick()
+             compose.onNodeWithText("Search by name").performTextInput(Director.SUMAN_PATURI.displayName)
+             compose.onNodeWithText(Director.SUMAN_PATURI.displayName).performClick()
+-            compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("250")
++            compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("300")
+             compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
+             compose.waitForIdle()
+-            assertEquals(Talent.KAVYA_PEDDANA, store.load().pending?.plan?.cast)
++            assertEquals(Talent.VIHAN_RAYAPUDI, store.load().pending?.plan?.leadActor)
++            assertEquals(Talent.KAVYA_PEDDANA, store.load().pending?.plan?.leadActress)
+             assertEquals(Director.SUMAN_PATURI, store.load().pending?.plan?.director)
+             assertEquals(parked, store.load().slots.movies.single())
+         } finally {
+diff --git a/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/TalentScoutingGameplayTest.kt b/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/TalentScoutingGameplayTest.kt
+index 72c8b16..2984b6c 100644
+--- a/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/TalentScoutingGameplayTest.kt
++++ b/app/src/androidTest/java/com/khemanthkota/tollywoodtycoon/empire/TalentScoutingGameplayTest.kt
+@@ -40,15 +40,19 @@ class TalentScoutingGameplayTest {
+ 
+             compose.onNodeWithText("Produce").performClick()
+             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Scouted debut")
+-            compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("250")
+-            val castIndex = store.load().let { it.talentRoster.available(it.career.completed).indexOf(prospect) }
+-            compose.onNodeWithTag("lead-cast-roster").performScrollTo().performScrollToIndex(castIndex)
++            compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("350")
++            val castIndex = store.load().let { it.talentRoster.available(it.career.completed).filter { candidate ->
++                candidate.role == prospect.role
++            }.indexOf(prospect) }
++            val roster = if (prospect.role == LeadRole.ACTOR) "lead-cast-roster" else "lead-actress-roster"
++            compose.onNodeWithTag(roster).performScrollTo().performScrollToIndex(castIndex)
+             compose.onNodeWithContentDescription("Select ${prospect.displayName}").performClick()
+             compose.onNodeWithText("Original story").performScrollTo().performClick()
+             compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A touring troupe returns to its first stage.")
+             compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
+             compose.waitForIdle()
+-            assertEquals(prospect, store.load().pending?.plan?.cast)
++            val plan = store.load().pending?.plan
++            assertEquals(prospect, if (prospect.role == LeadRole.ACTOR) plan?.leadActor else plan?.leadActress)
+         } finally {
+             val editor = prefs.edit()
+             if (original == null) editor.remove("career") else editor.putString("career", original)
+* Unmerged path app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireEngine.kt
+* Unmerged path app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireScreen.kt
+diff --git a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireSupportingCastPicker.kt b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireSupportingCastPicker.kt
+index c7700aa..283be03 100644
+--- a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireSupportingCastPicker.kt
++++ b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/EmpireSupportingCastPicker.kt
+@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
+ @Composable
+ internal fun EmpireSupportingCastPicker(
+     selected: Map<SupportingRole, Talent>,
+-    lead: Talent,
++    leads: Set<Talent>,
+     genre: Genre,
+     script: StoryScript?,
+     roster: TalentRoster,
+@@ -47,7 +47,7 @@ internal fun EmpireSupportingCastPicker(
+     }
+     roleToCast?.let { role ->
+         val character = supportingCharacter(role, genre, script) ?: return@let
+-        val occupied = selected.filterKeys { it != role }.values.toSet() + lead
++        val occupied = selected.filterKeys { it != role }.values.toSet() + leads
+         val quotes = Talent.entries.filter { roster.canBrowse(it) && it !in occupied }
+             .map { quoteSupportingCast(role, it, career, day) }
+         val committedFees = selected.filterKeys { it != role }.entries.sumOf { (otherRole, talent) ->
+diff --git a/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/FilmCredits.kt b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/FilmCredits.kt
+new file mode 100644
+index 0000000..91866b8
+--- /dev/null
++++ b/app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/FilmCredits.kt
+@@ -0,0 +1,21 @@
++package com.khemanthkota.tollywoodtycoon.empire
++
++import org.json.JSONObject
++
++data class FilmCredits(val leadActor: Talent?, val leadActress: Talent?, val director: Director)
++
++internal object FilmCreditsPersistence {
++    fun encode(credits: FilmCredits?): JSONObject? = credits?.let {
++        JSONObject().put("leadActor", it.leadActor?.name)
++            .put("leadActress", it.leadActress?.name)
++            .put("director", it.director.name)
++    }
++
++    fun decode(saved: JSONObject?): FilmCredits? {
++        if (saved == null) return null
++        val director = Director.entries.firstOrNull { it.name == saved.optString("director") } ?: return null
++        val leadActor = Talent.entries.firstOrNull { it.role == LeadRole.ACTOR && it.name == saved.optString("leadActor") }
++        val leadActress = Talent.entries.firstOrNull { it.role == LeadRole.ACTRESS && it.name == saved.optString("leadActress") }
++        return FilmCredits(leadActor, leadActress, director)
++    }
++}
+diff --git a/app/src/test/java/com/khemanthkota/tollywoodtycoon/empire/DualLeadCastingTest.kt b/app/src/test/java/com/khemanthkota/tollywoodtycoon/empire/DualLeadCastingTest.kt
+new file mode 100644
+index 0000000..fb17a90
+--- /dev/null
++++ b/app/src/test/java/com/khemanthkota/tollywoodtycoon/empire/DualLeadCastingTest.kt
+@@ -0,0 +1,43 @@
++package com.khemanthkota.tollywoodtycoon.empire
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class DualLeadCastingTest {
++    private val actor = Talent.NEWCOMER
++    private val actress = Talent.SRAVYA_GUMMADI
++    private val solo = FilmPlan("Harbor duet", Genre.ROMANCE, actor, Director.DEBUT, 150)
++
++    @Test fun twoLeadsUseTheirOwnBudgetAndCarryActualCreditsIntoRelease() {
++        val plan = solo.copy(
++            otherLead = actress, otherLeadPremiumLakh = 7, chemistryTest = true,
++            budget = solo.budget + actress.fee + 7 + CHEMISTRY_TEST_COST
++        )
++        assertEquals(actor.fee, plan.primaryLeadFee)
++        assertEquals(actress.fee + 7, plan.otherLeadFee)
++        assertEquals(solo.minimumCost + actress.fee + 7 + CHEMISTRY_TEST_COST, plan.minimumCost)
++        assertEquals(solo.castAppeal + actress.appeal / 4, plan.castAppeal)
++
++        val career = Career(seed = 42)
++        val production = EmpireEngine.start(career, plan, script = StoryScript.RETURN_TICKET)
++        val film = EmpireEngine.finish(career, production).second
++        val soloFilm = EmpireEngine.finish(career, EmpireEngine.start(career, solo, script = StoryScript.RETURN_TICKET)).second
++        assertEquals(plan.budget, film.cost)
++        assertTrue(film.quality > soloFilm.quality)
++        assertEquals(FilmCredits(actor, actress, Director.DEBUT), film.credits)
++        assertEquals(FilmCredits(actor, null, Director.DEBUT), soloFilm.credits)
++    }
++
++    @Test fun eitherLeadCanCauseAConflictAndOnlyDifferentLeadRolesCanPair() {
++        val plan = solo.copy(otherLead = actress)
++        val occupied = ProductionSlot("duet", Production(plan, false, 42))
++        assertEquals(occupied, ProductionSlots(listOf(occupied)).bookedProduction(actor))
++        assertEquals(occupied, ProductionSlots(listOf(occupied)).bookedProduction(actress))
++        assertTrue(runCatching { solo.copy(otherLead = Talent.VIHAN_RAYAPUDI) }.isFailure)
++        val duplicate = SupportingRole.CO_LEAD
++        assertTrue(runCatching {
++            plan.copy(supportingCast = listOf(SupportingCastMember(duplicate, actress, duplicate.feeFor(actress.fee))))
++        }.isFailure)
++    }
++}
