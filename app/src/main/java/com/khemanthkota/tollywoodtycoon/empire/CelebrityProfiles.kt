@@ -8,7 +8,9 @@ internal data class CelebrityProfile(
     val biography: String,
     val appeal: Int? = null,
     val talent: Talent? = null,
-    val specialties: List<Genre> = emptyList()
+    val specialties: List<Genre> = emptyList(),
+    val ratings: List<CelebritySkill> = emptyList(),
+    val director: Director? = null
 )
 
 internal fun Talent.profile(): CelebrityProfile {
@@ -30,7 +32,8 @@ internal fun Talent.profile(): CelebrityProfile {
         biography = biography,
         appeal = appeal,
         talent = this,
-        specialties = listOfNotNull(specialty, secondarySpecialty)
+        specialties = performanceSpecialties(),
+        ratings = performanceRatings()
     )
 }
 
@@ -41,7 +44,8 @@ internal fun Director.profile(): CelebrityProfile {
         Director.PREMIUM -> "Veda built her reputation on ambitious theatrical releases, bringing complex action and character drama into the same film."
         else -> "${displayName.substringBefore(' ')} is best known for ${specialty.directingWork()}."
     }
-    return CelebrityProfile(displayName, "Director", fee, skill, biography, specialties = listOf(specialty, secondarySpecialty))
+    return CelebrityProfile(displayName, "Director", fee, skill, biography,
+        specialties = listOf(specialty, secondarySpecialty), ratings = directionRatings(), director = this)
 }
 
 private fun Genre?.characterWork(): String = when (this) {

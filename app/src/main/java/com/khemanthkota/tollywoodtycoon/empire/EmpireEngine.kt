@@ -99,7 +99,7 @@ object EmpireEngine {
         val underlyingQuality = production.capability?.let {
             (adjustedQuality * .65 + it.qualityPotential * .35).roundToInt().coerceIn(0,100)
         } ?: adjustedQuality
-        val characterFit = production.script?.suitability(p.cast)?.qualityDelta ?: 0
+        val characterFit = production.script?.suitability(p.cast)?.qualityDelta ?: p.cast.originalGenreQuality(p.genre)
         val ensembleFit = p.supportingCast.sumOf {
             supportingCharacter(it.role, p.genre, production.script).qualityAdjustment(it.talent)
         }
