@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class AssetMarketplaceTest {
+    @Test fun everyCategoryOffersBasicEquipmentWithoutFilmCredits() {
+        val basics = EmpireTechnologyRoadmap.variants.filter { it.generation.year == 2026 }
+        val industry = IndustryTechnology(2026, basics.map { it.technology.id }.toSet())
+        val firstFilm = AssetEligibility(0, emptySet())
+        for (family in EmpireTechnologyRoadmap.families) {
+            val expected = basics.filter { it.category == family.id }.map { it.technology }
+            val listings = EmpireAssetCatalog.listings(family.id, industry)
+            assertEquals(expected, listings)
+            assertTrue(listings.isNotEmpty())
+            assertTrue(listings.all { AssetEconomy.eligible(it, firstFilm, industry) })
+        }
+    }
+
     @Test fun categoriesOnlyShowTheirOwnAssets() {
         val discovered = setOf("digital4k", "largeformat", "ledstage", "roadmap_music_0_0",
             "roadmap_special_0_0", "roadmap_distribution_0_0")

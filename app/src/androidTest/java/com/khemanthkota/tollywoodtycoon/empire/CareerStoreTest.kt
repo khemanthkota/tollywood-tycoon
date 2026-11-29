@@ -9,6 +9,37 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CareerStoreTest {
+    @Test fun namedCareersRestartAndDeleteIndependently() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val storage = EmpireCareerSlots(context)
+        val legacy = empireCareerPreferences(context, "legacy").all
+        val first = requireNotNull(storage.create(StudioIdentity("North"), EconomicDifficulty.EXPERT, true))
+        try {
+            val second = requireNotNull(storage.create(StudioIdentity("South"), EconomicDifficulty.STANDARD, false))
+            try {
+                val store = CareerStore(context, first.id)
+                val start = store.load()
+                val bought = requireNotNull(start.investInCraft(FilmCraft.EDITING, CraftAssetKind.EQUIPMENT))
+                assertTrue(store.write(bought))
+                assertTrue(storage.restart(first.id))
+                val restarted = CareerStore(context, first.id).load()
+                assertEquals("North", restarted.studioIdentity.name)
+                assertEquals(1300, restarted.career.cash)
+                assertTrue(restarted.craftAssets.levels.isEmpty())
+                assertTrue(restarted.craftStaff.specialists.isEmpty())
+                assertTrue(storage.list().first { it.id == first.id }.tutorials)
+                assertTrue(storage.delete(first.id))
+                assertFalse(storage.list().any { it.id == first.id })
+                assertEquals("South", CareerStore(context, second.id).load().studioIdentity.name)
+                assertEquals(legacy, empireCareerPreferences(context, "legacy").all)
+            } finally {
+                storage.delete(second.id)
+            }
+        } finally {
+            storage.delete(first.id)
+        }
+    }
+
     @Test fun purchasedCraftAndNewCareerPolicySurviveReload() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
