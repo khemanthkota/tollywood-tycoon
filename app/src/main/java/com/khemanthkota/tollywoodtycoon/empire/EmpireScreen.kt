@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
-import kotlin.math.roundToInt
 import org.json.JSONArray
 
 internal fun productionFundsAvailable(cash: Int, budget: Int, payroll: Int, craft: Int = 0, contingency: Int = 0): Long =
@@ -638,8 +637,18 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             }) { Text("Cancel uncommitted production") }
         } else {
             OutlinedTextField(title, { title = it }, label = { Text("Movie title") }, singleLine = true)
-            Text("Genre")
-            Genre.values().forEach { g -> FilterChip(genre == g, { genre = g }, { Text(g.name) }) }
+            val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration
+            Text("Genre • Audience forecast for game day ${estimateDay + 1}")
+            MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals).forEach { signal ->
+                FilterChip(
+                    selected = genre == signal.genre,
+                    onClick = { genre = signal.genre },
+                    label = { Text("${signal.genre.name} • ${signal.demandAtPremiere}% demand") },
+                )
+                if (genre == signal.genre) {
+                    Text("Today ${signal.demandToday}% of normal • Rival studios focused: ${signal.rivalsFocused}")
+                }
+            }
             if (c.completed >= 3) {
                 TextButton(onClick = { genrePopup = true }) { Text("Secondary genre: ${secondary?.name ?: "None"}") }
                 if (genrePopup) AlertDialog(onDismissRequest = { genrePopup = false }, title = { Text("Blend genres") },
@@ -673,8 +682,8 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     val hybrid = if (c.completed >= 3) HybridFilm(primary,secondary?.takeIf { it != primary },scale = scale) else null
                     val hired = hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 } ?: emptyMap()
                     val production = EmpireEngine.start(c, FilmPlan(title.trim(), genre, cast, director, budget.toInt(),hybrid),
-                        AssetEconomy(save.owned,mapOf("player" to c.cash)),startDay = save.gameDay,endDay = save.gameDay+80,hiredCapabilities = hired)
-                    val updated = save.copy(pending = production, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, stageReadyDay = save.gameDay+15, ottDeal = null, ottOffers = emptyList())
+                        AssetEconomy(save.owned,mapOf("player" to c.cash)),startDay = save.gameDay, endDay = estimateDay, hiredCapabilities = hired)
+                    val updated = save.copy(pending = production, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, stageReadyDay = save.gameDay + ProductionEventSchedule.stageDuration(0), ottDeal = null, ottOffers = emptyList())
                     if (store.write(updated)) { save = updated; pending = production } else error = "Save failed."
                 }) { Text("Greenlight movie") }
             if (c.cash < 115) Text("Insufficient capital for another film. Financing is not implemented yet.")
@@ -705,15 +714,14 @@ fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         if (tab == "Market") {
             Text("Audience trends • Game day ${save.gameDay + 1}", style = MaterialTheme.typography.titleLarge)
-            Genre.entries.map { it to AudienceTrends.multiplier(it, save.gameDay) }
-                .sortedByDescending { it.second }
-                .forEach { (genre, trend) ->
-                    Text("${genre.name}: ${(trend * 100).roundToInt()}% of normal demand")
+            val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration
+            MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals)
+                .sortedByDescending { it.demandToday }
+                .forEach { signal ->
+                    Text("${signal.genre.name}: ${signal.demandToday}% of normal demand")
                 }
-        }
-        if (tab == "Market" && c.completed < 2) Text("Rival reports unlock after two films.")
-        if (tab == "Market" && c.completed >= 2) {
-            Text("Industry market", style = MaterialTheme.typography.titleLarge)
+
+            Text("Rival studios", style = MaterialTheme.typography.titleLarge)
             val market = EmpireMarket.round(c.seed, c.rivals)
             c.rivals.sortedByDescending { it.cash }.forEach { s ->
                 Text("${s.name} • ₹${s.cash} lakh • ${s.preferredGenre.name}")
