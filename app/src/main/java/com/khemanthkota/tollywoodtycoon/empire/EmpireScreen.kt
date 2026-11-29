@@ -1319,12 +1319,29 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         onDismiss = { showDraftSourcing = false })
                 }
             }
+            val greenlightBlock = when {
+                title.isBlank() -> "Give your movie a name."
+                script == null && premise == null -> "Pick a story or write one sentence about your movie."
+                cast !in castRoster || leadActress !in castRoster || activeSupporting.values.any { it !in castRoster } ->
+                    "Choose actors who can work with your studio."
+                director !in directorRoster -> "Choose a director who can work with your studio."
+                castConflicts.isNotEmpty() || directorConflict != null ->
+                    "Choose people who aren’t booked on another movie."
+                baseBudget < minimum -> "Set your movie budget to at least ₹${minimum}L, or pick a less expensive cast."
+                sourcingBudget < 0 -> "Lower the movie budget or free up cash to cover upcoming bills."
+                save.requiresOwnedCrew && !sourcing.completeWithin(sourcingBudget) ->
+                    "Open Plan film crew and fill every required job. Try Auto-plan, then check the prices."
+                else -> null
+            }
+            if (greenlightBlock != null) {
+                EmpirePanel(accent = EmpireMint) {
+                    Text("Before you start", style = MaterialTheme.typography.titleSmall)
+                    Text(greenlightBlock)
+                }
+            }
             EmpireGameplayAction("Greenlight movie",
-                "Commit the film budget and book the selected cast, director and crew. The film starts in pre-production.",
-                emphasized = true, enabled = (script != null || premise != null) && cast in castRoster && leadActress in castRoster && director in directorRoster &&
-                castConflicts.isEmpty() && activeSupporting.values.all { it in castRoster } && directorConflict == null &&
-                title.isNotBlank() && baseBudget >= minimum && sourcingBudget >= 0 &&
-                (!save.requiresOwnedCrew || sourcing.completeWithin(sourcingBudget)),
+                "Say yes to making the movie. This sets aside your budget and books the cast and crew.",
+                emphasized = true, enabled = greenlightBlock == null,
                 onClick = {
                     val updated = save.greenlight(draft, script, premise, estimateDay, sourcing)
                     if (updated == null) {
@@ -1340,7 +1357,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         secondaryGenres = emptyList()
                     } else error = "Save failed."
                 })
-            if (c.cash < 115) Text("Insufficient capital for another film. Financing is not implemented yet.")
         }
         }
             if (showScripts) AlertDialog(
