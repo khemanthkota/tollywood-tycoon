@@ -24,20 +24,29 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun EmpireCraftSourcing(
     stage: CraftStage,
-    choices: Map<FilmCraft, CraftInvestment>,
+    plan: CraftSourcingPlan,
     craftBudget: Long,
+    filmBudget: Int,
+    market: CraftQuoteMarket,
     onAssign: (List<FilmCraft>, CraftInvestment?) -> Unit,
+    onAutoPlan: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val choices = plan.assignments
     var planningStage by remember(stage) { mutableStateOf(stage) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Department sourcing") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val uncommitted = (craftBudget - EmpireProductionCrafts.assess(choices).extraCost).coerceAtLeast(0)
+                val uncommitted = (craftBudget - plan.cost).coerceAtLeast(0)
                 Text("₹${uncommitted}L available after current commitments.")
-                Text("In-house crews have limited capacity. Freelancers add specialist support. Outside vendors handle the full role at a higher fee.")
+                Text("Market quotes update weekly. Accepted prices are locked.")
+                val autoPlan = plan.autoPlan(stage, craftBudget, filmBudget, market)
+                TextButton(enabled = autoPlan != plan, onClick = onAutoPlan) {
+                    Text("Auto-plan ${autoPlan.assignments.size - choices.size} roles · ₹${autoPlan.cost - plan.cost}L")
+                }
+                Text("Auto-planning fills open roles and keeps existing assignments.")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CraftStage.entries.drop(stage.ordinal).forEach { phase ->
                         FilterChip(
@@ -54,13 +63,18 @@ internal fun EmpireCraftSourcing(
                     Text("In-house roles: $internalUsed/${EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY} across this film")
                     if (roles.size > 1) {
                         Text("Assign all roles below", style = MaterialTheme.typography.labelMedium)
-                        CraftSourceChoices(stage, choices, roles, craftBudget, onAssign)
+                        CraftSourceChoices(stage, plan, roles, craftBudget, market, onAssign)
                     }
                     roles.forEach { role ->
                         val name = role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
                         Text(name, style = MaterialTheme.typography.labelLarge)
-                        Text(choices[role]?.sourceLabel ?: "Covered by base production budget", style = MaterialTheme.typography.bodySmall)
-                        CraftSourceChoices(stage, choices, listOf(role), craftBudget, onAssign)
+                        val assigned = choices[role]
+                        Text(
+                            assigned?.let { "${it.sourceLabel} booked · ₹${plan.fee(role, it, market)}L" }
+                                ?: "Covered by base production budget",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        CraftSourceChoices(stage, plan, listOf(role), craftBudget, market, onAssign)
                     }
                 }
             }
@@ -73,21 +87,22 @@ internal fun EmpireCraftSourcing(
 @Composable
 private fun CraftSourceChoices(
     stage: CraftStage,
-    choices: Map<FilmCraft, CraftInvestment>,
+    plan: CraftSourcingPlan,
     roles: List<FilmCraft>,
     craftBudget: Long,
+    market: CraftQuoteMarket,
     onAssign: (List<FilmCraft>, CraftInvestment?) -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (roles.any { it in choices }) {
+        if (roles.any { it in plan.assignments }) {
             TextButton(onClick = { onAssign(roles, null) }) { Text("Use base crew") }
         }
         CraftInvestment.sourceOptions.forEach { investment ->
             FilterChip(
-                selected = roles.all { choices[it] == investment },
+                selected = roles.all { plan.assignments[it] == investment },
                 onClick = { onAssign(roles, investment) },
-                enabled = EmpireProductionCrafts.source(choices, stage, roles, investment, craftBudget) != null,
-                label = { Text("${investment.sourceLabel} · ₹${investment.cost * roles.size}L") },
+                enabled = plan.assign(stage, roles, investment, craftBudget, market) != null,
+                label = { Text("${investment.sourceLabel} · ₹${roles.sumOf { plan.fee(it, investment, market) }}L") },
             )
         }
     }

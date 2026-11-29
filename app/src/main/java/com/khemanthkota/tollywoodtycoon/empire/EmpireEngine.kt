@@ -47,7 +47,7 @@ data class Career(val cash: Int = EconomicDifficulty.STANDARD.openingCash, val c
 enum class Response(val cost: Int, val quality: Int, val delay: Int) {
     REPAIR(15, 0, 3), RENT(30, 2, 1), COMPROMISE(0, -9, 0)
 }
-data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null, val originalPremise: String? = null)
+data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null, val originalPremise: String? = null, val craftFees: Map<FilmCraft, Int> = emptyMap())
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
     val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val performance: FilmPerformance? = null) {
     val profit get() = revenue - cost
@@ -80,7 +80,7 @@ object EmpireEngine {
         require(p.budget in p.minimumCost..career.cash)
         require(!production.event || response != null)
         val choice = if (production.event) response else null
-        val assessment = EmpireProductionCrafts.assess(crafts)
+        val assessment = EmpireProductionCrafts.assess(crafts, production.craftFees)
         val cost = p.budget + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
