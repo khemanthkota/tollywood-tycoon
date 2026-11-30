@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
@@ -14,6 +17,7 @@
 
     <application
         android:allowBackup="true"
+        android:banner="@drawable/bid_tv_banner"
         android:usesCleartextTraffic="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -21,17 +25,21 @@
         android:label="Cinema Tycoon Bid"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.TollywoodTycoon">
+        android:theme="@style/Theme.CinemaTycoonBid">
         <activity
             android:name=".CombinedGameSelectionActivity"
             android:exported="true"
             android:label="Cinema Tycoon Bid"
-            android:theme="@style/Theme.TollywoodTycoon"
+            android:theme="@style/Theme.CinemaTycoonBid.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
         <activity android:name=".empire.CombinedEmpireActivity" android:exported="false"
