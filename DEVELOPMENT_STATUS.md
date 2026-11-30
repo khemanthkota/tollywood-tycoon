@@ -336,3 +336,9 @@ Mandatory before release. This extends the existing help, craft, learning, and f
 - `46cfc19` applies the legacy Bid colors to the combined selector and native Empire screens. The web games share focus, type, and dialog styling while keeping their own boards and backdrops. `4c47615` serves the stylesheet with the correct MIME type to LAN and TV clients.
 - Empire's New Career dialog uses the dark palette, a full-width studio field, and selectable Easy, Normal and Expert cards showing ₹17.5 crore, ₹15 crore and ₹13 crore. These are the existing balances. Setup help remains optional and the dialog offers read-aloud.
 - Debug and unsigned release builds and release lint passed. The API 35 phone emulator displayed the selector, Empire picker, and new dialog with all three cards. Static checks passed for nine stylesheet links and 19 inline scripts. Legacy WebView gameplay, physical TV/tablet and live LAN navigation, read-aloud audio, and independent child playability remain unverified. The prior 172 JVM tests were not repeated for this visual checkpoint.
+
+### Restored Cinema Tycoon Bid branding
+
+- `4e33d4b` restores the original Play-source adaptive and round icons, all five legacy density variants, the gold-and-red source artwork, and the dark starting theme from `3f1276b`. On Android 12 and later the restored icon is explicitly selected for the system splash.
+- Added a 320×180 Android TV banner using the original artwork and declared a Leanback launcher route. The packaged TV banner, adaptive and round references, and five legacy densities were checked. The installed API 35 phone emulator resolved the Leanback intent and displayed the restored icon in the app drawer and splash. Physical TV launcher appearance remains unverified.
+- Debug APK, release lint, and unsigned AAB passed for package `com.cinematycoonbid.game` at 1.2.0, code 12. This was a branding-only build.
