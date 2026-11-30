@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.content.pm.PackageManager
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import androidx.activity.result.contract.ActivityResultContracts
 import android.annotation.SuppressLint
 import android.os.Bundle
@@ -151,14 +152,16 @@ class MainActivity : ComponentActivity() {
             @Deprecated("Deprecated in Java") override fun onError(id: String?) { audioEvent("Voice playback failed.") }
         })
         webView.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                setContentView(android.widget.FrameLayout(this@MainActivity))
+                view.destroy()
+                android.widget.Toast.makeText(this@MainActivity, "The game could not load. Try opening it again.", android.widget.Toast.LENGTH_LONG).show()
+                finish()
+                return true
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return true
-                if (uri.toString() == "cinema://empire") {
-                    if (request.isForMainFrame && view?.url == "file:///android_asset/index.html") {
-                        startActivity(Intent(this@MainActivity, com.khemanthkota.tollywoodtycoon.empire.CombinedEmpireActivity::class.java))
-                    }
-                    return true
-                }
                 if (uri.scheme == "file" && uri.path?.startsWith("/android_asset/") == true) return false
                 if (uri.scheme == "https" || uri.scheme == "http") {
                     try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) { }
@@ -206,7 +209,10 @@ class MainActivity : ComponentActivity() {
         }
 
         if (savedInstanceState == null) {
-            webView.loadUrl("file:///android_asset/index.html")
+            val page = intent.getStringExtra("game_page")
+                ?.takeIf { it in setOf("index.html", "trivia.html", "cinema-codewords.html", "party-modes.html") }
+                ?: "index.html"
+            webView.loadUrl("file:///android_asset/$page")
         } else {
             webView.restoreState(savedInstanceState)
         }

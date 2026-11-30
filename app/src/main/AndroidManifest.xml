@@ -23,7 +23,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.TollywoodTycoon">
         <activity
-            android:name="com.cinematycoonbid.game.MainActivity"
+            android:name=".CombinedGameSelectionActivity"
             android:exported="true"
             android:label="Cinema Tycoon Bid"
             android:theme="@style/Theme.TollywoodTycoon"
@@ -36,6 +36,7 @@
         </activity>
         <activity android:name=".empire.CombinedEmpireActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.cinematycoonbid.game.MainActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="false" />
     </application>
 

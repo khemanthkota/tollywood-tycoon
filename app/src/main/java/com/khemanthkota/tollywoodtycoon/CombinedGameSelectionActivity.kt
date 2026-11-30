@@ -1,0 +1,74 @@
+package com.khemanthkota.tollywoodtycoon
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.khemanthkota.tollywoodtycoon.empire.CombinedEmpireActivity
+import com.khemanthkota.tollywoodtycoon.ui.theme.TollywoodTycoonTheme
+
+class CombinedGameSelectionActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            TollywoodTycoonTheme {
+                Scaffold { padding ->
+                    Column(
+                        Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+                            .background(Brush.verticalGradient(listOf(Color(0xFF101526), Color(0xFF271A34))))
+                            .verticalScroll(rememberScrollState()).padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text("Cinema Tycoon Bid", color = Color(0xFFFFD080), style = MaterialTheme.typography.headlineMedium)
+                        GameTile("🔨", "Cinema Auction", "Bid for stars and build a cast.", Color(0xFF664720)) { legacy("index.html") }
+                        GameTile("🎬", "Cinema Empire", "Run a studio and make movies.", Color(0xFF254D7C)) {
+                            startActivity(Intent(this@CombinedGameSelectionActivity, CombinedEmpireActivity::class.java))
+                        }
+                        GameTile("✦", "Trivia Break", "Answer questions about movies.", Color(0xFF295955)) { legacy("trivia.html") }
+                        GameTile("◆", "Cinema Codewords", "Give clues and guess as a team.", Color(0xFF633A6B)) { legacy("cinema-codewords.html") }
+                        TextButton(onClick = { legacy("party-modes.html") }) { Text("TV and LAN party play", color = Color(0xFFFFD080)) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun legacy(page: String) {
+        startActivity(Intent(this, com.cinematycoonbid.game.MainActivity::class.java).putExtra("game_page", page))
+    }
+}
+
+@Composable
+private fun GameTile(icon: String, title: String, description: String, accent: Color, open: () -> Unit) {
+    Card(onClick = open, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+        Column(
+            Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(accent, Color(0xFF202035)))).padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text("$icon  $title", color = Color.White, style = MaterialTheme.typography.titleLarge)
+            Text(description, color = Color(0xFFF0EAF3), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
