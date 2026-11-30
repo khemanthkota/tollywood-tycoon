@@ -328,12 +328,17 @@ class LocalPartyServer(private val context: Context) {
                 "/codewords", "/codewords-lan.html" -> "codewords-lan.html"
                 "/tv.html" -> "tv.html"
                 "/trivia-lan.html" -> "trivia-lan.html"
+                "/cinema-ui.css" -> "cinema-ui.css"
                 "/industries.js" -> "industries.js"
                 "/telugu-roster.js" -> "telugu-roster.js"
                 else -> ""
             }
             if(filename.isEmpty()) return newFixedLengthResponse(Response.Status.NOT_FOUND,"text/plain","Not found")
-            val mime = if(filename.endsWith(".js")) "text/javascript; charset=utf-8" else "text/html; charset=utf-8"
+            val mime = when {
+                filename.endsWith(".js") -> "text/javascript; charset=utf-8"
+                filename.endsWith(".css") -> "text/css; charset=utf-8"
+                else -> "text/html; charset=utf-8"
+            }
             return try {
                 val body=context.assets.open(filename).use { it.readBytes() }
                 newFixedLengthResponse(Response.Status.OK,mime,body.inputStream(),body.size.toLong()).apply {

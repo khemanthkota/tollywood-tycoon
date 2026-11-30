@@ -254,11 +254,11 @@ class MainActivity : ComponentActivity() {
 
         val root = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setBackgroundColor(0xFF171D31.toInt())
+            setBackgroundColor(0xFF241A30.toInt())
             addView(android.widget.TextView(context).apply {
                 text = "‹  Games"
                 contentDescription = "Games"
-                setTextColor(0xFFFFD080.toInt())
+                setTextColor(0xFFF4C778.toInt())
                 textSize = 17f
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 val inset = (16 * resources.displayMetrics.density).toInt()
