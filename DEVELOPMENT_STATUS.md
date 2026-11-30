@@ -323,3 +323,10 @@ Mandatory before release. This extends the existing help, craft, learning, and f
 - The debug in-place upgrade from code 8 to 12 preserved all six existing WebView storage files byte-for-byte. This verifies emulator storage retention. Loading populated saves from an existing Play-signed install remains an essential physical-device check.
 - The native selector rendered on API 35. Auction's WebView renderer still stopped on the software emulator. The app displayed the new recovery screen with Retry and Games menu, preserving the bundled game URL on retry. A working legacy game launch on a supported physical-device WebView remains unverified.
 - The previous 172 passing JVM tests were not rerun. Closed-testing publication and production publication did not occur. Local signing must use the existing Play upload key. Verify its certificate before uploading and check the four game entry points and a populated save on the Play-signed upgrade.
+
+### Unified Games navigation
+
+- Source `09becea` keeps the native selector as the shared destination. Auction opens dedicated onboarding without duplicate Trivia or Codewords links. The legacy native toolbar shares Games navigation and retains the auction leave-and-save confirmation. Trivia and Codewords retain their direct entry URLs. TV/LAN, save storage and gameplay data paths remain in place.
+- Empire's dark career picker exposes New Career and per-studio Continue Career. Its Games control and the in-career Games control return to the native selector, while system Back from an active Empire session opens its career picker.
+- Debug APK, unsigned release AAB and release lint passed. Auction HTML links and script syntax passed checks, including the continued TV/LAN entry. On API 35, the dark Empire picker rendered and Games returned to the native selector. Full legacy UI traversal remains unverified on the software emulator because of the prior WebView renderer failure.
+- Version stays at 1.2.0, code 12. This candidate can replace the earlier unsigned code 12 artifact before any Play upload.
