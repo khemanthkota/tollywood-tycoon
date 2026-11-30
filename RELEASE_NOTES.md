@@ -1,6 +1,6 @@
-# Cinema Tycoon Bid release notes draft
+# Cinema Tycoon Bid 1.2.0 closed-testing notes (code 12)
 
-For review after the combined build passes validation.
+Closed-testing candidate. Please report legacy game startup and save-resume issues before any production rollout.
 
 - Open Cinema Auction, Cinema Empire, Trivia Break, or Cinema Codewords from one game selection screen.
 - In Cinema Empire, name a studio, plan your first movie, and follow its run from production to ticket sales. Replay any of the 24 crew lessons and turn on read-aloud when an English voice is available.
