@@ -27,6 +27,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : ComponentActivity() {
 
@@ -189,6 +191,14 @@ class MainActivity : ComponentActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return true
+                if (request.isForMainFrame && uri.toString() == "file:///android_asset/index.html" &&
+                    view?.url?.substringBefore('?') in setOf(
+                        "file:///android_asset/trivia.html",
+                        "file:///android_asset/cinema-codewords.html",
+                    )) {
+                    finish()
+                    return true
+                }
                 if (uri.scheme == "file" && uri.path?.startsWith("/android_asset/") == true) return false
                 if (uri.scheme == "https" || uri.scheme == "http") {
                     try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) { }
@@ -242,7 +252,30 @@ class MainActivity : ComponentActivity() {
         val history = savedInstanceState?.getBundle("web_history")
         if (history == null || webView.restoreState(history) == null) webView.loadUrl(restartUrl)
 
-        setContentView(webView)
+        val root = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setBackgroundColor(0xFF171D31.toInt())
+            addView(android.widget.TextView(context).apply {
+                text = "‹  Games"
+                contentDescription = "Games"
+                setTextColor(0xFFFFD080.toInt())
+                textSize = 17f
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                val inset = (16 * resources.displayMetrics.density).toInt()
+                setPadding(inset, 0, inset, 0)
+                minHeight = (48 * resources.displayMetrics.density).toInt()
+                isFocusable = true
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                setOnClickListener { returnToGames() }
+            }, android.widget.LinearLayout.LayoutParams(-1, -2))
+            addView(webView, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        setContentView(root)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -252,7 +285,9 @@ class MainActivity : ComponentActivity() {
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
+    override fun onBackPressed() = returnToGames()
+
+    private fun returnToGames() {
         if (!::webView.isInitialized || rendererGone) { super.onBackPressed(); return }
         webView.evaluateJavascript("Boolean(window.CinemaGameLifecycle && window.CinemaGameLifecycle.isAuctionActive())") { active ->
             if (active == "true") {
@@ -272,10 +307,8 @@ class MainActivity : ComponentActivity() {
                     .setNegativeButton("Stay", null)
                     .setPositiveButton("Leave") { _, _ -> finish() }
                     .show()
-            } else if (webView.canGoBack()) {
-                webView.goBack()
             } else {
-                super.onBackPressed()
+                finish()
             }
         }
     }

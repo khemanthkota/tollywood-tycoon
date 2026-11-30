@@ -251,7 +251,7 @@ internal class CareerStore(context: Context, slot: String = "legacy") {
 fun EmpireScreen(onBack: () -> Unit, modifier: Modifier = Modifier) = EmpireCareerGame(onBack, modifier)
 
 @Composable
-internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: String = "legacy", showSetup: Boolean = false) {
+internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: String = "legacy", showSetup: Boolean = false, onGames: () -> Unit = onBack) {
     androidx.activity.compose.BackHandler(onBack = onBack)
     val context = LocalContext.current
     val store = remember(context, slot) { CareerStore(context, slot) }
@@ -635,7 +635,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         var showFinances by remember { mutableStateOf(false) }
         var showHelp by remember { mutableStateOf(false) }
-        EmpireToolbar(save.gameDay, simulationSpeed, studioSpendingCash, { if (loaded.isSuccess) chooseDeadlineSpeed(it) }, onBack,
+        EmpireToolbar(save.gameDay, simulationSpeed, studioSpendingCash, { if (loaded.isSuccess) chooseDeadlineSpeed(it) }, onGames,
             { showFinances = true }, { audio.cue(); audioSettings = true }, { deadlineSettingsOpen = true }, { learningOpen = true }, { showHelp = true })
         if (showCraftLessons) EmpireCraftLessons { showCraftLessons = false }
         if (showHelp) EmpireBeginnerHelp(tab, save, { showHelp = false; learningOpen = true }) { showHelp = false }

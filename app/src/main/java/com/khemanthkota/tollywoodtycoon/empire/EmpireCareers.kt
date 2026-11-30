@@ -2,7 +2,10 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -11,6 +14,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.util.UUID
@@ -76,25 +82,33 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
     active?.let { id ->
         key(id) {
-            EmpireCareerGame(onBack = { active = null; slots = storage.list() }, modifier, id, setup)
+            EmpireCareerGame(onBack = { active = null; slots = storage.list() }, modifier, id, setup, onGames = onBack)
         }
         return
     }
     BackHandler(onBack = onBack)
-    Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Cinema Empire careers", style = MaterialTheme.typography.headlineMedium)
-        Button(onClick = { creating = true }) { Text("New career") }
-        if (slots.isEmpty()) Text("Create a studio to begin.")
-        slots.forEach { slot ->
-            EmpirePanel {
-                Text(slot.name, style = MaterialTheme.typography.titleMedium)
-                Button(onClick = { open(slot) }) { Text("Continue career") }
-                TextButton(onClick = { confirmation = CareerConfirmation(slot, true) }) { Text("Restart career") }
-                TextButton(onClick = { confirmation = CareerConfirmation(slot, false) }) { Text("Delete career") }
+    Box(modifier.fillMaxSize().background(
+        Brush.verticalGradient(listOf(Color(0xFF101526), Color(0xFF271A34))),
+    )) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            TextButton(onClick = onBack) { Text("‹  Games", color = Color(0xFFFFD080)) }
+            Text("Cinema Empire", color = Color(0xFFFFD080), style = MaterialTheme.typography.headlineLarge)
+            Text("Choose a studio or build one of your own.", color = Color(0xFFF0EAF3))
+            EmpireActionButton("New career", { creating = true }, Modifier.fillMaxWidth())
+            if (slots.isEmpty()) Text("Your saved studios will appear here.", color = Color(0xFFD3CDE2))
+            slots.forEach { slot ->
+                EmpirePanel(modifier = Modifier.fillMaxWidth(), accent = EmpireMint) {
+                    Text(slot.name, color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    EmpireActionButton("Continue career", { open(slot) }, Modifier.fillMaxWidth())
+                    TextButton(onClick = { confirmation = CareerConfirmation(slot, true) }) { Text("Restart career") }
+                    TextButton(onClick = { confirmation = CareerConfirmation(slot, false) }) { Text("Delete career") }
+                }
             }
+            if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
         }
-        if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = onBack) { Text("Games") }
     }
     if (creating) {
         var name by rememberSaveable { mutableStateOf("") }
