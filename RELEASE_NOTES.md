@@ -7,4 +7,4 @@ For review after the combined build passes validation.
 - See how much you can spend on equipment and staff while keeping money for your first movie. The production screen explains what to fix if you cannot start.
 - Continue or restart individual Cinema Empire careers from the career picker.
 
-The four-game selector and in-place upgrade still require implementation and validation. The final release notes must reflect the signed build actually tested, including offline and multiplayer coverage.
+The four-game selector is in the debug candidate. The in-place upgrade still requires validation against a Play-signed installation. The final release notes must reflect the signed build actually tested, including offline and multiplayer coverage.
