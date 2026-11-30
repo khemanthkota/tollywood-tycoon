@@ -330,3 +330,9 @@ Mandatory before release. This extends the existing help, craft, learning, and f
 - Empire's dark career picker exposes New Career and per-studio Continue Career. Its Games control and the in-career Games control return to the native selector, while system Back from an active Empire session opens its career picker.
 - Debug APK, unsigned release AAB and release lint passed. Auction HTML links and script syntax passed checks, including the continued TV/LAN entry. On API 35, the dark Empire picker rendered and Games returned to the native selector. Full legacy UI traversal remains unverified on the software emulator because of the prior WebView renderer failure.
 - Version stays at 1.2.0, code 12. This candidate can replace the earlier unsigned code 12 artifact before any Play upload.
+
+### Shared cinema theme and New Career
+
+- `46cfc19` applies the legacy Bid colors to the combined selector and native Empire screens. The web games share focus, type, and dialog styling while keeping their own boards and backdrops. `4c47615` serves the stylesheet with the correct MIME type to LAN and TV clients.
+- Empire's New Career dialog uses the dark palette, a full-width studio field, and selectable Easy, Normal and Expert cards showing ₹17.5 crore, ₹15 crore and ₹13 crore. These are the existing balances. Setup help remains optional and the dialog offers read-aloud.
+- Debug and unsigned release builds and release lint passed. The API 35 phone emulator displayed the selector, Empire picker, and new dialog with all three cards. Static checks passed for nine stylesheet links and 19 inline scripts. Legacy WebView gameplay, physical TV/tablet and live LAN navigation, read-aloud audio, and independent child playability remain unverified. The prior 172 JVM tests were not repeated for this visual checkpoint.
