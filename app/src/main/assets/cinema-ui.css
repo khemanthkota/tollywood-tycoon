@@ -1,0 +1,9 @@
+/* Common controls from the Cinema Tycoon Bid palette. Each game keeps its play board and backdrop. */
+:root{--cinema-gold:#f4c778;--cinema-ink:#130d1c;--cinema-panel:#241a30;--cinema-line:#66506f;--cinema-text:#fff7e9}
+body{color-scheme:dark}
+h1{font-family:Georgia,serif;color:var(--cinema-gold)}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cinema-gold);outline-offset:3px}
+button,select,input,dialog{font-family:system-ui,sans-serif}
+dialog{background:var(--cinema-panel);color:var(--cinema-text);border:1px solid var(--cinema-line);border-radius:16px}
+a[href="index.html"]{color:var(--cinema-gold)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

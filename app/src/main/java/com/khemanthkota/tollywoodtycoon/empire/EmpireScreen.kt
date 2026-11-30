@@ -615,14 +615,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             error = ""
         } catch (e: Exception) { error = e.message ?: "Cannot complete film." }
     }
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Color(0xFFFFD080), onPrimary = Color(0xFF372400),
-        secondary = EmpireMint, tertiary = EmpireLilac,
-        background = Color(0xFF0D1120), surface = Color(0xFF171E32),
-        surfaceVariant = Color(0xDD252D48), onSurfaceVariant = Color(0xFFCDD4ED),
-        secondaryContainer = Color(0xDD293D53), onSecondaryContainer = Color(0xFFD8F8F3),
-        error = EmpireCoral,
-    )) {
+    com.khemanthkota.tollywoodtycoon.ui.theme.CinemaBidTheme {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     Box(Modifier.fillMaxSize()) {
     val scene = when (tab) {

@@ -56,3 +56,32 @@ fun TollywoodTycoonTheme(
         content = content
     )
 }
+
+internal object CinemaPalette {
+    val Gold = androidx.compose.ui.graphics.Color(0xFFF4C778)
+    val Background = androidx.compose.ui.graphics.Color(0xFF130D1C)
+    val Panel = androidx.compose.ui.graphics.Color(0xFF241A30)
+    val Raised = androidx.compose.ui.graphics.Color(0xFF302038)
+    val Line = androidx.compose.ui.graphics.Color(0xFF66506F)
+    val Text = androidx.compose.ui.graphics.Color(0xFFFFF7E9)
+    val Muted = androidx.compose.ui.graphics.Color(0xFFD2C4D6)
+    val BackgroundBrush = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Background, Raised))
+}
+
+@Composable
+internal fun CinemaBidTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = CinemaPalette.Gold, onPrimary = androidx.compose.ui.graphics.Color(0xFF372400),
+            secondary = androidx.compose.ui.graphics.Color(0xFF7FE0C0),
+            tertiary = androidx.compose.ui.graphics.Color(0xFFC5B5F5),
+            background = CinemaPalette.Background, onBackground = CinemaPalette.Text,
+            surface = CinemaPalette.Panel, onSurface = CinemaPalette.Text,
+            surfaceVariant = CinemaPalette.Raised, onSurfaceVariant = CinemaPalette.Muted,
+            surfaceContainer = CinemaPalette.Panel, surfaceContainerHigh = CinemaPalette.Raised,
+            outline = CinemaPalette.Line,
+        ),
+        typography = Typography,
+        content = content,
+    )
+}

@@ -26,29 +26,30 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.khemanthkota.tollywoodtycoon.empire.CombinedEmpireActivity
-import com.khemanthkota.tollywoodtycoon.ui.theme.TollywoodTycoonTheme
+import com.khemanthkota.tollywoodtycoon.ui.theme.CinemaBidTheme
+import com.khemanthkota.tollywoodtycoon.ui.theme.CinemaPalette
 
 class CombinedGameSelectionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            TollywoodTycoonTheme {
+            CinemaBidTheme {
                 Scaffold { padding ->
                     Column(
                         Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-                            .background(Brush.verticalGradient(listOf(Color(0xFF101526), Color(0xFF271A34))))
+                            .background(CinemaPalette.BackgroundBrush)
                             .verticalScroll(rememberScrollState()).padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text("Cinema Tycoon Bid", color = Color(0xFFFFD080), style = MaterialTheme.typography.headlineMedium)
+                        Text("Cinema Tycoon Bid", color = CinemaPalette.Gold, style = MaterialTheme.typography.headlineMedium)
                         GameTile("🔨", "Cinema Auction", "Bid for stars and build a cast.", Color(0xFF664720)) { legacy("index.html") }
                         GameTile("🎬", "Cinema Empire", "Run a studio and make movies.", Color(0xFF254D7C)) {
                             startActivity(Intent(this@CombinedGameSelectionActivity, CombinedEmpireActivity::class.java))
                         }
                         GameTile("✦", "Trivia Break", "Answer questions about movies.", Color(0xFF295955)) { legacy("trivia.html") }
                         GameTile("◆", "Cinema Codewords", "Give clues and guess as a team.", Color(0xFF633A6B)) { legacy("cinema-codewords.html") }
-                        TextButton(onClick = { legacy("party-modes.html") }) { Text("TV and LAN party play", color = Color(0xFFFFD080)) }
+                        TextButton(onClick = { legacy("party-modes.html") }) { Text("TV and LAN party play", color = CinemaPalette.Gold) }
                     }
                 }
             }
@@ -68,7 +69,7 @@ private fun GameTile(icon: String, title: String, description: String, accent: C
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Text("$icon  $title", color = Color.White, style = MaterialTheme.typography.titleLarge)
-            Text(description, color = Color(0xFFF0EAF3), style = MaterialTheme.typography.bodyMedium)
+            Text(description, color = CinemaPalette.Text, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

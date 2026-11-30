@@ -14,9 +14,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.khemanthkota.tollywoodtycoon.ui.theme.CinemaPalette
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import java.util.UUID
@@ -88,17 +96,17 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
     BackHandler(onBack = onBack)
     Box(modifier.fillMaxSize().background(
-        Brush.verticalGradient(listOf(Color(0xFF101526), Color(0xFF271A34))),
+        CinemaPalette.BackgroundBrush,
     )) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            TextButton(onClick = onBack) { Text("‹  Games", color = Color(0xFFFFD080)) }
-            Text("Cinema Empire", color = Color(0xFFFFD080), style = MaterialTheme.typography.headlineLarge)
-            Text("Choose a studio or build one of your own.", color = Color(0xFFF0EAF3))
+            TextButton(onClick = onBack) { Text("‹  Games", color = CinemaPalette.Gold) }
+            Text("Cinema Empire", color = CinemaPalette.Gold, style = MaterialTheme.typography.headlineLarge)
+            Text("Choose a studio or build one of your own.", color = CinemaPalette.Text)
             EmpireActionButton("New career", { creating = true }, Modifier.fillMaxWidth())
-            if (slots.isEmpty()) Text("Your saved studios will appear here.", color = Color(0xFFD3CDE2))
+            if (slots.isEmpty()) Text("Your saved studios will appear here.", color = CinemaPalette.Muted)
             slots.forEach { slot ->
                 EmpirePanel(modifier = Modifier.fillMaxWidth(), accent = EmpireMint) {
                     Text(slot.name, color = Color.White, style = MaterialTheme.typography.titleLarge)
@@ -115,15 +123,32 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
         var difficulty by rememberSaveable { mutableStateOf(EconomicDifficulty.STANDARD.name) }
         var tutorials by rememberSaveable { mutableStateOf(true) }
         val identity = StudioIdentity.fromEditor(name, "", StudioPalette.GOLD, StudioEmblem.REEL)
-        AlertDialog(onDismissRequest = { creating = false }, title = { Text("New career") },
+        val voiceText = "Name your studio. Easy gives you more money to get started. Normal gives you a balanced start. Expert gives you less money and tougher deals. The tutorial shows you how to start a movie."
+        AlertDialog(onDismissRequest = { creating = false },
+            containerColor = CinemaPalette.Panel,
+            title = { Text("New Career", color = CinemaPalette.Gold) },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    OutlinedTextField(name, { name = it.take(StudioIdentity.MAX_NAME_LENGTH) }, label = { Text("Studio name") }, singleLine = true)
-                    EconomicDifficulty.entries.forEach { option ->
-                        FilterChip(difficulty == option.name, { difficulty = option.name },
-                            { Text("${option.label} · ₹${option.newStudioCash}L") })
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedTextField(name, { name = it.take(StudioIdentity.MAX_NAME_LENGTH) },
+                        modifier = Modifier.fillMaxWidth(), label = { Text("Studio name") },
+                        placeholder = { Text("Example: Golden Star Studio") }, singleLine = true)
+                    Text("Choose your difficulty", style = MaterialTheme.typography.titleSmall)
+                    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        EconomicDifficulty.entries.forEach { option ->
+                            CareerDifficultyCard(option, difficulty == option.name) { difficulty = option.name }
+                        }
                     }
-                    FilterChip(tutorials, { tutorials = !tutorials }, { Text(if (tutorials) "Setup tutorial on" else "Setup tutorial off") })
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = tutorials, onCheckedChange = { tutorials = it })
+                        Column {
+                            Text("Show me how to start")
+                            Text("Open the setup guide for your first movie.", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    CareerReadAloud(voiceText)
                 }
             },
             confirmButton = {
@@ -132,7 +157,7 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     if (slot == null) error = "Could not save the new career."
                     else { slots = storage.list(); open(slot, fresh = true) }
                     creating = false
-                }) { Text("Create studio") }
+                }) { Text("Create Studio") }
             },
             dismissButton = { TextButton(onClick = { creating = false }) { Text("Cancel") } })
     }
@@ -150,5 +175,53 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 }) { Text(verb) }
             },
             dismissButton = { TextButton(onClick = { confirmation = null }) { Text("Cancel") } })
+    }
+}
+
+@Composable
+private fun CareerDifficultyCard(option: EconomicDifficulty, selected: Boolean, onChoose: () -> Unit) {
+    val (label, explanation) = when (option) {
+        EconomicDifficulty.ACCESSIBLE -> "Easy" to "More money to get started and a bigger share of ticket sales."
+        EconomicDifficulty.STANDARD -> "Normal" to "A balanced start for your first studio."
+        EconomicDifficulty.EXPERT -> "Expert" to "Less cash and a smaller share of ticket sales."
+    }
+    val cash = option.newStudioCash
+    val crore = if (cash % 100 == 0) "${cash / 100}" else "${cash / 100}.${(cash % 100) / 10}"
+    Surface(
+        modifier = Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onChoose),
+        color = if (selected) CinemaPalette.Raised else CinemaPalette.Background,
+        shape = RoundedCornerShape(13.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) CinemaPalette.Gold else CinemaPalette.Line),
+    ) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected, onClick = null, modifier = Modifier.padding(end = 10.dp))
+            Column {
+                Text("$label · ₹$crore crore", color = CinemaPalette.Gold, style = MaterialTheme.typography.titleSmall)
+                Text(explanation, color = CinemaPalette.Text, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CareerReadAloud(words: String) {
+    val context = LocalContext.current
+    var requested by remember { mutableStateOf(false) }
+    var narrator by remember { mutableStateOf<TextToSpeech?>(null) }
+    var ready by remember { mutableStateOf(false) }
+    if (requested) {
+        DisposableEffect(context) {
+            val voice = TextToSpeech(context.applicationContext) { ready = it == TextToSpeech.SUCCESS }
+            narrator = voice
+            onDispose { voice.stop(); voice.shutdown(); narrator = null; ready = false }
+        }
+    }
+    LaunchedEffect(ready, narrator) {
+        if (ready) narrator?.let {
+            if (it.setLanguage(Locale.ENGLISH) >= 0) it.speak(words, TextToSpeech.QUEUE_FLUSH, null, "new-career")
+        }
+    }
+    TextButton(onClick = { requested = !requested }) {
+        Text(if (requested) "Stop reading" else "Read aloud")
     }
 }
