@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
@@ -10,17 +14,18 @@
 
     <application
         android:allowBackup="true"
+        android:usesCleartextTraffic="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="Cinema Tycoon Bid"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.TollywoodTycoon">
         <activity
-            android:name=".MainActivity"
+            android:name="com.cinematycoonbid.game.MainActivity"
             android:exported="true"
-            android:label="@string/app_name"
+            android:label="Cinema Tycoon Bid"
             android:theme="@style/Theme.TollywoodTycoon"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -29,6 +34,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".empire.CombinedEmpireActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".MainActivity" android:exported="false" />
     </application>
 
 </manifest>
