@@ -32,6 +32,11 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private var rendererGone = false
+    private var lastGameUrl: String? = null
+
+    private fun bundledGameUrl(url: String?): String? =
+        url?.takeIf { it.startsWith("file:///android_asset/") && android.net.Uri.parse(it).pathSegments.size == 2 }
+
     private var localParty: LocalPartyServer? = null
     private inner class LocalPartyBridge {
         @JavascriptInterface fun start(): String = try {
@@ -64,7 +69,7 @@ class MainActivity : ComponentActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-            if (level < 0 || scale <= 0 || !::webView.isInitialized) return
+            if (level < 0 || scale <= 0 || !::webView.isInitialized || rendererGone) return
             val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
             val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
             val percent = (100.0 * level / scale).toInt().coerceIn(0, 100)
@@ -94,7 +99,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun audioEvent(status: String) {
         runOnUiThread {
-            if (!isDestroyed) webView.evaluateJavascript("window.CinemaAudio && window.CinemaAudio.status(" + JSONObject.quote(status) + ")", null)
+            if (!isDestroyed && !rendererGone) webView.evaluateJavascript("window.CinemaAudio && window.CinemaAudio.status(" + JSONObject.quote(status) + ")", null)
         }
     }
     private inner class VoiceBridge {
@@ -153,11 +158,32 @@ class MainActivity : ComponentActivity() {
             @Deprecated("Deprecated in Java") override fun onError(id: String?) { audioEvent("Voice playback failed.") }
         })
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                lastGameUrl = bundledGameUrl(url) ?: lastGameUrl
+            }
+
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 rendererGone = true
-                setContentView(android.widget.FrameLayout(this@MainActivity))
-                android.widget.Toast.makeText(this@MainActivity, "The game could not load. Try opening it again.", android.widget.Toast.LENGTH_LONG).show()
-                finish()
+                (view.parent as? android.view.ViewGroup)?.removeView(view)
+                view.destroy()
+                if (isFinishing || isDestroyed) return true
+                val recovery = android.widget.LinearLayout(this@MainActivity).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    gravity = android.view.Gravity.CENTER
+                    setPadding(32, 32, 32, 32)
+                    addView(android.widget.TextView(context).apply {
+                        text = "The game stopped loading. Try again or return to the games menu."
+                    })
+                    addView(android.widget.Button(context).apply {
+                        text = "Try again"
+                        setOnClickListener { recreate() }
+                    })
+                    addView(android.widget.Button(context).apply {
+                        text = "Games menu"
+                        setOnClickListener { finish() }
+                    })
+                }
+                setContentView(recovery)
                 return true
             }
 
@@ -209,20 +235,19 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        if (savedInstanceState == null) {
-            val page = intent.getStringExtra("game_page")
-                ?.takeIf { it in setOf("index.html", "trivia.html", "cinema-codewords.html", "party-modes.html") }
-                ?: "index.html"
-            webView.loadUrl("file:///android_asset/$page")
-        } else {
-            webView.restoreState(savedInstanceState)
-        }
+        val page = intent.getStringExtra("game_page")
+            ?.takeIf { it in setOf("index.html", "trivia.html", "cinema-codewords.html", "party-modes.html") }
+            ?: "index.html"
+        val restartUrl = bundledGameUrl(savedInstanceState?.getString("last_game_url")) ?: "file:///android_asset/$page"
+        val history = savedInstanceState?.getBundle("web_history")
+        if (history == null || webView.restoreState(history) == null) webView.loadUrl(restartUrl)
 
         setContentView(webView)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        if (!rendererGone) webView.saveState(outState)
+        outState.putString("last_game_url", lastGameUrl)
+        if (!rendererGone) outState.putBundle("web_history", Bundle().also { webView.saveState(it) })
         super.onSaveInstanceState(outState)
     }
 
@@ -272,7 +297,7 @@ class MainActivity : ComponentActivity() {
         pendingMicRequest?.deny(); pendingMicRequest = null
         speech?.stop(); speech?.shutdown(); speech = null
         localParty?.stop()
-        if (::webView.isInitialized) webView.destroy()
+        if (::webView.isInitialized && !rendererGone) webView.destroy()
         super.onDestroy()
     }
 }
