@@ -31,6 +31,7 @@ import androidx.activity.ComponentActivity
 class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
+    private var rendererGone = false
     private var localParty: LocalPartyServer? = null
     private inner class LocalPartyBridge {
         @JavascriptInterface fun start(): String = try {
@@ -153,8 +154,8 @@ class MainActivity : ComponentActivity() {
         })
         webView.webViewClient = object : WebViewClient() {
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                rendererGone = true
                 setContentView(android.widget.FrameLayout(this@MainActivity))
-                view.destroy()
                 android.widget.Toast.makeText(this@MainActivity, "The game could not load. Try opening it again.", android.widget.Toast.LENGTH_LONG).show()
                 finish()
                 return true
@@ -221,13 +222,13 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        webView.saveState(outState)
+        if (!rendererGone) webView.saveState(outState)
         super.onSaveInstanceState(outState)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (!::webView.isInitialized) { super.onBackPressed(); return }
+        if (!::webView.isInitialized || rendererGone) { super.onBackPressed(); return }
         webView.evaluateJavascript("Boolean(window.CinemaGameLifecycle && window.CinemaGameLifecycle.isAuctionActive())") { active ->
             if (active == "true") {
                 webView.evaluateJavascript("window.CinemaGameLifecycle.pauseAuction()", null)
@@ -236,8 +237,7 @@ class MainActivity : ComponentActivity() {
                     .setMessage("Bidding is paused. Your bids and game progress will be saved.")
                     .setNegativeButton("Stay in Auction", null)
                     .setPositiveButton("Leave Auction") { _, _ ->
-                        webView.evaluateJavascript("window.CinemaGameLifecycle.leaveAuction()", null)
-                        webView.loadUrl("file:///android_asset/index.html")
+                        webView.evaluateJavascript("window.CinemaGameLifecycle.leaveAuction()") { finish() }
                     }
                     .show()
             } else if (webView.url?.contains("/android_asset/index.html") == false) {
@@ -245,7 +245,7 @@ class MainActivity : ComponentActivity() {
                     .setTitle("Leave game?")
                     .setMessage("Return to game selection? Any unsaved progress in this screen may be lost.")
                     .setNegativeButton("Stay", null)
-                    .setPositiveButton("Leave") { _, _ -> webView.loadUrl("file:///android_asset/index.html") }
+                    .setPositiveButton("Leave") { _, _ -> finish() }
                     .show()
             } else if (webView.canGoBack()) {
                 webView.goBack()
@@ -258,21 +258,21 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume(); foreground = true; syncScreenAwake()
         if (!batteryReceiverRegistered) { registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED)); batteryReceiverRegistered = true }
-        if (::webView.isInitialized) { webView.onResume(); webView.evaluateJavascript("window.CinemaAudio && window.CinemaAudio.resume()", null) }
+        if (::webView.isInitialized && !rendererGone) { webView.onResume(); webView.evaluateJavascript("window.CinemaAudio && window.CinemaAudio.resume()", null) }
     }
     override fun onPause() {
         foreground = false
         if (batteryReceiverRegistered) { unregisterReceiver(batteryReceiver); batteryReceiverRegistered = false }
         syncScreenAwake()
         speech?.stop()
-        if (::webView.isInitialized) { webView.evaluateJavascript("window.CinemaGameLifecycle && window.CinemaGameLifecycle.pauseAuction(); window.CinemaAudio && window.CinemaAudio.pause()", null); webView.onPause() }
+        if (::webView.isInitialized && !rendererGone) { webView.evaluateJavascript("window.CinemaGameLifecycle && window.CinemaGameLifecycle.pauseAuction(); window.CinemaAudio && window.CinemaAudio.pause()", null); webView.onPause() }
         super.onPause()
     }
     override fun onDestroy() {
         pendingMicRequest?.deny(); pendingMicRequest = null
         speech?.stop(); speech?.shutdown(); speech = null
         localParty?.stop()
-        webView.destroy()
+        if (::webView.isInitialized) webView.destroy()
         super.onDestroy()
     }
 }
