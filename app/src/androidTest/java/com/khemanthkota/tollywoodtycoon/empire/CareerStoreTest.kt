@@ -34,6 +34,31 @@ class CareerStoreTest {
         }
     }
 
+    @Test fun rotatingRightsAndRivalFilmCreditsSurviveReload() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val slots = EmpireCareerSlots(context)
+        val slot = requireNotNull(slots.create(StudioIdentity("Film credits test"), EconomicDifficulty.EXPERT, false))
+        try {
+            val store = CareerStore(context, slot.id)
+            val starting = store.load()
+            val story = StoryMarketplace.slate(starting.gameDay).first()
+            val updated = requireNotNull(starting.acquireStory(story, starting.career.cash.toLong()))
+            val releaseDay = StoryMarketplace.nextRotation(starting.gameDay)
+            val (rivals, credits) = StudioEvents.settleRivalMonth(updated.career.rivals, releaseDay, updated.career.seed)
+            assertTrue(store.write(updated.copy(gameDay = releaseDay, rivalFilmCredits = credits,
+                career = updated.career.copy(rivals = rivals))))
+
+            val restored = CareerStore(context, slot.id).load()
+            assertEquals(updated.career.cash, restored.career.cash)
+            assertEquals(EconomicDifficulty.EXPERT, restored.career.difficulty)
+            assertEquals(updated.storyLibrary, restored.storyLibrary)
+            assertEquals(credits, restored.rivalFilmCredits)
+            assertFalse(StoryMarketplace.isOffered(story, restored.gameDay))
+        } finally {
+            slots.delete(slot.id)
+        }
+    }
+
     @Test fun namedCareersRestartAndDeleteIndependently() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val storage = EmpireCareerSlots(context)
