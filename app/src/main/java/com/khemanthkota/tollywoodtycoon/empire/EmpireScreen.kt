@@ -1176,7 +1176,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 OutlinedTextField(originalPremise, { originalPremise = it.take(240) },
                     modifier = Modifier.fillMaxWidth(), label = { Text("Story premise") }, maxLines = 3)
             }
-            script?.let { Text(it.premise) }
+            script?.let {
+                Text(it.premise)
+                c.difficulty.planningRating(it.scriptQuality)?.let { rating -> Text("Script · $rating") }
+            }
             OutlinedButton(onClick = { showScripts = true }) { Text("Browse story rights") }
             val premise = originalPremise.trim().takeIf { originalSelected && it.isNotEmpty() }
             val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration + creativeControl.preproductionDaysAdjustment
@@ -1432,6 +1435,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
             if (showScripts) StoryMarketplaceDialog(
                 day = save.gameDay,
+                difficulty = c.difficulty,
                 library = save.storyLibrary,
                 activeAdaptation = save::activeAdaptation,
                 adaptations = save.adaptationCounts(),

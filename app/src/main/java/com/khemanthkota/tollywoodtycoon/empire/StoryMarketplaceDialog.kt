@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun StoryMarketplaceDialog(
     day: Int,
+    difficulty: EconomicDifficulty,
     library: StoryLibrary,
     activeAdaptation: (StoryScript) -> String?,
     adaptations: Map<StoryScript, Int>,
@@ -88,6 +89,9 @@ internal fun StoryMarketplaceDialog(
                             Text("${performanceLabel(script.genre.name)} · ${script.scope.label} production",
                                 style = MaterialTheme.typography.labelMedium)
                             Text(script.premise)
+                            difficulty.planningRating(script.scriptQuality)?.let {
+                                Text("Script · $it", style = MaterialTheme.typography.bodySmall)
+                            }
                             Text("Lead role · ${script.lead}", style = MaterialTheme.typography.bodySmall)
                             script.coLead?.let { Text("Co-lead · $it", style = MaterialTheme.typography.bodySmall) }
                             if (script in library.owned) {

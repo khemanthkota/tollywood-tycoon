@@ -138,7 +138,8 @@ object EmpireEngine {
             val pair = castChemistry(p.cast, it, p.genre, production.script)
             if (p.chemistryTest) pair.rehearsedQuality else pair.quality
         } ?: 0
-        val quality = (underlyingQuality + p.creativeControl.qualityAdjustment(p.director, p.genre) +
+        val scriptQuality = if (p.itemizedBudget) production.script?.productionQualityAdjustment ?: 0 else 0
+        val quality = (underlyingQuality + scriptQuality + p.creativeControl.qualityAdjustment(p.director, p.genre) +
             production.eventLedger.balancedQualityDelta + leadFit + ensembleFit + chemistry + staff.qualityBonus(crafts) + equipmentBonus).coerceIn(0, 100)
         val genreDemand = when (p.genre) {
             Genre.ACTION -> 1.15
