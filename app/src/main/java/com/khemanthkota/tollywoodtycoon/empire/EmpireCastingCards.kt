@@ -104,9 +104,11 @@ internal fun EmpireCelebrityProfile(
     profile: CelebrityProfile,
     trust: Int?,
     activeAgreement: TalentContract?,
-    filmography: List<FilmResult> = emptyList(),
+    studioFilms: Int = 0,
+    filmography: List<CelebrityFilmCredit> = emptyList(),
     booking: String? = null,
     gameDay: Int = 0,
+    difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD,
     onDismiss: () -> Unit
 ) {
     val photos = remember(profile) { profile.albumPhotos() }
@@ -130,7 +132,7 @@ internal fun EmpireCelebrityProfile(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    val pages = listOf("About", "Skills") + listOf("Photos").takeIf { photos.isNotEmpty() }.orEmpty()
+                    val pages = listOf("About", "Skills", "Filmography") + listOf("Photos").takeIf { photos.isNotEmpty() }.orEmpty()
                     pages.forEach { label ->
                         FilterChip(selected = section == label, onClick = { section = label }, label = { Text(label) })
                     }
@@ -138,11 +140,24 @@ internal fun EmpireCelebrityProfile(
                 Column(Modifier.heightIn(max = 285.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (section) {
-                        "Skills" -> CelebrityRatingChart(profile)
-                        "Photos" -> photos.forEachIndexed { index, photo ->
-                            OutlinedButton(onClick = { openPhoto = index },
-                                modifier = Modifier.semantics { contentDescription = "Open ${photo.album.label} album" }) {
-                                Text(photo.album.label)
+                        "Skills" -> if (difficulty == EconomicDifficulty.EXPERT) {
+                            Text("Known for " + profile.specialties.joinToString { it.name.lowercase() })
+                            Text("Open Filmography to compare public results by genre.")
+                        } else {
+                            CelebrityRatingChart(profile, difficulty)
+                        }
+                        "Filmography" -> CelebrityFilmography(filmography)
+                        "Photos" -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(photos.size) { index ->
+                                val photo = photos[index]
+                                Card(onClick = { openPhoto = index }, modifier = Modifier.width(108.dp)
+                                    .semantics { contentDescription = "Open ${photo.album.label} album" }) {
+                                    Image(painterResource(photo.image), contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxWidth().height(119.dp))
+                                    Text(photo.album.label, modifier = Modifier.padding(8.dp),
+                                        style = MaterialTheme.typography.labelMedium)
+                                }
                             }
                         }
                         else -> {
@@ -151,17 +166,11 @@ internal fun EmpireCelebrityProfile(
                             Text("${profile.role} · Age ${baseAge + years}", style = MaterialTheme.typography.titleSmall)
                             Text(profile.biography)
                             Text("Booking fee ₹${profile.fee}L")
-                            Text("Films with this studio: ${filmography.size}")
+                            Text("Films with this studio · $studioFilms")
                             Text(booking?.let { "Booked · $it" } ?: "No current studio booking")
                             profile.appeal?.let { ProfileBar("Popularity", it, EmpireMint) }
-                            profile.ratings.firstOrNull { it.label == "Action" }?.let {
-                                ProfileBar("Stunt readiness", it.score, EmpireLilac)
-                            }
                             trust?.let { ProfileBar("Studio trust", it, EmpireMint) }
                             activeAgreement?.let { Text("Agreement: ${it.remainingFilms} films left · ₹${it.fee}L each") }
-                            filmography.take(3).forEach { film ->
-                                Text(listOfNotNull(film.title, film.commercialOutcome?.label).joinToString(" · "))
-                            }
                         }
                     }
                 }
@@ -172,7 +181,7 @@ internal fun EmpireCelebrityProfile(
 }
 
 @Composable
-private fun CelebrityRatingChart(profile: CelebrityProfile) {
+private fun CelebrityRatingChart(profile: CelebrityProfile, difficulty: EconomicDifficulty) {
     val ranked = profile.ratings.sortedByDescending { it.score }
     Text("Skill ratings", style = MaterialTheme.typography.titleMedium)
     Text("Strengths · " + ranked.take(2).joinToString { it.label })
@@ -183,7 +192,52 @@ private fun CelebrityRatingChart(profile: CelebrityProfile) {
         "Genre specialties matter when you choose the director's cut."
     }
     Text(fitGuidance, style = MaterialTheme.typography.bodySmall)
-    profile.ratings.forEach { rating -> ProfileBar(rating.label, rating.score, EmpireLilac) }
+    profile.ratings.forEach { rating ->
+        if (difficulty == EconomicDifficulty.ACCESSIBLE) {
+            ProfileBar("${rating.label} · ${rating.score}/100", rating.score, EmpireLilac)
+        } else {
+            val lower = (rating.score / 10) * 10
+            Text("${rating.label} · estimated $lower–${(lower + 9).coerceAtMost(100)}")
+        }
+    }
+}
+
+@Composable
+private fun CelebrityFilmography(films: List<CelebrityFilmCredit>) {
+    if (films.isEmpty()) {
+        Text("No public feature credits yet.")
+        return
+    }
+    val rated = films.mapNotNull { it.verdict }
+    if (rated.isNotEmpty()) {
+        val successRate = rated.count { it.isHit } * 100 / rated.size
+        val flops = rated.count { it == FilmCommercialOutcome.FLOP || it == FilmCommercialOutcome.DISASTER }
+        val blockbusters = rated.count { it == FilmCommercialOutcome.BLOCKBUSTER || it == FilmCommercialOutcome.INDUSTRY_HIT }
+        val hits = rated.count { it.isHit } - blockbusters
+        val average = rated.count { it == FilmCommercialOutcome.AVERAGE }
+        Text("${films.size} credits · $successRate% commercial hits", style = MaterialTheme.typography.titleSmall)
+        Text("$hits hits · $blockbusters blockbusters · $average average · $flops flops")
+        films.filter { it.genre != null && it.verdict != null }.groupBy { it.genre }.forEach { (genre, entries) ->
+            Text("${genre?.name?.lowercase()?.replaceFirstChar { it.uppercase() }} · ${entries.count { it.verdict?.isHit == true }} hits in ${entries.size} films",
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
+    var showAll by remember { mutableStateOf(false) }
+    Text(if (showAll) "All film credits" else "Latest five films", style = MaterialTheme.typography.titleSmall)
+    (if (showAll) films else films.take(5)).forEach { film ->
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+            Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(listOfNotNull(film.title, film.day?.let { empireCalendarYear(it).toString() }).joinToString(" · "),
+                    style = MaterialTheme.typography.titleSmall)
+                Text(listOfNotNull(film.studio, film.genre?.name?.lowercase(), film.role).joinToString(" · "))
+                Text(listOfNotNull(film.verdict?.label, film.reception, film.recognition).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall)
+                val finances = listOfNotNull(film.budget?.let { "Budget ₹${it}L" }, film.gross?.let { "Box office ₹${it}L" })
+                if (finances.isNotEmpty()) Text(finances.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+    if (films.size > 5) TextButton(onClick = { showAll = !showAll }) { Text(if (showAll) "Show latest five" else "Show all credits") }
 }
 
 @Composable
