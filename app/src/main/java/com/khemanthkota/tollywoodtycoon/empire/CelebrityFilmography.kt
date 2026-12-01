@@ -17,13 +17,36 @@ internal data class CelebrityFilmCredit(
     val recognition: String? = null,
 )
 
+internal data class RivalSupportingCredit(
+    val talent: Talent,
+    val role: SupportingRole,
+    val specialAppearance: Boolean = false,
+) {
+    fun encode() = JSONObject().put("talent", talent.name).put("role", role.name)
+        .put("appearance", specialAppearance)
+
+    companion object {
+        fun decode(saved: JSONArray?): List<RivalSupportingCredit> =
+            (0 until (saved?.length() ?: 0)).mapNotNull { index ->
+                val row = saved?.optJSONObject(index) ?: return@mapNotNull null
+                val talent = Talent.entries.firstOrNull { it.name == row.optString("talent") } ?: return@mapNotNull null
+                val role = SupportingRole.entries.firstOrNull { it.name == row.optString("role") } ?: return@mapNotNull null
+                val cameo = row.optBoolean("appearance")
+                if (cameo && role != SupportingRole.SUPPORTING) return@mapNotNull null
+                RivalSupportingCredit(talent, role, cameo)
+            }
+    }
+}
+
 internal data class RivalFilmCredit(
     val day: Int, val studio: String, val title: String, val genre: Genre,
     val budget: Int, val gross: Int, val profit: Int, val reception: Int, val credits: FilmCredits,
+    val supportingCast: List<RivalSupportingCredit> = emptyList(),
 ) {
     fun encode() = JSONObject().put("day", day).put("studio", studio).put("title", title)
         .put("genre", genre.name).put("budget", budget).put("gross", gross).put("profit", profit)
         .put("reception", reception).put("credits", FilmCreditsPersistence.encode(credits))
+        .put("supportingCast", JSONArray().apply { supportingCast.forEach { put(it.encode()) } })
 
     companion object {
         fun decode(saved: JSONArray?): List<RivalFilmCredit> = (0 until (saved?.length() ?: 0)).mapNotNull { index ->
@@ -31,7 +54,8 @@ internal data class RivalFilmCredit(
             val credits = FilmCreditsPersistence.decode(item.optJSONObject("credits")) ?: return@mapNotNull null
             val genre = Genre.entries.firstOrNull { it.name == item.optString("genre") } ?: return@mapNotNull null
             RivalFilmCredit(item.optInt("day"), item.optString("studio"), item.optString("title"),
-                genre, item.optInt("budget"), item.optInt("gross"), item.optInt("profit"), item.optInt("reception"), credits)
+                genre, item.optInt("budget"), item.optInt("gross"), item.optInt("profit"), item.optInt("reception"), credits,
+                RivalSupportingCredit.decode(item.optJSONArray("supportingCast")))
         }
     }
 }
@@ -44,29 +68,108 @@ private val rivalTitles = mapOf(
     Genre.DRAMA to listOf("Three Rooms", "Borrowed Rain", "The Seed Keeper", "Home by Morning", "The Last Handloom", "A Place for Amma"),
 )
 
-internal fun rivalFilmCredit(rival: RivalStudio, day: Int, seed: Int, budget: Int, revenue: Int): RivalFilmCredit {
+internal fun rivalFilmCredit(
+    rival: RivalStudio,
+    day: Int,
+    seed: Int,
+    budget: Int,
+    revenue: Int,
+    rosterSeed: Int = seed,
+    market: GenerationalRoster? = null,
+    form: (Talent) -> Int = { 0 },
+): RivalFilmCredit? {
     val random = Random(seed xor day xor rival.name.hashCode())
     val genre = rival.preferredGenre
     val titles = rivalTitles.getValue(genre)
     val title = titles[Math.floorMod(day / 28 + rival.name.hashCode(), titles.size)]
-    val market = if (day < 0) {
-        // The seeded pre-career archive keeps the original credit assignments.
-        GenerationalRoster(Talent.entries.take(100), Director.entries.take(50))
-    } else {
-        GenerationalRoster.onDay(day, seed)
+    val reception = random.nextInt(45, 96)
+    if (day < 0) {
+        // Do not recast the shared pre-career archive when live retirement rules evolve.
+        val legacy = GenerationalRoster(Talent.entries.take(100), Director.entries.take(50))
+        fun lead(role: LeadRole): Talent = legacy.performers.filter {
+            it.role == role && !it.requiresScouting && it != Talent.NEWCOMER && it.fee <= budget &&
+                genre in it.performanceSpecialties()
+        }.ifEmpty { legacy.performers.filter { it.role == role && !it.requiresScouting && it != Talent.NEWCOMER } }.random(random)
+        val directors = legacy.directors.filter { it != Director.DEBUT && it.favors(genre) }
+        return RivalFilmCredit(day, rival.name, title, genre, budget, revenue * 2, revenue - budget, reception,
+            FilmCredits(lead(LeadRole.ACTOR), lead(LeadRole.ACTRESS), directors.ifEmpty { legacy.directors }.random(random)))
     }
-    fun lead(role: LeadRole): Talent = market.performers.filter {
-        it.role == role && !it.requiresScouting && it != Talent.NEWCOMER && it.fee <= budget &&
-            genre in it.performanceSpecialties()
-    }.ifEmpty { market.performers.filter { it.role == role && !it.requiresScouting && it != Talent.NEWCOMER } }.random(random)
-    val directors = market.directors.filter { it != Director.DEBUT && (it.specialty == genre || it.secondarySpecialty == genre) }
-    return RivalFilmCredit(day, rival.name, title, genre, budget, revenue * 2, revenue - budget,
-        random.nextInt(45, 96), FilmCredits(lead(LeadRole.ACTOR), lead(LeadRole.ACTRESS), directors.ifEmpty { market.directors }.random(random)))
+
+    val roster = market ?: GenerationalRoster.onDay(day, rosterSeed)
+    val stageByTalent = mutableMapOf<Talent, TalentCareerStage>()
+    fun stage(talent: Talent) = stageByTalent.getOrPut(talent) { careerStage(talent, day, rosterSeed, form(talent)) }
+    val principals = roster.performers.filter { !it.requiresScouting && stage(it) != TalentCareerStage.RETIRED }
+    val actorFloor = principals.filter { it.role == LeadRole.ACTOR }.minOfOrNull { it.fee }
+    val actressFloor = principals.filter { it.role == LeadRole.ACTRESS }.minOfOrNull { it.fee }
+    val minimumLeadFees = (actorFloor ?: 0) + (actressFloor ?: 0)
+    val affordableDirectors = roster.directors.filter { it.fee <= budget }
+    val directors = affordableDirectors.filter { it.fee + minimumLeadFees <= budget }.ifEmpty { affordableDirectors }
+    val director = directors.filter { it.favors(genre) }.ifEmpty { directors }.randomOrNull(random) ?: return null
+    var remaining = budget - director.fee
+    val assigned = mutableSetOf<Talent>()
+
+    fun lead(role: LeadRole, reserve: Int = 0): Talent? {
+        val affordable = principals.filter { it.role == role && it.fee <= remaining }
+        val candidates = affordable.filter { it.fee + reserve <= remaining }.ifEmpty { affordable }
+        val chosen = candidates.rivalPick(random) { talent ->
+            val leadWeight = when (stage(talent)) {
+                TalentCareerStage.ESTABLISHED -> 8
+                TalentCareerStage.MATURE -> 5
+                TalentCareerStage.EMERGING -> 3
+                TalentCareerStage.SENIOR -> 2
+                TalentCareerStage.RETIRED -> 0
+            }
+            // A strong recent run can help a senior performer earn another lead.
+            leadWeight + form(talent).coerceIn(0, 3) + if (genre in talent.performanceSpecialties()) 3 else 0
+        } ?: return null
+        assigned.add(chosen)
+        remaining -= chosen.fee
+        return chosen
+    }
+
+    val actor = lead(LeadRole.ACTOR, actressFloor ?: 0)
+    val actress = lead(LeadRole.ACTRESS)
+    val roles = if (genre == Genre.ACTION || genre == Genre.THRILLER || genre == Genre.DRAMA) {
+        listOf(SupportingRole.SUPPORTING, SupportingRole.ANTAGONIST)
+    } else {
+        listOf(SupportingRole.SUPPORTING, SupportingRole.CO_LEAD)
+    }
+    val supporting = roles.mapNotNull { role ->
+        val candidates = roster.supportingPerformers.filter { talent ->
+            talent !in assigned && !talent.requiresScouting && role.feeFor(talent.fee) <= remaining &&
+                roster.canCastSupporting(role, talent) &&
+                (stage(talent) != TalentCareerStage.RETIRED || role == SupportingRole.SUPPORTING)
+        }
+        val performer = candidates.rivalPick(random) { talent ->
+            val base = when (stage(talent)) {
+                TalentCareerStage.MATURE, TalentCareerStage.SENIOR -> 5
+                TalentCareerStage.RETIRED -> 2
+                else -> 3
+            }
+            base + if (genre in talent.performanceSpecialties()) 2 else 0
+        } ?: return@mapNotNull null
+        assigned.add(performer)
+        remaining -= role.feeFor(performer.fee)
+        RivalSupportingCredit(performer, role, stage(performer) == TalentCareerStage.RETIRED)
+    }
+    return RivalFilmCredit(day, rival.name, title, genre, budget, revenue * 2, revenue - budget, reception,
+        FilmCredits(actor, actress, director), supporting)
+}
+
+private fun List<Talent>.rivalPick(random: Random, weight: (Talent) -> Int): Talent? {
+    if (isEmpty()) return null
+    val weights = map(weight)
+    var draw = random.nextInt(weights.sum())
+    for ((index, talent) in withIndex()) {
+        draw -= weights[index]
+        if (draw < 0) return talent
+    }
+    return null
 }
 
 private val historicalRivalFilms by lazy {
     (-1090..-18 step 31).flatMap { day ->
-        EmpireMarket.initialRivals.map { rival ->
+        EmpireMarket.initialRivals.mapNotNull { rival ->
             val random = Random(day xor rival.name.hashCode())
             val budget = random.nextInt(120, 460)
             // Earlier films belong to the same public world in every career.
@@ -96,7 +199,9 @@ internal fun CelebrityProfile.careerCredits(history: List<FilmResult>, rivals: L
             film.performance?.approvedBudget, film.gross, film.commercialOutcome, "Public reviews unavailable")
     }
     val rivalCredits = (historicalRivalFilms + rivals).mapNotNull { film ->
-        val role = creditRole(film.credits) ?: return@mapNotNull null
+        val role = creditRole(film.credits) ?: film.supportingCast.firstOrNull { it.talent == talent }?.let {
+            if (it.specialAppearance) "Special appearance" else it.role.label
+        } ?: return@mapNotNull null
         CelebrityFilmCredit(film.title, film.studio, film.day, film.genre, role, film.budget, film.gross,
             FilmCommercialOutcome.classify(film.profit.toLong(), film.budget.toLong()), reception(film.reception),
             when {

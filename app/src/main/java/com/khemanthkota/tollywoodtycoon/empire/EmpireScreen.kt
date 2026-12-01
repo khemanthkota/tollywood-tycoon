@@ -486,7 +486,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 FinanceLedger(Math.addExact(business.cash-available,paid.cash),paid.loans,paid.overdue)
             } else finance
             val (rivals, rivalReleases) = if (BusinessCalendar.monthBoundary(day)) {
-                StudioEvents.settleRivalMonth(save.career.rivals, day, save.career.seed)
+                StudioEvents.settleRivalMonth(save.career.rivals, day, save.career.seed, save.rosterSeed,
+                    form = save::talentCareerForm)
             } else {
                 save.career.rivals to emptyList()
             }

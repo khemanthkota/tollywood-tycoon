@@ -1,6 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,4 +30,52 @@ class CelebrityFilmographyTest {
             assertEquals(Genre.ROMANCE, credit.genre)
         }
     }
+    @Test fun retiredPerformersOnlyAppearAsCameosAndAreCreditedInTheirProfile() {
+        val rosterSeed = 42
+        val (day, market) = generateSequence(35 * 365) { it + 91 }.take(170)
+            .map { it to GenerationalRoster.onDay(it, rosterSeed) }
+            .first { (_, roster) -> roster.directors.isNotEmpty() && roster.specialAppearances.any { !it.requiresScouting } }
+        val retired = market.specialAppearances.first { !it.requiresScouting }
+        val director = market.directors.first()
+        val rival = EmpireMarket.initialRivals.first { it.preferredGenre == Genre.COMEDY }
+        val credits = requireNotNull(rivalFilmCredit(rival, day, 7, 600, 440, rosterSeed,
+            GenerationalRoster(emptyList(), listOf(director), listOf(retired))))
+
+        assertNull(credits.credits.leadActor)
+        assertNull(credits.credits.leadActress)
+        assertEquals(listOf(RivalSupportingCredit(retired, SupportingRole.SUPPORTING, true)), credits.supportingCast)
+        val profileEntry = retired.profile().careerCredits(emptyList(), listOf(credits)).first()
+        assertEquals("Special appearance", profileEntry.role)
+        assertEquals(day, profileEntry.day)
+    }
+
+    @Test fun changingTheLiveCastingPoolCannotRecastTheSharedArchive() {
+        val rival = EmpireMarket.initialRivals.first()
+        val original = rivalFilmCredit(rival, -18, 821, 300, 315)
+        val withLiveRules = rivalFilmCredit(rival, -18, 821, 300, 315, rosterSeed = 42,
+            market = GenerationalRoster(emptyList(), emptyList()), form = { 3 })
+        assertEquals(original, withLiveRules)
+        assertTrue(requireNotNull(original).supportingCast.isEmpty())
+    }
+
+    @Test fun seniorPerformersAreEligibleForAnotherLeadWhileWorking() {
+        val rosterSeed = 42
+        val (day, market) = generateSequence(25 * 365) { it + 91 }.take(140)
+            .map { it to GenerationalRoster.onDay(it, rosterSeed) }
+            .first { (whenInCareer, roster) ->
+                roster.directors.isNotEmpty() && roster.performers.any {
+                    it.role == LeadRole.ACTOR && !it.requiresScouting &&
+                        careerStage(it, whenInCareer, rosterSeed, 3) == TalentCareerStage.SENIOR
+                }
+            }
+        val senior = market.performers.first {
+            it.role == LeadRole.ACTOR && !it.requiresScouting &&
+                careerStage(it, day, rosterSeed, 3) == TalentCareerStage.SENIOR
+        }
+        val rival = EmpireMarket.initialRivals.first()
+        val release = requireNotNull(rivalFilmCredit(rival, day, 17, 600, 440, rosterSeed,
+            GenerationalRoster(listOf(senior), listOf(market.directors.first())), form = { 3 }))
+        assertEquals(senior, release.credits.leadActor)
+    }
+
 }

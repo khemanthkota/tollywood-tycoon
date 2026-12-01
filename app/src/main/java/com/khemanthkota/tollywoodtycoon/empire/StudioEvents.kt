@@ -4,13 +4,27 @@ internal object StudioEvents {
     fun rivalMonth(rivals: List<RivalStudio>, day: Int, seed: Int): List<RivalStudio> =
         settleRivalMonth(rivals, day, seed).first
 
-    internal fun settleRivalMonth(rivals: List<RivalStudio>, day: Int, seed: Int): Pair<List<RivalStudio>, List<RivalFilmCredit>> {
+    internal fun settleRivalMonth(
+        rivals: List<RivalStudio>,
+        day: Int,
+        seed: Int,
+        rosterSeed: Int = seed,
+        market: GenerationalRoster? = null,
+        form: (Talent) -> Int = { 0 },
+    ): Pair<List<RivalStudio>, List<RivalFilmCredit>> {
+        val liveMarket by lazy { market ?: GenerationalRoster.onDay(day, rosterSeed) }
+        val recentForm = mutableMapOf<Talent, Int>()
         val releases = mutableListOf<RivalFilmCredit>()
         val studios = rivals.map { rival ->
             val rng = kotlin.random.Random(seed xor day xor rival.name.hashCode())
             val budget = (rival.cash.coerceAtLeast(0).toLong() * (10+rival.ambition.coerceIn(0,100)/5)/100).coerceAtMost(500)
             val revenue = budget * rng.nextInt(40,181)/100
-            if (budget > 0) releases.add(rivalFilmCredit(rival, day, seed, budget.toInt(), revenue.toInt()))
+            if (budget > 0) {
+                rivalFilmCredit(rival, day, seed, budget.toInt(), revenue.toInt(), rosterSeed,
+                    if (day >= 0) liveMarket else null) { talent ->
+                    recentForm.getOrPut(talent) { form(talent) }
+                }?.let(releases::add)
+            }
             rival.copy(cash=(rival.cash.toLong()-budget+revenue).coerceIn(0,Int.MAX_VALUE.toLong()).toInt(),
                 preferredGenre=if(rng.nextInt(100)<20) Genre.values().random(rng) else rival.preferredGenre)
         }
