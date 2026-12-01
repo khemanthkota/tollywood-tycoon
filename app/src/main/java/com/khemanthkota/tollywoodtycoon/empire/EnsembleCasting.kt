@@ -11,7 +11,7 @@ enum class SupportingRole(val label: String, private val feePercent: Int, privat
 }
 
 data class SupportingCastMember(val role: SupportingRole, val talent: Talent, val feeLakh: Int) {
-    init { require(feeLakh in role.feeFor(talent.fee)..role.feeFor(talent.fee * 2)) }
+    init { require(feeLakh in 1..(talent.fee * 2)) }
 }
 
 internal data class SupportingCharacter(val description: String, val specialty: Genre) {
@@ -68,6 +68,54 @@ internal fun supportingCharacter(role: SupportingRole, genre: Genre, script: Sto
 internal fun quoteSupportingCast(role: SupportingRole, talent: Talent, career: Career, day: Int): SupportingCastMember {
     val competingOffer = StudioEvents.rivalBid(career.rivals, talent, day, career.seed)
     return SupportingCastMember(role, talent, role.feeFor(maxOf(talent.fee, competingOffer)))
+}
+
+internal data class TalentRemuneration(
+    val careerFee: Int,
+    val rivalPremium: Int,
+    val comeback: Boolean,
+) {
+    val total: Int get() = careerFee + rivalPremium
+}
+
+internal fun talentRemuneration(
+    talent: Talent,
+    stage: TalentCareerStage,
+    form: Int,
+    rivalBid: Int,
+): TalentRemuneration {
+    val careerRate = when (stage) {
+        TalentCareerStage.EMERGING, TalentCareerStage.ESTABLISHED -> 100
+        TalentCareerStage.MATURE -> 92
+        TalentCareerStage.SENIOR -> 78
+        TalentCareerStage.RETIRED -> 65
+    }
+    val adjusted = (talent.fee * (careerRate + form.coerceIn(-3, 3) * 3) + 50) / 100
+    val rivalDemand = (rivalBid - talent.fee).coerceIn(0, talent.fee)
+    val premium = (adjusted * rivalDemand + talent.fee / 2) / talent.fee
+    return TalentRemuneration(
+        adjusted,
+        premium.coerceAtMost(talent.fee * 2 - adjusted),
+        stage == TalentCareerStage.MATURE || stage == TalentCareerStage.SENIOR,
+    )
+}
+
+internal fun Save.leadRemuneration(talent: Talent, form: Int = talentCareerForm(talent)): TalentRemuneration =
+    talentRemuneration(talent, careerStage(talent, gameDay, rosterSeed, form), form,
+        StudioEvents.rivalBid(career.rivals, talent, gameDay, career.seed))
+
+internal fun supportingRemuneration(role: SupportingRole, talent: Talent, quote: TalentRemuneration, form: Int): SupportingCastMember {
+    val rate = when (role) {
+        SupportingRole.CO_LEAD -> 55
+        SupportingRole.SUPPORTING -> 26
+        SupportingRole.ANTAGONIST -> if (form >= 3) 39 else 32
+    }
+    return SupportingCastMember(role, talent, (quote.total * rate + 99) / 100)
+}
+
+internal fun Save.quoteSupportingCast(role: SupportingRole, talent: Talent): SupportingCastMember {
+    val form = talentCareerForm(talent)
+    return supportingRemuneration(role, talent, leadRemuneration(talent, form), form)
 }
 
 internal const val CHEMISTRY_TEST_COST = 6

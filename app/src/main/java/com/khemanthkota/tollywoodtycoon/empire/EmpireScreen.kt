@@ -601,7 +601,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay
                 }?.let { talent to it }
             }
-            val discount = agreements.sumOf { (talent, agreement) -> (talent.fee - agreement.fee).coerceAtLeast(0) }
+            val discount = agreements.sumOf { (talent, agreement) ->
+                val booked = if (!p.plan.itemizedBudget) talent.fee
+                    else if (talent == p.plan.cast) p.plan.primaryLeadFee else p.plan.otherLeadFee
+                (booked - agreement.fee).coerceAtLeast(0)
+            }
             val projectedFilm = rawFilm.copy(
                 cost = rawFilm.cost - discount,
                 performance = rawFilm.performance?.let { details ->
@@ -1274,10 +1278,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val activeSupporting = supportingSelection.filterKeys { supportingCharacter(it, genre, script) != null }
             var chemistryTest by remember(cast, leadActress, genre, script) { mutableStateOf(false) }
             val testCost = if (chemistryTest) CHEMISTRY_TEST_COST else 0
-            val rivalBid = StudioEvents.rivalBid(c.rivals, cast, save.gameDay, c.seed)
-            val leadFee = maxOf(cast.fee, rivalBid)
-            val actressBid = StudioEvents.rivalBid(c.rivals, leadActress, save.gameDay, c.seed)
-            val actressFee = maxOf(leadActress.fee, actressBid)
+            val leadQuote = save.leadRemuneration(cast)
+            val actressQuote = save.leadRemuneration(leadActress)
+            val leadFee = leadQuote.total
+            val actressFee = actressQuote.total
             val directorFee = creativeControl.directorFee(director)
             if (script != null || premise != null) {
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
@@ -1317,13 +1321,13 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 )
             }
             DirectorCreativeControlPicker(creativeControl, director, genre, c.difficulty) { creativeControl = it }
-            val supportingCast = activeSupporting.map { (role, talent) -> quoteSupportingCast(role, talent, c, save.gameDay) }
+            val supportingCast = activeSupporting.map { (role, talent) -> save.quoteSupportingCast(role, talent) }
             val remuneration = leadFee + actressFee + supportingCast.sumOf { it.feeLakh } + directorFee
             val minimum = remuneration + testCost + 60
             val payrollReserve = monthlyPayroll
             val contingency = Response.values().minOf { it.cost }
             EmpireBudgetPlanner(budget, { budget = it }, minimum, remuneration,
-                leadFee - cast.fee + actressFee - leadActress.fee, testCost,
+                leadQuote.rivalPremium + actressQuote.rivalPremium, testCost,
                 payrollReserve, loanReserve + otherMovieReserve, reserves.operating, contingency, script, firstFilm = c.completed == 0)
             val castConflicts = (listOf(cast, leadActress) + activeSupporting.values).mapNotNull { actor ->
                 save.slots.bookedProduction(actor)?.let { actor to it }
@@ -1398,6 +1402,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Text("Cast: ${cast.displayName} ₹${leadFee}L · ${leadActress.displayName} ₹${actressFee}L")
                 Text("Director: ${director.displayName} ₹${directorFee}L")
                 supportingCast.forEach { Text("${it.talent.displayName} · ${it.role.label} ₹${it.feeLakh}L") }
+                if (leadQuote.comeback) Text("${cast.displayName} · Comeback lead quote")
+                if (actressQuote.comeback) Text("${leadActress.displayName} · Comeback lead quote")
                 Text("Crew ₹${sourcing.cost - marketing}L · Marketing and release ₹${marketing}L")
                 Text("Core operations ₹60L · Screen test ₹${testCost}L · Contingency ₹${contingency}L")
                 script?.let { Text("Story rights ₹${it.fee}L paid earlier · no new charge") }
