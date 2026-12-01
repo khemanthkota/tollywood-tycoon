@@ -2,6 +2,7 @@
 
 Expected version code 13. Confirm availability in Play Console before submission. Package `com.cinematycoonbid.game`.
 
+- Browse 500 rotating story concepts in Cinema Empire, across action, comedy, romance, thriller and drama.
 - Cinema Empire keeps earlier paid lead fees and uses them to estimate supporting-role pay. New generations and reserve talent enter the casting market over time.
 - Follow Cinema Empire’s production clock through pause, pending decisions, and a scheduled premiere. Reopen the setup guide from Help.
 - See paid promotions in a film’s invoice. Conditional streaming bonuses now depend on collected theatrical gross. Studios can use recovered cash to pay overdue loan interest.
