@@ -23,7 +23,7 @@ class ProductionBudgetTest {
     @Test fun identicalQuotesAndDecisionsOnlyChargeActualLineItemsUnderNewBudgeting() {
         val studio = Career(cash = 1_500)
         val plan = FilmPlan("Budget check", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250,
-            otherLead = Talent.SRAVYA_GUMMADI)
+            otherLead = Talent.SRAVYA_GUMMADI, leadPremiumLakh = 15, otherLeadPremiumLakh = 24)
         val assignments = mapOf(FilmCraft.EDITING to CraftInvestment.FREELANCE)
         val event = EventDecision("event", "choice", 12, 82, 0, 12)
         val movie = Production(plan, false, 42, eventLedger = EventLedger(decisions = listOf(event)),
@@ -32,7 +32,8 @@ class ProductionBudgetTest {
         val (updated, current) = EmpireEngine.finish(studio, movie.copy(plan = plan.copy(itemizedBudget = true)),
             crafts = assignments)
         assertEquals(560, legacy.cost)
-        assertEquals(plan.minimumCost + 228 + 82, current.cost)
+        assertEquals(140, plan.remuneration)
+        assertEquals(510, current.cost)
         assertEquals(current.cost, current.performance!!.costItems.values.sum())
         assertEquals(studio.cash + current.revenue - current.cost, updated.cash)
         assertEquals(250, current.performance!!.approvedBudget)
@@ -56,5 +57,30 @@ class ProductionBudgetTest {
         val replaced = requireNotNull(funded.assign(CraftStage.PRE_PRODUCTION, listOf(role), CraftInvestment.OUTSOURCED, 1_000, market))
         assertEquals(funded.cost - funded.fees.getValue(role) + replaced.fees.getValue(role), replaced.cost)
         assertTrue(FilmCraft.entries.map { market.quoteQuality(it, CraftInvestment.FREELANCE) }.distinct().size > 1)
+    }
+
+    @Test fun lowBudgetStrategyCanWinOrLoseAcrossDifficultyLevels() {
+        for (difficulty in EconomicDifficulty.entries) {
+            val results = Genre.entries.flatMap { genre ->
+                (1..16).map { seed ->
+                    val studio = newStudioSave(seed, difficulty)
+                    val plan = FilmPlan("Small production", genre, Talent.NEWCOMER, Director.DEBUT, 250,
+                        otherLead = Talent.SRAVYA_GUMMADI, itemizedBudget = true)
+                    val movie = Production(plan, false, seed)
+                    val crew = CraftSourcingPlan(emptyMap()).autoPlan(CraftStage.PRE_PRODUCTION,
+                        600, plan.budget, studio.resourceMarket(movie))
+                    assertTrue(crew.completeWithin(600))
+                    val rights = RightsBook().accept(RightsOffer("Test platform", RightsCategory.OTT, 115))
+                    val (next, result) = EmpireEngine.finishWithRights(studio.career,
+                        movie.copy(craftFees = crew.fees), null, crew.assignments, rights)
+                    assertEquals(studio.career.cash + result.profit, next.cash)
+                    assertEquals(result.cost, result.performance!!.costItems.values.sum())
+                    result.profit
+                }
+            }
+            val profits = results.count { it > 0 }
+            println("${difficulty.name}: $profits/${results.size} profitable runs")
+            assertTrue("$difficulty should allow profitable and unprofitable runs", profits in 1 until results.size)
+        }
     }
 }
