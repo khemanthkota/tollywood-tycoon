@@ -8,24 +8,28 @@ import org.junit.Test
 
 class StoryMarketplaceTest {
     @Test fun balancedCatalogRotatesOnTheCalendarAndIncludesEveryStory() {
-        val rotations = (0 until 10).map { StoryMarketplace.slate(it * StoryMarketplace.ROTATION_DAYS) }
+        val rotations = (0 until 30).map { StoryMarketplace.slate(it * StoryMarketplace.ROTATION_DAYS) }
         val first = rotations.first()
-        assertEquals(100, StoryScript.entries.size)
+        assertEquals(300, StoryScript.entries.size)
         assertEquals(10, first.size)
         assertEquals(first, StoryMarketplace.slate(13))
         assertEquals(14, StoryMarketplace.nextRotation(13))
         assertEquals(28, StoryMarketplace.nextRotation(14))
-        assertEquals(100, rotations.flatten().distinct().size)
+        assertEquals(300, rotations.flatten().distinct().size)
         rotations.forEach { slice ->
             assertTrue(Genre.entries.all { genre -> slice.count { it.genre == genre } == 2 })
         }
         assertEquals(StoryScript.entries.toSet(), rotations.flatten().toSet())
-        assertEquals(first, StoryMarketplace.slate(140))
-        assertTrue(Genre.entries.all { genre -> StoryScript.entries.count { it.genre == genre } == 20 })
+        assertEquals(first, StoryMarketplace.slate(420))
+        assertTrue(Genre.entries.all { genre -> StoryScript.entries.count { it.genre == genre } == 60 })
         val expansion = StoryScript.entries.drop(50)
         assertEquals(50, expansion.map { it.premise }.distinct().size)
         assertEquals(15, expansion.map { it.writer }.distinct().size)
         assertTrue(expansion.all { !it.coLead.isNullOrBlank() })
+        val additional = StoryScript.entries.drop(100)
+        assertEquals(StoryScript.entries.size - 100, additional.map { it.premise }.distinct().size)
+        assertTrue(additional.all { !it.coLead.isNullOrBlank() && it.writer != "Mitra Story Collective" })
+        assertEquals(StoryScript.entries.size, StoryScript.entries.map { it.title }.distinct().size)
         assertEquals(StoryScript.LAST_CONVOY, StoryScript.fromSave("LAST_CONVOY"))
     }
 
@@ -46,7 +50,7 @@ class StoryMarketplaceTest {
     @Test fun catalogueFiltersByGenreScopeAndSearchText() {
         val catalog = StoryScript.entries
         assertEquals(listOf(StoryScript.NIGHT_FERRY), StoryMarketplace.matching(
-            catalog, Genre.ACTION, StoryProductionScope.STANDARD, "  squall  "
+            catalog, Genre.ACTION, StoryProductionScope.STANDARD, "  decommissioned bridge  "
         ))
         assertTrue(StoryMarketplace.matching(catalog, Genre.ROMANCE, StoryProductionScope.AMBITIOUS, "").isEmpty())
         val lean = StoryMarketplace.matching(catalog, null, StoryProductionScope.LEAN, "")
