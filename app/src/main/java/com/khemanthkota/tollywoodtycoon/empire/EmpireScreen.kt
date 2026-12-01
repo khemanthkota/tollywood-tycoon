@@ -43,7 +43,8 @@ private fun decodeProduction(p: JSONObject): Production =
             chemistryTest = p.optBoolean("chemistryTest"),
             leadPremiumLakh = p.optInt("leadPremiumLakh"),
             otherLead = Talent.entries.firstOrNull { it.name == p.optString("otherLead") },
-            otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh")
+            otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh"),
+            itemizedBudget = p.optBoolean("itemizedBudget")
         ),
         event = p.getBoolean("event"),
         seed = p.getInt("seed"),
@@ -59,7 +60,7 @@ private fun decodeProduction(p: JSONObject): Production =
 
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
             .put("cast", p.plan.cast.name).put("director", p.plan.director.name).put("budget", p.plan.budget)
-            .put("creativeControl", p.plan.creativeControl.name)
+            .put("creativeControl", p.plan.creativeControl.name).put("itemizedBudget", p.plan.itemizedBudget)
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
             .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
             .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh)
@@ -450,7 +451,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     collected
                 }
             }
-            val reserved = save.slots.movies.sumOf { it.commitment().total } + (save.pending?.let { it.plan.budget.toLong() + it.eventLedger.totalCost + EmpireProductionCrafts.assess(save.crafts, it.craftFees).extraCost + it.crisisReserve(save.response) } ?: 0L)
+            val reserved = save.slots.movies.sumOf { it.commitment().total } + (save.pending?.let { it.plan.chargeableBase.toLong() + it.eventLedger.totalCost + EmpireProductionCrafts.assess(save.crafts, it.craftFees).extraCost + it.crisisReserve(save.response) } ?: 0L)
             val ownFilm = save.history.any { it.actualReleaseDay >= 0 && day-it.actualReleaseDay in 1..28 && it.gross > 0 }
             val occupancy = StudioEvents.occupancy(forecast.occupancy,ownFilm,forecast.rivals.size)
             val birthdays = StudioEvents.birthdays(day).filter { talent ->
@@ -506,7 +507,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     val otherMovieReserve = reserves.parkedFilms
     val productionCash = reserves.cash
     val studioSpendingCash = productionCash.toLong() - monthlyPayroll - (save.pending?.let { movie ->
-        movie.plan.budget.toLong() + movie.eventLedger.totalCost +
+        movie.plan.chargeableBase.toLong() + movie.eventLedger.totalCost +
             EmpireProductionCrafts.assess(save.crafts, movie.craftFees).extraCost + movie.crisisReserve(save.response)
     } ?: 0L)
     if (queuedEvent != null) {
@@ -569,7 +570,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     }
     fun finish(p: Production, response: Response? = null) {
         try {
-            require(productionFundsAvailable(productionCash, p.plan.budget, monthlyPayroll, EmpireProductionCrafts.assess(save.crafts, p.craftFees).extraCost + p.eventLedger.totalCost, response?.cost ?: 0) >= 0) { "Insufficient reserved funds for production and payroll." }
+            require(productionFundsAvailable(productionCash, p.plan.chargeableBase, monthlyPayroll, EmpireProductionCrafts.assess(save.crafts, p.craftFees).extraCost + p.eventLedger.totalCost, response?.cost ?: 0) >= 0) { "Insufficient reserved funds for production and payroll." }
             val forecast = save.releaseDay?.let {
                 val day = save.gameDay
                 ReleaseSeasonPlanner.around(day, "Telugu", 0)
@@ -585,6 +586,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val discount = agreements.sumOf { (talent, agreement) -> (talent.fee - agreement.fee).coerceAtLeast(0) }
             val projectedFilm = rawFilm.copy(
                 cost = rawFilm.cost - discount,
+                performance = rawFilm.performance?.let { details ->
+                    if (discount == 0 || details.costItems.isEmpty()) details
+                    else details.copy(costItems = details.costItems + ("Talent agreement discounts" to -discount))
+                },
                 actualReleaseDay = save.gameDay,
                 ottSold = save.ottDeal != null,
                 studioIdentity = save.studioIdentity
@@ -889,6 +894,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         else -> "Ready to continue"
                     }
                     Text(activity, color = Color.White)
+                    if (remaining > 0 && simulationSpeed == 0 && queuedEvent == null) {
+                        Text("The movie clock is paused. At 1×, time moves at normal speed.", color = Color.White)
+                        Button(onClick = { chooseDeadlineSpeed(1) }) { Text("Resume Production · 1×") }
+                    }
                     Spacer(Modifier.height(8.dp))
                     Text("Production work: ${(overall*100).toInt()}%", color = Color.White)
                     LinearProgressIndicator(progress = { overall }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
@@ -915,7 +924,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             Card { Column(Modifier.padding(16.dp)) {
                 Text(listOf("Finalize cast and production budget.","Shoot the movie on set.","Complete editing and prepare the release.","Release the film and reveal box office results.")[stage])
-                Text("Committed budget: ₹${p.plan.budget} lakh")
+                Text("Approved budget: ₹${p.plan.budget} lakh")
                 Text("Cast and director fees included · ₹${p.plan.remuneration}L")
                 if (p.plan.chemistryTest) Text("Screen test and rehearsal included · ₹${p.plan.chemistryTestCost}L")
                 Text("${p.plan.creativeControl.label} · Director fee ₹${p.plan.directorFee} lakh")
@@ -940,7 +949,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
 
             val craftStage = CraftStage.entries[stage]
             val craftBudget = productionFundsAvailable(
-                productionCash, p.plan.budget, payrollReserve, p.eventLedger.totalCost, responseReserve,
+                productionCash, p.plan.chargeableBase, payrollReserve, p.eventLedger.totalCost, responseReserve,
             )
             val craftMarket = save.resourceMarket(p)
             val craftPlan = CraftSourcingPlan(save.crafts, p.craftFees, p.craftSuppliers)
@@ -958,14 +967,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     var expanded by remember(p.seed) { mutableStateOf(false) }
-                    val remainingCash = productionFundsAvailable(productionCash, p.plan.budget, payrollReserve, extra, responseReserve)
+                    val remainingCash = productionFundsAvailable(productionCash, p.plan.chargeableBase, payrollReserve, extra, responseReserve)
                     TextButton(onClick = { expanded = !expanded }) {
                         Text(if (expanded) "Hide production finances" else "Production finances · ₹${remainingCash}L available")
                     }
                     if (expanded) {
-                        Text("Base film: ₹${p.plan.budget}L • Craft sourcing: ₹${extra - p.eventLedger.totalCost}L")
+                        Text("Base film: ₹${p.plan.chargeableBase}L • Craft sourcing: ₹${extra - p.eventLedger.totalCost}L")
                         Text("Payroll: ₹${payrollReserve}L • Crisis reserve: ₹${responseReserve}L")
-                        Text("Uncommitted cash: ₹${productionFundsAvailable(productionCash,p.plan.budget,payrollReserve,extra,responseReserve)}L")
+                        Text("Uncommitted cash: ₹${productionFundsAvailable(productionCash,p.plan.chargeableBase,payrollReserve,extra,responseReserve)}L")
                         Text("Event commitments: ₹${p.eventLedger.totalCost}L")
                         Text("Craft roles assigned: ${save.crafts.size}/${FilmCraft.entries.size}")
                         save.crafts.entries.forEach { (craft, investment) ->
@@ -1092,9 +1101,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
                             Text("Choose a response to continue production.")
                             Response.values().forEach { response ->
-                                Button(enabled = productionFundsAvailable(productionCash, p.plan.budget, payrollReserve, extra, response.cost) >= 0,
+                                Button(enabled = productionFundsAvailable(productionCash, p.plan.chargeableBase, payrollReserve, extra, response.cost) >= 0,
                                     onClick = { advanceStage(p, response) }) {
-                                    Text("${response.name} • ₹${response.cost}L • Left ₹${productionFundsAvailable(productionCash,p.plan.budget,payrollReserve,extra,response.cost)}L")
+                                    Text("${response.name} • ₹${response.cost}L • Left ₹${productionFundsAvailable(productionCash,p.plan.chargeableBase,payrollReserve,extra,response.cost)}L")
                                 }
                             }
                             Text("Your decision is saved and affects the final film.")
@@ -1284,8 +1293,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val hybrid = genrePlan(StoryGenre.valueOf(genre.name), secondaryGenres, c.completed, scale)
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
                 supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee, otherLead = leadActress,
-                otherLeadPremiumLakh = actressFee - leadActress.fee)
-            val sourcingBudget = productionFundsAvailable(productionCash, baseBudget, payrollReserve, contingency = contingency)
+                otherLeadPremiumLakh = actressFee - leadActress.fee, itemizedBudget = true)
+            val sourcingBudget = productionFundsAvailable(productionCash, draft.chargeableBase, payrollReserve, contingency = contingency)
             val draftMarket = save.resourceMarket(Production(draft, false, c.seed, script = script))
             var sourcing by remember(draft, draftMarket) { mutableStateOf(CraftSourcingPlan(emptyMap())) }
             var showDraftSourcing by remember { mutableStateOf(false) }
@@ -1295,13 +1304,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     enabled = sourcingBudget >= 0 && (script != null || premise != null),
                     onClick = {
                         clockSpeed = 0
+                        sourcing = contractedTalentCrafts.fold(sourcing) { plan, role ->
+                            plan.assign(CraftStage.PRE_PRODUCTION, listOf(role), CraftInvestment.CONTRACTED_TALENT,
+                                sourcingBudget, draftMarket) ?: plan
+                        }
                         sourcing = CraftStage.entries.fold(sourcing) { plan, stage ->
                             plan.reserveInHouse(stage, sourcingBudget, draftMarket)
                         }
                         showDraftSourcing = true
                     })
-                Text("Film estimate ₹${baseBudget.toLong() + sourcing.cost}L · crew quotes ₹${sourcing.cost}L")
-                if (!sourcing.completeWithin(sourcingBudget)) Text("Book all crew roles before you start the movie.")
+                if (!sourcing.completeWithin(sourcingBudget)) Text("Book all stage assignments before starting. The 24 crafts also include five related support jobs.")
                 if (sourcingBudget < 0) Text("There isn't enough cash for this budget and upcoming bills.")
                 if (showDraftSourcing) {
                     EmpireCraftSourcing(CraftStage.PRE_PRODUCTION, sourcing, sourcingBudget, baseBudget, draftMarket,
@@ -1332,24 +1344,53 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     Text(greenlightBlock)
                 }
             }
-            EmpireGameplayAction("Greenlight movie",
-                "Say yes to making the movie. This sets aside your budget and books the cast and crew.",
+            val estimated = draft.chargeableBase.toLong() + sourcing.cost + contingency
+            val marketing = releaseCrewCost(sourcing.assignments, sourcing.fees)
+            val remaining = baseBudget - estimated
+            EmpirePanel(accent = if (remaining < 0) EmpireCoral else EmpireMint) {
+                Text("Live movie estimate · ₹${estimated}L")
+                Text("Cast: ${cast.displayName} ₹${leadFee}L · ${leadActress.displayName} ₹${actressFee}L")
+                Text("Director: ${director.displayName} ₹${directorFee}L")
+                supportingCast.forEach { Text("${it.talent.displayName} · ${it.role.label} ₹${it.feeLakh}L") }
+                Text("Crew ₹${sourcing.cost - marketing}L · Marketing and release ₹${marketing}L")
+                Text("Core operations ₹60L · Screen test ₹${testCost}L · Contingency ₹${contingency}L")
+                script?.let { Text("Story rights ₹${it.fee}L paid earlier · no new charge") }
+                Text("Approved target ₹${baseBudget}L · Studio cash after bills ₹${(productionCash - payrollReserve).coerceAtLeast(0)}L")
+                if (baseBudget > 0) {
+                    LinearProgressIndicator(progress = { (estimated.toFloat() / baseBudget).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth())
+                    Text(if (remaining < 0) "Over budget by ₹${-remaining}L" else "₹${remaining}L left in the plan")
+                }
+            }
+            var confirmOverrun by remember(draft, sourcing) { mutableStateOf(false) }
+            fun startProduction() {
+                val updated = save.greenlight(draft, script, premise, estimateDay, sourcing)
+                if (updated == null) {
+                    error = "Review story rights, bookings, and available funds before greenlight."
+                } else if (store.write(updated)) {
+                    audio.event("clapper")
+                    save = updated
+                    pending = updated.pending
+                    clockSpeed = 1
+                    selectedScript = null
+                    originalSelected = false
+                    originalPremise = ""
+                    supportingSelection = emptyMap()
+                    secondaryGenres = emptyList()
+                } else error = "Save failed."
+            }
+            EmpireGameplayAction("Start Production",
+                "Say yes to making the movie and start the clock at 1×. Crew is paid once at settlement.",
                 emphasized = true, enabled = greenlightBlock == null,
-                onClick = {
-                    val updated = save.greenlight(draft, script, premise, estimateDay, sourcing)
-                    if (updated == null) {
-                        error = "Review story rights, bookings, and available funds before greenlight."
-                    } else if (store.write(updated)) {
-                        audio.event("clapper")
-                        save = updated
-                        pending = updated.pending
-                        selectedScript = null
-                        originalSelected = false
-                        originalPremise = ""
-                        supportingSelection = emptyMap()
-                        secondaryGenres = emptyList()
-                    } else error = "Save failed."
-                })
+                onClick = { if (remaining < 0) confirmOverrun = true else startProduction() })
+            if (confirmOverrun) AlertDialog(
+                onDismissRequest = { confirmOverrun = false },
+                title = { Text("Start over budget?") },
+                text = { Text("This movie is ₹${-remaining}L over plan. Try a cheaper cast or freelance crew, or approve the higher cost and start at 1×.") },
+                confirmButton = { Button(onClick = { confirmOverrun = false; startProduction() }) { Text("Start anyway") } },
+                dismissButton = { TextButton(onClick = { confirmOverrun = false }) { Text("Review budget") } },
+            )
+
         }
         }
             if (showScripts) AlertDialog(

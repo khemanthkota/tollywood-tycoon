@@ -17,6 +17,7 @@ internal data class CraftQuoteMarket(
     val requiresOwnedCrew: Boolean = false,
     val craftAssets: CraftAssets = CraftAssets(),
     val exemptions: Set<FilmCraft> = emptySet(),
+    val itemized: Boolean = false,
 ) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
@@ -25,6 +26,13 @@ internal data class CraftQuoteMarket(
         val durationPremium = ((plannedDays.toLong() - 80) / 10).coerceIn(-2L, 8L).toInt()
         val complexityPremium = storyComplexity.coerceIn(0, 4) *
             if (source == CraftInvestment.OUTSOURCED) 2 else 1
+        if (itemized) {
+            val experiencedCrew = quoteQuality(role, source) >= 80
+            val equipment = if (role in genreNeeds) 2 else 0
+            val rate = if (source == CraftInvestment.FREELANCE) 4 else 11
+            return (rate + (role.weight - 4) / 2 + weeklyPressure + scalePremium + durationPremium +
+                complexityPremium + equipment + if (experiencedCrew) 1 else 0).coerceAtLeast(2)
+        }
         return (source.cost + (role.weight - 4) / 2 + weeklyPressure + scalePremium + durationPremium +
             complexityPremium).coerceAtLeast(2)
     }
@@ -42,11 +50,18 @@ internal data class CraftQuoteMarket(
     }
 
     fun qualitySignal(role: FilmCraft, source: CraftInvestment): Int =
-        source.quality + when (source) {
+        quoteQuality(role, source) + when (source) {
             CraftInvestment.IN_HOUSE -> (specialists[role]?.qualityBonus ?: 0) + craftAssets.bonus(role)
             CraftInvestment.FREELANCE -> specialists[role]?.qualityBonus ?: 0
             else -> 0
         }
+
+    fun quoteQuality(role: FilmCraft, source: CraftInvestment): Int {
+        if (!itemized || source !in listOf(CraftInvestment.FREELANCE, CraftInvestment.OUTSOURCED)) return source.quality
+        val startingQuality = if (source == CraftInvestment.FREELANCE) 74 else 80
+        val specialty = Random(role.ordinal * 127 + source.ordinal * 71).nextInt(-8, 9)
+        return startingQuality + specialty + if (role in genreNeeds) 2 else 0
+    }
 
     fun qualityTarget(role: FilmCraft): Int =
         74 + (if (role in genreNeeds) 6 + storyComplexity.coerceAtMost(4) else 0) +
@@ -74,7 +89,8 @@ internal data class CraftQuoteMarket(
                 StoryScript.SIGNAL_ROOM -> 1
                 else -> if (plan.genre in setOf(Genre.ACTION, Genre.THRILLER)) 1 else 0
             }
-            return CraftQuoteMarket(day, plan.hybrid?.scale ?: ProductionScale.INDEPENDENT, plannedDays, blendedGenres + storyScope)
+            return CraftQuoteMarket(day, plan.hybrid?.scale ?: ProductionScale.INDEPENDENT, plannedDays, blendedGenres + storyScope,
+                itemized = plan.itemizedBudget)
         }
 
         private val suppliers = mapOf(
@@ -106,6 +122,8 @@ internal data class CraftSourcingPlan(
         market: CraftQuoteMarket,
     ): CraftSourcingPlan? {
         if (market.requiresOwnedCrew && source == CraftInvestment.BASE_CREW) return null
+        if (roles.any { market.itemized && it in contractedTalentCrafts && source != CraftInvestment.CONTRACTED_TALENT }) return null
+        if (source == CraftInvestment.CONTRACTED_TALENT && (!market.itemized || roles.any { it !in contractedTalentCrafts })) return null
         if (source == CraftInvestment.EXEMPT && (!market.requiresOwnedCrew || roles.any { it !in market.exemptions })) return null
         val updated = EmpireProductionCrafts.source(assignments, stage, roles, source, Long.MAX_VALUE, !market.requiresOwnedCrew) ?: return null
         if (source == null) return copy(
@@ -125,7 +143,7 @@ internal data class CraftSourcingPlan(
     }
 
     fun completeWithin(budget: Long): Boolean =
-        cost <= budget && FilmCraft.entries.all { assignments[it] in CraftInvestment.sourceOptions || assignments[it] == CraftInvestment.EXEMPT }
+        cost <= budget && FilmCraft.entries.all { assignments[it] in CraftInvestment.sourceOptions || assignments[it] == CraftInvestment.EXEMPT || assignments[it] == CraftInvestment.CONTRACTED_TALENT }
 
     fun reserveInHouse(stage: CraftStage, budget: Long, market: CraftQuoteMarket): CraftSourcingPlan {
         var updated = this
@@ -150,6 +168,10 @@ internal data class CraftSourcingPlan(
             .sortedByDescending { it.weight }
         var plan = this
         for (role in roles) {
+            if (market.itemized && role in contractedTalentCrafts) {
+                plan = plan.assign(stage, listOf(role), CraftInvestment.CONTRACTED_TALENT, cap, market) ?: plan
+                continue
+            }
             if (market.requiresOwnedCrew && role in market.exemptions) {
                 plan = plan.assign(stage, listOf(role), CraftInvestment.EXEMPT, cap, market) ?: plan
                 continue

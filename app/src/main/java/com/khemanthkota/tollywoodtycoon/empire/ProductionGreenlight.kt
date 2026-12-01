@@ -18,7 +18,7 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
         plan.director !in Director.available(career.completed) || slots.bookedProduction(plan.director) != null) return null
     val reserves = productionReserves()
     val crisis = Response.entries.minOf { it.cost }
-    if (plan.budget < plan.minimumCost || productionFundsAvailable(reserves.cash, plan.budget, reserves.payroll, contingency = crisis) < 0) {
+    if (plan.budget < plan.minimumCost || productionFundsAvailable(reserves.cash, plan.chargeableBase, reserves.payroll, contingency = crisis) < 0) {
         return null
     }
     val hires = plan.hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 }.orEmpty()
@@ -26,11 +26,11 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
         startDay = gameDay, endDay = endDay, hiredCapabilities = hires, script = script, originalPremise = premise)
     val approved = if (requiresOwnedCrew) {
         val market = resourceMarket(movie)
-        val budget = productionFundsAvailable(reserves.cash, plan.budget, reserves.payroll, contingency = crisis)
+        val budget = productionFundsAvailable(reserves.cash, plan.chargeableBase, reserves.payroll, contingency = crisis)
         val choices = sourcing?.assignments ?: return null
         var verified = CraftSourcingPlan(emptyMap())
         for (role in FilmCraft.entries) {
-            val source = choices[role]?.takeIf { it in CraftInvestment.sourceOptions || it == CraftInvestment.EXEMPT } ?: return null
+            val source = choices[role]?.takeIf { it in CraftInvestment.sourceOptions || it == CraftInvestment.EXEMPT || it == CraftInvestment.CONTRACTED_TALENT } ?: return null
             verified = verified.assign(CraftStage.PRE_PRODUCTION, listOf(role), source, budget, market) ?: return null
         }
         if (verified != sourcing) return null

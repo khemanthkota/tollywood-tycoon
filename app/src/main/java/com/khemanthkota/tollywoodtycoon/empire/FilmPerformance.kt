@@ -13,12 +13,13 @@ data class FilmPerformance(
     val competingReleases: Int?,
     val directStreaming: Boolean,
     val studioSharePercent: Int,
+    val costItems: Map<String, Int> = emptyMap(),
 ) {
     internal fun encode() = JSONObject()
         .put("budget", approvedBudget).put("appeal", leadAppeal).put("storyFit", storyFit)
         .put("response", audienceResponse).put("demand", demandPercent).put("screens", screenCount)
         .put("occupancy", occupancyPercent).put("rivals", competingReleases)
-        .put("direct", directStreaming).put("studioShare", studioSharePercent)
+        .put("direct", directStreaming).put("studioShare", studioSharePercent).put("costItems", JSONObject(costItems))
 
     internal companion object {
         fun decode(value: JSONObject?): FilmPerformance? {
@@ -27,7 +28,8 @@ data class FilmPerformance(
             fun phrase(key: String) = value.optString(key).takeIf { it.isNotBlank() }
             return FilmPerformance(value.getInt("budget"), value.getInt("appeal"), phrase("storyFit"),
                 phrase("response"), number("demand"), number("screens"), number("occupancy"),
-                number("rivals"), value.optBoolean("direct"), value.getInt("studioShare"))
+                number("rivals"), value.optBoolean("direct"), value.getInt("studioShare"),
+                value.optJSONObject("costItems")?.let { items -> items.keys().asSequence().associateWith { items.getInt(it) } }.orEmpty())
         }
     }
 }

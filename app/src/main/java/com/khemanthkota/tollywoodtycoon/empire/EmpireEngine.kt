@@ -12,7 +12,8 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val chemistryTest: Boolean = false,
     val leadPremiumLakh: Int = 0,
     val otherLead: Talent? = null,
-    val otherLeadPremiumLakh: Int = 0
+    val otherLeadPremiumLakh: Int = 0,
+    val itemizedBudget: Boolean = false
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
@@ -36,6 +37,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val chemistryTestCost get() = if (chemistryTest) CHEMISTRY_TEST_COST else 0
     val remuneration get() = primaryLeadFee + otherLeadFee + supportingFees + directorFee
     val minimumCost get() = remuneration + chemistryTestCost + 60
+    val chargeableBase get() = if (itemizedBudget) minimumCost else budget
 }
 enum class EconomicDifficulty(
     val label: String,
@@ -93,7 +95,7 @@ object EmpireEngine {
             "Select roles that are available for this story."
         }
         require(originalPremise == null || (script == null && originalPremise.isNotBlank() && originalPremise.length <= 240))
-        require(plan.budget in plan.minimumCost..career.cash)
+        require(plan.budget >= plan.minimumCost && plan.chargeableBase <= career.cash)
         val random = Random(career.seed)
         val capability = plan.hybrid?.let { film ->
             require(economy != null) { "Hybrid production requires an asset economy" }
@@ -108,20 +110,32 @@ object EmpireEngine {
         staff: CraftStaff = CraftStaff(), craftAssets: CraftAssets = CraftAssets()
     ): Pair<Career, FilmResult> {
         val p = production.plan
-        require(p.budget in p.minimumCost..career.cash)
+        require(p.budget >= p.minimumCost && p.chargeableBase <= career.cash)
         require(!production.event || response != null)
         val choice = if (production.event) response else null
         val assessment = EmpireProductionCrafts.assess(crafts, production.craftFees)
         val equipmentBonus = crafts.entries.sumOf { (craft, source) ->
             if (source == CraftInvestment.IN_HOUSE) craft.weight * craftAssets.bonus(craft) else 0
         } / FilmCraft.entries.sumOf { it.weight }
-        val cost = p.budget + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
+        val costs = if (p.itemizedBudget) mapOf(
+            "Lead actor" to p.primaryLeadFee,
+            "Lead actress" to p.otherLeadFee,
+            "Director" to p.directorFee,
+            "Supporting cast" to p.supportingFees,
+            "Screen test" to p.chemistryTestCost,
+            "Core production operations" to 60,
+            "Production and post-production crew" to (assessment.extraCost - releaseCrewCost(crafts, production.craftFees)),
+            "Marketing and distribution crew" to releaseCrewCost(crafts, production.craftFees),
+            "Production decisions" to production.eventLedger.totalCost,
+            "Emergency response" to (choice?.cost ?: 0),
+        ) else emptyMap()
+        val cost = p.chargeableBase + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
-        val craft = ((p.budget - p.remuneration - p.chemistryTestCost) / 12).coerceIn(0, 20)
+        val craft = ((p.chargeableBase - p.remuneration - p.chemistryTestCost) / 12).coerceIn(0, 20)
         val leadSkill = p.otherLead?.let { p.cast.skill * .65 + it.skill * .35 } ?: p.cast.skill.toDouble()
         val baseQuality = (leadSkill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
-        val adjustedQuality = (baseQuality + (assessment.quality-70)*.5).roundToInt().coerceIn(0,100)
+        val adjustedQuality = (baseQuality + (production.craftQuality(crafts, assessment) - 70) * .5).roundToInt().coerceIn(0,100)
         val underlyingQuality = production.capability?.let {
             (adjustedQuality * .65 + it.qualityPotential * .35).roundToInt().coerceIn(0,100)
         } ?: adjustedQuality
@@ -175,6 +189,7 @@ object EmpireEngine {
                 competingReleases = forecast?.rivals?.size?.takeUnless { rightsBook?.directStreaming == true },
                 directStreaming = rightsBook?.directStreaming == true,
                 studioSharePercent = career.difficulty.boxOfficeSharePercent,
+                costItems = costs,
             ))
         val next = career.copy(cash = career.cash + result.profit, completed = career.completed + 1,
             credibility = (career.credibility + if (result.profit >= 0) 4 else -5).coerceIn(0, 100),

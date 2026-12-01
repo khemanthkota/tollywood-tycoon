@@ -226,6 +226,9 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, o
                 Text("Recognized OTT and rights ₹${finances.recognizedRights}L")
                 Text("Total recognized revenue ₹${finances.recognizedRevenue}L")
                 Text("Production cost ₹${finances.productionCost}L")
+                film.performance?.costItems.orEmpty().filterValues { it != 0 }.forEach { (item, cost) ->
+                    Text("$item · ₹${cost}L", style = MaterialTheme.typography.bodySmall)
+                }
                 Text("Recognized profit/loss ₹${finances.recognizedProfit}L")
                 finances.roiPercent?.let { Text("Return on production cost $it%") }
                 EmpireInfo("Revenue and ROI", "During a theatrical run these figures reflect collections to date. The commercial result uses recognized profit as a share of production cost after the run closes.")

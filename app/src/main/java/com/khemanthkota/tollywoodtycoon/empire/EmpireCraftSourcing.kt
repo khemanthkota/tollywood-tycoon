@@ -149,7 +149,10 @@ private fun CraftSourceChoices(
                 "Your story and genres do not need this craft. Skipping costs nothing and leaves it out of the craft score.",
                 onClick = { onAssign(roles, CraftInvestment.EXEMPT) })
         }
-        CraftInvestment.sourceOptions.forEach { investment ->
+        if (market.itemized && roles.all { it in contractedTalentCrafts }) {
+            Text("Already covered by your cast or director contract.")
+        }
+        CraftInvestment.sourceOptions.filter { !market.itemized || roles.none { it in contractedTalentCrafts } }.forEach { investment ->
             val quotes = roles.map { plan.quote(it, investment, market) }
             val allAvailable = quotes.all { it != null }
             val amount = quotes.sumOf { it?.fee ?: 0 }

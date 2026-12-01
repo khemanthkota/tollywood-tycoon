@@ -9,17 +9,7 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
         starts[CraftStage.entries[index]] = next
         next += ProductionEventSchedule.plannedStageDuration(index, movie.plan.creativeControl)
     }
-    val needs = when (movie.plan.genre) {
-        Genre.ACTION -> setOf(FilmCraft.STUNTS, FilmCraft.PRACTICAL_EFFECTS, FilmCraft.CINEMATOGRAPHY)
-        Genre.COMEDY -> setOf(FilmCraft.WRITING, FilmCraft.ACTING, FilmCraft.EDITING)
-        Genre.ROMANCE -> setOf(FilmCraft.MUSIC, FilmCraft.CHOREOGRAPHY, FilmCraft.COSTUME)
-        Genre.THRILLER -> setOf(FilmCraft.LIGHTING, FilmCraft.PRODUCTION_SOUND, FilmCraft.EDITING)
-        Genre.DRAMA -> setOf(FilmCraft.ACTING, FilmCraft.WRITING, FilmCraft.DIRECTION)
-    } + when (movie.script) {
-        StoryScript.LAST_CONVOY -> setOf(FilmCraft.TRANSPORTATION, FilmCraft.SET_CONSTRUCTION)
-        StoryScript.SIGNAL_ROOM -> setOf(FilmCraft.LIGHTING, FilmCraft.SOUND_DESIGN)
-        else -> emptySet()
-    } + if (StoryGenre.SCI_FI in movie.plan.hybrid?.genres.orEmpty()) setOf(FilmCraft.VISUAL_EFFECTS) else emptySet()
+    val needs = productionCraftNeeds(movie)
     val genres = movie.plan.hybrid?.genres.orEmpty().toSet() + StoryGenre.valueOf(movie.plan.genre.name)
     val exemptions = buildSet {
         if (genres.none { it in setOf(StoryGenre.ACTION, StoryGenre.ADVENTURE, StoryGenre.SPORTS, StoryGenre.CRIME) }) add(FilmCraft.STUNTS)
@@ -59,3 +49,15 @@ internal fun Save.reserveStageCrew(): Save {
     val planned = existing.reserveInHouse(phase, existing.cost.toLong(), resourceMarket(movie))
     return copy(crafts = planned.assignments, pending = movie.copy(craftFees = planned.fees, craftSuppliers = planned.suppliers))
 }
+
+internal fun productionCraftNeeds(movie: Production): Set<FilmCraft> = when (movie.plan.genre) {
+        Genre.ACTION -> setOf(FilmCraft.STUNTS, FilmCraft.PRACTICAL_EFFECTS, FilmCraft.CINEMATOGRAPHY)
+        Genre.COMEDY -> setOf(FilmCraft.WRITING, FilmCraft.ACTING, FilmCraft.EDITING)
+        Genre.ROMANCE -> setOf(FilmCraft.MUSIC, FilmCraft.CHOREOGRAPHY, FilmCraft.COSTUME)
+        Genre.THRILLER -> setOf(FilmCraft.LIGHTING, FilmCraft.PRODUCTION_SOUND, FilmCraft.EDITING)
+        Genre.DRAMA -> setOf(FilmCraft.ACTING, FilmCraft.WRITING, FilmCraft.DIRECTION)
+    } + when (movie.script) {
+        StoryScript.LAST_CONVOY -> setOf(FilmCraft.TRANSPORTATION, FilmCraft.SET_CONSTRUCTION)
+        StoryScript.SIGNAL_ROOM -> setOf(FilmCraft.LIGHTING, FilmCraft.SOUND_DESIGN)
+        else -> emptySet()
+    } + if (StoryGenre.SCI_FI in movie.plan.hybrid?.genres.orEmpty()) setOf(FilmCraft.VISUAL_EFFECTS) else emptySet()

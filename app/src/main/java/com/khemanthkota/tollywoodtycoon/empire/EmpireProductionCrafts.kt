@@ -40,7 +40,8 @@ enum class CraftInvestment(val cost: Int, val quality: Int, val sourceLabel: Str
     FREELANCE(5, 80, "Freelance"),
     OUTSOURCED(15, 90, "Outsource"),
     BASE_CREW(0, 70, "Base crew"),
-    EXEMPT(0, 0, "Skip for this story");
+    EXEMPT(0, 0, "Skip for this story"),
+    CONTRACTED_TALENT(0, 70, "Included in cast or director contract");
 
     companion object {
         internal val sourceOptions = listOf(IN_HOUSE, FREELANCE, OUTSOURCED)
@@ -68,7 +69,7 @@ object EmpireProductionCrafts {
     ): Map<FilmCraft, CraftInvestment>? {
         if (roles.isEmpty() || roles.any { it.stage.ordinal < stage.ordinal }) return null
         if (investment == null) return choices - roles.toSet()
-        if (investment !in CraftInvestment.sourceOptions && investment != CraftInvestment.BASE_CREW && investment != CraftInvestment.EXEMPT) return null
+        if (investment !in CraftInvestment.sourceOptions && investment != CraftInvestment.BASE_CREW && investment != CraftInvestment.EXEMPT && investment != CraftInvestment.CONTRACTED_TALENT) return null
         val updated = choices + roles.associateWith { investment }
         if (assess(updated).extraCost > craftBudget) return null
         if (limitSharedCrew && roles.map { EmpireManagers.department(it) to it.stage }.distinct().any { (department, phase) ->
