@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +45,11 @@ internal fun EmpireCraftSourcing(
         title = { Text("Department sourcing") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val remainingRoles = FilmCraft.entries.filter { it.stage.ordinal >= stage.ordinal }
+                val bookedRoles = remainingRoles.count { it in choices }
+                Text("$bookedRoles / ${remainingRoles.size} assignments covered · ₹${plan.cost}L booked")
+                LinearProgressIndicator(progress = { bookedRoles.toFloat() / remainingRoles.size.coerceAtLeast(1) },
+                    modifier = Modifier.fillMaxWidth())
                 val uncommitted = (craftBudget - plan.cost).coerceAtLeast(0)
                 Text("₹${uncommitted}L available after current commitments.")
                 EmpireInfo("Department sourcing", "Use permanent crew within studio capacity or compare outside quotes. For example, a freelance editor adds a film cost while permanent crew wages run through studio payroll.")
@@ -91,9 +97,10 @@ internal fun EmpireCraftSourcing(
                         val ownedCapacity = if (market.requiresOwnedCrew) roles.count { market.quote(it, CraftInvestment.IN_HOUSE) != null }
                             else EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY
                         Text("In-house roles: $internalUsed/$ownedCapacity this stage")
-                        if (roles.size > 1) {
-                            Text("Assign all roles below", style = MaterialTheme.typography.labelMedium)
-                            CraftSourceChoices(stage, plan, roles, craftBudget, market, onAssign)
+                        val outsideTalent = roles.filter { !market.itemized || it !in contractedTalentCrafts }
+                        if (outsideTalent.size > 1) {
+                            Text("Assign these crew jobs together", style = MaterialTheme.typography.labelMedium)
+                            CraftSourceChoices(stage, plan, outsideTalent, craftBudget, market, onAssign)
                         }
                         roles.forEach { role ->
                             val roleName = role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
