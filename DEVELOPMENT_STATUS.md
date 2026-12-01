@@ -428,7 +428,7 @@ These are strategy-specific results. They do not measure observed beginner play.
 
 ## Revised celebrity roster and generational progression
 
-This replaces the previous 600-celebrity expansion proposal. The initial active casting market and later active portfolios have these targets.
+This replaces the previous 600-celebrity expansion proposal. The opening active casting market has these targets. Later active counts can vary as described in the career transition update below.
 
 | Category | Active portfolios | Generation interval |
 | --- | ---: | ---: |
@@ -446,6 +446,22 @@ This replaces the previous 600-celebrity expansion proposal. The initial active 
 
 - `c1e352c` sets the opening casting market to 30 actors, 60 actresses and 25 directors. It adds ten opening actresses and 46 distinct scheduled entrants. Each category starts introducing its next group at its interval, with a second entrant several years later.
 - Casting and rival credits use the active market. New talent ages from debut, and the replacement ranking combines age and an individually seeded factor. Original enum IDs and ordinals stay intact for saved bookings, contracts, relationships and credits. Active market entry remains separate from studio eligibility and scouting.
-- This is an initial implementation. The named schedule ends after its last staged entry, and veteran retirement is tied to replacement openings. Individual retirement triggers, broader long-term age turnover, senior role transitions, evolving remuneration and popularity, complete unique portfolios and offline artwork, and Android compatibility testing remain open.
+- This was the initial implementation. The career transition update below supersedes the replacement-based retirement rule. The named schedule remains finite.
 - The opening roster has mapped headshots for 29 of 115 celebrities (25.2%). The earlier 57 packaged WebP resources remain. Full gallery and age-appropriate artwork validation are pending.
 - Automated validation passed all 192 JVM tests. The accelerated roster test covers years 0–120 across three seeds, checking all category counts, year-boundary entry, no repeated entrant, and continued access to eligible starting talent. It also checks age at debut and legacy credit ID lookup. This is a roster simulation. It does not simulate 120 years of film production or prove Android save migration.
+
+## Celebrity career transition and remuneration
+
+This update supersedes the fixed-size rule after opening day. New cohorts may overlap and their entry does not force any existing celebrity to retire.
+
+| Requirement | Implementation and remaining work |
+| --- | --- |
+| Generational entry | 30 actors, 60 actresses and 25 directors at opening, with staged entries on 20-, 10- and 25-year cycles. Roster size changes with independent debuts and retirements. The hand-authored future roster remains finite. |
+| Career stages | Performer stages use age, popularity and recent player and rival film results. Older active performers remain eligible for lead, mature and supporting work. Directors have independent retirement timing and stage thresholds. |
+| Supporting pay and comebacks | Standard support or antagonist quotes start at 26% or 32% of the career lead rate. Role importance, recent form and rival offers can affect quotes. Exceptional veteran or rival demand can raise fees. Second leads use a separate rate. Mature and senior lead estimates respond to current demand. Acting skill remains independent of quoted fee. Itemized contract settlement uses the accepted lead quote. |
+| Retirement and records | Retirement dates vary by performer or director and depend on age, skill and a stable individually seeded timeline. Eligible retirees can return in short special-appearance windows. Saved credits retain their IDs. Older saves read their current seed as the initial stable roster seed until resaved. Broader event-driven retirement and director progression remain open. |
+| Player and rival studios | Live rival releases use the same active roster and special-appearance eligibility, with established seeded pre-career credits preserved. Rival supporting roles persist in filmography. Verify Android save reload and actual gameplay. |
+| Artwork | Four new offline portraits add mature and senior looks for Aadi and Sahiti. Their profiles and galleries change with age. Roster-wide age variants and the full 805-image target remain open. |
+- The Market archive opens past performers' and directors' profiles and filmographies after they leave the active market.
+- All 201 JVM tests passed at `bea9cf2`. The accelerated check covers 120 years and three seeds, with exact opening counts, overlapping cohorts, at least two studio-eligible actors and two actresses and an eligible director at each yearly checkpoint, senior performers and retired cameos, and stable careers when the film RNG changes. Unit tests also cover lead, supporting and comeback rates and rival credit eligibility. The Android instrumentation sources compiled. On-device save reload and a full century of movie production have not been verified.
+- The Market archive UI compiled at `c2662b8`. The four added WebP images decoded successfully offline. Supporting rates currently use the career-adjusted lead quote as their reference. The exact previously paid lead contract is not used as the benchmark.
