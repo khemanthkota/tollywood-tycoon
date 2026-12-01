@@ -38,7 +38,7 @@ internal fun EmpireBeginnerHelp(tab: String, save: Save, onLearn: () -> Unit, on
                 }
                 val definitions = when (tab) {
                     "Produce" -> listOf(
-                        "Greenlight" to "Commit the film budget and book the cast. Leave spare cash for payroll and decisions.",
+                        "Greenlight" to "Set a spending target and book the cast. Leave spare cash for payroll and decisions.",
                         "Production portfolio" to "Your movies in progress. Parking a film keeps its cast and budget booked.",
                         "OTT" to "A streaming service that shows your movie. Review the payment date and theatrical window before signing."
                     )
