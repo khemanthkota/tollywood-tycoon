@@ -16,6 +16,8 @@ private fun empireCalendar(gameDay: Int) = GregorianCalendar(empireTimeZone, Loc
 
 internal fun empireCalendarYear(gameDay: Int): Int = empireCalendar(gameDay).get(Calendar.YEAR)
 
+internal fun empireCalendarDayOfYear(gameDay: Int): Int = empireCalendar(gameDay).get(Calendar.DAY_OF_YEAR)
+
 internal fun empireCalendarDate(gameDay: Int): String =
     SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).apply { timeZone = empireTimeZone }
         .format(empireCalendar(gameDay).time)

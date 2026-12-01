@@ -13,8 +13,13 @@ internal data class CelebrityProfile(
     val director: Director? = null
 )
 
-internal fun CelebrityProfile.ageAt(gameDay: Int): Int {
-    val startingAge = when (talent) {
+internal fun CelebrityProfile.ageAt(gameDay: Int): Int =
+    talent?.ageAt(gameDay) ?: director?.ageAt(gameDay) ?: 22 + careerYear(gameDay)
+
+internal fun Talent.ageAt(gameDay: Int): Int = ageInCareerYear(careerYear(gameDay))
+
+internal fun Talent.ageInCareerYear(year: Int): Int {
+    val startingAge = when (this) {
         Talent.NAVEEN_CHERUVU -> 27
         Talent.AMAR_KORLAKUNTA -> 29
         Talent.TARUN_VUDATA -> 28
@@ -25,16 +30,25 @@ internal fun CelebrityProfile.ageAt(gameDay: Int): Int {
         Talent.AVANI_MANEPALLI -> 24
         Talent.SIRI_KOTAGIRI -> 26
         Talent.IRA_PASUMARTI -> 29
-        else -> when (director) {
-            Director.GIRI_RAMANENI -> 33
-            Director.SUJATA_MUTYALA -> 35
-            else -> (if (director != null) 30 else 22) + Math.floorMod(name.hashCode(), 13)
+        Talent.STAR -> 49
+        else -> when {
+            debutYear == 0 && requiredFilms > 0 && Math.floorMod(displayName.hashCode(), 7) == 0 ->
+                60 + Math.floorMod(displayName.hashCode(), 5)
+            debutYear > 0 && Math.floorMod(displayName.hashCode(), 5) == 0 ->
+                39 + Math.floorMod(displayName.hashCode(), 8)
+            else -> 22 + Math.floorMod(displayName.hashCode(), 13)
         }
     }
-    val debut = talent?.debutYear ?: director?.debutYear ?: 0
-    val yearsSinceDebut = (empireCalendarYear(gameDay) - empireCalendarYear(0) - debut).coerceAtLeast(0)
-    return startingAge + yearsSinceDebut
+    return startingAge + (year - debutYear).coerceAtLeast(0)
 }
+
+internal fun Director.ageAt(gameDay: Int): Int = ageInCareerYear(careerYear(gameDay))
+
+internal fun Director.ageInCareerYear(year: Int): Int = when (this) {
+    Director.GIRI_RAMANENI -> 33
+    Director.SUJATA_MUTYALA -> 35
+    else -> 30 + Math.floorMod(displayName.hashCode(), 13)
+} + (year - debutYear).coerceAtLeast(0)
 
 internal fun Talent.profile(): CelebrityProfile {
     val biography = when (this) {

@@ -138,7 +138,7 @@ private data class PremiereResult(
     val historical: Boolean
 )
 
-internal data class Save(val career: Career = Career(seed = kotlin.random.Random.nextInt()), val history: List<FilmResult> = emptyList(), val pending: Production? = null, val owned: List<StudioAsset> = emptyList(), val research: Set<String> = emptySet(), val stage: Int = 0, val response: Response? = null, val crafts: Map<FilmCraft,CraftInvestment> = emptyMap(), val contracts: List<TalentContract> = emptyList(), val loans: List<StudioLoan> = emptyList(), val overdue: Int = 0, val managers: List<StudioManager> = emptyList(), val slots: ProductionSlots = ProductionSlots(), val releaseDay: Int? = null, val gameDay: Int = 0, val stageReadyDay: Int = 0, val ottDeal: RightsOffer? = null, val ottOffers: List<RightsNegotiation> = emptyList(), val streamingPayments: List<StreamingPayment> = emptyList(), val accounts: BusinessAccounts = BusinessAccounts(), val theaters: List<StudioTheater> = emptyList(), val relationships: StudioRelationships = StudioRelationships(), val talentRoster: TalentRoster = TalentRoster(), val studioIdentity: StudioIdentity = StudioIdentity(), val storyLibrary: StoryLibrary = StoryLibrary(), val craftStaff: CraftStaff = CraftStaff(), val requiresOwnedCrew: Boolean = false, val craftAssets: CraftAssets = CraftAssets(), val rivalFilmCredits: List<RivalFilmCredit> = emptyList())
+internal data class Save(val career: Career = Career(seed = kotlin.random.Random.nextInt()), val history: List<FilmResult> = emptyList(), val pending: Production? = null, val owned: List<StudioAsset> = emptyList(), val research: Set<String> = emptySet(), val stage: Int = 0, val response: Response? = null, val crafts: Map<FilmCraft,CraftInvestment> = emptyMap(), val contracts: List<TalentContract> = emptyList(), val loans: List<StudioLoan> = emptyList(), val overdue: Int = 0, val managers: List<StudioManager> = emptyList(), val slots: ProductionSlots = ProductionSlots(), val releaseDay: Int? = null, val gameDay: Int = 0, val stageReadyDay: Int = 0, val ottDeal: RightsOffer? = null, val ottOffers: List<RightsNegotiation> = emptyList(), val streamingPayments: List<StreamingPayment> = emptyList(), val accounts: BusinessAccounts = BusinessAccounts(), val theaters: List<StudioTheater> = emptyList(), val relationships: StudioRelationships = StudioRelationships(), val talentRoster: TalentRoster = TalentRoster(), val studioIdentity: StudioIdentity = StudioIdentity(), val storyLibrary: StoryLibrary = StoryLibrary(), val craftStaff: CraftStaff = CraftStaff(), val requiresOwnedCrew: Boolean = false, val craftAssets: CraftAssets = CraftAssets(), val rivalFilmCredits: List<RivalFilmCredit> = emptyList(), val rosterSeed: Int = career.seed)
 internal fun newStudioSave(seed: Int, difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD): Save =
     Save(career = Career.newStudio(seed, difficulty), requiresOwnedCrew = true)
 
@@ -190,7 +190,8 @@ internal class CareerStore(context: Context, slot: String = "legacy") {
             storyLibrary = StoryLibraryPersistence.decode(j.optJSONArray("storyLibrary")),
             craftStaff = StudioCraftStaffPersistence.decode(j.optJSONObject("craftStaff")),
             requiresOwnedCrew = j.optBoolean("requiresOwnedCrew"), craftAssets = CraftAssets.decode(j.optJSONObject("craftAssets")),
-            rivalFilmCredits = RivalFilmCredit.decode(j.optJSONArray("rivalFilmCredits")))
+            rivalFilmCredits = RivalFilmCredit.decode(j.optJSONArray("rivalFilmCredits")),
+            rosterSeed = j.optInt("rosterSeed", career.seed))
     }
     fun write(
         s: Save,
@@ -229,6 +230,7 @@ internal class CareerStore(context: Context, slot: String = "legacy") {
             .put("craftAssets", s.craftAssets.encode())
             .put("craftStaff", StudioCraftStaffPersistence.encode(s.craftStaff))
             .put("rivalFilmCredits", JSONArray().apply { s.rivalFilmCredits.forEach { put(it.encode()) } })
+            .put("rosterSeed", s.rosterSeed)
             .put("cashJournal", nextJournal.encode()).toString()).commit()
         if (committed) {
             val change = s.career.cash.toLong() - startingCash
@@ -1479,7 +1481,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             OutlinedButton(onClick = { showScripts = true }) { Text("Story rights") }
             Text("Talent scouting", style = MaterialTheme.typography.titleLarge)
             val roster = save.talentRoster
-            val prospect = roster.prospect(c.seed, save.gameDay, c.completed)
+            val prospect = roster.prospect(save.rosterSeed, save.gameDay, c.completed)
             val scoutingCash = studioSpendingCash
             if (prospect == null) {
                 val nextUnlock = roster.nextScoutingUnlock(c.completed)
@@ -1491,7 +1493,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Text("${prospect.displayName} • Skill ${prospect.skill} • Audience appeal ${prospect.appeal}")
                 Text("Casting fee ₹${prospect.fee}L. Scouting adds this person to your casting roster.")
                 Button(enabled = scoutingCash >= TalentRoster.SCOUT_COST, onClick = {
-                    val updatedRoster = save.talentRoster.discover(prospect, save.career.seed, save.gameDay, scoutingCash, save.career.completed)
+                    val updatedRoster = save.talentRoster.discover(prospect, save.rosterSeed, save.gameDay, scoutingCash, save.career.completed)
                     if (updatedRoster != null) {
                         val updated = save.copy(
                             career = save.career.copy(cash = save.career.cash - TalentRoster.SCOUT_COST),
