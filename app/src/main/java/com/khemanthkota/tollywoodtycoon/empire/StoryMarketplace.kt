@@ -31,7 +31,7 @@ internal object StoryMarketplace {
             (genre == null || it.genre == genre) &&
                 (scope == null || it.scope == scope) &&
                 (it.title.contains(query, ignoreCase = true) || it.premise.contains(query, ignoreCase = true) ||
-                    it.lead.contains(query, ignoreCase = true) || it.coLead?.contains(query, ignoreCase = true) == true)
+                    it.writer.contains(query, ignoreCase = true) || it.lead.contains(query, ignoreCase = true) || it.coLead?.contains(query, ignoreCase = true) == true)
         }.sortedWith(compareBy<StoryScript> { it.fee }.thenBy { it.title })
     }
 }

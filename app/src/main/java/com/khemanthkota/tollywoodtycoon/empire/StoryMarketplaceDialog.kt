@@ -66,7 +66,7 @@ internal fun StoryMarketplaceDialog(
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it.take(80) },
-                    label = { Text("Search stories") },
+                    label = { Text("Search stories or writers") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
@@ -90,6 +90,7 @@ internal fun StoryMarketplaceDialog(
                             Text(script.title, style = MaterialTheme.typography.titleSmall)
                             Text("${performanceLabel(script.genre.name)} · ${script.scope.label} production",
                                 style = MaterialTheme.typography.labelMedium)
+                            Text("Written by ${script.writer}", style = MaterialTheme.typography.labelMedium)
                             Text(script.premise)
                             difficulty.planningRating(script.scriptQuality)?.let {
                                 Text("Script · $it", style = MaterialTheme.typography.bodySmall)

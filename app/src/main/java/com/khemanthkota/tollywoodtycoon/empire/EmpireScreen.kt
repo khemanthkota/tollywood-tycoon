@@ -619,7 +619,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val updatedContracts = save.contracts.map {
                 if (it.id in agreementIds) it.copy(remainingFilms = it.remainingFilms - 1) else it
             }
-            val payroll = monthlyPayroll
             val finance = FinanceLedger(next.cash,save.loans,save.overdue)
             require(finance.cash.toLong() >= reserves.requiredAfterSettlement) { "Settlement would consume funds reserved for other productions." }
             val vendorRelationships = p.craftSuppliers.filterKeys {
