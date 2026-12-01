@@ -110,7 +110,9 @@ internal fun supportingRemuneration(role: SupportingRole, talent: Talent, quote:
         SupportingRole.SUPPORTING -> 26
         SupportingRole.ANTAGONIST -> if (form >= 3) 39 else 32
     }
-    return SupportingCastMember(role, talent, (quote.total * rate + 99) / 100)
+    val estimated = (quote.total * rate + 99) / 100
+    val fee = if (rate <= 33) estimated.coerceAtMost(quote.total / 3) else estimated
+    return SupportingCastMember(role, talent, fee)
 }
 
 internal fun Save.quoteSupportingCast(role: SupportingRole, talent: Talent): SupportingCastMember {

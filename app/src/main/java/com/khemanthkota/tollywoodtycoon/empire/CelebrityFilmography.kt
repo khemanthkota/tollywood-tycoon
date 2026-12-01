@@ -96,11 +96,19 @@ internal fun rivalFilmCredit(
     }
 
     val roster = market ?: GenerationalRoster.onDay(day, rosterSeed)
+    val formByTalent = mutableMapOf<Talent, Int>()
+    fun recentForm(talent: Talent) = formByTalent.getOrPut(talent) { form(talent) }
     val stageByTalent = mutableMapOf<Talent, TalentCareerStage>()
-    fun stage(talent: Talent) = stageByTalent.getOrPut(talent) { careerStage(talent, day, rosterSeed, form(talent)) }
+    fun stage(talent: Talent) = stageByTalent.getOrPut(talent) { careerStage(talent, day, rosterSeed, recentForm(talent)) }
+    val quotes = mutableMapOf<Talent, TalentRemuneration>()
+    fun quote(talent: Talent) = quotes.getOrPut(talent) {
+        talentRemuneration(talent, stage(talent), recentForm(talent), rivalBid = 0)
+    }
+    fun supportFee(role: SupportingRole, talent: Talent) =
+        supportingRemuneration(role, talent, quote(talent), recentForm(talent)).feeLakh
     val principals = roster.performers.filter { !it.requiresScouting && stage(it) != TalentCareerStage.RETIRED }
-    val actorFloor = principals.filter { it.role == LeadRole.ACTOR }.minOfOrNull { it.fee }
-    val actressFloor = principals.filter { it.role == LeadRole.ACTRESS }.minOfOrNull { it.fee }
+    val actorFloor = principals.filter { it.role == LeadRole.ACTOR }.minOfOrNull { quote(it).total }
+    val actressFloor = principals.filter { it.role == LeadRole.ACTRESS }.minOfOrNull { quote(it).total }
     val minimumLeadFees = (actorFloor ?: 0) + (actressFloor ?: 0)
     val affordableDirectors = roster.directors.filter { it.fee <= budget }
     val directors = affordableDirectors.filter { it.fee + minimumLeadFees <= budget }.ifEmpty { affordableDirectors }
@@ -109,8 +117,8 @@ internal fun rivalFilmCredit(
     val assigned = mutableSetOf<Talent>()
 
     fun lead(role: LeadRole, reserve: Int = 0): Talent? {
-        val affordable = principals.filter { it.role == role && it.fee <= remaining }
-        val candidates = affordable.filter { it.fee + reserve <= remaining }.ifEmpty { affordable }
+        val affordable = principals.filter { it.role == role && quote(it).total <= remaining }
+        val candidates = affordable.filter { quote(it).total + reserve <= remaining }.ifEmpty { affordable }
         val chosen = candidates.rivalPick(random) { talent ->
             val leadWeight = when (stage(talent)) {
                 TalentCareerStage.ESTABLISHED -> 8
@@ -120,10 +128,10 @@ internal fun rivalFilmCredit(
                 TalentCareerStage.RETIRED -> 0
             }
             // A strong recent run can help a senior performer earn another lead.
-            leadWeight + form(talent).coerceIn(0, 3) + if (genre in talent.performanceSpecialties()) 3 else 0
+            leadWeight + recentForm(talent).coerceIn(0, 3) + if (genre in talent.performanceSpecialties()) 3 else 0
         } ?: return null
         assigned.add(chosen)
-        remaining -= chosen.fee
+        remaining -= quote(chosen).total
         return chosen
     }
 
@@ -136,7 +144,7 @@ internal fun rivalFilmCredit(
     }
     val supporting = roles.mapNotNull { role ->
         val candidates = roster.supportingPerformers.filter { talent ->
-            talent !in assigned && !talent.requiresScouting && role.feeFor(talent.fee) <= remaining &&
+            talent !in assigned && !talent.requiresScouting && supportFee(role, talent) <= remaining &&
                 roster.canCastSupporting(role, talent) &&
                 (stage(talent) != TalentCareerStage.RETIRED || role == SupportingRole.SUPPORTING)
         }
@@ -149,7 +157,7 @@ internal fun rivalFilmCredit(
             base + if (genre in talent.performanceSpecialties()) 2 else 0
         } ?: return@mapNotNull null
         assigned.add(performer)
-        remaining -= role.feeFor(performer.fee)
+        remaining -= supportFee(role, performer)
         RivalSupportingCredit(performer, role, stage(performer) == TalentCareerStage.RETIRED)
     }
     return RivalFilmCredit(day, rival.name, title, genre, budget, revenue * 2, revenue - budget, reception,
