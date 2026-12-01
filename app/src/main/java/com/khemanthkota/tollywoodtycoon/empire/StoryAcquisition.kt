@@ -1593,6 +1593,1006 @@ enum class StoryScript(
         "The Returned Coat", Genre.DRAMA, 21, "A uniform mender",
         "A coat sent back to a municipal uniform room helps document people who worked for a service under several names.",
         "A records assistant tracing payroll surnames", StoryProductionScope.LEAN, "Samar Atluri",
+    ),
+    ACTION_GLASS_ROOF_ROUTE(
+        "Glass Roof Route", Genre.ACTION, 36, "A safety inspector",
+        "An office tower must be evacuated through the roof after a repair incident blocks both lift cores.",
+        "An apprentice who knows an unused service ledge", StoryProductionScope.AMBITIOUS, "Vikram Enuganti",
+    ),
+    ACTION_BEFORE_THE_LOCKS_CLOSE(
+        "Before the Locks Close", Genre.ACTION, 30, "A repair dispatcher",
+        "A support crew must cross a chain of closing locks to retrieve a floating maintenance station.",
+        "A lock-master requesting an emergency override", StoryProductionScope.STANDARD, "Tarun Narla",
+    ),
+    ACTION_NO_ROOM_TO_TURN(
+        "No Room to Turn", Genre.ACTION, 19, "A mobile library driver",
+        "A library van becomes the only transport for a mountain settlement during a long road closure.",
+        "A librarian who knows the settlement's isolated households", StoryProductionScope.LEAN, "Vikram Enuganti",
+    ),
+    ACTION_BREAKWATER_RUN(
+        "Breakwater Run", Genre.ACTION, 15, "A rescue runner",
+        "A seafront competition turns into a rescue when spectators are trapped on a breakwater at high tide.",
+        "A medic who can reach the stones only by harbor launch", StoryProductionScope.LEAN, "Nila Sudhakar",
+    ),
+    ACTION_FLOOD_DEPOT(
+        "Flood Depot", Genre.ACTION, 42, "A train fleet caretaker",
+        "Workers must move engines from a depot before water reaches the last usable siding.",
+        "A freight planner clearing room on a rival railway's rails", StoryProductionScope.AMBITIOUS, "Vikram Enuganti",
+    ),
+    ACTION_LAST_SHUTTLE_NORTH(
+        "Last Shuttle North", Genre.ACTION, 27, "An airport shuttle mechanic",
+        "A stranded terminal dispatches a rebuilt bus to reunite passengers with the only working rail station.",
+        "A terminal volunteer managing the slowest travelers", StoryProductionScope.STANDARD, "Chandra Gade",
+    ),
+    ACTION_THE_MARBLE_RAMP(
+        "The Marble Ramp", Genre.ACTION, 27, "A museum rigger",
+        "A falling sculpture blocks a museum's evacuation route while a storm breaks through its roof.",
+        "A collections registrar who knows the hidden freight ramp", StoryProductionScope.STANDARD, "Nila Sudhakar",
+    ),
+    ACTION_RED_FLAG_OUT(
+        "Red Flag Out", Genre.ACTION, 45, "A ski rescue instructor",
+        "A junior ski patrol team risks its qualifying run to evacuate a ridge after a warning marker goes down.",
+        "A skier who saw the slide begin", StoryProductionScope.AMBITIOUS, "Chandra Gade",
+    ),
+    ACTION_EMPTY_RESERVOIR(
+        "Empty Reservoir", Genre.ACTION, 41, "A waterworks repair planner",
+        "A small crane crew descends a drained reservoir to lift a pump before water service fails in three towns.",
+        "A dockworker who can adapt unfamiliar lifting gear", StoryProductionScope.AMBITIOUS, "Tarun Narla",
+    ),
+    ACTION_ROCKFALL_RELAY(
+        "Rockfall Relay", Genre.ACTION, 32, "A trail ranger",
+        "Rescuers carry supplies upriver while new rockfalls force the rendezvous point to move every twenty minutes.",
+        "A rafting guide crossing the river at each new marker", StoryProductionScope.STANDARD, "Chandra Gade",
+    ),
+    ACTION_GREEN_BOAT_LIGHT(
+        "Green Boat Light", Genre.ACTION, 28, "A night patrol dispatcher",
+        "A defunct channel light lures delivery barges into a dangerous inlet until crews coordinate a rescue.",
+        "A live-aboard mechanic who can move the last salvage boat", StoryProductionScope.STANDARD, "Vikram Enuganti",
+    ),
+    ACTION_ONE_LIFT_LEFT(
+        "One Lift Left", Genre.ACTION, 18, "A tower evacuation lead",
+        "A base crew saves the final working lift for a medical team while other occupants descend scaffolding.",
+        "A rigging inspector who can stabilize the exterior landings", StoryProductionScope.LEAN, "Chandra Gade",
+    ),
+    ACTION_BURIED_JUNCTION(
+        "Buried Junction", Genre.ACTION, 15, "A regional switch coordinator",
+        "Rail crews convert a buried spur into a temporary passenger line after a washout closes the main route.",
+        "A train crew leader ready to take the slowest train through first", StoryProductionScope.LEAN, "Tarun Narla",
+    ),
+    ACTION_SPARE_SHELTER_RUN(
+        "Spare Shelter Run", Genre.ACTION, 29, "A bus route supervisor",
+        "A failing trolley wire traps evacuation buses behind a flooded intersection during a stadium concert.",
+        "A tow driver opening an abandoned service lane", StoryProductionScope.STANDARD, "Vikram Enuganti",
+    ),
+    ACTION_THE_HARBOR_RESET(
+        "The Harbor Reset", Genre.ACTION, 34, "A container crane electrician",
+        "A city loses its cargo computer at high tide and operators rebuild the sailing order from paper labels.",
+        "A deck supervisor mapping urgent shipments by hand", StoryProductionScope.AMBITIOUS, "Vikram Enuganti",
+    ),
+    ACTION_HAZARD_RIBBON(
+        "Hazard Ribbon", Genre.ACTION, 37, "A tunnel survey chief",
+        "The team must re-mark an emergency tunnel after a maintenance incident strips its direction signs.",
+        "A repair diver who can inspect the waterlogged side passage", StoryProductionScope.AMBITIOUS, "Chandra Gade",
+    ),
+    ACTION_FROST_COUNT(
+        "Frost Count", Genre.ACTION, 24, "A convoy snow scout",
+        "A remote winter convoy discovers a warning hut empty and relies on its newest driver to choose a route.",
+        "A shelter keeper attempting to reach the convoy from the far side", StoryProductionScope.LEAN, "Tarun Narla",
+    ),
+    ACTION_SAFE_MIDPOINT(
+        "Safe Midpoint", Genre.ACTION, 22, "A bridge maintenance driver",
+        "A runaway roadwork trailer blocks a causeway between two waves of evening commuters.",
+        "A traffic assistant who can stop vehicles from the far island", StoryProductionScope.STANDARD, "Vikram Enuganti",
+    ),
+    ACTION_NINETY_STEPS_UP(
+        "Ninety Steps Up", Genre.ACTION, 38, "An event marshal",
+        "A crowded music hall's elevator fails and volunteers turn the lighting staircase into an evacuation route.",
+        "A lighting tech creating safe illumination with spare fixtures", StoryProductionScope.AMBITIOUS, "Chandra Gade",
+    ),
+    ACTION_COLD_START_RUN(
+        "Cold Start Run", Genre.ACTION, 45, "A rescue equipment intern",
+        "A flooded power yard needs one old engine to start manually before a clinic loses refrigeration.",
+        "A retired technician who recognizes the unusual motor", StoryProductionScope.AMBITIOUS, "Chandra Gade",
+    ),
+    ACTION_OVER_THE_SWITCHBACKS(
+        "Over the Switchbacks", Genre.ACTION, 29, "A nervous convoy pilot",
+        "Five trucks descend a congested mountain route using a fragile radio relay and one clear checkpoint.",
+        "A road patrol worker moving fallen branches ahead of the run", StoryProductionScope.STANDARD, "Vikram Enuganti",
+    ),
+    ACTION_THE_LOST_LANDING_BELL(
+        "The Lost Landing Bell", Genre.ACTION, 45, "A river mooring worker",
+        "Three ferry boats arrive for a festival but the overloaded landing can't signal which should berth first.",
+        "A volunteer dispatcher coordinating boats from the opposite quay", StoryProductionScope.AMBITIOUS, "Chandra Gade",
+    ),
+    ACTION_WRECK_AT_MARKER_FIVE(
+        "Wreck at Marker Five", Genre.ACTION, 41, "A river search supervisor",
+        "A rowing crew disappears near a submerged wreck and currents force rescuers to approach from two sides.",
+        "A rowing coach who trained the missing crew on that bend", StoryProductionScope.AMBITIOUS, "Chandra Gade",
+    ),
+    ACTION_THE_THIRD_PIER_CRANE(
+        "The Third Pier Crane", Genre.ACTION, 32, "A ship lift operator",
+        "A broken pier traps a crew on its platform and the only usable crane is midway through a heavy cargo lift.",
+        "A dock scheduler willing to give up the last outbound berth", StoryProductionScope.AMBITIOUS, "Nila Sudhakar",
+    ),
+    ACTION_THE_CABLE_SCHEDULE(
+        "The Cable Schedule", Genre.ACTION, 34, "An electrical foreman",
+        "A new cable route must be installed across a river before a flash flood takes out the remaining span.",
+        "A community planner coordinating emergency generators", StoryProductionScope.STANDARD, "Chandra Gade",
+    ),
+    ACTION_DUNE_SCHOOL_BUS(
+        "Dune School Bus", Genre.ACTION, 44, "A civil rescue dispatcher",
+        "A school coach takes a wrong service road during a dust advisory and local teams follow fading wheel marks.",
+        "A vehicle inspector familiar with the coach's limited range", StoryProductionScope.AMBITIOUS, "Vikram Enuganti",
+    ),
+    ACTION_ROOF_SPAN(
+        "Roof Span", Genre.ACTION, 44, "A market hall caretaker",
+        "A torn section of roof traps a crew above the shops during a night of heavy rain.",
+        "A shop owner who remembers a locking panel from its installation", StoryProductionScope.AMBITIOUS, "Chandra Gade",
+    ),
+    ACTION_SECOND_TRY_AT_THE_CAUSEWAY(
+        "Second Try at the Causeway", Genre.ACTION, 32, "A utility convoy driver",
+        "A convoy returns to the causeway after failing an earlier attempt and finds that its return path is already underwater.",
+        "A flood forecaster tracking how quickly the gates can be opened", StoryProductionScope.STANDARD, "Vikram Enuganti",
+    ),
+    ACTION_CLEARWATER_CHAIN(
+        "Clearwater Chain", Genre.ACTION, 40, "A floating crane operator",
+        "Workers rig a chain of pontoons after a workboat collapses a narrow riverside platform used by medics.",
+        "A boat engineer who can move replacement supports from one remaining berth", StoryProductionScope.AMBITIOUS, "Vikram Enuganti",
+    ),
+    ACTION_THE_CRATE_RUNNER(
+        "The Crate Runner", Genre.ACTION, 34, "A track official",
+        "A running club evacuates its river trail while a jammed storage gate blocks access to the only dry route.",
+        "A municipal garage worker adapting a handcart as a transport", StoryProductionScope.AMBITIOUS, "Nila Sudhakar",
+    ),
+    ACTION_HOTEL_STAIR_RESCUE(
+        "Hotel Stair Rescue", Genre.ACTION, 37, "A building safety trainer",
+        "A smoke-free evacuation drill becomes a real rescue after a mechanical fault leaves a stairwell dark and blocked.",
+        "A veteran porter with a handwritten diagram of basement doors", StoryProductionScope.AMBITIOUS, "Vikram Enuganti",
+    ),
+    ACTION_DRY_MARINA(
+        "Dry Marina", Genre.ACTION, 38, "A rescue pump technician",
+        "An old pumping station fails during dredging and workers must save equipment before the marina refills.",
+        "A former diver who can find the intake in blind water", StoryProductionScope.AMBITIOUS, "Nila Sudhakar",
+    ),
+    ACTION_PRESSURE_GATE(
+        "Pressure Gate", Genre.ACTION, 38, "A canal civil engineer",
+        "Maintenance equipment has lodged in a gate whose backup controls only open from the submerged side.",
+        "A rescue team captain prepared to rig an alternate control line", StoryProductionScope.AMBITIOUS, "Chandra Gade",
+    ),
+    ACTION_THE_ISLAND_CROSSING(
+        "The Island Crossing", Genre.ACTION, 41, "A cable ferry attendant",
+        "A cable ferry loses power while transporting a field clinic team, stranding both halves of an island evacuation plan.",
+        "An island nurse managing arrival schedules from the far bank", StoryProductionScope.AMBITIOUS, "Nila Sudhakar",
+    ),
+    ACTION_MOORING_SPACE_NINE(
+        "Mooring Space Nine", Genre.ACTION, 25, "A harbor operations trainee",
+        "A new trainee must reroute workboats around a loose mooring platform before incoming traffic reaches the bay.",
+        "A harbor ranger clearing a secondary channel", StoryProductionScope.STANDARD, "Nila Sudhakar",
+    ),
+    ACTION_DRIFT_LINE(
+        "Drift Line", Genre.ACTION, 25, "A lakeside rescue diver",
+        "A stranded research raft follows a wind line toward water where the rescue boat can no longer maneuver.",
+        "A meteorology technician estimating the last workable launch", StoryProductionScope.STANDARD, "Tarun Narla",
+    ),
+    ACTION_BLACKOUT_MARKET_RUN(
+        "Blackout Market Run", Genre.ACTION, 34, "A night market marshal",
+        "A failed substation cuts signal across a market district just as a vehicle blocks its planned exit.",
+        "A utility technician identifying which lights can be restored", StoryProductionScope.AMBITIOUS, "Nila Sudhakar",
+    ),
+    ACTION_UNUSED_LIFT_ROUTE(
+        "Unused Lift Route", Genre.ACTION, 30, "A hill depot maintenance lead",
+        "A warehouse crew must bring supplies down a broken goods lift service path before the outdoor temperature drops.",
+        "A storekeeper checking which packages need immediate transport", StoryProductionScope.STANDARD, "Tarun Narla",
+    ),
+    ACTION_THE_LONG_CARRY(
+        "The Long Carry", Genre.ACTION, 38, "A race medic",
+        "A storm isolates five route checkpoints during a race and medics must combine mismatched teams into one moving aid station.",
+        "A bus driver coordinating arrivals at the former finish", StoryProductionScope.AMBITIOUS, "Nila Sudhakar",
+    ),
+    ACTION_RAILS_BEFORE_RAIN(
+        "Rails Before Rain", Genre.ACTION, 43, "A hillside rail volunteer",
+        "Rail crews raise an abandoned station platform to evacuate a flooded tourist town before fresh rain returns.",
+        "A local carpenter reconstructing the platform's support frame", StoryProductionScope.AMBITIOUS, "Vikram Enuganti",
+    ),
+    COMEDY_THE_ANNUAL_PHOTOCOPY(
+        "The Annual Photocopy", Genre.COMEDY, 25, "A secretary",
+        "A civic report copied out of order has each committee declaring it wrote the same speech.",
+        "A newly elected chair", StoryProductionScope.STANDARD, "Vamsi Sajja",
+    ),
+    COMEDY_LAST_YEAR_S_BANNER(
+        "Last Year's Banner", Genre.COMEDY, 29, "A sports planner",
+        "A club reuses a banner announcing the wrong anniversary and schedules enough events to make it statistically true.",
+        "A club historian", StoryProductionScope.STANDARD, "Pranavi Kota",
+    ),
+    COMEDY_BORROWED_MICROPHONE(
+        "Borrowed Microphone", Genre.COMEDY, 31, "A municipal clerk",
+        "Several community speakers take the same wireless mic, broadcasting separate meetings to one audience.",
+        "A hired sound mixer", StoryProductionScope.STANDARD, "Vamsi Sajja",
+    ),
+    COMEDY_THE_NOISE_MAP(
+        "The Noise Map", Genre.COMEDY, 34, "A street musician",
+        "A council instrument survey becomes a parade when musicians interpret it as a lineup roster.",
+        "A noise technician", StoryProductionScope.STANDARD, "Pranavi Kota",
+    ),
+    COMEDY_SPOONS_BEFORE_FORKS(
+        "Spoons Before Forks", Genre.COMEDY, 33, "A trainee waiter",
+        "A catering team has an entire afternoon to hide that forty place settings contain only dessert spoons.",
+        "A bride's uncle who works in hospitality", StoryProductionScope.STANDARD, "Pranavi Kota",
+    ),
+    COMEDY_NO_ONE_BOOKED_AN_ACTOR(
+        "No One Booked an Actor", Genre.COMEDY, 27, "A library fundraiser",
+        "A live murder-mystery fundraiser accidentally casts its suspects from library volunteers watching the reading.",
+        "A volunteer actor filling in for a librarian", StoryProductionScope.LEAN, "Pranavi Kota",
+    ),
+    COMEDY_THE_HISSING_SURVEY(
+        "The Hissing Survey", Genre.COMEDY, 13, "A park volunteer",
+        "A public meeting debating a council fountain hears a suspicious hiss from a volunteer's rain jacket.",
+        "A groundskeeper", StoryProductionScope.LEAN, "Neel Ponnuru",
+    ),
+    COMEDY_WHICH_BELL_IS_OURS(
+        "Which Bell Is Ours", Genre.COMEDY, 25, "An apartment concierge",
+        "Residents answer the wrong doorbells for a week because a new security manual uses optimistic numbering.",
+        "A panel installer", StoryProductionScope.STANDARD, "Neel Ponnuru",
+    ),
+    COMEDY_EIGHT_STAGES_FOR_LUNCH(
+        "Eight Stages for Lunch", Genre.COMEDY, 24, "A food critic",
+        "A cafeteria's new service process opens an accidental eight-stage route between lunch and the cutlery.",
+        "A school catering lead", StoryProductionScope.LEAN, "Neel Ponnuru",
+    ),
+    COMEDY_LATER_THAN_LATE(
+        "Later Than Late", Genre.COMEDY, 15, "An office messenger",
+        "A dispatch office starts using rival clocks and labels every delivery late twice.",
+        "A shopkeeper with one accurate clock", StoryProductionScope.LEAN, "Vamsi Sajja",
+    ),
+    COMEDY_PLEASE_QUEUE_BEHIND_ME(
+        "Please Queue Behind Me", Genre.COMEDY, 25, "A contest registrar",
+        "Volunteers set up a queue that turns back on itself and opens a second competition outside.",
+        "A strategic competitor", StoryProductionScope.STANDARD, "Vamsi Sajja",
+    ),
+    COMEDY_THE_RUBBER_STAMP_CLUB(
+        "The Rubber Stamp Club", Genre.COMEDY, 29, "A city desk clerk",
+        "A payroll clerk committee chooses a stamp so large it covers every new signature.",
+        "An archivist eager to preserve the first vote", StoryProductionScope.STANDARD, "Sathya Korrapati",
+    ),
+    COMEDY_DRESSING_ROOM_DEBATE(
+        "Dressing Room Debate", Genre.COMEDY, 13, "An amateur actor",
+        "An audience votes on the play's ending before the cast has learned it is performing a comedy.",
+        "A stage manager with a script of cues", StoryProductionScope.LEAN, "Pranavi Kota",
+    ),
+    COMEDY_TENT_THREE(
+        "Tent Three", Genre.COMEDY, 26, "A camp equipment clerk",
+        "Wedding campers and a scouting troop share tent numbers and keep trying to return each other's equipment.",
+        "A survival instructor", StoryProductionScope.LEAN, "Sathya Korrapati",
+    ),
+    COMEDY_NO_ROOM_FOR_THE_JUDGE(
+        "No Room for the Judge", Genre.COMEDY, 25, "A cake contest captain",
+        "A judging hall fits all its entries except the judge's chair and the contestants improvise an auction.",
+        "A retired furniture maker", StoryProductionScope.LEAN, "Pranavi Kota",
+    ),
+    COMEDY_TRIED_AND_TRUE_RECIPE(
+        "Tried and True Recipe", Genre.COMEDY, 23, "A local recipe columnist",
+        "A town's oldest stew recipe was copied from a label that no longer agrees with the town's annual judging criteria.",
+        "A young cook defending the new version", StoryProductionScope.STANDARD, "Neel Ponnuru",
+    ),
+    COMEDY_THE_GREEN_FORM(
+        "The Green Form", Genre.COMEDY, 18, "An office support worker",
+        "A batch of green forms from two departments makes a powerful grant clerk distribute small prizes as traffic permits.",
+        "A driver's license instructor", StoryProductionScope.LEAN, "Vamsi Sajja",
+    ),
+    COMEDY_FRIDAY_REMOVAL_COMPANY(
+        "Friday Removal Company", Genre.COMEDY, 14, "A landlord's agent",
+        "The wrong removal truck returns everything in the same order to a busier flat in the next building.",
+        "A tenant whose unpacking reveals the mistake", StoryProductionScope.LEAN, "Vamsi Sajja",
+    ),
+    COMEDY_BISCUIT_PROOFREADING(
+        "Biscuit Proofreading", Genre.COMEDY, 28, "A council proofreader",
+        "A parent group uses biscuits to mark corrections and the school sends invitations spelling three incorrect names with crumbs.",
+        "A visiting teacher", StoryProductionScope.STANDARD, "Vamsi Sajja",
+    ),
+    COMEDY_LIFT_MUSIC_ONLY(
+        "Lift Music Only", Genre.COMEDY, 21, "A facilities trainee",
+        "Elevator music announces open auditions in a neighboring building and its regular passengers turn up to sing.",
+        "A volunteer audio engineer", StoryProductionScope.LEAN, "Pranavi Kota",
+    ),
+    COMEDY_FORMAL_COMPLAINT_DEPARTMENT(
+        "Formal Complaint Department", Genre.COMEDY, 28, "A school governor",
+        "A junior council invites only official complaints and has to process compliments as evidence of suspicious conduct.",
+        "A clerk who created the complaint categories", StoryProductionScope.STANDARD, "Neel Ponnuru",
+    ),
+    COMEDY_NO_SINGING_BEFORE_FIVE(
+        "No Singing Before Five", Genre.COMEDY, 29, "A baker's neighbor",
+        "A noise agreement sends a choir to a bakery just as it begins a silent tasting.",
+        "A substitute music coach", StoryProductionScope.STANDARD, "Pranavi Kota",
+    ),
+    COMEDY_MY_BICYCLE_PROBABLY(
+        "My Bicycle, Probably", Genre.COMEDY, 16, "An insurance assistant",
+        "Six bikes have identical records and the insurer asks each claimed owner to deduce theirs by its ride.",
+        "A volunteer bike mechanic", StoryProductionScope.LEAN, "Sathya Korrapati",
+    ),
+    COMEDY_THE_IMPOSSIBLE_MEDAL_TABLE(
+        "The Impossible Medal Table", Genre.COMEDY, 28, "A sports reporter",
+        "A community gala swaps the names of sports and medals while someone tries to restore its order from handwritten results.",
+        "A volunteer marshal", StoryProductionScope.STANDARD, "Pranavi Kota",
+    ),
+    COMEDY_PICTURE_NOT_INCLUDED(
+        "Picture Not Included", Genre.COMEDY, 13, "An exhibition planner",
+        "Empty frames replace shipped paintings at an opening and guests offer better descriptions than the missing pictures.",
+        "A curator who has seen the lost work", StoryProductionScope.LEAN, "Vamsi Sajja",
+    ),
+    COMEDY_THE_PANCAKE_CEREMONY(
+        "The Pancake Ceremony", Genre.COMEDY, 18, "A parks planner",
+        "An inaugural breakfast combines an award ceremony with an emergency pancake shortage and no seated guests.",
+        "A school caterer", StoryProductionScope.LEAN, "Vamsi Sajja",
+    ),
+    COMEDY_HAT_SWAP_BEFORE_SEVEN(
+        "Hat Swap Before Seven", Genre.COMEDY, 27, "A laundromat owner",
+        "A washing batch swaps the identical ceremonial hats of every official at a choir festival.",
+        "A uniform seller who knows the stitching", StoryProductionScope.LEAN, "Vamsi Sajja",
+    ),
+    COMEDY_THE_FREE_CHAIR_TEST(
+        "The Free Chair Test", Genre.COMEDY, 35, "An amateur set designer",
+        "A newspaper review of borrowed chairs prompts every club in town to demand a chair having exactly the same defect.",
+        "An upholsterer", StoryProductionScope.STANDARD, "Vamsi Sajja",
+    ),
+    COMEDY_WRONG_SEAT_RIGHT_SHOW(
+        "Wrong Seat, Right Show", Genre.COMEDY, 34, "A theater supervisor",
+        "Two audiences arrive for different events and everybody decides the unwanted show was the intended one.",
+        "An event promoter", StoryProductionScope.STANDARD, "Neel Ponnuru",
+    ),
+    COMEDY_LAMP_NUMBER_FOUR(
+        "Lamp Number Four", Genre.COMEDY, 35, "A household appliance rep",
+        "A garage sale lists estate lighting under wrong serials and six buyers begin competing for one visibly ordinary lamp.",
+        "An auction runner", StoryProductionScope.STANDARD, "Neel Ponnuru",
+    ),
+    COMEDY_ASK_BEFORE_LEAVING(
+        "Ask Before Leaving", Genre.COMEDY, 28, "A subway announcer",
+        "A recorded voice asks passengers leaving a station to hand their questions to someone else.",
+        "A platform volunteer", StoryProductionScope.STANDARD, "Sathya Korrapati",
+    ),
+    COMEDY_SIX_FREE_LESSONS(
+        "Six Free Lessons", Genre.COMEDY, 26, "A swimming instructor",
+        "Club forms promise new swimmers a home lesson and instructors try to convert a series of hallways into pools.",
+        "A building manager", StoryProductionScope.STANDARD, "Pranavi Kota",
+    ),
+    COMEDY_NO_DOG_IN_THE_BOOTH(
+        "No Dog in the Booth", Genre.COMEDY, 33, "A community radio volunteer",
+        "The famous silent station mascot must replace the vocal one when the microphones suddenly start working.",
+        "A night engineer", StoryProductionScope.STANDARD, "Pranavi Kota",
+    ),
+    COMEDY_WHAT_WAS_IN_THE_BUCKET(
+        "What Was in the Bucket", Genre.COMEDY, 28, "A civic maintenance apprentice",
+        "A mislabeled demonstration bucket makes the mayor judge a cleaning team on its drawing skills.",
+        "A local cartoonist", StoryProductionScope.STANDARD, "Pranavi Kota",
+    ),
+    COMEDY_BOOK_NOT_FOR_SALE(
+        "Book Not For Sale", Genre.COMEDY, 25, "A town bookstore manager",
+        "A bookstore's raffle book is purchased by someone who will only return it if they win the raffle themselves.",
+        "A regular customer", StoryProductionScope.STANDARD, "Sathya Korrapati",
+    ),
+    COMEDY_BENCH_NUMBER_ELEVEN(
+        "Bench Number Eleven", Genre.COMEDY, 24, "An outdoor performance director",
+        "The town's only public bench being repaired becomes the stage for every group denied a rehearsal hall.",
+        "A volunteer bench carpenter", StoryProductionScope.LEAN, "Neel Ponnuru",
+    ),
+    COMEDY_SECOND_HAND_WEATHER(
+        "Second-Hand Weather", Genre.COMEDY, 22, "A local weather presenter",
+        "A street fair adopts last week's weather bulletin as a schedule of performances.",
+        "A hot drinks seller", StoryProductionScope.LEAN, "Sathya Korrapati",
+    ),
+    COMEDY_THE_LOST_BADGE(
+        "The Lost Badge", Genre.COMEDY, 13, "A conference host",
+        "An assistant host drops an all-area badge and people start treating any badge lanyard as a VIP pass.",
+        "A festival receptionist", StoryProductionScope.LEAN, "Sathya Korrapati",
+    ),
+    COMEDY_HOLD_THE_LAST_DOOR(
+        "Hold the Last Door", Genre.COMEDY, 25, "A reunion organizer",
+        "Two families accidentally organize the same surprise reunion and the volunteers cannot reveal the door they entered.",
+        "A former doorkeeper", StoryProductionScope.LEAN, "Vamsi Sajja",
+    ),
+    COMEDY_THE_MYSTERY_CAKE_TABLE(
+        "The Mystery Cake Table", Genre.COMEDY, 28, "A county fair steward",
+        "Without labels every entrant is asked to choose and describe the cake they believe they baked.",
+        "A guest food writer", StoryProductionScope.STANDARD, "Vamsi Sajja",
+    ),
+    ROMANCE_TEN_STEPS_PAST_THE_HILL(
+        "Ten Steps Past the Hill", Genre.ROMANCE, 29, "A tour bus scheduler",
+        "Two guides take the long route to argue about the view and avoid their last goodbyes.",
+        "A visitor center planner", StoryProductionScope.STANDARD, "Isha Peddireddi",
+    ),
+    ROMANCE_SOMEONE_SAVED_MY_SEAT(
+        "Someone Saved My Seat", Genre.ROMANCE, 27, "A part-time usher",
+        "Two concert patrons volunteer for the same empty chair throughout a renovation.",
+        "A concert photographer", StoryProductionScope.LEAN, "Maya Nallapudi",
+    ),
+    ROMANCE_COLOR_OF_THE_KEY(
+        "Color of the Key", Genre.ROMANCE, 27, "A locksmith's apprentice",
+        "Two people with spare keys to separate abandoned studios decide to share the one surviving workspace.",
+        "A potter", StoryProductionScope.LEAN, "Keerthi Bellam",
+    ),
+    ROMANCE_A_LAMP_FOR_THE_WINDOW(
+        "A Lamp for the Window", Genre.ROMANCE, 18, "A theater scenic painter",
+        "Two painters help a host restore an old lamp long used as a nightly signal from a rehearsal space.",
+        "A lighting technician", StoryProductionScope.LEAN, "Maya Nallapudi",
+    ),
+    ROMANCE_SWITCHBOARDS_IN_SUMMER(
+        "Switchboards in Summer", Genre.ROMANCE, 19, "A telephone repair worker",
+        "Two phone booth restorers uncover private recordings they once used as excuses to call each other.",
+        "A theater usher", StoryProductionScope.LEAN, "Isha Peddireddi",
+    ),
+    ROMANCE_WE_MET_IN_THE_MARGIN(
+        "We Met in the Margin", Genre.ROMANCE, 23, "A bookshop manager",
+        "Two collectors find notes left in the same used atlas and trace the trips neither took alone.",
+        "A travel columnist", StoryProductionScope.STANDARD, "Isha Peddireddi",
+    ),
+    ROMANCE_EXTRA_DAY_IN_TOWN(
+        "Extra Day in Town", Genre.ROMANCE, 14, "A walking-tour host",
+        "Two summer visitors stay to repair the lodging's garden gate and postpone their separate coach rides.",
+        "A visiting furniture maker", StoryProductionScope.LEAN, "Isha Peddireddi",
+    ),
+    ROMANCE_THE_SPARE_WEDDING_GLASS(
+        "The Spare Wedding Glass", Genre.ROMANCE, 16, "A jeweler's assistant",
+        "Two divorced friends help rebuild fragile wedding tableware for someone else and renegotiate their own plans.",
+        "A glass polisher", StoryProductionScope.LEAN, "Isha Peddireddi",
+    ),
+    ROMANCE_RARE_MORNING_RAIN(
+        "Rare Morning Rain", Genre.ROMANCE, 18, "A community weather recorder",
+        "Two friends continue to exchange notes from a rain gauge after the novelty of sharing a hobby wears off.",
+        "A landscape photographer", StoryProductionScope.LEAN, "Keerthi Bellam",
+    ),
+    ROMANCE_WHEN_THE_CURTAINS_TURN(
+        "When the Curtains Turn", Genre.ROMANCE, 25, "A cinema projectionist",
+        "Two returning team members paint new curtains for a cinema and agree to stop restoring everything exactly.",
+        "A stage designer", StoryProductionScope.STANDARD, "Isha Peddireddi",
+    ),
+    ROMANCE_THE_WRONG_GOODNIGHT(
+        "The Wrong Goodnight", Genre.ROMANCE, 26, "A subtitling assistant",
+        "Two voice actors record opposing translations for a movie farewell and begin writing their own ending.",
+        "A dubbing director", StoryProductionScope.LEAN, "Isha Peddireddi",
+    ),
+    ROMANCE_RIDE_THE_LONGER_LOOP(
+        "Ride the Longer Loop", Genre.ROMANCE, 21, "A bicycle tour sales clerk",
+        "Two cyclists choose a slower route while delivering a shared bicycle to a new owner.",
+        "A wheel builder", StoryProductionScope.STANDARD, "Maya Nallapudi",
+    ),
+    ROMANCE_THE_QUIET_TRAIN_WINDOW(
+        "The Quiet Train Window", Genre.ROMANCE, 32, "A railway artist",
+        "A mural painter and an inherited railway guide collect stories through windows that no longer open.",
+        "A preservation planner", StoryProductionScope.STANDARD, "Aarav Kesiraju",
+    ),
+    ROMANCE_RECEIPTS_FOR_FLOWERS(
+        "Receipts for Flowers", Genre.ROMANCE, 31, "A delivery counter clerk",
+        "A flower receipt brings two old colleagues together at the shared garden their shop used to supply.",
+        "A municipal gardener", StoryProductionScope.STANDARD, "Aarav Kesiraju",
+    ),
+    ROMANCE_THE_SMALL_MAP_PRINT(
+        "The Small Map Print", Genre.ROMANCE, 22, "A printmaker",
+        "Two map makers exchange simplified travel maps for different routes and decide to draw one destination together.",
+        "A route surveyor", StoryProductionScope.LEAN, "Aarav Kesiraju",
+    ),
+    ROMANCE_TIED_TO_TOMORROW(
+        "Tied to Tomorrow", Genre.ROMANCE, 26, "A uniform tailor",
+        "Two theater costumers return borrowed clothes sold to pay for an unsuccessful show and reopen the project.",
+        "A wardrobe sorter", StoryProductionScope.LEAN, "Isha Peddireddi",
+    ),
+    ROMANCE_A_PAIR_OF_WHITE_GLOVES(
+        "A Pair of White Gloves", Genre.ROMANCE, 29, "A collections registrar",
+        "Two museum registrars agree to deliver one loan themselves and learn why everyone assumed they were competing.",
+        "A paper conservator", StoryProductionScope.STANDARD, "Isha Peddireddi",
+    ),
+    ROMANCE_OUR_APARTMENT_S_VIEW(
+        "Our Apartment's View", Genre.ROMANCE, 27, "A housing coordinator",
+        "Residents could save their roof garden through opposite renovations and revisit why they first shared the plot.",
+        "A gardener who plans to move", StoryProductionScope.LEAN, "Maya Nallapudi",
+    ),
+    ROMANCE_A_WAITING_ROOM_OF_LEAVES(
+        "A Waiting Room of Leaves", Genre.ROMANCE, 27, "A clinic gardener",
+        "Two carers restore a neglected waiting room garden on alternating schedules and meet only when it rains.",
+        "A medical records clerk", StoryProductionScope.LEAN, "Keerthi Bellam",
+    ),
+    ROMANCE_THE_BALCONY_FILM_CLUB(
+        "The Balcony Film Club", Genre.ROMANCE, 26, "A cinema booker",
+        "Two neighbors revive an old balcony film club and worry their growing partnership will be mistaken for nostalgia.",
+        "A home movie archivist", StoryProductionScope.STANDARD, "Aarav Kesiraju",
+    ),
+    ROMANCE_IF_THE_BRIDGE_REOPENS(
+        "If the Bridge Reopens", Genre.ROMANCE, 17, "A bus dispatcher",
+        "Two residents on opposite sides of a canal adjust their plans after a footbridge they blamed for late visits reopens.",
+        "A volunteer relief conductor", StoryProductionScope.LEAN, "Isha Peddireddi",
+    ),
+    ROMANCE_THAT_REPAIR_INVOICE(
+        "That Repair Invoice", Genre.ROMANCE, 25, "A repair café volunteer",
+        "A musician and a repair worker argue over returning a repaired instrument while pretending the problem is billing.",
+        "A retired composer", StoryProductionScope.LEAN, "Isha Peddireddi",
+    ),
+    ROMANCE_THE_LETTERPRESS_TIMETABLE(
+        "The Letterpress Timetable", Genre.ROMANCE, 27, "A typographic apprentice",
+        "Two letterpress operators print separate timetables for a new routine and decide they want fewer different lists.",
+        "A bookbinding instructor", StoryProductionScope.STANDARD, "Isha Peddireddi",
+    ),
+    ROMANCE_SOUND_THROUGH_THE_APARTMENT(
+        "Sound Through the Apartment", Genre.ROMANCE, 26, "A sound recordist",
+        "Two recordists in neighboring rooms identify each other by clues in unfinished soundtracks.",
+        "A foley artist", StoryProductionScope.LEAN, "Maya Nallapudi",
+    ),
+    ROMANCE_WARM_BUNS_AT_THREE(
+        "Warm Buns at Three", Genre.ROMANCE, 15, "A bakery shift worker",
+        "A carefully timed bun delivery crosses two adults' unexpected ambitions to leave the neighborhood.",
+        "A street market steward", StoryProductionScope.LEAN, "Maya Nallapudi",
+    ),
+    ROMANCE_THE_WEEKDAY_ASSEMBLY(
+        "The Weekday Assembly", Genre.ROMANCE, 16, "A museum carpenter",
+        "Two gallery carpenters stretch the work on a small display because neither will admit relying on the other.",
+        "A storage label designer", StoryProductionScope.LEAN, "Maya Nallapudi",
+    ),
+    ROMANCE_MY_NEXT_SHARED_KITCHEN(
+        "My Next Shared Kitchen", Genre.ROMANCE, 21, "A community cafeteria volunteer",
+        "Two kitchen organizers write competing plans for the same afternoon class and settle on a night meal together.",
+        "A local nutritionist", StoryProductionScope.STANDARD, "Isha Peddireddi",
+    ),
+    ROMANCE_THE_BLUE_TRAVEL_DIARY(
+        "The Blue Travel Diary", Genre.ROMANCE, 18, "A guidebook illustrator",
+        "Two travel illustrators agree to use one old diary and realize it belongs to a friend who knew both of them.",
+        "A secondhand book clerk", StoryProductionScope.LEAN, "Keerthi Bellam",
+    ),
+    ROMANCE_THE_BENCH_ACROSS_THE_WATER(
+        "The Bench Across the Water", Genre.ROMANCE, 31, "A municipal carpenter",
+        "A walker requests an accessible bench near a ferry and the carpenter sees more in the commission than a place to sit.",
+        "A community route adviser", StoryProductionScope.STANDARD, "Isha Peddireddi",
+    ),
+    ROMANCE_SOMEONE_SAW_THE_PAINTING(
+        "Someone Saw the Painting", Genre.ROMANCE, 13, "A gallery owner",
+        "Two art dealers pool resources when an original painting appears in a town where they promised never to compete.",
+        "A painter's estate manager", StoryProductionScope.LEAN, "Keerthi Bellam",
+    ),
+    ROMANCE_A_LAUNDRY_LINE_BETWEEN_US(
+        "A Laundry Line Between Us", Genre.ROMANCE, 23, "A tenants' board member",
+        "Two neighbors sharing a courtyard clothesline bring their wardrobes indoors to make room for a long-delayed conversation.",
+        "A building caretaker", StoryProductionScope.STANDARD, "Isha Peddireddi",
+    ),
+    ROMANCE_A_SECOND_CAMERA_BAG(
+        "A Second Camera Bag", Genre.ROMANCE, 21, "A wedding photographer",
+        "Two photographers offer to return equipment from a shared shoot and borrow another day to decide what to do next.",
+        "A picture editor", StoryProductionScope.LEAN, "Keerthi Bellam",
+    ),
+    ROMANCE_THE_WINTER_SEAT_PLAN(
+        "The Winter Seat Plan", Genre.ROMANCE, 25, "A train café attendant",
+        "Two regular customers gather signatures to preserve winter lunch seats and learn they have very different future plans.",
+        "A service supervisor", StoryProductionScope.LEAN, "Isha Peddireddi",
+    ),
+    ROMANCE_CYANOTYPE_DAYS(
+        "Cyanotype Days", Genre.ROMANCE, 27, "A museum volunteer",
+        "Two people exposed to the same family letters make cyanotypes of what they keep and what they can give away.",
+        "A botanical collector", StoryProductionScope.STANDARD, "Maya Nallapudi",
+    ),
+    ROMANCE_A_LIFT_BETWEEN_ROOMS(
+        "A Lift Between Rooms", Genre.ROMANCE, 14, "A venue accessibility planner",
+        "Two familiar strangers build a temporary lift route and must decide whether to continue their evening walks when it opens.",
+        "A venue designer", StoryProductionScope.LEAN, "Keerthi Bellam",
+    ),
+    ROMANCE_THE_FORECAST_OF_BREAKFAST(
+        "The Forecast of Breakfast", Genre.ROMANCE, 23, "A newsreader",
+        "Two friends begin sharing mornings after a mistaken weather forecast sends them to a canceled market.",
+        "A district weather spotter", StoryProductionScope.STANDARD, "Maya Nallapudi",
+    ),
+    ROMANCE_A_DAY_BEFORE_THE_DELIVERY(
+        "A Day Before the Delivery", Genre.ROMANCE, 25, "A courier business manager",
+        "Two dispatchers plan a short trip when a posted package lingers one day longer than either expected.",
+        "A library renter", StoryProductionScope.LEAN, "Keerthi Bellam",
+    ),
+    ROMANCE_PAST_THE_BELL_TOWER(
+        "Past the Bell Tower", Genre.ROMANCE, 14, "A bell repairer",
+        "Two residents climb to the bell tower before repairs to exchange the messages they left in an old visitors' book.",
+        "A conservation officer", StoryProductionScope.LEAN, "Keerthi Bellam",
+    ),
+    ROMANCE_HERBAL_TEA_AT_THE_CROSSWALK(
+        "Herbal Tea at the Crosswalk", Genre.ROMANCE, 28, "A city crossing guard",
+        "Two adults plan a tea stand to prolong a friendship that started while their shops waited for the crosswalk to open.",
+        "A tea importer", StoryProductionScope.STANDARD, "Maya Nallapudi",
+    ),
+    ROMANCE_THE_OTHER_SET_OF_BRUSHES(
+        "The Other Set of Brushes", Genre.ROMANCE, 26, "An illustration teacher",
+        "Two teachers use one borrowed set of brushes to make a mural for different reasons and agree to show both versions.",
+        "A local decorator", StoryProductionScope.STANDARD, "Maya Nallapudi",
+    ),
+    THRILLER_SIGNAL_TAPE_NORTH(
+        "Signal Tape North", Genre.THRILLER, 23, "A corridor project surveyor",
+        "A highway warning appears on a forgotten survey tape from before the event was forecast.",
+        "A site operations planner", StoryProductionScope.LEAN, "Indu Karumanchi",
+    ),
+    THRILLER_SILENT_CONTACT(
+        "Silent Contact", Genre.THRILLER, 40, "A public counter clerk",
+        "Anonymous callers request forms that have not been printed since an office consolidation.",
+        "A municipal forms specialist", StoryProductionScope.AMBITIOUS, "Indu Karumanchi",
+    ),
+    THRILLER_ROOM_PLAN_BLACKLINE(
+        "Room Plan Blackline", Genre.THRILLER, 17, "A hotel architect",
+        "The same hidden space appears on plans submitted for three unrelated hotel projects.",
+        "A hotel maintenance manager", StoryProductionScope.LEAN, "Ketan Veluri",
+    ),
+    THRILLER_THE_REPLACED_PLATE(
+        "The Replaced Plate", Genre.THRILLER, 44, "A vehicle recovery officer",
+        "Cameras repeat a registration from a wrecked vehicle days after the plate was surrendered.",
+        "A salvage yard clerk", StoryProductionScope.AMBITIOUS, "Indu Karumanchi",
+    ),
+    THRILLER_CORRIDOR_OF_CLEAN_HANDS(
+        "Corridor of Clean Hands", Genre.THRILLER, 45, "A manufacturing auditor",
+        "Evidence pallets move only when a specific paper trail declares the safety camera in service.",
+        "A forklift depot lead", StoryProductionScope.AMBITIOUS, "Leela Manchala",
+    ),
+    THRILLER_MISSING_LONG_WEEKEND(
+        "Missing Long Weekend", Genre.THRILLER, 26, "A forensic accountant",
+        "One department's timestamp sequence lacks every day of a long weekend when an unauthorized purchase settled.",
+        "A bank records administrator", StoryProductionScope.LEAN, "Ketan Veluri",
+    ),
+    THRILLER_THE_AIRPORT_COFFEE_RECEIPT(
+        "The Airport Coffee Receipt", Genre.THRILLER, 35, "An airport service manager",
+        "An old terminal café prints receipts for passengers routed through a terminal that no longer exists.",
+        "An airside catering contract manager", StoryProductionScope.STANDARD, "Indu Karumanchi",
+    ),
+    THRILLER_NORTHBOUND_NOTE(
+        "Northbound Note", Genre.THRILLER, 27, "A taxi route researcher",
+        "Every driver covering an unprofitable night route logs the same unexpected fare without billing anyone.",
+        "A district fleet operator", StoryProductionScope.LEAN, "Leela Manchala",
+    ),
+    THRILLER_GLOVE_COMPARTMENT_CARBON(
+        "Glove Compartment Carbon", Genre.THRILLER, 46, "A printing salvage assessor",
+        "Charcoal marks on identical service receipts encode locations of vehicles supposedly taken off the road.",
+        "A contract motor inspector", StoryProductionScope.AMBITIOUS, "Indu Karumanchi",
+    ),
+    THRILLER_AN_UNFILED_DRILL(
+        "An Unfiled Drill", Genre.THRILLER, 45, "A safety exercise coordinator",
+        "Passersby recall taking part in a security drill for which no event team was ever assigned.",
+        "A transit workers' representative", StoryProductionScope.AMBITIOUS, "Amala Donepudi",
+    ),
+    THRILLER_THE_FLOODLIGHT_CLIP(
+        "The Floodlight Clip", Genre.THRILLER, 21, "A criminal courtroom video technician",
+        "A film frame brightens at the same instant in clips assembled from cameras installed months apart.",
+        "A municipal lighting engineer", StoryProductionScope.STANDARD, "Ketan Veluri",
+    ),
+    THRILLER_DOOR_NINE_REPORT(
+        "Door Nine Report", Genre.THRILLER, 34, "A venue security analyst",
+        "A hidden address surfaces during a records transfer with no corresponding municipal building entry.",
+        "A town planner's records assistant", StoryProductionScope.STANDARD, "Leela Manchala",
+    ),
+    THRILLER_ONE_PUMP_IN_REVERSE(
+        "One Pump in Reverse", Genre.THRILLER, 27, "A water systems audit officer",
+        "A plan for domestic water reuse reports its flow destination only on draft reports that were never published.",
+        "A site water engineer", StoryProductionScope.LEAN, "Amala Donepudi",
+    ),
+    THRILLER_RAILCAR_FIVE_RETURNED(
+        "Railcar Five Returned", Genre.THRILLER, 35, "A freight asset appraiser",
+        "An old railcar returns after every refurbishment with ownership documents belonging to a different buyer.",
+        "An equipment leasing agent", StoryProductionScope.AMBITIOUS, "Indu Karumanchi",
+    ),
+    THRILLER_NEVER_ACTIVATED(
+        "Never Activated", Genre.THRILLER, 43, "A registry examiner",
+        "Newly sold access cards appear on logs from a facility still waiting for its power connection.",
+        "A doors and hardware inspector", StoryProductionScope.AMBITIOUS, "Amala Donepudi",
+    ),
+    THRILLER_DEFAULT_PRINTER(
+        "Default Printer", Genre.THRILLER, 28, "An office network service worker",
+        "A network printer that was never connected issues duplicate grant approvals whenever a particular switch is replaced.",
+        "A parliamentary facilities coordinator", StoryProductionScope.STANDARD, "Ketan Veluri",
+    ),
+    THRILLER_THE_NIGHT_LOGGER(
+        "The Night Logger", Genre.THRILLER, 33, "A transport data analyst",
+        "A missing set of traffic counts appears as sunken data in a weekend stoplight repair invoice.",
+        "A pole repair technician", StoryProductionScope.AMBITIOUS, "Indu Karumanchi",
+    ),
+    THRILLER_ISSUE_COUNTER_SEVEN(
+        "Issue Counter Seven", Genre.THRILLER, 33, "A licensing staff officer",
+        "Outdated inspection seals vanish only from the files of concessions that hold unusually similar addresses.",
+        "A depot permits inspector", StoryProductionScope.STANDARD, "Indu Karumanchi",
+    ),
+    THRILLER_BUILDING_SHELL(
+        "Building Shell", Genre.THRILLER, 36, "A restoration clerk",
+        "A damage photo reused across several claims reveals that its background should have disappeared before the alleged incidents.",
+        "A building documentation photographer", StoryProductionScope.AMBITIOUS, "Amala Donepudi",
+    ),
+    THRILLER_CLOSED_CASE_OPEN_FILE(
+        "Closed Case, Open File", Genre.THRILLER, 36, "A shipping insurer",
+        "A warehouse claim dismissed years ago reopens whenever a certain high-cost item arrives at a neighboring depot.",
+        "A dock accountant's assistant", StoryProductionScope.AMBITIOUS, "Ketan Veluri",
+    ),
+    THRILLER_MISSING_EIGHT_SECONDS(
+        "Missing Eight Seconds", Genre.THRILLER, 36, "A transit study technician",
+        "A dozen traffic studies independently lose eight seconds just before the same delivery van passes.",
+        "A road signals measurer", StoryProductionScope.AMBITIOUS, "Ketan Veluri",
+    ),
+    THRILLER_THE_LAST_SERIAL_CODE(
+        "The Last Serial Code", Genre.THRILLER, 22, "A technical college lab storekeeper",
+        "Inventory serial codes for retired apparatus appear on a set of items supposedly inspected for a new lab.",
+        "A science equipment rep", StoryProductionScope.LEAN, "Ketan Veluri",
+    ),
+    THRILLER_THE_UNUSED_MIRROR(
+        "The Unused Mirror", Genre.THRILLER, 21, "A city maintenance rider",
+        "An observation mirror taken out of service reflects deliveries from a checkpoint it was never meant to see.",
+        "A shop owner who archives streetscape changes", StoryProductionScope.STANDARD, "Indu Karumanchi",
+    ),
+    THRILLER_STRAY_MINUTES(
+        "Stray Minutes", Genre.THRILLER, 28, "A public meeting organizer",
+        "Draft minutes mention deliberations held after each meeting was officially adjourned.",
+        "A council video clerk", StoryProductionScope.STANDARD, "Leela Manchala",
+    ),
+    THRILLER_THE_REDACTED_SUPPLIER(
+        "The Redacted Supplier", Genre.THRILLER, 39, "A supply-chain risk officer",
+        "Pricing sheets indicate a common unnamed supplier behind apparently unrelated warehouse breaches.",
+        "A courier dispatch administrator", StoryProductionScope.AMBITIOUS, "Indu Karumanchi",
+    ),
+    THRILLER_FAINT_CHIME(
+        "Faint Chime", Genre.THRILLER, 40, "A sound damage assessor",
+        "A set of acoustic observations contains a chime from an early-warning console that was removed during renovations.",
+        "An emergency radio training aide", StoryProductionScope.AMBITIOUS, "Amala Donepudi",
+    ),
+    THRILLER_THE_SERIAL_APPROVER(
+        "The Serial Approver", Genre.THRILLER, 28, "An urban procurement clerk",
+        "Every approval on a disputed contractor list was stamped while the approver was off site.",
+        "An investigative committee secretary", StoryProductionScope.STANDARD, "Ketan Veluri",
+    ),
+    THRILLER_NO_RUSH_ON_THE_GRID(
+        "No Rush on the Grid", Genre.THRILLER, 22, "A utility scheduler",
+        "A queue reorder occurs just before no one else's repair calls can reach a certain district.",
+        "A volunteer switchboard operator", StoryProductionScope.LEAN, "Ketan Veluri",
+    ),
+    THRILLER_HALF_A_BOX_OF_KEYS(
+        "Half a Box of Keys", Genre.THRILLER, 27, "A school resource manager",
+        "A replacement key delivery arrives missing exactly the keys to resources previously marked inaccessible.",
+        "A team facilities coordinator", StoryProductionScope.LEAN, "Indu Karumanchi",
+    ),
+    THRILLER_WATCH_ROTATION(
+        "Watch Rotation", Genre.THRILLER, 38, "A ship compliance checker",
+        "Safety watches continue accounting for a crew position whose vacancy no one can document.",
+        "A manifests inspector", StoryProductionScope.AMBITIOUS, "Leela Manchala",
+    ),
+    THRILLER_DUPLICATE_EVIDENCE_CUP(
+        "Duplicate Evidence Cup", Genre.THRILLER, 30, "A research safety officer",
+        "A field sample shows the same handwritten line in two separate test kits acquired years apart.",
+        "A lab quality recorder", StoryProductionScope.STANDARD, "Amala Donepudi",
+    ),
+    THRILLER_LAST_INSPECTOR_STANDING(
+        "Last Inspector Standing", Genre.THRILLER, 18, "A building audit trainee",
+        "Inspections share one unexplained signature block across renovations in unrelated districts.",
+        "An assessor once prompted to sign a blank form", StoryProductionScope.LEAN, "Ketan Veluri",
+    ),
+    THRILLER_THE_GLASS_CARRIER(
+        "The Glass Carrier", Genre.THRILLER, 21, "A museum insurance assessor",
+        "A picture shows a rare work inside a transport crate the ledger places in another province.",
+        "A specialist art shipper", StoryProductionScope.LEAN, "Indu Karumanchi",
+    ),
+    THRILLER_CIRCUIT_ROOM_LEDGER(
+        "Circuit Room Ledger", Genre.THRILLER, 46, "A hospital electrician",
+        "A shift entry lists an ambulance changing screens long before supply logs reflect the repair order.",
+        "A hospital test records clerk", StoryProductionScope.AMBITIOUS, "Ketan Veluri",
+    ),
+    THRILLER_UNCONFIRMED_COLLECT(
+        "Unconfirmed Collect", Genre.THRILLER, 38, "A courier insurer",
+        "All contested packages were labeled collected by a desk without a public counter.",
+        "A route compliance aide", StoryProductionScope.AMBITIOUS, "Ketan Veluri",
+    ),
+    THRILLER_RIGHT_NUMBER_WRONG_FLOOR(
+        "Right Number, Wrong Floor", Genre.THRILLER, 45, "A hotel security coordinator",
+        "Repeated midnight room calls connect to the phone of a room marked out of service for years.",
+        "An interior renovation technician", StoryProductionScope.AMBITIOUS, "Leela Manchala",
+    ),
+    THRILLER_HIDDEN_PEER_REVIEW(
+        "Hidden Peer Review", Genre.THRILLER, 28, "A journal industry archivist",
+        "A retracted study returns in several unrelated reports with all its contributors reversed.",
+        "An academic industry liaison", StoryProductionScope.STANDARD, "Indu Karumanchi",
+    ),
+    THRILLER_THE_HANDWRITTEN_LINE(
+        "The Handwritten Line", Genre.THRILLER, 24, "An event transcription clerk",
+        "A single handwritten line appears in several versions of a municipal evacuation transcript before the recording was requested.",
+        "A former evening dispatcher", StoryProductionScope.STANDARD, "Amala Donepudi",
+    ),
+    THRILLER_CHECK_NO_45(
+        "Check No. 45", Genre.THRILLER, 22, "A bank queue attendant",
+        "A receipt identifier keeps appearing in branch records after a branch has issued its closing report.",
+        "A local clearing office clerk", StoryProductionScope.STANDARD, "Indu Karumanchi",
+    ),
+    THRILLER_THE_AMBER_DOOR(
+        "The Amber Door", Genre.THRILLER, 36, "An insurance security consultant",
+        "A building door's last access log is also the first entry at a new warehouse with identical camera placement.",
+        "A security installers' technician", StoryProductionScope.AMBITIOUS, "Leela Manchala",
+    ),
+    DRAMA_A_NEW_SIGN_FOR_THE_HALL(
+        "A New Sign for the Hall", Genre.DRAMA, 14, "A community letting agent",
+        "Youth groups disagree over naming a hall renovated by the first trades workers to use it for apprenticeships.",
+        "A caretaker preserving a transport workshop emblem", StoryProductionScope.LEAN, "Samar Atluri",
+    ),
+    DRAMA_DISCARDED_UNDER_THE_RAMP(
+        "Discarded Under the Ramp", Genre.DRAMA, 22, "A dentist's clinic caretaker",
+        "A clinic refurbishment reveals notes from parents waiting beneath an access ramp and a debate about who was being left behind.",
+        "A childhood patient helping design the new entry", StoryProductionScope.LEAN, "Chaitanya Ramineni",
+    ),
+    DRAMA_THE_USED_WORKBENCH(
+        "The Used Workbench", Genre.DRAMA, 25, "A bicycle repair instructor",
+        "A former workbench returns to its first owner when an evening class moves, but the owner now hopes the pupils will keep it.",
+        "A student planning a mobile workshop", StoryProductionScope.LEAN, "Chaitanya Ramineni",
+    ),
+    DRAMA_SUMMER_AFTER_THE_MUSIC_SHOP(
+        "Summer after the Music Shop", Genre.DRAMA, 19, "A neighborhood band organizer",
+        "Current and former band members set up public instrument lending after a small music shop closes.",
+        "An instructor overseeing repairs", StoryProductionScope.LEAN, "Samar Atluri",
+    ),
+    DRAMA_A_WINDOW_USED_AS_A_DOOR(
+        "A Window Used as a Door", Genre.DRAMA, 30, "A maintenance architect",
+        "Residents remember sharing food through a laundry shutter that is due to disappear under a housing retrofit.",
+        "A surveyor tasked with saving only essential fixtures", StoryProductionScope.STANDARD, "Reva Vakkalanka",
+    ),
+    DRAMA_REPAIR_MY_TICKET(
+        "Repair My Ticket", Genre.DRAMA, 35, "A retired transit cashier",
+        "A box of old route tickets leads a former cashier to find records of why the earliest commuters gave up their trips.",
+        "A directory researcher working at a library", StoryProductionScope.STANDARD, "Samar Atluri",
+    ),
+    DRAMA_THE_BLANKET_AT_THE_STATION(
+        "The Blanket at the Station", Genre.DRAMA, 31, "A station hospitality worker",
+        "A rail volunteer distributes old spare blankets and tries to reconnect with a man who used to supply them.",
+        "A cleaning supervisor managing station storage", StoryProductionScope.STANDARD, "Padma Adusumilli",
+    ),
+    DRAMA_ONE_QUEUE_FOR_SUPPER(
+        "One Queue for Supper", Genre.DRAMA, 27, "A mutual aid volunteer",
+        "Organizers decide whether to keep volunteering quietly or adopt a formal structure to survive a funding cut.",
+        "A retired accountant running the supper register", StoryProductionScope.LEAN, "Reva Vakkalanka",
+    ),
+    DRAMA_NO_SOUND_AFTER_BREAKFAST(
+        "No Sound after Breakfast", Genre.DRAMA, 14, "A school club coordinator",
+        "A neighborhood radio show can continue only if its older volunteers adopt a new production timetable.",
+        "A student helping to edit the pilot", StoryProductionScope.LEAN, "Padma Adusumilli",
+    ),
+    DRAMA_LEAVING_THE_BLUE_BOXES(
+        "Leaving the Blue Boxes", Genre.DRAMA, 27, "A theater archives clerk",
+        "A local collection ends its lease and its volunteers disagree about where to store records of low-grossing films.",
+        "A projection supervisor whose club can receive the boxes", StoryProductionScope.LEAN, "Chaitanya Ramineni",
+    ),
+    DRAMA_WINDING_THE_LAST_CLOCK(
+        "Winding the Last Clock", Genre.DRAMA, 14, "A town clock caretaker",
+        "Two families dispute who taught the original keeper to wind the town clock while repairing its damaged front face.",
+        "A former apprentice learning the last schedule", StoryProductionScope.LEAN, "Chaitanya Ramineni",
+    ),
+    DRAMA_BUYING_RAINWEAR_TOGETHER(
+        "Buying Rainwear Together", Genre.DRAMA, 29, "A courier cooperative member",
+        "Couriers discuss splitting protective equipment costs when they lose access to secure storage between shifts.",
+        "A dispatcher who coordinates shared buying", StoryProductionScope.STANDARD, "Padma Adusumilli",
+    ),
+    DRAMA_LATE_MEDICAL_APPOINTMENT(
+        "Late Medical Appointment", Genre.DRAMA, 13, "A public appointment scheduler",
+        "Ill passengers can't safely reach a departing clinic service and employees devise an evening visit paid from existing hours.",
+        "A clinic shuttle supervisor", StoryProductionScope.LEAN, "Padma Adusumilli",
+    ),
+    DRAMA_WHAT_WE_DID_WITH_THE_FLOORBOARDS(
+        "What We Did with the Floorboards", Genre.DRAMA, 23, "A carpenter's organizer",
+        "A skills club learns a former workshop floor became a dance venue, and has to decide whether reclaiming it would hurt the venue.",
+        "A dance tutor with a building restoration background", StoryProductionScope.LEAN, "Chaitanya Ramineni",
+    ),
+    DRAMA_THE_LETTER_IN_THE_BREAK_ROOM(
+        "The Letter in the Break Room", Genre.DRAMA, 32, "A union noticeboard volunteer",
+        "A retired worker sends a letter about a dangerous shift and a new staff group debates what counts as a correct public response.",
+        "A former job trainer helping younger workers hear the story", StoryProductionScope.STANDARD, "Reva Vakkalanka",
+    ),
+    DRAMA_WHO_RIDES_IN_WINTER(
+        "Who Rides in Winter", Genre.DRAMA, 27, "A community bus liaison",
+        "A last-mile operator wants to cut its winter service, forcing passengers to document more than usage figures.",
+        "A senior route driver preparing a new route plan", StoryProductionScope.LEAN, "Padma Adusumilli",
+    ),
+    DRAMA_AT_THE_EMPTY_FISH_COUNTER(
+        "At the Empty Fish Counter", Genre.DRAMA, 33, "A fish shop caretaker",
+        "When an old fish counter loses its delivery route, its customers arrange a shared cold room instead of a new shop.",
+        "A delivery operator working toward a smaller vehicle", StoryProductionScope.STANDARD, "Chaitanya Ramineni",
+    ),
+    DRAMA_CLOSING_TIME_FOR_THE_BENCH(
+        "Closing Time for the Bench", Genre.DRAMA, 23, "A neighborhood maintenance manager",
+        "An official plan moves benches away from a clinic before permanent visitors explain why they use that setback.",
+        "A clinic volunteer reading neighborhood maintenance budgets", StoryProductionScope.STANDARD, "Samar Atluri",
+    ),
+    DRAMA_THE_APRON_ON_THE_HOOK(
+        "The Apron on the Hook", Genre.DRAMA, 29, "A diner kitchen supervisor",
+        "A family keeps a favorite cook's apron hanging in their old dining room after changing opening hours.",
+        "A new chef who knows the stories secondhand", StoryProductionScope.STANDARD, "Chaitanya Ramineni",
+    ),
+    DRAMA_THE_NEW_PUBLIC_SHELF(
+        "The New Public Shelf", Genre.DRAMA, 28, "A librarians' association worker",
+        "Families that relied on a small free book shelf help decide if a new lending branch needs different hours.",
+        "A local housing cooperative chair", StoryProductionScope.STANDARD, "Samar Atluri",
+    ),
+    DRAMA_A_SECOND_GREENHOUSE(
+        "A Second Greenhouse", Genre.DRAMA, 25, "A city parks volunteer",
+        "A repaired greenhouse has space for only one network of growers and each proposes a different system of sharing keys.",
+        "A gardener who first restored the water feed", StoryProductionScope.STANDARD, "Padma Adusumilli",
+    ),
+    DRAMA_THE_OLD_CANAL_CENSUS(
+        "The Old Canal Census", Genre.DRAMA, 24, "A regional demographer",
+        "A refreshed survey returns to households that organized winter deliveries long before a power connection reached the canal.",
+        "A retired ferry route supervisor", StoryProductionScope.STANDARD, "Reva Vakkalanka",
+    ),
+    DRAMA_LETTER_BEFORE_RELEASE(
+        "Letter Before Release", Genre.DRAMA, 23, "A community film captioner",
+        "A subtitle writer opening an adaptation discusses with local contributors what they wish had been left untranslated.",
+        "A writer who crafted the original oral history", StoryProductionScope.LEAN, "Reva Vakkalanka",
+    ),
+    DRAMA_CARRY_MY_OLD_SONGS(
+        "Carry My Old Songs", Genre.DRAMA, 29, "A community choir secretary",
+        "Two school choirs share a retiring conductor's handwritten music and argue about which arrangements suit their pupils.",
+        "A choir mentor who taught the competing conductor", StoryProductionScope.STANDARD, "Chaitanya Ramineni",
+    ),
+    DRAMA_FAR_FROM_THE_WORKSHOP(
+        "Far from the Workshop", Genre.DRAMA, 35, "An engineering tutor",
+        "Adult pupils finish a training assignment after their course relocates from their neighborhood and half their equipment disappears.",
+        "A transport officer trying to plan the move fairly", StoryProductionScope.STANDARD, "Samar Atluri",
+    ),
+    DRAMA_THE_CHAIR_BY_CHAIR_FAREWELL(
+        "The Chair-by-Chair Farewell", Genre.DRAMA, 35, "An usher's supervisor",
+        "A film hall distributes donated chairs and its ushers mark the small rivalries and friendships each row produced.",
+        "A local seating planner", StoryProductionScope.STANDARD, "Padma Adusumilli",
+    ),
+    DRAMA_THE_BOX_FOR_MONDAY(
+        "The Box for Monday", Genre.DRAMA, 34, "A takeaway stall owner",
+        "A stallholder begins sending returns home every Monday after a family stops collecting prepared meals in person.",
+        "A student who helps carry donations", StoryProductionScope.STANDARD, "Samar Atluri",
+    ),
+    DRAMA_WHEN_THE_BADGE_WAS_SHARED(
+        "When the Badge Was Shared", Genre.DRAMA, 28, "A museum ticket agent",
+        "Museum volunteers decide whether to keep sharing a single badge that let lower-income residents attend unpaid events.",
+        "A venue manager redesigning their ticket ledger", StoryProductionScope.STANDARD, "Reva Vakkalanka",
+    ),
+    DRAMA_SUPPER_ON_THE_WIDE_STAIR(
+        "Supper on the Wide Stair", Genre.DRAMA, 14, "A stairway repair coordinator",
+        "An apartment meeting discusses new access rules while residents have their last shared dinner on the broad landing.",
+        "A resident-stair caretaker", StoryProductionScope.LEAN, "Reva Vakkalanka",
+    ),
+    DRAMA_THE_TEMPORARY_BOOKSHOP(
+        "The Temporary Bookshop", Genre.DRAMA, 18, "A shopfront landlord",
+        "A temporary bookshop expands into a first lease and neighbors ask who can afford to keep using the space.",
+        "A former book-club convenor who volunteers on Sundays", StoryProductionScope.LEAN, "Padma Adusumilli",
+    ),
+    DRAMA_AN_ALARM_FOR_ONE(
+        "An Alarm for One", Genre.DRAMA, 34, "A disabled tenants' organizer",
+        "An apartment inspection shows one resident has no reliable emergency alert and neighbors propose a design they can all use.",
+        "A retired electrical installer", StoryProductionScope.STANDARD, "Padma Adusumilli",
+    ),
+    DRAMA_PAPER_STUBS_FOR_EVERYONE(
+        "Paper Stubs for Everyone", Genre.DRAMA, 34, "A neighborhood cinema clerk",
+        "Residents organize a campaign to keep old reservation slots as a cinema stops accepting cash ticket sales.",
+        "A student projectionist who can train patrons", StoryProductionScope.STANDARD, "Chaitanya Ramineni",
+    ),
+    DRAMA_A_RECIPE_FROM_THE_WAITRESS(
+        "A Recipe from the Waitress", Genre.DRAMA, 24, "A small-cafe dishwasher",
+        "A cafe documents its recipes and decides whether the cheapest meals' creators will be recognized.",
+        "A former waitress returning for a cooperative dinner", StoryProductionScope.LEAN, "Samar Atluri",
+    ),
+    DRAMA_UPSTAIRS_AT_THE_METALWORKS(
+        "Upstairs at the Metalworks", Genre.DRAMA, 27, "A shop safety educator",
+        "Workers training on old factory equipment make a case to keep part of the final shift's records available to young trainees.",
+        "A worker whose partner helped remediate the site", StoryProductionScope.STANDARD, "Samar Atluri",
+    ),
+    DRAMA_STORIES_AT_THE_TAG_DESK(
+        "Stories at the Tag Desk", Genre.DRAMA, 17, "A thrift-store sorter",
+        "A charity shop collecting donated clothes asks longtime sorters what to do about clothing associations that might harm someone if shared.",
+        "A local social worker who runs a lending wardrobe", StoryProductionScope.LEAN, "Samar Atluri",
+    ),
+    DRAMA_THE_SECOND_EXIT_PLAN(
+        "The Second Exit Plan", Genre.DRAMA, 31, "A venue access assessor",
+        "An events venue's second exit is technically compliant but inaccessible to a group already accustomed to waiting outside.",
+        "A caretaker who knows the unofficial route used at events", StoryProductionScope.STANDARD, "Padma Adusumilli",
+    ),
+    DRAMA_THE_LAST_EVENING_VISIT(
+        "The Last Evening Visit", Genre.DRAMA, 33, "A volunteer home visitor",
+        "As a visit scheme ends for budget reasons, one volunteer asks which relationships can be sustained outside the program.",
+        "A long-term recipient rebuilding transport contacts", StoryProductionScope.STANDARD, "Samar Atluri",
+    ),
+    DRAMA_LABEL_THIS_WORK(
+        "Label This Work", Genre.DRAMA, 21, "A workshop records keeper",
+        "A workshop cooperative sorts decades of items with producer names missing and must decide which labels to attach.",
+        "A baker who learned the labeling system as a child", StoryProductionScope.LEAN, "Padma Adusumilli",
+    ),
+    DRAMA_SCREWDRIVER_BEFORE_TEA(
+        "Screwdriver Before Tea", Genre.DRAMA, 32, "A library repair tutor",
+        "Students and retired tradespeople teach one another after learning their repair club only has funding for the first part of the winter.",
+        "A maintenance worker whose earlier club lost its lease", StoryProductionScope.STANDARD, "Reva Vakkalanka",
+    ),
+    DRAMA_A_SHED_FOR_THE_REELS(
+        "A Shed for the Reels", Genre.DRAMA, 34, "A volunteer cinema preservationist",
+        "A coastal community stores its last working reels in a spare garden shed until salt and rain suggest another solution.",
+        "A retired shipping clerk with a dry-space offer", StoryProductionScope.STANDARD, "Reva Vakkalanka",
     );
 
     private constructor(
