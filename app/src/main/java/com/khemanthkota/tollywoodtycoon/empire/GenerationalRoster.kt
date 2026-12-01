@@ -16,28 +16,74 @@ internal data class GenerationalRoster(
     val supportingPerformers: List<Talent> get() = performers + specialAppearances
 
     companion object {
-        private val performers = LeadRole.entries.flatMap { role ->
-            val category = Talent.entries.filter { it.role == role }
-            category.filter { it.debutYear == 0 }.take(if (role == LeadRole.ACTOR) 30 else 60) +
-                category.filter { it.debutYear > 0 }
-        }
-        private val directors = Director.entries.filter { it.debutYear == 0 }.take(25) +
-            Director.entries.filter { it.debutYear > 0 }
+        private val actors = performerMarket(LeadRole.ACTOR, openingSize = 30, minimum = 8)
+        private val actresses = performerMarket(LeadRole.ACTRESS, openingSize = 60, minimum = 12)
+        private val directors = RecruitmentMarket(
+            Director.entries, 25, 6, Director::debutYear, Director::reserveRecruit, { it.requiredFilms == 0 },
+            Director::ageInCareerYear, ::retirementAge,
+        )
+
+        private fun performerMarket(role: LeadRole, openingSize: Int, minimum: Int) = RecruitmentMarket(
+            Talent.entries.filter { it.role == role }, openingSize, minimum, Talent::debutYear, Talent::reserveRecruit,
+            { it.requiredFilms == 0 && !it.requiresScouting }, Talent::ageInCareerYear, ::retirementAge,
+        )
 
         fun onDay(day: Int, seed: Int): GenerationalRoster {
             val year = careerYear(day)
             val dayOfYear = empireCalendarDayOfYear(day)
-            val (working, retired) = performers.filter { it.debutYear <= year }
+            val (working, retired) = (actors.admitted(year, seed) + actresses.admitted(year, seed))
                 .partition { !retiredAt(it.ageInCareerYear(year), retirementAge(it, seed), dayOfYear, it.name, seed) }
             val canAppear = retired.filter {
                 val age = it.ageInCareerYear(year)
                 val retirement = retirementAge(it, seed)
                 age - retirement <= 8 && Math.floorMod(it.name.hashCode() xor seed xor (day / 91), 4) == 0
             }
-            val activeDirectors = directors.filter { it.debutYear <= year &&
-                !retiredAt(it.ageInCareerYear(year), retirementAge(it, seed), dayOfYear, it.name, seed) }
+            val activeDirectors = directors.admitted(year, seed).filter {
+                !retiredAt(it.ageInCareerYear(year), retirementAge(it, seed), dayOfYear, it.name, seed)
+            }
             return GenerationalRoster(working, activeDirectors, canAppear)
         }
+    }
+}
+
+private class RecruitmentMarket<T : Enum<T>>(
+    entries: List<T>,
+    openingSize: Int,
+    private val minimum: Int,
+    private val eligibleYear: (T) -> Int,
+    isReserve: (T) -> Boolean,
+    private val immediatelyHireable: (T) -> Boolean,
+    private val age: (T, Int) -> Int,
+    private val retirement: (T, Int) -> Int,
+) {
+    private val scheduled = entries.filter { eligibleYear(it) == 0 }.take(openingSize) +
+        entries.filter { eligibleYear(it) > 0 && !isReserve(it) }
+    private val reserves = entries.filter(isReserve)
+    private val lastSupplyYear = entries.maxOf(eligibleYear) + 100
+    private class Admissions<T> {
+        var through = 0
+        val recruits = mutableMapOf<T, Int>()
+    }
+
+    // Rebuild deterministically from the stable career seed. A saved film only needs the enum ID.
+    private val bySeed = object : LinkedHashMap<Int, Admissions<T>>(8, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Admissions<T>>) = size > 8
+    }
+
+    @Synchronized
+    fun admitted(year: Int, seed: Int): List<T> {
+        val record = bySeed.getOrPut(seed) { Admissions() }
+        for (current in record.through + 1..year.coerceAtMost(lastSupplyYear)) {
+            fun hireable(person: T) = immediatelyHireable(person) && age(person, current) < retirement(person, seed)
+            val active = scheduled.count { eligibleYear(it) <= current && hireable(it) } +
+                record.recruits.keys.count(::hireable)
+            reserves.asSequence()
+                .filter { eligibleYear(it) <= current && it !in record.recruits && hireable(it) }
+                .take((minimum - active).coerceAtLeast(0))
+                .forEach { record.recruits[it] = current }
+            record.through = current
+        }
+        return scheduled.filter { eligibleYear(it) <= year } + record.recruits.filterValues { it <= year }.keys
     }
 }
 

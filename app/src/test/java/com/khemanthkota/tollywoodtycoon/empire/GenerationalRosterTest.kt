@@ -37,15 +37,15 @@ class GenerationalRosterTest {
                 for (role in LeadRole.entries) {
                     assertTrue("Seed $seed year $year, $role", roster.performers.count {
                         it.role == role && it.requiredFilms == 0 && !it.requiresScouting
-                    } >= 2)
+                    } >= if (role == LeadRole.ACTOR) 8 else 12)
                 }
-                assertTrue(roster.directors.any { it.requiredFilms == 0 })
+                assertTrue("Seed $seed, year $year, directors", roster.directors.count { it.requiredFilms == 0 } >= 6)
                 if (year > 0) {
                     val yesterday = GenerationalRoster.onDay(day(year) - 1, seed)
                     val performers = roster.performers - yesterday.performers.toSet()
                     val directors = roster.directors - yesterday.directors.toSet()
-                    assertEquals(Talent.entries.count { it.debutYear == year }, performers.size)
-                    assertEquals(Director.entries.count { it.debutYear == year }, directors.size)
+                    assertEquals(Talent.entries.count { it.debutYear == year && !it.reserveRecruit }, performers.count { !it.reserveRecruit })
+                    assertEquals(Director.entries.count { it.debutYear == year && !it.reserveRecruit }, directors.count { !it.reserveRecruit })
                     assertTrue(performers.none { it in performersSeen })
                     assertTrue(directors.none { it in directorsSeen })
                 }
@@ -71,7 +71,7 @@ class GenerationalRosterTest {
     @Test fun newEntrantsIncreaseTheMarketWithoutForcingRetirement() {
         val before = GenerationalRoster.onDay(day(10) - 1, 27)
         val after = GenerationalRoster.onDay(day(10), 27)
-        assertEquals(before.performers.size + 1, after.performers.size)
+        assertTrue(after.performers.size > before.performers.size)
         assertTrue(after.performers.containsAll(before.performers))
         assertEquals(before.directors, after.directors)
     }
