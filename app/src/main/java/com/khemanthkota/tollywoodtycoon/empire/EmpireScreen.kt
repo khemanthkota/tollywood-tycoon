@@ -716,11 +716,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }?.plan?.title
             val parkedBooking = talent?.let(save.slots::bookedProduction)
                 ?: profile.director?.let(save.slots::bookedProduction)
+            val roleFees = if (talent == null) emptyList() else buildList {
+                if (talent in generation.performers) {
+                    val quote = save.leadRemuneration(talent)
+                    add("${if (quote.comeback) "Comeback lead" else "Lead"} estimate · ₹${quote.total}L")
+                }
+                if (talent in generation.supportingPerformers) {
+                    val quote = save.quoteSupportingCast(SupportingRole.SUPPORTING, talent)
+                    add("${if (talent in generation.specialAppearances) "Special appearance" else "Supporting"} estimate · ₹${quote.feeLakh}L")
+                }
+            }
             EmpireCelebrityProfile(profile, talent?.let { save.relationships.score(it.name) }, agreement,
                 studioFilms = profile.studioFilmography(save.history).size,
                 filmography = profile.careerCredits(save.history, save.rivalFilmCredits),
                 booking = activeBooking ?: parkedBooking?.production?.plan?.title, gameDay = save.gameDay,
                 difficulty = save.career.difficulty,
+                roleFees = roleFees,
                 careerStage = talent?.let { save.careerStatus(it) }
                     ?: profile.director?.let { save.careerStatus(it) },
                 specialAppearanceAvailable = talent?.let { it in generation.specialAppearances } == true) {

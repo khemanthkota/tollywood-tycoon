@@ -110,6 +110,7 @@ internal fun EmpireCelebrityProfile(
     gameDay: Int = 0,
     difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD,
     careerStage: TalentCareerStage? = null,
+    roleFees: List<String> = emptyList(),
     specialAppearanceAvailable: Boolean = false,
     onDismiss: () -> Unit
 ) {
@@ -172,7 +173,8 @@ internal fun EmpireCelebrityProfile(
                                 }
                             }
                             Text(profile.biography)
-                            Text("Booking fee ₹${profile.fee}L")
+                            if (roleFees.isEmpty() && profile.director != null) Text("Booking fee ₹${profile.fee}L")
+                            roleFees.forEach { Text(it) }
                             Text("Films with this studio · $studioFilms")
                             Text(booking?.let { "Booked · $it" } ?: "No current studio booking")
                             profile.appeal?.let { ProfileBar("Popularity", it, EmpireMint) }
