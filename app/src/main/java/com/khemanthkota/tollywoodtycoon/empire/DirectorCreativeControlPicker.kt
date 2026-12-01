@@ -16,6 +16,7 @@ internal fun DirectorCreativeControlPicker(
     selected: DirectorCreativeControl,
     director: Director,
     genre: Genre,
+    difficulty: EconomicDifficulty,
     onSelect: (DirectorCreativeControl) -> Unit
 ) {
     EmpireInfo("Creative control", "Choose who approves creative decisions. Director-led control can suit a director with strong genre experience. Producer-led control can limit spending and reduce room for experimentation.")
@@ -26,5 +27,7 @@ internal fun DirectorCreativeControlPicker(
     }
     val preproduction = ProductionEventSchedule.plannedStageDuration(0, selected)
     Text("Director fee ₹${selected.directorFee(director)}L · $preproduction pre-production days")
-    Text(selected.approach(director, genre), style = MaterialTheme.typography.bodySmall)
+    if (difficulty != EconomicDifficulty.EXPERT) {
+        Text(selected.approach(director, genre), style = MaterialTheme.typography.bodySmall)
+    }
 }

@@ -515,6 +515,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         if (movie != null) {
             val available = studioSpendingCash.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
             val recommended = queuedEvent.managerChoice(save.managers, available)
+                .takeUnless { save.career.difficulty == EconomicDifficulty.EXPERT }
             fun resolveEvent(choice: EventChoice) {
                 val current = save.pending ?: return
                 if (current.eventLedger.pendingId != queuedEvent.id || choice.cost > available) return
@@ -537,7 +538,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                                 Text(choice.label)
                                 Text(
-                                    "₹${choice.cost}L · Quality ${choice.quality} · ${choice.delay} days",
+                                    listOfNotNull("₹${choice.cost}L", save.career.difficulty.eventQuality(choice.quality),
+                                        "${choice.delay} days").joinToString(" · "),
                                     style = MaterialTheme.typography.labelSmall
                                 )
                                 if (choice == recommended) Text("Manager recommends", style = MaterialTheme.typography.labelSmall)
@@ -726,12 +728,19 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         key(tab) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (c.completed == 0) {
+        if (c.difficulty != EconomicDifficulty.EXPERT) {
             EmpirePanel(accent = EmpireMint) {
-                Text("Try this next", color = EmpireMint, style = MaterialTheme.typography.titleSmall)
-                Text(beginnerNextAction(tab, save))
-                if (tab == "Studio") TextButton(onClick = { clockSpeed = 0; showCraftLessons = true }) {
-                    Text("Meet the movie crew")
+                Text("Next step", color = EmpireMint, style = MaterialTheme.typography.titleSmall)
+                Text(beginnerNextAction(tab, save, simulationSpeed))
+                if (tab != "Produce" && (pending != null || save.slots.movies.isNotEmpty())) {
+                    TextButton(onClick = { tab = "Produce" }) { Text("Open production") }
+                } else if (tab == "Produce" && pending != null && !incidentPending && simulationSpeed == 0 &&
+                    save.gameDay < save.stageReadyDay && visibleDeadlines.none { it.urgency(save.gameDay) == DeadlineUrgency.CRITICAL }) {
+                    TextButton(onClick = { chooseDeadlineSpeed(1) }) { Text("Resume at 1×") }
+                } else if (tab == "Studio" && save.history.any { it.exhibition?.complete == false }) {
+                    TextButton(onClick = { tab = "Career" }) { Text("See box office and payments") }
+                } else if (tab == "Studio" && c.completed == 0) {
+                    TextButton(onClick = { clockSpeed = 0; showCraftLessons = true }) { Text("Meet the movie crew") }
                 }
             }
         }
@@ -771,7 +780,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             c.cash == openingFunds(c.difficulty) && save.pending == null && save.slots.movies.isEmpty() &&
             save.loans.isEmpty() && save.owned.isEmpty() && save.theaters.isEmpty() &&
             save.contracts.isEmpty() && save.managers.isEmpty() && save.craftStaff.specialists.isEmpty() && save.craftAssets.levels.isEmpty() && save.research.isEmpty()
-        Text("Economic difficulty • ${c.difficulty.label}")
+        Text("Difficulty · ${c.difficulty.playerLabel}")
+        Text(c.difficulty.informationSummary, style = MaterialTheme.typography.bodySmall)
         if (save.requiresOwnedCrew) {
             var setupGuide by remember { mutableStateOf(showSetup) }
             EmpireGameplayAction("Studio setup guide", "Learn which jobs to fund, how to save money for the movie, and how to start your first film.",
@@ -798,7 +808,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                         chooseDifficulty = false
                                         error = ""
                                     } else error = "Difficulty save failed."
-                                }) { Text(difficulty.label) }
+                                }) { Text(difficulty.playerLabel) }
+                                Text(difficulty.informationSummary, style = MaterialTheme.typography.bodySmall)
                                 Text("₹${openingFunds(difficulty)}L starting cash • ${difficulty.boxOfficeSharePercent}% of box office")
                                 Text("Yearly loan rate at current credibility • ${difficulty.loanRateBps(c.credibility) / 100.0}%")
                             }
@@ -838,7 +849,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         if (tab == "Produce") {
             EmpireSection("Production portfolio", "Greenlight commits cash and principal cast. Park an active project to start another. Parked films continue to reserve their budgets and talent.")
-            if (c.completed == 0 && pending == null) Text(beginnerNextAction("Produce", save), color = EmpireMint)
             if (pending != null) {
                 EmpireGameplayAction("Park movie / start another",
                     "Switch away from this film and open a new draft. Its budget, crew bookings and signed agreements stay committed.",
@@ -1015,6 +1025,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (showCraftSources) {
                 EmpireCraftSourcing(
                     craftStage, craftPlan, craftBudget, p.plan.budget, craftMarket,
+                    difficulty = c.difficulty,
                     onAssign = { roles, investment ->
                         val latest = CraftSourcingPlan(save.crafts, save.pending?.craftFees.orEmpty(), save.pending?.craftSuppliers.orEmpty())
                         latest.assign(craftStage, roles, investment ?: CraftInvestment.BASE_CREW, craftBudget, craftMarket)?.let(::applyCraftPlan)
@@ -1229,8 +1240,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             script?.let {
                 Text("Lead role: ${it.lead}")
-                Text("${cast.displayName} • ${it.suitability(cast).label}")
-                Text("${leadActress.displayName} • ${it.suitability(leadActress).label}")
+                listOf(cast, leadActress).forEach { lead ->
+                    c.difficulty.castingFit(it.suitability(lead))?.let { fit -> Text("${lead.displayName} · $fit") }
+                }
             }
             val activeSupporting = supportingSelection.filterKeys { supportingCharacter(it, genre, script) != null }
             var chemistryTest by remember(cast, leadActress, genre, script) { mutableStateOf(false) }
@@ -1250,7 +1262,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     label = { Text("Test lead chemistry · ₹${CHEMISTRY_TEST_COST}L") })
                 if (chemistryTest) {
                     val chemistry = castChemistry(cast, leadActress, genre, script)
-                    Text("${chemistry.label} · Rehearsal adds 1 quality point")
+                    if (c.difficulty != EconomicDifficulty.EXPERT) Text(
+                        if (c.difficulty == EconomicDifficulty.ACCESSIBLE) "${chemistry.label} · Rehearsal adds 1 quality point"
+                        else "${chemistry.label} · Rehearsal may help"
+                    ) else Text("Screen test and rehearsal booked in the estimate.")
                 }
             }
             Text("Director")
@@ -1274,7 +1289,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     onProfile = { selectedCelebrity = it; searchDirectors = false }
                 )
             }
-            DirectorCreativeControlPicker(creativeControl, director, genre) { creativeControl = it }
+            DirectorCreativeControlPicker(creativeControl, director, genre, c.difficulty) { creativeControl = it }
             val supportingCast = activeSupporting.map { (role, talent) -> quoteSupportingCast(role, talent, c, save.gameDay) }
             val remuneration = leadFee + actressFee + supportingCast.sumOf { it.feeLakh } + directorFee
             val minimum = remuneration + testCost + 60
@@ -1317,6 +1332,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 if (sourcingBudget < 0) Text("There isn't enough cash for this budget and upcoming bills.")
                 if (showDraftSourcing) {
                     EmpireCraftSourcing(CraftStage.PRE_PRODUCTION, sourcing, sourcingBudget, baseBudget, draftMarket,
+                        difficulty = c.difficulty,
                         onAssign = { roles, source ->
                             sourcing.assign(CraftStage.PRE_PRODUCTION, roles, source, sourcingBudget, draftMarket)?.let { sourcing = it }
                         },

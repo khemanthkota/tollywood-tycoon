@@ -32,6 +32,7 @@ internal fun EmpireCraftSourcing(
     craftBudget: Long,
     filmBudget: Int,
     market: CraftQuoteMarket,
+    difficulty: EconomicDifficulty,
     onAssign: (List<FilmCraft>, CraftInvestment?) -> Unit,
     onAutoPlan: () -> Unit,
     onDismiss: () -> Unit,
@@ -100,7 +101,7 @@ internal fun EmpireCraftSourcing(
                         val outsideTalent = roles.filter { !market.itemized || it !in contractedTalentCrafts }
                         if (outsideTalent.size > 1) {
                             Text("Assign these crew jobs together", style = MaterialTheme.typography.labelMedium)
-                            CraftSourceChoices(stage, plan, outsideTalent, craftBudget, market, onAssign)
+                            CraftSourceChoices(stage, plan, outsideTalent, craftBudget, market, difficulty, onAssign)
                         }
                         roles.forEach { role ->
                             val roleName = role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
@@ -114,17 +115,19 @@ internal fun EmpireCraftSourcing(
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             val recommended = plan.recommend(stage, role, craftBudget, market)
-                            if (recommended != null && recommended != choices[role]) {
+                            if (difficulty != EconomicDifficulty.EXPERT && recommended != null && recommended != choices[role]) {
                                 val target = market.qualityTarget(role)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     TextButton(onClick = { onAssign(listOf(role), recommended) }) {
                                         Text("Accept director: ${recommended.sourceLabel}")
                                     }
                                     EmpireHelpIcon("Director recommendation for $roleName",
-                                        "The director aims for $target craft points based on genre, script and experience. The recommendation considers available crew, specialist skill and the current budget. Choose another option to override it.")
+                                        "The director considers genre, script, crew availability and the current budget." +
+                                            (difficulty.planningRating(target)?.let { " Target: $it." } ?: "") +
+                                            " Choose another option to override it.")
                                 }
                             }
-                            CraftSourceChoices(stage, plan, listOf(role), craftBudget, market, onAssign)
+                            CraftSourceChoices(stage, plan, listOf(role), craftBudget, market, difficulty, onAssign)
                         }
                     }
                 }
@@ -142,6 +145,7 @@ private fun CraftSourceChoices(
     roles: List<FilmCraft>,
     craftBudget: Long,
     market: CraftQuoteMarket,
+    difficulty: EconomicDifficulty,
     onAssign: (List<FilmCraft>, CraftInvestment?) -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -166,6 +170,7 @@ private fun CraftSourceChoices(
             val supplier = quotes.singleOrNull()?.supplier
             val canBook = allAvailable && plan.assign(stage, roles, investment, craftBudget, market) != null
             val score = roles.map { market.qualitySignal(it, investment) }.average().toInt()
+            val rating = difficulty.planningRating(score)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(
                     selected = roles.all { plan.assignments[it] == investment },
@@ -173,7 +178,7 @@ private fun CraftSourceChoices(
                     enabled = canBook,
                     label = {
                         Column {
-                            Text(if (allAvailable) "${investment.sourceLabel} · ₹${amount}L · Q$score"
+                            Text(if (allAvailable) listOfNotNull(investment.sourceLabel, "₹${amount}L", rating).joinToString(" · ")
                                 else "${investment.sourceLabel} unavailable")
                             if (supplier != null) Text(supplier, style = MaterialTheme.typography.labelSmall)
                         }
@@ -191,7 +196,8 @@ private fun CraftSourceChoices(
                 } else {
                     "Accepting locks the supplier and movie-specific fee. Open quotes refresh weekly."
                 }
-                EmpireHelpIcon(investment.sourceLabel, "$availability Cost ₹${amount}L. Estimated craft quality $score. $terms")
+                EmpireHelpIcon(investment.sourceLabel,
+                    "$availability Cost ₹${amount}L. " + (rating?.let { "$it. " } ?: "") + terms)
             }
         }
     }

@@ -8,22 +8,37 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-internal fun beginnerNextAction(tab: String, save: Save): String = when (tab) {
-    "Produce" -> when {
-        save.pending == null -> "Name your movie and pick a story. Then choose actors and plan who will do each job."
-        save.hasBlockingProductionEvent() -> "Read the choices and decide what your crew should do."
-        save.stage == 3 && save.releaseDay == null -> "Pick a day to show your movie."
-        save.gameDay < save.stageReadyDay -> "Use the clock to move to the next work day."
-        else -> "Review your film and use the next action at the bottom."
+internal fun beginnerNextAction(tab: String, save: Save, speed: Int = 0): String {
+    val movie = save.pending
+    val liveRun = save.history.any { it.exhibition?.complete == false }
+    if (movie != null) {
+        if (tab != "Produce") return "Open Produce to continue ${movie.plan.title}."
+        if (save.hasBlockingProductionEvent()) return "The clock is paused for a production decision. Review the cost and delay, then choose a response."
+        if (save.stage == 3 && save.releaseDay == null) return "Choose a premiere date and review any streaming offers before committing."
+        if (save.gameDay < save.stageReadyDay) {
+            return if (speed == 0) "Resume at 1× to reach the next work day." else "Let the clock run until the next stage decision."
+        }
+        return when (save.stage) {
+            0 -> "Check the pre-production crew, then confirm the plan and start shooting."
+            1 -> "Review the shooting assignments and complete principal photography."
+            2 -> "Finish the edit, sound and other post-production work."
+            else -> if (save.releaseDay?.let { it > save.gameDay } == true) {
+                "Advance to the booked premiere date. Check for deadlines as it approaches."
+            } else "Premiere the film, then follow collections and payments in Career."
+        }
     }
-    "Market" -> "Compare which kinds of movies people want to see."
-    "Assets" -> "Check what a purchase costs now and each month."
-    "Career" -> if (save.history.isEmpty()) "Make a movie to see its results here." else "Open a movie card. Take away what it cost from what your studio earned to find the profit."
-    else -> when {
-        save.pending != null -> "Resume your active film in Produce before starting another project."
-        save.slots.movies.isNotEmpty() -> "Open Produce to resume a parked film. Its cast and budget are still booked."
-        save.history.any { it.exhibition?.complete == false } -> "Open Career to see daily collections for your theatrical release."
-        else -> "Start with the crew lessons or make your first movie. You can hire help without buying every tool."
+    return when (tab) {
+        "Produce" -> if (save.slots.movies.isNotEmpty()) "Choose a parked movie to resume, or name a new movie and pick its story."
+            else "Name your film, choose a story, cast the leads and director, then compare crew costs before starting production."
+        "Market" -> "Compare audience demand around your expected premiere and review available story rights."
+        "Assets" -> "Check the price now and the monthly cost before buying or leasing."
+        "Career" -> if (liveRun) "Open the movie library for daily collections and OTT payments."
+            else "Open a movie card to review its results and cash receipts."
+        else -> when {
+            save.slots.movies.isNotEmpty() -> "Resume a parked film in Produce. Its cast and budget are still booked."
+            liveRun -> "Open Career to follow daily collections during the theatrical run."
+            else -> "Open Produce to plan your next movie."
+        }
     }
 }
 
@@ -55,10 +70,11 @@ internal fun EmpireBeginnerHelp(tab: String, save: Save, onLearn: () -> Unit, on
                         "Commercial result" to "A return-based result appears after the theatrical run closes."
                     )
                     else -> listOf(
-                        "Credibility" to "How much people trust your studio. Successful films can raise it.",
-                        "Clock controls" to "Use the clock to advance the calendar or pause while you review choices."
+                        "Credibility" to "How much people trust your studio. Successful films can raise it."
                     )
                 }
+                Text("Clock controls", style = MaterialTheme.typography.titleSmall)
+                Text("Pause stops the calendar. 1× gives you time to read. 2×, 5× and 10× move faster. Critical decisions pause time until you respond.")
                 definitions.forEach { (term, explanation) ->
                     Text(term, style = MaterialTheme.typography.titleSmall)
                     Text(explanation)

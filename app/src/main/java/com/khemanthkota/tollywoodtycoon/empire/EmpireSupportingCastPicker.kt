@@ -41,7 +41,7 @@ internal fun EmpireSupportingCastPicker(
         }
         if (talent != null) {
             val fee = quoteSupportingCast(role, talent, career, day).feeLakh
-            Text("${character.suitability(talent).label} · ₹${fee}L")
+            Text(listOfNotNull(career.difficulty.castingFit(character.suitability(talent)), "₹${fee}L").joinToString(" · "))
             slots.bookedProduction(talent)?.let { booking -> Text("Assigned to ${booking.production.plan.title}") }
         }
     }
@@ -57,12 +57,13 @@ internal fun EmpireSupportingCastPicker(
             character, director,
             quotes.filter { roster.isAvailable(it.talent, career.completed) && slots.bookedProduction(it.talent) == null },
             feePool - committedFees
-        )
+        ).takeUnless { career.difficulty == EconomicDifficulty.EXPERT }
         EmpireRosterPicker(
             title = role.label,
             entries = quotes.map { quote ->
                 val talent = quote.talent
-                val details = "${character.suitability(talent).label} · ₹${quote.feeLakh}L"
+                val details = listOfNotNull(career.difficulty.castingFit(character.suitability(talent)),
+                    "₹${quote.feeLakh}L").joinToString(" · ")
                 RosterPickerEntry(
                     person = talent,
                     profile = talent.profile(),

@@ -33,7 +33,7 @@ import kotlin.random.Random
 internal fun empireCareerPreferences(context: Context, slot: String) =
     context.getSharedPreferences(if (slot == "legacy") "cinema_empire_v1" else "cinema_empire_career_$slot", Context.MODE_PRIVATE)
 
-internal data class CareerSlot(val id: String, val name: String, val tutorials: Boolean)
+internal data class CareerSlot(val id: String, val name: String, val tutorials: Boolean, val difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD)
 
 internal class EmpireCareerSlots(private val context: Context) {
     private val index = context.getSharedPreferences("cinema_empire_slots", Context.MODE_PRIVATE)
@@ -43,7 +43,7 @@ internal class EmpireCareerSlots(private val context: Context) {
             val prefs = empireCareerPreferences(context, id)
             if (!prefs.contains("career")) return@mapNotNull null
             val save = CareerStore(context, id).load()
-            CareerSlot(id, save.studioIdentity.name, prefs.getBoolean("tutorials", false))
+            CareerSlot(id, save.studioIdentity.name, prefs.getBoolean("tutorials", false), save.career.difficulty)
         }
 
     fun create(identity: StudioIdentity, difficulty: EconomicDifficulty, tutorials: Boolean): CareerSlot? {
@@ -55,7 +55,7 @@ internal class EmpireCareerSlots(private val context: Context) {
             prefs.edit().clear().commit()
             return null
         }
-        return CareerSlot(id, identity.name, tutorials)
+        return CareerSlot(id, identity.name, tutorials, difficulty)
     }
 
     fun restart(id: String): Boolean {
@@ -110,6 +110,7 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
             slots.forEach { slot ->
                 EmpirePanel(modifier = Modifier.fillMaxWidth(), accent = EmpireMint) {
                     Text(slot.name, color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    Text("${slot.difficulty.playerLabel} difficulty", color = CinemaPalette.Muted)
                     EmpireActionButton("Continue career", { open(slot) }, Modifier.fillMaxWidth())
                     TextButton(onClick = { confirmation = CareerConfirmation(slot, true) }) { Text("Restart career") }
                     TextButton(onClick = { confirmation = CareerConfirmation(slot, false) }) { Text("Delete career") }
@@ -198,6 +199,7 @@ private fun CareerDifficultyCard(option: EconomicDifficulty, selected: Boolean, 
             Column {
                 Text("$label · ₹$crore crore", color = CinemaPalette.Gold, style = MaterialTheme.typography.titleSmall)
                 Text(explanation, color = CinemaPalette.Text, style = MaterialTheme.typography.bodySmall)
+                Text(option.informationSummary, color = CinemaPalette.Muted, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
