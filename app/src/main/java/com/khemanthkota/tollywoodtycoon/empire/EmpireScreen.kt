@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -360,6 +361,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         })
     val visibleDeadlines = remember(save, acknowledgedDeadlines) { activeDeadlines(save) }
     val simulationSpeed = effectiveSpeed(save)
+    val pausedDeadline = visibleDeadlines.firstOrNull { deadline ->
+        guard == DeadlineGuard.PAUSE && deadline.urgency(save.gameDay) == DeadlineUrgency.CRITICAL &&
+            deadline.token(save.gameDay) !in overriddenDeadlines
+    }
     val firstDeadline = visibleDeadlines.firstOrNull()?.token(save.gameDay)
     LaunchedEffect(firstDeadline, foreground) {
         if (firstDeadline != null && foreground && !save.hasBlockingProductionEvent()) {
@@ -666,10 +671,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         var showFinances by remember { mutableStateOf(false) }
         var showHelp by remember { mutableStateOf(false) }
-        EmpireToolbar(save.gameDay, simulationSpeed, studioSpendingCash, { if (loaded.isSuccess) chooseDeadlineSpeed(it) }, onGames,
-            { showFinances = true }, { audio.cue(); audioSettings = true }, { deadlineSettingsOpen = true }, { learningOpen = true }, { showHelp = true })
+        var setupGuide by rememberSaveable { mutableStateOf(showSetup) }
+        val displayedSpeed = if (incidentPending) 0 else simulationSpeed
+        EmpireToolbar(save.gameDay, displayedSpeed, studioSpendingCash, { if (loaded.isSuccess) chooseDeadlineSpeed(it) }, onGames,
+            { showFinances = true }, { audio.cue(); audioSettings = true }, { deadlineSettingsOpen = true }, { learningOpen = true }, { showHelp = true },
+            showSpeedHelp = c.difficulty == EconomicDifficulty.ACCESSIBLE && c.completed == 0)
         if (showCraftLessons) EmpireCraftLessons { showCraftLessons = false }
-        if (showHelp) EmpireBeginnerHelp(tab, save, { showHelp = false; learningOpen = true }) { showHelp = false }
+        if (showHelp) EmpireBeginnerHelp(
+            tab, save, displayedSpeed, pausedDeadline,
+            onSetup = { showHelp = false; clockSpeed = 0; setupGuide = true },
+            onLearn = { showHelp = false; learningOpen = true },
+            onClose = { showHelp = false },
+        )
+        if (setupGuide) StudioSetupGuide(
+            onOpenCrafts = { setupGuide = false; tab = "Studio"; openCraftStaff() },
+            onClose = { setupGuide = false },
+        )
         if (learningOpen) EmpireLearningCenter { learningOpen = false }
         val cashNotice = store.notice
         var showCashNotice by remember { mutableStateOf(false) }
@@ -779,12 +796,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         if (c.difficulty != EconomicDifficulty.EXPERT) {
             EmpirePanel(accent = EmpireMint) {
                 Text("Next step", color = EmpireMint, style = MaterialTheme.typography.titleSmall)
-                Text(beginnerNextAction(tab, save, simulationSpeed))
-                if (tab != "Produce" && (pending != null || save.slots.movies.isNotEmpty())) {
+                Text(beginnerNextAction(tab, save, displayedSpeed, pausedDeadline))
+                if (pausedDeadline != null && !incidentPending) {
+                    TextButton(onClick = { reviewDeadline(pausedDeadline) }) { Text("Review deadline") }
+                } else if (tab != "Produce" && (pending != null || save.slots.movies.isNotEmpty())) {
                     TextButton(onClick = { tab = "Produce" }) { Text("Open production") }
-                } else if (tab == "Produce" && pending != null && !incidentPending && simulationSpeed == 0 &&
-                    save.gameDay < save.stageReadyDay && visibleDeadlines.none { it.urgency(save.gameDay) == DeadlineUrgency.CRITICAL }) {
-                    TextButton(onClick = { chooseDeadlineSpeed(1) }) { Text("Resume at 1×") }
+                } else if (tab == "Produce" && pending != null && !incidentPending && displayedSpeed == 0 &&
+                    nextProductionClockDay(save.stage, save.gameDay, save.stageReadyDay, save.releaseDay) != null) {
+                    TextButton(onClick = { chooseDeadlineSpeed(1) }) { Text("Resume Production · 1×") }
                 } else if (tab == "Studio" && save.history.any { it.exhibition?.complete == false }) {
                     TextButton(onClick = { tab = "Career" }) { Text("See box office and payments") }
                 } else if (tab == "Studio" && c.completed == 0) {
@@ -831,13 +850,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         Text("Difficulty · ${c.difficulty.playerLabel}")
         Text(c.difficulty.informationSummary, style = MaterialTheme.typography.bodySmall)
         if (save.requiresOwnedCrew) {
-            var setupGuide by remember { mutableStateOf(showSetup) }
             EmpireGameplayAction("Studio setup guide", "Learn which jobs to fund, how to save money for the movie, and how to start your first film.",
                 onClick = { clockSpeed = 0; setupGuide = true })
-            if (setupGuide) StudioSetupGuide(
-                onOpenCrafts = { setupGuide = false; openCraftStaff() },
-                onClose = { setupGuide = false },
-            )
         }
         if (canSelectDifficulty) {
             var chooseDifficulty by remember { mutableStateOf(false) }
@@ -952,9 +966,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         else -> "Ready to continue"
                     }
                     Text(activity, color = Color.White)
-                    if (remaining > 0 && simulationSpeed == 0 && queuedEvent == null) {
-                        Text("The movie clock is paused. At 1×, time moves at normal speed.", color = Color.White)
-                        Button(onClick = { chooseDeadlineSpeed(1) }) { Text("Resume Production · 1×") }
+                    if (c.difficulty == EconomicDifficulty.EXPERT && displayedSpeed == 0 && !incidentPending &&
+                        nextProductionClockDay(stage, save.gameDay, save.stageReadyDay, save.releaseDay) != null) {
+                        if (pausedDeadline != null) {
+                            Text("The clock is paused for an urgent deadline.", color = Color.White)
+                            Button(onClick = { reviewDeadline(pausedDeadline) }) { Text("Review deadline") }
+                        } else {
+                            Button(onClick = { chooseDeadlineSpeed(1) }) { Text("Resume Production · 1×") }
+                        }
                     }
                     Spacer(Modifier.height(8.dp))
                     Text("Production work: ${(overall*100).toInt()}%", color = Color.White)

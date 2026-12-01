@@ -30,6 +30,7 @@ internal fun EmpireToolbar(
     onDeadlineSettings: () -> Unit,
     onLearning: () -> Unit,
     onHelp: () -> Unit,
+    showSpeedHelp: Boolean = false,
 ) {
     var speedMenu by remember { mutableStateOf(false) }
     var studioMenu by remember { mutableStateOf(false) }
@@ -48,7 +49,14 @@ internal fun EmpireToolbar(
                 DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
                     simulationSpeeds.forEach { option ->
                         DropdownMenuItem(
-                            text = { Text(if (option == 0) "Pause" else "${option}×") },
+                            text = {
+                                Column {
+                                    Text(if (option == 0) "Pause" else "${option}×")
+                                    if (showSpeedHelp) Text(clockOptionHelp(option),
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                            },
+                            trailingIcon = if (speed == option) ({ Text("✓", color = MaterialTheme.colorScheme.primary) }) else null,
                             onClick = { onSpeed(option); speedMenu = false }
                         )
                     }
