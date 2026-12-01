@@ -11,6 +11,7 @@ internal object StudioEvents {
         rosterSeed: Int = seed,
         market: GenerationalRoster? = null,
         form: (Talent) -> Int = { 0 },
+        lastLeadFee: (Talent) -> Int? = { null },
     ): Pair<List<RivalStudio>, List<RivalFilmCredit>> {
         val liveMarket by lazy { market ?: GenerationalRoster.onDay(day, rosterSeed) }
         val recentForm = mutableMapOf<Talent, Int>()
@@ -21,9 +22,9 @@ internal object StudioEvents {
             val revenue = budget * rng.nextInt(40,181)/100
             if (budget > 0) {
                 rivalFilmCredit(rival, day, seed, budget.toInt(), revenue.toInt(), rosterSeed,
-                    if (day >= 0) liveMarket else null) { talent ->
-                    recentForm.getOrPut(talent) { form(talent) }
-                }?.let(releases::add)
+                    if (day >= 0) liveMarket else null,
+                    form = { talent -> recentForm.getOrPut(talent) { form(talent) } },
+                    lastLeadFee = lastLeadFee)?.let(releases::add)
             }
             rival.copy(cash=(rival.cash.toLong()-budget+revenue).coerceIn(0,Int.MAX_VALUE.toLong()).toInt(),
                 preferredGenre=if(rng.nextInt(100)<20) Genre.values().random(rng) else rival.preferredGenre)

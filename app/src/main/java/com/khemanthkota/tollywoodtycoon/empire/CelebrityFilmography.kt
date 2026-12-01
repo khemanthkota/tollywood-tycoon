@@ -77,6 +77,7 @@ internal fun rivalFilmCredit(
     rosterSeed: Int = seed,
     market: GenerationalRoster? = null,
     form: (Talent) -> Int = { 0 },
+    lastLeadFee: (Talent) -> Int? = { null },
 ): RivalFilmCredit? {
     val random = Random(seed xor day xor rival.name.hashCode())
     val genre = rival.preferredGenre
@@ -105,7 +106,7 @@ internal fun rivalFilmCredit(
         talentRemuneration(talent, stage(talent), recentForm(talent), rivalBid = 0)
     }
     fun supportFee(role: SupportingRole, talent: Talent) =
-        supportingRemuneration(role, talent, quote(talent), recentForm(talent)).feeLakh
+        supportingRemuneration(role, talent, quote(talent), recentForm(talent), lastLeadFee(talent)).feeLakh
     val principals = roster.performers.filter { !it.requiresScouting && stage(it) != TalentCareerStage.RETIRED }
     val actorFloor = principals.filter { it.role == LeadRole.ACTOR }.minOfOrNull { quote(it).total }
     val actressFloor = principals.filter { it.role == LeadRole.ACTRESS }.minOfOrNull { quote(it).total }
@@ -161,7 +162,7 @@ internal fun rivalFilmCredit(
         RivalSupportingCredit(performer, role, stage(performer) == TalentCareerStage.RETIRED)
     }
     return RivalFilmCredit(day, rival.name, title, genre, budget, revenue * 2, revenue - budget, reception,
-        FilmCredits(actor, actress, director), supporting)
+        FilmCredits(actor, actress, director, actor?.let { quote(it).total }, actress?.let { quote(it).total }), supporting)
 }
 
 private fun List<Talent>.rivalPick(random: Random, weight: (Talent) -> Int): Talent? {

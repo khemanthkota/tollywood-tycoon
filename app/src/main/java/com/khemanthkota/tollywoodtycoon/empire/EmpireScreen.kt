@@ -487,7 +487,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             } else finance
             val (rivals, rivalReleases) = if (BusinessCalendar.monthBoundary(day)) {
                 StudioEvents.settleRivalMonth(save.career.rivals, day, save.career.seed, save.rosterSeed,
-                    form = save::talentCareerForm)
+                    form = save::talentCareerForm, lastLeadFee = save::lastPaidLeadFee)
             } else {
                 save.career.rivals to emptyList()
             }
@@ -604,13 +604,20 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay
                 }?.let { talent to it }
             }
-            val discount = agreements.sumOf { (talent, agreement) ->
+            val leadDiscounts = agreements.associate { (talent, agreement) ->
                 val booked = if (!p.plan.itemizedBudget) talent.fee
                     else if (talent == p.plan.cast) p.plan.primaryLeadFee else p.plan.otherLeadFee
-                (booked - agreement.fee).coerceAtLeast(0)
+                talent to (booked - agreement.fee).coerceAtLeast(0)
             }
+            val discount = leadDiscounts.values.sum()
             val projectedFilm = rawFilm.copy(
                 cost = rawFilm.cost - discount,
+                credits = rawFilm.credits?.let { credits ->
+                    credits.copy(
+                        actorFeeLakh = credits.actorFeeLakh?.minus(leadDiscounts[credits.leadActor] ?: 0),
+                        actressFeeLakh = credits.actressFeeLakh?.minus(leadDiscounts[credits.leadActress] ?: 0),
+                    )
+                },
                 performance = rawFilm.performance?.let { details ->
                     if (discount == 0 || details.costItems.isEmpty()) details
                     else details.copy(costItems = details.costItems + ("Talent agreement discounts" to -discount))

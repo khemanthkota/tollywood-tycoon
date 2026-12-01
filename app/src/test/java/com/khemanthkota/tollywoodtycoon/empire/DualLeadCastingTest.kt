@@ -25,8 +25,8 @@ class DualLeadCastingTest {
         val soloFilm = EmpireEngine.finish(career, EmpireEngine.start(career, solo, script = StoryScript.RETURN_TICKET)).second
         assertEquals(plan.budget, film.cost)
         assertTrue(film.quality > soloFilm.quality)
-        assertEquals(FilmCredits(actor, actress, Director.DEBUT), film.credits)
-        assertEquals(FilmCredits(actor, null, Director.DEBUT), soloFilm.credits)
+        assertEquals(FilmCredits(actor, actress, Director.DEBUT, plan.primaryLeadFee, plan.otherLeadFee), film.credits)
+        assertEquals(FilmCredits(actor, null, Director.DEBUT, solo.primaryLeadFee), soloFilm.credits)
     }
 
     @Test fun posterCreditsRetainStoryAndHybridTreatment() {

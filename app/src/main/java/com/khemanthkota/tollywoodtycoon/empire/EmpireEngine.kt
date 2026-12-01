@@ -166,7 +166,9 @@ object EmpireEngine {
             (choice?.delay ?: 0) + production.eventLedger.delayDays, genre = p.genre,
             productionDecisions = production.eventLedger.decisions,
             supportingCast = p.supportingCast,
-            credits = FilmCredits(p.leadActor, p.leadActress, p.director),
+            credits = FilmCredits(p.leadActor, p.leadActress, p.director,
+                if (p.leadActor == p.cast) p.primaryLeadFee else p.leadActor?.let { p.otherLeadFee },
+                if (p.leadActress == p.cast) p.primaryLeadFee else p.leadActress?.let { p.otherLeadFee }),
             posterGenre = p.hybrid?.genres?.firstOrNull { it == StoryGenre.SCI_FI || it == StoryGenre.HISTORICAL },
             posterStory = production.script,
             performance = FilmPerformance(

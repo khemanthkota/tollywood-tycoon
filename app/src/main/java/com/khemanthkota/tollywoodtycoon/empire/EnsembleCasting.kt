@@ -11,7 +11,7 @@ enum class SupportingRole(val label: String, private val feePercent: Int, privat
 }
 
 data class SupportingCastMember(val role: SupportingRole, val talent: Talent, val feeLakh: Int) {
-    init { require(feeLakh in 1..(talent.fee * 2)) }
+    init { require(feeLakh in 0..(talent.fee * 2)) }
 }
 
 internal data class SupportingCharacter(val description: String, val specialty: Genre) {
@@ -104,20 +104,21 @@ internal fun Save.leadRemuneration(talent: Talent, form: Int = talentCareerForm(
     talentRemuneration(talent, careerStage(talent, gameDay, rosterSeed, form), form,
         StudioEvents.rivalBid(career.rivals, talent, gameDay, career.seed))
 
-internal fun supportingRemuneration(role: SupportingRole, talent: Talent, quote: TalentRemuneration, form: Int): SupportingCastMember {
+internal fun supportingRemuneration(role: SupportingRole, talent: Talent, quote: TalentRemuneration, form: Int, lastLeadFee: Int? = null): SupportingCastMember {
     val rate = when (role) {
         SupportingRole.CO_LEAD -> 55
         SupportingRole.SUPPORTING -> 26
         SupportingRole.ANTAGONIST -> if (form >= 3) 39 else 32
     }
-    val estimated = (quote.total * rate + 99) / 100
-    val fee = if (rate <= 33) estimated.coerceAtMost(quote.total / 3) else estimated
+    val benchmark = if (role == SupportingRole.CO_LEAD) quote.total else lastLeadFee ?: quote.total
+    val estimated = ((benchmark.toLong() * rate + 99) / 100).toInt()
+    val fee = if (rate <= 33) estimated.coerceAtMost(benchmark / 3) else estimated
     return SupportingCastMember(role, talent, fee)
 }
 
 internal fun Save.quoteSupportingCast(role: SupportingRole, talent: Talent): SupportingCastMember {
     val form = talentCareerForm(talent)
-    return supportingRemuneration(role, talent, leadRemuneration(talent, form), form)
+    return supportingRemuneration(role, talent, leadRemuneration(talent, form), form, lastPaidLeadFee(talent))
 }
 
 internal const val CHEMISTRY_TEST_COST = 6
