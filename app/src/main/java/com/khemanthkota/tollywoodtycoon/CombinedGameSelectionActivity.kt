@@ -50,6 +50,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                         GameTile("✦", "Trivia Break", "Answer questions about movies.", Color(0xFF295955)) { legacy("trivia.html") }
                         GameTile("◆", "Cinema Codewords", "Give clues and guess as a team.", Color(0xFF633A6B)) { legacy("cinema-codewords.html") }
                         TextButton(onClick = { legacy("party-modes.html") }) { Text("TV and LAN party play", color = CinemaPalette.Gold) }
+                        TextButton(onClick = { legacy("privacy.html") }) { Text("Privacy policy", color = CinemaPalette.Gold) }
                     }
                 }
             }

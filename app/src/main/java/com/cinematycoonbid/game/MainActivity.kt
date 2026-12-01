@@ -195,6 +195,7 @@ class MainActivity : ComponentActivity() {
                     view?.url?.substringBefore('?') in setOf(
                         "file:///android_asset/trivia.html",
                         "file:///android_asset/cinema-codewords.html",
+                        "file:///android_asset/privacy.html",
                     )) {
                     finish()
                     return true
@@ -246,7 +247,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val page = intent.getStringExtra("game_page")
-            ?.takeIf { it in setOf("index.html", "trivia.html", "cinema-codewords.html", "party-modes.html") }
+            ?.takeIf { it in setOf("index.html", "trivia.html", "cinema-codewords.html", "party-modes.html", "privacy.html") }
             ?: "index.html"
         val restartUrl = bundledGameUrl(savedInstanceState?.getString("last_game_url")) ?: "file:///android_asset/$page"
         val history = savedInstanceState?.getBundle("web_history")
