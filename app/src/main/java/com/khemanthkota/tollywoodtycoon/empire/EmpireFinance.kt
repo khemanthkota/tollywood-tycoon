@@ -17,8 +17,9 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
         return copy(cash=cash+amount,loans=loans+StudioLoan(id,amount,amount,difficulty.loanRateBps(credibility),months))
     }
     fun month():FinanceLedger {
-        var balance=cash
-        var arrears=overdue
+        val overduePayment = minOf(overdue.coerceAtLeast(0), cash.coerceAtLeast(0))
+        var balance = cash - overduePayment
+        var arrears = overdue - overduePayment
         val next=loans.map { loan ->
             if(loan.outstanding==0) loan else {
                 val principal=(loan.outstanding.toLong()+loan.monthsRemaining.coerceAtLeast(1)-1)/loan.monthsRemaining.coerceAtLeast(1)
