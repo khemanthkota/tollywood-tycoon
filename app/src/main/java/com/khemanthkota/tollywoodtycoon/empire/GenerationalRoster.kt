@@ -86,7 +86,8 @@ internal fun Save.talentCareerForm(talent: Talent): Int {
             it.supportingCast.any { cast -> cast.talent == talent } }
         .mapNotNull { film -> film.commercialOutcome?.let { film.actualReleaseDay to it } }
     val rivalFilms = rivalFilmCredits.asSequence().filter { it.day in earliest..gameDay }
-        .filter { it.credits.leadActor == talent || it.credits.leadActress == talent }
+        .filter { it.credits.leadActor == talent || it.credits.leadActress == talent ||
+            it.supportingCast.any { cast -> cast.talent == talent } }
         .mapNotNull { film ->
             FilmCommercialOutcome.classify(film.profit.toLong(), film.budget.toLong())?.let { film.day to it }
         }

@@ -46,13 +46,15 @@ class CareerStoreTest {
             val releaseDay = StoryMarketplace.nextRotation(starting.gameDay)
             val (rivals, credits) = StudioEvents.settleRivalMonth(updated.career.rivals, releaseDay, updated.career.seed)
             assertTrue(store.write(updated.copy(gameDay = releaseDay, rivalFilmCredits = credits,
-                career = updated.career.copy(rivals = rivals))))
+                career = updated.career.copy(rivals = rivals, seed = updated.rosterSeed xor 313))))
 
             val restored = CareerStore(context, slot.id).load()
             assertEquals(updated.career.cash, restored.career.cash)
             assertEquals(EconomicDifficulty.EXPERT, restored.career.difficulty)
             assertEquals(updated.storyLibrary, restored.storyLibrary)
             assertEquals(credits, restored.rivalFilmCredits)
+            assertEquals(updated.rosterSeed, restored.rosterSeed)
+            assertNotEquals(restored.career.seed, restored.rosterSeed)
             assertFalse(StoryMarketplace.isOffered(story, restored.gameDay))
         } finally {
             slots.delete(slot.id)

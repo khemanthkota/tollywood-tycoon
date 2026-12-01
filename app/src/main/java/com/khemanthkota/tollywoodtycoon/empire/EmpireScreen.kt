@@ -1403,10 +1403,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             EmpirePanel(accent = if (remaining < 0) EmpireCoral else EmpireMint) {
                 Text("Live movie estimate · ₹${estimated}L")
                 Text("Cast: ${cast.displayName} ₹${leadFee}L · ${leadActress.displayName} ₹${actressFee}L")
-                Text("Director: ${director.displayName} ₹${directorFee}L")
-                supportingCast.forEach { Text("${it.talent.displayName} · ${it.role.label} ₹${it.feeLakh}L") }
                 if (leadQuote.comeback) Text("${cast.displayName} · Comeback lead quote")
                 if (actressQuote.comeback) Text("${leadActress.displayName} · Comeback lead quote")
+                Text("Director: ${director.displayName} ₹${directorFee}L")
+                supportingCast.forEach { Text("${it.talent.displayName} · ${it.role.label} ₹${it.feeLakh}L") }
                 Text("Crew ₹${sourcing.cost - marketing}L · Marketing and release ₹${marketing}L")
                 Text("Core operations ₹60L · Screen test ₹${testCost}L · Contingency ₹${contingency}L")
                 script?.let { Text("Story rights ₹${it.fee}L paid earlier · no new charge") }
