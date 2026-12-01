@@ -49,7 +49,12 @@ internal fun rivalFilmCredit(rival: RivalStudio, day: Int, seed: Int, budget: In
     val genre = rival.preferredGenre
     val titles = rivalTitles.getValue(genre)
     val title = titles[Math.floorMod(day / 28 + rival.name.hashCode(), titles.size)]
-    val market = GenerationalRoster.onDay(day, seed)
+    val market = if (day < 0) {
+        // The seeded pre-career archive keeps the original credit assignments.
+        GenerationalRoster(Talent.entries.take(100), Director.entries.take(50))
+    } else {
+        GenerationalRoster.onDay(day, seed)
+    }
     fun lead(role: LeadRole): Talent = market.performers.filter {
         it.role == role && !it.requiresScouting && it != Talent.NEWCOMER && it.fee <= budget &&
             genre in it.performanceSpecialties()

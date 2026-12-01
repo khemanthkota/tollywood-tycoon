@@ -40,7 +40,7 @@ class TalentScoutingTest {
 
     @Test fun slateExhaustsAfterEveryProspectIsScouted() {
         var roster = TalentRoster()
-        val prospectCount = Talent.entries.count { it.requiresScouting }
+        val prospectCount = GenerationalRoster.onDay(0, seed = 7).performers.count { it.requiresScouting }
         repeat(prospectCount) { session ->
             val day = session * TalentRoster.SCOUT_INTERVAL
             val prospect = checkNotNull(roster.prospect(seed = 7, day, completedFilms = 16))
