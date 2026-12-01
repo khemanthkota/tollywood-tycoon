@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GenerationalProductionTest {
-    @Test fun oneStudioGreenlightsAndSettlesFundedProductionsAcrossThirteenDecades() {
+    @Test fun oneStudioGreenlightsAndSettlesThirteenFilmsOverOneHundredTwentyYears() {
         var save = newStudioSave(198)
         val castSeen = mutableSetOf<Talent>()
         val cashAtStart = save.career.cash.toLong()
@@ -29,12 +29,32 @@ class GenerationalProductionTest {
             val sourcing = CraftSourcingPlan(emptyMap()).autoPlan(CraftStage.PRE_PRODUCTION,
                 (save.career.cash - plan.chargeableBase).toLong(), plan.budget, market)
             val greenlit = requireNotNull(save.greenlight(plan, null, premise, day + 90, sourcing)) { "Year $year" }
-            val (settled, film) = EmpireEngine.finish(greenlit.career, requireNotNull(greenlit.pending), crafts = greenlit.crafts)
+            var movie = requireNotNull(greenlit.pending)
+            for (stage in 0..3) {
+                var decisionDay = day + listOf(15, 60, 80, 93)[stage] + movie.eventLedger.delayDays
+                while (!ProductionEventSchedule.complete(stage, movie)) {
+                    val event = requireNotNull(ProductionEventSchedule.due(stage, movie, decisionDay, decisionDay, decisionDay))
+                    val allowance = greenlit.career.cash - plan.chargeableBase - sourcing.cost - movie.eventLedger.totalCost - 15
+                    val choice = requireNotNull(event.affordableFirstFilmChoice(allowance))
+                    movie = movie.copy(eventLedger = movie.eventLedger.queue(event).resolve(event, choice.id, decisionDay, allowance))
+                    decisionDay += choice.delay
+                }
+            }
+            val earliest = day + 93 + movie.eventLedger.delayDays
+            val calendar = ReleaseSeasonPlanner.around(earliest, "Telugu", 0)
+            val forecast = (earliest..earliest + 21).map {
+                calendar.forecast(it, "Telugu", movie.releaseAppeal(), 100, genre = genre)
+            }.maxBy { it.occupancy * it.availableScreens }
+            val rights = OttValuation.openOffers(greenlit.copy(pending = movie, stage = 3, gameDay = forecast.day,
+                releaseDay = forecast.day)).filterNot { it.offer.directStreaming }.maxBy { it.offer.guaranteedLakh }.offer
+            val response = Response.REPAIR.takeIf { movie.event }
+            val (settled, film) = EmpireEngine.finishWithRights(greenlit.career, movie, response, greenlit.crafts,
+                RightsBook().accept(rights), forecast)
             assertEquals(film.cost, film.performance!!.costItems.values.sum())
             assertEquals(save.career.cash + film.revenue - film.cost, settled.cash)
             netFilmIncome += film.profit
             castSeen += listOf(actor, actress)
-            save = save.copy(career = settled, history = save.history + film.copy(actualReleaseDay = day + 90))
+            save = save.copy(career = settled, history = save.history + film.copy(actualReleaseDay = forecast.day))
         }
         assertEquals(13, save.history.size)
         assertEquals(cashAtStart + netFilmIncome, save.career.cash.toLong())

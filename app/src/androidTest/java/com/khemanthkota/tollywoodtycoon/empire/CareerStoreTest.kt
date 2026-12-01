@@ -45,7 +45,9 @@ class CareerStoreTest {
             val updated = requireNotNull(starting.acquireStory(story, starting.career.cash.toLong()))
             val releaseDay = StoryMarketplace.nextRotation(starting.gameDay)
             val (rivals, credits) = StudioEvents.settleRivalMonth(updated.career.rivals, releaseDay, updated.career.seed)
-            assertTrue(store.write(updated.copy(gameDay = releaseDay, rivalFilmCredits = credits,
+            val olderFilm = FilmResult("Historical fee", 82, 320, 0, 145, 90, 0,
+                credits = FilmCredits(Talent.NEWCOMER, null, Director.DEBUT, actorFeeLakh = 27))
+            assertTrue(store.write(updated.copy(gameDay = releaseDay, rivalFilmCredits = credits, history = listOf(olderFilm),
                 career = updated.career.copy(rivals = rivals, seed = updated.rosterSeed xor 313))))
 
             val restored = CareerStore(context, slot.id).load()
@@ -53,6 +55,7 @@ class CareerStoreTest {
             assertEquals(EconomicDifficulty.EXPERT, restored.career.difficulty)
             assertEquals(updated.storyLibrary, restored.storyLibrary)
             assertEquals(credits, restored.rivalFilmCredits)
+            assertEquals(olderFilm.credits, restored.history.single().credits)
             assertEquals(updated.rosterSeed, restored.rosterSeed)
             assertNotEquals(restored.career.seed, restored.rosterSeed)
             assertFalse(StoryMarketplace.isOffered(story, restored.gameDay))
