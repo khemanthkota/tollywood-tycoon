@@ -42,6 +42,7 @@ internal fun EmpireMovieLibrary(
     deadline: SimulationDeadline?,
     onDeadlineReached: () -> Unit,
     availableCash: Long,
+    difficulty: EconomicDifficulty,
     onDistribution: (Int, DistributionAction) -> Unit,
     offers: @Composable (Int, FilmResult) -> Unit,
 ) {
@@ -81,7 +82,9 @@ internal fun EmpireMovieLibrary(
             outcome = selected
             page = 0
         }
-        LibraryMenu(order.label, MovieLibraryOrder.entries, MovieLibraryOrder::label) { selected ->
+        LibraryMenu(order.label, MovieLibraryOrder.entries.filter {
+            difficulty != EconomicDifficulty.EXPERT || it != MovieLibraryOrder.QUALITY
+        }, MovieLibraryOrder::label) { selected ->
             order = selected
             page = 0
         }
@@ -92,7 +95,7 @@ internal fun EmpireMovieLibrary(
             DeadlineAnchor(deadline?.takeIf { it.filmIndex == index }, onDeadlineReached)
             val film = history[index]
             val openOffers = PostReleaseStreaming.openRound(film, gameDay) != null
-            MovieLibraryCard(film, finances[index], openOffers) { offersIndex = index }
+            MovieLibraryCard(film, finances[index], openOffers, difficulty) { offersIndex = index }
             val run = film.exhibition?.takeUnless { it.complete }
             val distribution = run?.distribution
             if (run != null && distribution != null) {
@@ -165,7 +168,7 @@ private fun <T> LibraryMenu(label: String, items: List<T>, name: (T) -> String, 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasOffers: Boolean, onOpenOffers: () -> Unit) {
+private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasOffers: Boolean, difficulty: EconomicDifficulty, onOpenOffers: () -> Unit) {
     var showFinances by remember { mutableStateOf(false) }
     var showDecisions by remember { mutableStateOf(false) }
     val credits = film.credits
@@ -194,7 +197,7 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
                 Text(result + (finances.roiPercent?.let { " · $it% ROI" } ?: ""),
                     color = if (finances.recognizedProfit < 0) EmpireCoral else EmpireMint)
             }
-            Text("Production quality ${film.quality}/100")
+            difficulty.planningRating(film.quality)?.let { Text("Production · $it") }
             film.performance?.takeUnless { it.directStreaming }?.audienceResponse?.let {
                 Text("Audience word of mouth · ${performanceLabel(it)}")
             }
@@ -206,20 +209,20 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
                 if (hasOffers) TextButton(onClick = onOpenOffers) { Text("OTT offers") }
             }
     }
-    if (showDecisions) ProductionDecisionHistory(film) { showDecisions = false }
+    if (showDecisions) ProductionDecisionHistory(film, difficulty) { showDecisions = false }
     if (showFinances) {
-        FilmLibraryFinances(film, finances) { showFinances = false }
+        FilmLibraryFinances(film, finances, difficulty) { showFinances = false }
     }
 }
 
 @Composable
-private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, onClose: () -> Unit) {
+private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, difficulty: EconomicDifficulty, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("${film.title} performance") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilmPerformanceSummary(film, finances)
+                FilmPerformanceSummary(film, finances, difficulty)
                 HorizontalDivider()
                 Text("Theatrical gross ₹${finances.theatricalGross}L")
                 Text("Studio share of box office ₹${finances.studioBoxOfficeShare}L")

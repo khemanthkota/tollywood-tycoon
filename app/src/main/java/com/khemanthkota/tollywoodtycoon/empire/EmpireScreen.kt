@@ -732,7 +732,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         Text("OTT revenue included at release · ₹${film.rights} lakh")
                     }
                     film.commercialOutcome?.let { Text("Commercial result · ${it.label}") }
-                    Text("Quality ${film.quality}/100")
+                    save.career.difficulty.planningRating(film.quality)?.let { Text(it) }
                     film.performance?.takeUnless { it.directStreaming }?.audienceResponse?.let {
                         Text("Audience word of mouth · ${performanceLabel(it)}")
                     }
@@ -1657,6 +1657,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 deadline = deadlineJump?.takeIf { it.destination == DeadlineDestination.LIBRARY },
                 onDeadlineReached = { deadlineJump = null },
                 availableCash = studioSpendingCash,
+                difficulty = c.difficulty,
                 onDistribution = { index, action ->
                     save.manageDistribution(index, action, studioSpendingCash)?.let { updated ->
                         val reason = if (action == DistributionAction.PROMOTE) "Theatrical promotion" else "Screen allocation"

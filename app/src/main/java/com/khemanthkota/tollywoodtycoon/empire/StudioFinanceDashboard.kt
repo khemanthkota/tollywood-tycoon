@@ -140,16 +140,18 @@ private fun CashStatement(label: String, totals: Pair<Long, Long>) {
 }
 
 @Composable
-internal fun FilmPerformanceSummary(film: FilmResult, finances: FilmProfitAndLoss) {
+internal fun FilmPerformanceSummary(film: FilmResult, finances: FilmProfitAndLoss, difficulty: EconomicDifficulty) {
     val details = film.performance
     film.exhibition?.let {
         Text(if (it.complete) "Theatrical run complete"
             else "Theatrical run · Day ${it.daysCollected} of ${ExhibitionRun.DURATION} · Figures to date")
     }
-    Text("Production quality ${film.quality}/100")
+    difficulty.planningRating(film.quality)?.let { Text("Production · $it") }
     film.commercialOutcome?.let { Text("Commercial result · ${it.label}") }
     if (EmpireMastery.isHit(film)) Text("Qualifies for genre mastery")
-    EmpireInfo("Production quality", "Craft, casting and production decisions shape the quality score. Even a 97/100 film can lose money if studio receipts fall short of its cost.")
+    if (difficulty != EconomicDifficulty.EXPERT) {
+        EmpireInfo("Production quality", "Craft, casting and production decisions shape your film. A well-made film can still lose money if studio receipts fall short of its cost.")
+    }
     if (details != null) {
         val budgetDifference = finances.productionCost - details.approvedBudget
         val budgetStatus = when {
@@ -158,8 +160,10 @@ internal fun FilmPerformanceSummary(film: FilmResult, finances: FilmProfitAndLos
             else -> "Under by ₹${-budgetDifference}L"
         }
         Text("Approved budget ₹${details.approvedBudget}L · $budgetStatus")
-        details.storyFit?.let { Text("Lead story fit · ${performanceLabel(it)}") }
-        Text("Lead drawing power ${details.leadAppeal}/100")
+        if (difficulty != EconomicDifficulty.EXPERT) {
+            details.storyFit?.let { Text("Lead story fit · ${performanceLabel(it)}") }
+            Text("Lead drawing power ${details.leadAppeal}/100")
+        }
         if (details.directStreaming) {
             Text("The film premiered exclusively on streaming.")
         } else {

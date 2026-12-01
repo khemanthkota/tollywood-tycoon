@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun ProductionDecisionHistory(film: FilmResult, onClose: () -> Unit) {
+internal fun ProductionDecisionHistory(film: FilmResult, difficulty: EconomicDifficulty, onClose: () -> Unit) {
     val history = film.productionDecisions
     val stages = remember(history) {
         history.sortedBy { it.day }.groupBy { EmpireEventCatalog.find(it.eventId)?.stage }
@@ -47,8 +47,9 @@ internal fun ProductionDecisionHistory(film: FilmResult, onClose: () -> Unit) {
                                 Text(event?.title ?: decision.eventId, style = MaterialTheme.typography.titleSmall)
                                 Text(empireCalendarDate(decision.day), style = MaterialTheme.typography.labelMedium)
                                 Text(choice?.label ?: decision.choiceId, style = MaterialTheme.typography.bodyMedium)
-                                Text("₹${decision.cost}L · Quality potential ${decision.quality} · ${decision.delay}d delay",
-                                    style = MaterialTheme.typography.labelMedium)
+                                val effects = listOfNotNull("₹${decision.cost}L", difficulty.eventQuality(decision.quality),
+                                    "${decision.delay}d delay")
+                                Text(effects.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
