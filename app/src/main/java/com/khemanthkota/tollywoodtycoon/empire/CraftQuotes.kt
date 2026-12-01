@@ -18,6 +18,7 @@ internal data class CraftQuoteMarket(
     val craftAssets: CraftAssets = CraftAssets(),
     val exemptions: Set<FilmCraft> = emptySet(),
     val itemized: Boolean = false,
+    val supplierRelationships: StudioRelationships = StudioRelationships(),
 ) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
@@ -46,7 +47,10 @@ internal data class CraftQuoteMarket(
         val rng = Random((day / 7) xor (role.ordinal * 0x26CB) xor (source.ordinal * 0x2D47))
         if (rng.nextInt(9) == 0 && (!requiresOwnedCrew || source == CraftInvestment.FREELANCE)) return null
         val names = if (source == CraftInvestment.OUTSOURCED) options.second else options.first
-        return CraftQuote(fee(role, source), names[rng.nextInt(names.size)])
+        val name = names[rng.nextInt(names.size)]
+        val standard = fee(role, source)
+        val loyalty = if (itemized) (supplierRelationships.score(name) - 50).coerceIn(0, 50) / 3 else 0
+        return CraftQuote((standard.toLong() * (100 - loyalty) / 100).toInt().coerceAtLeast(2), name)
     }
 
     fun qualitySignal(role: FilmCraft, source: CraftInvestment): Int =

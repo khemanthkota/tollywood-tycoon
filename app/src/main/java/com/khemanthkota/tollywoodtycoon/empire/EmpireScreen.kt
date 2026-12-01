@@ -613,9 +613,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             val payroll = monthlyPayroll
             val finance = FinanceLedger(next.cash,save.loans,save.overdue)
-            val reserved = save.slots.movies.sumOf { it.commitment().total + payroll.toLong() + loanReserve }
-            require(finance.cash.toLong() >= reserved) { "Settlement would consume funds reserved for other productions." }
-            val updated = save.copy(relationships = save.ottDeal?.let { save.relationships.change(it.buyer,3) } ?: save.relationships, accounts = save.accounts.record(film.profit.toLong()), career = next.copy(cash=finance.cash), loans=finance.loans, overdue=finance.overdue, history = save.history + film, craftStaff = save.craftStaff.completeFilm(save.crafts), streamingPayments = save.streamingPayments + listOfNotNull(payment), contracts = updatedContracts, pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
+            require(finance.cash.toLong() >= reserves.requiredAfterSettlement) { "Settlement would consume funds reserved for other productions." }
+            val vendorRelationships = p.craftSuppliers.filterKeys {
+                save.crafts[it] in setOf(CraftInvestment.FREELANCE, CraftInvestment.OUTSOURCED)
+            }.values.toSet().fold(save.relationships) { relationships, supplier -> relationships.change(supplier, 3) }
+            val updated = save.copy(relationships = save.ottDeal?.let { vendorRelationships.change(it.buyer, 3) } ?: vendorRelationships, accounts = save.accounts.record(film.profit.toLong()), career = next.copy(cash=finance.cash), loans=finance.loans, overdue=finance.overdue, history = save.history + film, craftStaff = save.craftStaff.completeFilm(save.crafts), streamingPayments = save.streamingPayments + listOfNotNull(payment), contracts = updatedContracts, pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
             if (!store.write(updated, reason = "${film.title} release settlement", known = listOf(
                     "Producer receipts · ${film.title}" to (film.revenue.toLong() - (payment?.amount ?: 0)),
                     "Production expenses · ${film.title}" to -film.cost.toLong(),
@@ -1307,7 +1309,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val contingency = Response.values().minOf { it.cost }
             EmpireBudgetPlanner(budget, { budget = it }, minimum, remuneration,
                 leadFee - cast.fee + actressFee - leadActress.fee, testCost,
-                payrollReserve, loanReserve + otherMovieReserve, contingency, script, firstFilm = c.completed == 0)
+                payrollReserve, loanReserve + otherMovieReserve, reserves.operating, contingency, script, firstFilm = c.completed == 0)
             val castConflicts = (listOf(cast, leadActress) + activeSupporting.values).mapNotNull { actor ->
                 save.slots.bookedProduction(actor)?.let { actor to it }
             }
@@ -1321,7 +1323,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 otherLeadPremiumLakh = actressFee - leadActress.fee, itemizedBudget = true)
             val sourcingBudget = productionFundsAvailable(productionCash, draft.chargeableBase, payrollReserve, contingency = contingency)
             val draftMarket = save.resourceMarket(Production(draft, false, c.seed, script = script))
-            var sourcing by remember(draft, draftMarket) { mutableStateOf(CraftSourcingPlan(emptyMap())) }
+            var sourcing by remember(draftMarket.copy(day = (draftMarket.day / 7) * 7, stageStarts = emptyMap())) { mutableStateOf(CraftSourcingPlan(emptyMap())) }
             var showDraftSourcing by remember { mutableStateOf(false) }
             if (save.requiresOwnedCrew) {
                 EmpireGameplayAction("Plan film crew · ${sourcing.assignments.size}/${FilmCraft.entries.size}",
