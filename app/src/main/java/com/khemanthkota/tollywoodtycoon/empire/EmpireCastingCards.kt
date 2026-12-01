@@ -161,9 +161,7 @@ internal fun EmpireCelebrityProfile(
                             }
                         }
                         else -> {
-                            val years = gameDay.coerceAtLeast(0) / 365
-                            val baseAge = (if (profile.director != null) 30 else 22) + Math.floorMod(profile.name.hashCode(), 13)
-                            Text("${profile.role} · Age ${baseAge + years}", style = MaterialTheme.typography.titleSmall)
+                            Text("${profile.role} · Age ${profile.ageAt(gameDay)}", style = MaterialTheme.typography.titleSmall)
                             Text(profile.biography)
                             Text("Booking fee ₹${profile.fee}L")
                             Text("Films with this studio · $studioFilms")

@@ -13,6 +13,27 @@ internal data class CelebrityProfile(
     val director: Director? = null
 )
 
+internal fun CelebrityProfile.ageAt(gameDay: Int): Int {
+    val startingAge = when (talent) {
+        Talent.NAVEEN_CHERUVU -> 27
+        Talent.AMAR_KORLAKUNTA -> 29
+        Talent.TARUN_VUDATA -> 28
+        Talent.NISHANTH_NEREDU -> 26
+        Talent.RAVI_ANGARAJU -> 29
+        Talent.DHEERAJ_VENIGALLA -> 27
+        Talent.ISHAAN_BODAPATI -> 26
+        Talent.AVANI_MANEPALLI -> 24
+        Talent.SIRI_KOTAGIRI -> 26
+        Talent.IRA_PASUMARTI -> 29
+        else -> when (director) {
+            Director.GIRI_RAMANENI -> 33
+            Director.SUJATA_MUTYALA -> 35
+            else -> (if (director != null) 30 else 22) + Math.floorMod(name.hashCode(), 13)
+        }
+    }
+    return startingAge + (empireCalendarYear(gameDay) - empireCalendarYear(0)).coerceAtLeast(0)
+}
+
 internal fun Talent.profile(): CelebrityProfile {
     val biography = when (this) {
         Talent.NEWCOMER -> "Aadi moved from repertory theater to film after playing a wide-eyed rookie in a regional short."
