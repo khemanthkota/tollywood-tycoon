@@ -33,13 +33,20 @@ import com.khemanthkota.tollywoodtycoon.R
 import kotlinx.coroutines.launch
 
 internal enum class CelebrityAlbum(val label: String) {
-    HEADSHOTS("Headshots"), ACTION("Action"), ROMANCE("Romance"), COMEDY("Comedy"), HISTORICAL("Historical"), SCI_FI("Sci-fi"), DRAMA("Drama")
+    HEADSHOTS("Headshots"), ACTION("Action"), ROMANCE("Romance"), COMEDY("Comedy"), HISTORICAL("Historical"), SCI_FI("Sci-fi"), DRAMA("Drama"),
+    ON_SET("On set"), RED_CARPET("Red carpet"), CANDID("Candid")
 }
 
 internal data class CelebrityPhoto(val album: CelebrityAlbum, @DrawableRes val image: Int)
 
 @DrawableRes
 internal fun CelebrityProfile.portrait(): Int? = when (talent) {
+    Talent.RAVI_ANGARAJU -> R.drawable.empire_portrait_ravi
+    Talent.DHEERAJ_VENIGALLA -> R.drawable.empire_portrait_dheeraj
+    Talent.ISHAAN_BODAPATI -> R.drawable.empire_portrait_ishaan
+    Talent.AVANI_MANEPALLI -> R.drawable.empire_portrait_avani
+    Talent.SIRI_KOTAGIRI -> R.drawable.empire_portrait_siri
+    Talent.IRA_PASUMARTI -> R.drawable.empire_portrait_ira
     Talent.NAVEEN_CHERUVU -> R.drawable.empire_portrait_naveen
     Talent.AMAR_KORLAKUNTA -> R.drawable.empire_portrait_amar
     Talent.TARUN_VUDATA -> R.drawable.empire_portrait_tarun
@@ -73,6 +80,15 @@ internal fun CelebrityProfile.albumPhotos(): List<CelebrityPhoto> = buildList {
     val cover = portrait() ?: return@buildList
     add(CelebrityPhoto(CelebrityAlbum.HEADSHOTS, cover))
     when (talent) {
+        Talent.NAVEEN_CHERUVU -> add(CelebrityPhoto(CelebrityAlbum.COMEDY, R.drawable.empire_gallery_naveen_comedy))
+        Talent.AMAR_KORLAKUNTA -> add(CelebrityPhoto(CelebrityAlbum.ACTION, R.drawable.empire_gallery_amar_action))
+        Talent.TARUN_VUDATA -> add(CelebrityPhoto(CelebrityAlbum.HISTORICAL, R.drawable.empire_gallery_tarun_historical))
+        Talent.NISHANTH_NEREDU -> add(CelebrityPhoto(CelebrityAlbum.CANDID, R.drawable.empire_gallery_nishanth_candid))
+        null -> when (director) {
+            Director.GIRI_RAMANENI -> add(CelebrityPhoto(CelebrityAlbum.ON_SET, R.drawable.empire_gallery_giri_on_set))
+            Director.SUJATA_MUTYALA -> add(CelebrityPhoto(CelebrityAlbum.RED_CARPET, R.drawable.empire_gallery_sujata_red_carpet))
+            else -> Unit
+        }
         Talent.SRAVYA_GUMMADI -> {
             add(CelebrityPhoto(CelebrityAlbum.ACTION, R.drawable.empire_gallery_sravya_action))
             add(CelebrityPhoto(CelebrityAlbum.ROMANCE, R.drawable.empire_gallery_sravya_romance))
