@@ -59,6 +59,47 @@ class ProductionBudgetTest {
         assertTrue(FilmCraft.entries.map { market.quoteQuality(it, CraftInvestment.FREELANCE) }.distinct().size > 1)
     }
 
+    @Test fun parkedFilmsDoNotDuplicateStudioPayrollLoansOrOperatingBills() {
+        val base = newStudioSave(42).copy(
+            managers = listOf(StudioManager("floor", Department.PRODUCTION, 75, 85, 5)),
+            loans = listOf(StudioLoan("loan", 100, 70, 1200, 7)),
+        )
+        val plan = FilmPlan("Parked film", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250)
+        val first = ProductionSlot("first", Production(plan, false, 1))
+        val second = ProductionSlot("second", Production(plan.copy(title = "Other film"), false, 2))
+        val parked = base.copy(slots = ProductionSlots(listOf(first, second)))
+        val before = base.productionReserves()
+        val after = parked.productionReserves()
+        assertEquals(500L, after.parkedFilms)
+        assertEquals(before.payroll, after.payroll)
+        assertEquals(before.loans, after.loans)
+        assertEquals(before.operating, after.operating)
+        assertEquals(before.cash - 500, after.cash)
+        assertEquals(500L, after.requiredAfterSettlement - before.requiredAfterSettlement)
+    }
+
+    @Test fun supplierLoyaltyChangesOnlyNewQuotesAndSettledInvoiceNamesActualCrew() {
+        val role = FilmCraft.EDITING
+        val source = CraftInvestment.OUTSOURCED
+        val plan = FilmPlan("Vendor invoice", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 300, itemizedBudget = true)
+        val production = Production(plan, false, 42)
+        val market = (0..70 step 7).map { CraftQuoteMarket.forProduction(it, production) }
+            .first { it.quote(role, source) != null }
+        val originalQuote = requireNotNull(market.quote(role, source))
+        val name = requireNotNull(originalQuote.supplier)
+        val booked = requireNotNull(CraftSourcingPlan(emptyMap()).assign(CraftStage.PRE_PRODUCTION, listOf(role), source, 500, market))
+        val loyalMarket = market.copy(supplierRelationships = StudioRelationships().change(name, 50))
+        assertTrue(requireNotNull(loyalMarket.quote(role, source)).fee < originalQuote.fee)
+        assertEquals(originalQuote, booked.quote(role, source, loyalMarket))
+
+        val movie = production.copy(craftFees = booked.fees, craftSuppliers = booked.suppliers)
+        val film = EmpireEngine.finish(Career(), movie, crafts = booked.assignments).second
+        val invoice = requireNotNull(film.performance).costItems
+        assertEquals(originalQuote.fee, invoice["Crew · Editing · $name"])
+        assertEquals(film.cost, invoice.values.sum())
+        assertEquals(film.cost - plan.chargeableBase, originalQuote.fee)
+    }
+
     @Test fun lowBudgetStrategyCanWinOrLoseAcrossDifficultyLevels() {
         for (difficulty in EconomicDifficulty.entries) {
             val results = Genre.entries.flatMap { genre ->

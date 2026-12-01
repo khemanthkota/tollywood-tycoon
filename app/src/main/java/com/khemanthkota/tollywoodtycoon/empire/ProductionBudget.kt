@@ -18,3 +18,34 @@ internal fun Production.craftQuality(crafts: Map<FilmCraft, CraftInvestment>, as
     return roles.sumOf { role -> role.weight * signals.quoteQuality(role, crafts[role] ?: CraftInvestment.STANDARD) } /
         roles.sumOf { it.weight }.coerceAtLeast(1)
 }
+
+
+internal fun Production.costInvoice(crafts: Map<FilmCraft, CraftInvestment>, response: Response?): Map<String, Int> {
+    if (!plan.itemizedBudget) return emptyMap()
+    return buildMap {
+        put("Lead actor · ${plan.cast.displayName}", plan.primaryLeadFee)
+        plan.otherLead?.let { put("Lead actress · ${it.displayName}", plan.otherLeadFee) }
+        put("Director · ${plan.director.displayName}", plan.directorFee)
+        plan.supportingCast.forEach { member ->
+            put("${member.role.label} · ${member.talent.displayName}", member.feeLakh)
+        }
+        put("Screen test", plan.chemistryTestCost)
+        put("Core production operations", 60)
+        crafts.forEach { (role, source) ->
+            val fee = craftFees[role] ?: source.cost
+            if (fee > 0) {
+                val label = role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
+                val provider = craftSuppliers[role] ?: source.sourceLabel
+                put("Crew · $label · $provider", fee)
+            }
+        }
+        eventLedger.decisions.forEachIndexed { index, decision ->
+            if (decision.cost > 0) {
+                val event = EmpireEventCatalog.find(decision.eventId)
+                val name = event?.title ?: decision.eventId
+                put("Decision ${index + 1} · $name", decision.cost)
+            }
+        }
+        if (event) response?.let { put("Emergency response · ${it.name.lowercase()}", it.cost) }
+    }
+}

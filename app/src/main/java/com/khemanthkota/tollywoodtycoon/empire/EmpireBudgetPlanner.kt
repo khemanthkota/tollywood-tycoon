@@ -27,6 +27,7 @@ internal fun EmpireBudgetPlanner(
     chemistry: Int,
     payroll: Int,
     otherReserves: Long,
+    operatingReserve: Long,
     contingency: Int,
     story: StoryScript?,
     firstFilm: Boolean,
@@ -60,8 +61,8 @@ internal fun EmpireBudgetPlanner(
                 if (premium > 0) Text("Rival offers add ₹${premium}L to the minimum shown.")
                 Text("Studio reserves outside this budget", style = MaterialTheme.typography.titleSmall)
                 Text("Payroll ₹${payroll}L · Crisis reserve ₹${contingency}L")
-                Text("Loans and other productions ₹${otherReserves}L")
-                EmpireInfo("Budget and rival offers", "The minimum includes the current signed-off talent quotes and a base package for crew, locations and equipment. Rival offers can raise talent quotes. Greenlight commits the film budget. Craft bookings and production events may add costs, and settlement records the final film cost.")
+                Text("Loans and other productions ₹${otherReserves}L · Studio operations ₹${operatingReserve}L")
+                EmpireInfo("Budget and rival offers", "The minimum includes the current signed-off talent quotes and a base package for crew, locations and equipment. Rival offers can raise talent quotes. The approved budget is a spending target. Greenlight reserves your actual cast, core operations and booked crew. Production decisions can add costs, and settlement records the final invoice.")
             }
         }
     }

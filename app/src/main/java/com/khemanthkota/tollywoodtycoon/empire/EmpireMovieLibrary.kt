@@ -226,8 +226,15 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, o
                 Text("Recognized OTT and rights ₹${finances.recognizedRights}L")
                 Text("Total recognized revenue ₹${finances.recognizedRevenue}L")
                 Text("Production cost ₹${finances.productionCost}L")
-                film.performance?.costItems.orEmpty().filterValues { it != 0 }.forEach { (item, cost) ->
-                    Text("$item · ₹${cost}L", style = MaterialTheme.typography.bodySmall)
+                val invoice = film.performance?.costItems.orEmpty().filterValues { it != 0 }
+                if (invoice.isNotEmpty()) {
+                    var showInvoice by remember(film.title, film.actualReleaseDay) { mutableStateOf(false) }
+                    TextButton(onClick = { showInvoice = !showInvoice }) {
+                        Text(if (showInvoice) "Hide production invoice" else "Show production invoice")
+                    }
+                    if (showInvoice) invoice.forEach { (item, cost) ->
+                        Text("$item · ₹${cost}L", style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 Text("Recognized profit/loss ₹${finances.recognizedProfit}L")
                 finances.roiPercent?.let { Text("Return on production cost $it%") }

@@ -1,12 +1,22 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal data class ProductionReserves(val payroll: Int, val loans: Long, val parkedFilms: Long, val cash: Int)
+internal data class ProductionReserves(
+    val payroll: Int,
+    val loans: Long,
+    val parkedFilms: Long,
+    val cash: Int,
+    val operating: Long,
+) {
+    val requiredAfterSettlement: Long get() = payroll.toLong() + loans + parkedFilms + operating
+}
 
 internal fun Save.productionReserves(): ProductionReserves {
     val payroll = BusinessCalendar.employeeCost(managers.sumOf { it.salary } + craftStaff.salaries, false)
     val loan = (career.cash.toLong() - FinanceLedger(career.cash, loans, overdue).month().cash).coerceAtLeast(0)
-    val parked = slots.movies.sumOf { it.commitment().total + payroll.toLong() + loan }
-    return ProductionReserves(payroll, loan, parked, (career.cash.toLong() - loan - parked - nextStudioOperatingCosts().total).coerceIn(0, Int.MAX_VALUE.toLong()).toInt())
+    val parked = slots.movies.sumOf { it.commitment().total }
+    val operating = nextStudioOperatingCosts().total
+    return ProductionReserves(payroll, loan, parked,
+        (career.cash.toLong() - loan - parked - operating).coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), operating)
 }
 
 internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: String?, endDay: Int, sourcing: CraftSourcingPlan? = null): Save? {

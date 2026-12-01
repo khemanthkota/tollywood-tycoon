@@ -117,18 +117,7 @@ object EmpireEngine {
         val equipmentBonus = crafts.entries.sumOf { (craft, source) ->
             if (source == CraftInvestment.IN_HOUSE) craft.weight * craftAssets.bonus(craft) else 0
         } / FilmCraft.entries.sumOf { it.weight }
-        val costs = if (p.itemizedBudget) mapOf(
-            "Lead actor" to p.primaryLeadFee,
-            "Lead actress" to p.otherLeadFee,
-            "Director" to p.directorFee,
-            "Supporting cast" to p.supportingFees,
-            "Screen test" to p.chemistryTestCost,
-            "Core production operations" to 60,
-            "Production and post-production crew" to (assessment.extraCost - releaseCrewCost(crafts, production.craftFees)),
-            "Marketing and distribution crew" to releaseCrewCost(crafts, production.craftFees),
-            "Production decisions" to production.eventLedger.totalCost,
-            "Emergency response" to (choice?.cost ?: 0),
-        ) else emptyMap()
+        val costs = production.costInvoice(crafts, choice)
         val cost = p.chargeableBase + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
