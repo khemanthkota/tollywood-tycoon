@@ -87,7 +87,7 @@ internal fun CelebrityProfile.careerCredits(history: List<FilmResult>, rivals: L
     val studioCredits = studioFilmography(history).map { film ->
         CelebrityFilmCredit(film.title, film.studioIdentity.name, film.actualReleaseDay.takeIf { it >= 0 }, film.genre,
             creditRole(film.credits) ?: film.supportingCast.first { it.talent == talent }.role.label,
-            film.cost, film.gross, film.commercialOutcome, "Public reviews unavailable")
+            film.performance?.approvedBudget, film.gross, film.commercialOutcome, "Public reviews unavailable")
     }
     val rivalCredits = (historicalRivalFilms + rivals).mapNotNull { film ->
         val role = creditRole(film.credits) ?: return@mapNotNull null
