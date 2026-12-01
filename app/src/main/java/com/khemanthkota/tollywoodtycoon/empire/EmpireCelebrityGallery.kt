@@ -47,6 +47,12 @@ internal fun CelebrityProfile.portrait(): Int? = when (talent) {
     Talent.HARSHA_JADAPALLI -> R.drawable.empire_portrait_harsha
     Talent.KARTHIK_YARABATI -> R.drawable.empire_portrait_karthik
     Talent.ANIRUDH_TALASILA -> R.drawable.empire_portrait_anirudh
+    Talent.KEERTHI_POLAKI -> R.drawable.empire_portrait_keerthi
+    Talent.TARA_KAKINADA -> R.drawable.empire_portrait_tara
+    Talent.MANASA_TALAPULA -> R.drawable.empire_portrait_manasa
+    Talent.NILA_PERAVALI -> R.drawable.empire_portrait_nila
+    Talent.LASYA_PONNURU -> R.drawable.empire_portrait_lasya
+    Talent.EESHA_DATTALA -> R.drawable.empire_portrait_eesha
     Talent.RAVI_ANGARAJU -> R.drawable.empire_portrait_ravi
     Talent.DHEERAJ_VENIGALLA -> R.drawable.empire_portrait_dheeraj
     Talent.ISHAAN_BODAPATI -> R.drawable.empire_portrait_ishaan
@@ -121,6 +127,12 @@ internal fun CelebrityProfile.albumPhotos(): List<CelebrityPhoto> = buildList {
     val cover = portrait() ?: return@buildList
     add(CelebrityPhoto(CelebrityAlbum.HEADSHOTS, cover))
     when (talent) {
+        Talent.GAUTAM_SIRIGIRI -> add(CelebrityPhoto(CelebrityAlbum.ACTION, R.drawable.empire_gallery_gautam_action))
+        Talent.NIKHIL_JALLURI -> add(CelebrityPhoto(CelebrityAlbum.HISTORICAL, R.drawable.empire_gallery_nikhil_historical))
+        Talent.PARTHIV_ALAPATI -> add(CelebrityPhoto(CelebrityAlbum.SCI_FI, R.drawable.empire_gallery_parthiv_sci_fi))
+        Talent.HARSHA_JADAPALLI -> add(CelebrityPhoto(CelebrityAlbum.RED_CARPET, R.drawable.empire_gallery_harsha_red_carpet))
+        Talent.KARTHIK_YARABATI -> add(CelebrityPhoto(CelebrityAlbum.COMEDY, R.drawable.empire_gallery_karthik_comedy))
+        Talent.ANIRUDH_TALASILA -> add(CelebrityPhoto(CelebrityAlbum.ROMANCE, R.drawable.empire_gallery_anirudh_romance))
         Talent.NAVEEN_CHERUVU -> add(CelebrityPhoto(CelebrityAlbum.COMEDY, R.drawable.empire_gallery_naveen_comedy))
         Talent.AMAR_KORLAKUNTA -> add(CelebrityPhoto(CelebrityAlbum.ACTION, R.drawable.empire_gallery_amar_action))
         Talent.TARUN_VUDATA -> add(CelebrityPhoto(CelebrityAlbum.HISTORICAL, R.drawable.empire_gallery_tarun_historical))

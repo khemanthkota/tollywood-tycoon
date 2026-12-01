@@ -30,6 +30,12 @@ internal fun Talent.ageInCareerYear(year: Int): Int {
         Talent.HARSHA_JADAPALLI -> 32
         Talent.KARTHIK_YARABATI -> 30
         Talent.ANIRUDH_TALASILA -> 27
+        Talent.KEERTHI_POLAKI -> 26
+        Talent.TARA_KAKINADA -> 30
+        Talent.MANASA_TALAPULA -> 32
+        Talent.NILA_PERAVALI -> 37
+        Talent.LASYA_PONNURU -> 33
+        Talent.EESHA_DATTALA -> 28
         Talent.RAVI_ANGARAJU -> 29
         Talent.DHEERAJ_VENIGALLA -> 27
         Talent.ISHAAN_BODAPATI -> 26
@@ -77,6 +83,12 @@ internal fun Talent.profile(): CelebrityProfile {
         Talent.DEV_MARLAPUDI -> "Dev made a name in touring comedy before taking his first screen role in a college ensemble."
         Talent.MEERA_VANAM -> "Meera's supporting work in intimate dramas caught the attention of independent casting directors."
         Talent.KIRAN_TELAGAM -> "Kiran crossed over from a successful thriller series and is looking for a theatrical lead role."
+        Talent.KEERTHI_POLAKI -> "Keerthi wrote a comedy for a college troupe and was cast when the lead dropped out."
+        Talent.TARA_KAKINADA -> "Tara learned action choreography as a stunt assistant before taking a romantic supporting role."
+        Talent.MANASA_TALAPULA -> "Manasa spent three seasons touring with a regional theatre company and likes working from table reads."
+        Talent.NILA_PERAVALI -> "Nila worked as a dance captain and specializes in physical scenes that have to match across several takes."
+        Talent.LASYA_PONNURU -> "Lasya played a family mediator in an independent drama before taking roles on larger productions."
+        Talent.EESHA_DATTALA -> "Eesha did field reporting before turning to cinema. She likes thrillers built around small clues and practical locations."
         else -> "${displayName.substringBefore(' ')} performs best ${specialty.characterWork()}."
     }
     return CelebrityProfile(
