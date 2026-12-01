@@ -364,7 +364,7 @@ The 240-run first-film simulation covered five genres, 16 seeds and three diffic
 
 ## Combined gameplay feedback and approval hold
 
-**Status as of 2026-12-01** — Feedback collection is in progress. All items below are on hold pending the owner's approval to resume. Continue from the production budget QA branch when approved. The implementation and validation reported above remain the baseline.
+**Approval history** — The owner recorded this feedback at `2785efa`, then approved all 12 requirements and authorized implementation to resume on `cinema-bid-production-budget`. See the checkpoint below for current status.
 
 1. **Budgeting and accounting.** Keep approved budgets as spending targets. Audit duplicate acting, direction, department and stage charges, including supplier replacements. Separate planned, committed and actual expenses. Provide detailed production invoices and transaction histories, reconcile movie expenses to studio cash, and preserve existing saves and historical records. Investigate the unresolved ₹39L talent difference and audit LoveStory if its original save is available.
 2. **24-craft pricing.** Explain the distinction between unique crafts and stage-specific assignments. Charge for additional services only when genuinely needed. Price by scale, genre, duration, equipment, supplier experience and crew requirements. Support relationship discounts and negotiations. Factor in owned resources and permanent staff, retain viable small-budget strategies, vary freelance and outsourced capabilities and risks, and avoid guaranteeing better quality with higher spending.
@@ -385,3 +385,41 @@ The 240-run first-film simulation covered five genres, 16 seeds and three diffic
 - Theatrical gross was ₹503L. The studio recognized ₹226L of box office and ₹189L of OTT and rights revenue, totaling ₹415L. The reported loss was ₹145L with −26% return on production cost. The screen shows 70% baseline demand, 100 available screens, no competing releases, 56% estimated occupancy and a projected break-even gap of about ₹323L in additional gross at the same split and rights income.
 - Five visible decisions total ₹53L and 10 days. Earlier gameplay feedback reports ₹82L in total event spending, leaving ₹228L of the reported overrun to reconcile from the full save and ledger. The screenshots provide a partial record.
 - A separate draft screen shows a ₹200L minimum, ₹140L cast and director total, a ₹20L director fee with shared approval and 0/29 crew assignments. Earlier gameplay feedback lists visible selected fees of ₹35L, ₹46L and ₹20L, totaling ₹101L. The ₹39L difference remains open for contract-level investigation.
+
+## Combined gameplay implementation checkpoint
+
+Source checkpoint `3a54e9378c8f06bf2384de10eacc2d40e80aa78a` on `cinema-bid-production-budget`. Completion is measured against all acceptance criteria in the 12 approved requirements. **0 of 12 fully implemented and verified (0%)**. All 12 have implementation or validation activity recorded below.
+
+| Requirement | Implementation in this checkpoint | Work or validation still open |
+| --- | --- | --- |
+| 1. Budget and accounting | Hold shared payroll and loans once across active and parked films. Record invoice lines for supplier and production decisions separately from totals. Keep existing historical records. | Obtain the original LoveStory save or detailed transactions to resolve its ₹228L remainder and the separate ₹39L talent discrepancy. Complete full Android transaction and legacy-save reconciliation. |
+| 2. Craft pricing | Crew quotes account for story scope and vendor trust. The studio updates trust for suppliers used. The draft keeps sourcing when only title or budget changes. | Interactive supplier negotiations, broader cost/quality validation, and a full manual replacement/repeated-booking playthrough. |
+| 3. Profitability | Compare 1,920 simulations using modeled OTT offers and multiple release, cast, crew and event strategies. Easy offers a low-cost first-film event recommendation. | The guided strategy exceeds the proposed ranges in this model. Validate other beginner strategies and real gameplay before changing economic multipliers. |
+| 4. Story Marketplace | 100 authored concepts across five primary genres, 20 per genre. Ten rotate every 14 game days. Search writer and plot, filter genre and scale, buy, retain and resell rights, and see active and completed adaptations. Block simultaneous reuse of the same script. | Target is 500 concepts. Remaining scope includes all supported genres and blends, writer tiers, rivalry for rights, negotiation, public metadata and franchise progression. |
+| 5. Difficulty | Easy exact scores and guidance, Normal estimated ranges, Expert removes internal planning scores from updated flows including archived decisions and financial reports. | Verify all UI and tooltips for leaks on Android. Review Expert business complexity and forecasting uncertainty independently. |
+| 6. Professional profiles | Filmography tab combines player films, seeded rival history and ongoing monthly rival releases. Shows recent results, commercial and genre stats, critical recognition for rivals, current fee and studio commitments. | Make popularity, fees and demand evolve from performance. Improve rival historical breadth and verify save reload on Android. |
+| 7. Portrait coverage | Added 12 portraits. 29/151 mapped roster portraits (19.2%), covering 22 of 101 performers and seven of 50 directors. | Complete the remaining 122 unique portraits and verify the entire roster on Android offline. |
+| 8. Gallery diversity | Added six gallery scenes covering an outdoor shoot, red carpet, genre costumes and candid settings. Gallery now has tappable thumbnails and retains full-screen swipe. All 57 mapped WebP files decoded in an offline resource check. | Reach 8–12 varied images per celebrity, add visual aging, and validate offline galleries, portrait accuracy and poster selection across the roster. |
+| 9. First-movie guidance | Persistent Easy/Normal Next Step, 1× start/resume guidance and Easy incident recommendations. Optional Help remains for Expert. | Validate start-to-release flow independently on three difficulties with phone and TV layouts. Age-appropriate feedback remains pending. |
+| 10. Presentation | Added filmography cards, thumbnails and expandable invoice details within the existing style. | Verify major screens for layout, focus and navigation on supported form factors. |
+| 11. Validation | Early integrated checkpoint passed 186 JVM tests. Final focused checks, device status and artifact are listed below. | Complete full first movies, scenario matrix, offline device artwork checks and four-game smoke coverage. |
+| 12. Delivery | Incremental source checkpoints pushed, with QA builds following the push. Package and branding retained. | Google Play version code 13 availability remains unverified. Main merge and publication require explicit approval. |
+
+### Profitability simulations
+
+Each strategy and difficulty contained 160 runs across five genres and 32 seeds. This benchmark uses simulated licensing offers and different budgets, crew choices and release dates per strategy.
+
+| Strategy | Easy | Normal | Expert |
+| --- | --- | --- | --- |
+| Lean, earliest release | 33/160 | 27/160 | 22/160 |
+| Guided, selective spending and stronger release date | 147/160 | 144/160 | 131/160 |
+| Targeted, fit and focused upgrades | 142/160 | 129/160 | 119/160 |
+| Premium, highest-cost production and earliest release | 47/160 | 40/160 | 33/160 |
+
+These are strategy-specific results. They do not measure observed beginner play.
+
+### QA artifact and tests
+
+- The earlier integrated JVM suite passed 186 tests. At `3a54e93`, 23 focused JVM tests passed, including the four-strategy simulation, rival credits, script rotation and resale, production budgeting and difficulty visibility.
+- The combined debug and instrumentation APKs assembled successfully from the pushed source. The debug APK verifies with APK Signature Scheme v2 and retains `com.cinematycoonbid.game`, version 1.2.0, code 12, and the phone and Android TV launcher entry points.
+- Debug APK SHA-256 is `ed8430420b2b5101641a3ab87623f05ad8ffbaaeb045501e1cfc8a4abe56565e`. This is an interim QA build.
