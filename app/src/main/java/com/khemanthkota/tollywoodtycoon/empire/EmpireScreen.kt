@@ -1450,6 +1450,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         } else error = "Save failed."
                     }
                 },
+                onSell = { script ->
+                    val updated = save.sellStory(script)
+                    if (updated != null) {
+                        if (store.write(updated, reason = "Story resale · ${script.title}")) {
+                            if (selectedScript == script) selectedScript = null
+                            save = updated
+                            error = ""
+                        } else error = "Save failed."
+                    }
+                },
                 onUse = if (pending == null) ::chooseScript else null,
                 onDismiss = { showScripts = false },
             )

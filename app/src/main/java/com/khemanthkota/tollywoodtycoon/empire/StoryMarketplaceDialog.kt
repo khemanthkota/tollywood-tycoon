@@ -38,6 +38,7 @@ internal fun StoryMarketplaceDialog(
     spendableCash: Long,
     error: String,
     onBuy: (StoryScript) -> Unit,
+    onSell: (StoryScript) -> Unit,
     onUse: ((StoryScript) -> Unit)?,
     onDismiss: () -> Unit,
 ) {
@@ -45,6 +46,7 @@ internal fun StoryMarketplaceDialog(
     var genre by remember { mutableStateOf<Genre?>(null) }
     var scope by remember { mutableStateOf<StoryProductionScope?>(null) }
     var search by remember { mutableStateOf("") }
+    var sale by remember { mutableStateOf<StoryScript?>(null) }
     val catalogue = if (ownedOnly) library.owned else StoryMarketplace.slate(day)
     val scripts = remember(catalogue, genre, scope, search) { StoryMarketplace.matching(catalogue, genre, scope, search) }
 
@@ -99,8 +101,11 @@ internal fun StoryMarketplaceDialog(
                                 adaptations[script]?.let { count -> Text("Released adaptations · $count") }
                                 val current = activeAdaptation(script)
                                 if (current != null) Text("In production · $current")
-                                if (onUse != null && current == null) {
-                                    TextButton(onClick = { onUse(script) }) { Text("Use ${script.title}") }
+                                if (current == null) {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        if (onUse != null) TextButton(onClick = { onUse(script) }) { Text("Use ${script.title}") }
+                                        TextButton(onClick = { sale = script }) { Text("Sell rights · ₹${script.resalePrice}L") }
+                                    }
                                 }
                             } else OutlinedButton(enabled = spendableCash >= script.fee, onClick = { onBuy(script) }) {
                                 Text("Buy rights • ₹${script.fee}L")
@@ -113,6 +118,15 @@ internal fun StoryMarketplaceDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
+    sale?.let { script ->
+        AlertDialog(
+            onDismissRequest = { sale = null },
+            title = { Text("Sell rights to ${script.title}?") },
+            text = { Text("Your studio receives ₹${script.resalePrice}L. Buy the rights again before starting another movie based on this story.") },
+            confirmButton = { TextButton(onClick = { sale = null; onSell(script) }) { Text("Sell rights") } },
+            dismissButton = { TextButton(onClick = { sale = null }) { Text("Keep story") } },
+        )
+    }
 }
 
 @Composable
