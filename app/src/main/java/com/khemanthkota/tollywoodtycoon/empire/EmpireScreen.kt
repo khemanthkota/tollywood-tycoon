@@ -1491,6 +1491,39 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             )
         if (tab == "Market") {
             OutlinedButton(onClick = { showScripts = true }) { Text("Story rights") }
+            var archive by remember { mutableStateOf<String?>(null) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { archive = "Performers" }) { Text("Past actors and actresses") }
+                OutlinedButton(onClick = { archive = "Directors" }) { Text("Past directors") }
+            }
+            fun openArchiveProfile(profile: CelebrityProfile) {
+                archive = null
+                selectedCelebrity = profile
+            }
+            val year = careerYear(save.gameDay)
+            if (archive == "Performers") {
+                EmpireRosterPicker(
+                    title = "Past actors and actresses",
+                    entries = Talent.entries.filter { it.debutYear <= year && it !in generation.performers }.map {
+                        val status = save.careerStatus(it)
+                        RosterPickerEntry(it, it.profile(), 0, details = if (status == TalentCareerStage.RETIRED)
+                            "Retired · View career" else "Outside active roster · View career")
+                    },
+                    selected = null, completedFilms = c.completed,
+                    onSelect = { openArchiveProfile(it.profile()) }, onDismiss = { archive = null },
+                )
+            } else if (archive == "Directors") {
+                EmpireRosterPicker(
+                    title = "Past directors",
+                    entries = Director.entries.filter { it.debutYear <= year && it !in generation.directors }.map {
+                        val status = save.careerStatus(it)
+                        RosterPickerEntry(it, it.profile(), 0, details = if (status == TalentCareerStage.RETIRED)
+                            "Retired · View career" else "Outside active roster · View career")
+                    },
+                    selected = null, completedFilms = c.completed,
+                    onSelect = { openArchiveProfile(it.profile()) }, onDismiss = { archive = null },
+                )
+            }
             Text("Talent scouting", style = MaterialTheme.typography.titleLarge)
             val roster = save.talentRoster
             val prospect = roster.prospect(save.rosterSeed, save.gameDay, c.completed)
