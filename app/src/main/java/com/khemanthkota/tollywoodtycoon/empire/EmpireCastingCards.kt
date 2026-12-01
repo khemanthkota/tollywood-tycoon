@@ -113,7 +113,7 @@ internal fun EmpireCelebrityProfile(
     specialAppearanceAvailable: Boolean = false,
     onDismiss: () -> Unit
 ) {
-    val photos = remember(profile) { profile.albumPhotos() }
+    val photos = remember(profile, gameDay) { profile.galleryAt(gameDay) }
     var section by remember(profile) { mutableStateOf("About") }
     var openPhoto by remember(profile) { mutableIntStateOf(-1) }
     if (openPhoto in photos.indices) {
@@ -127,7 +127,7 @@ internal fun EmpireCelebrityProfile(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                CelebrityInitials(profile, 64.dp)
+                CelebrityInitials(profile, 64.dp, gameDay)
                 Text(profile.name)
             }
         },
@@ -266,8 +266,8 @@ private fun ProfileBar(label: String, score: Int, color: Color) {
 }
 
 @Composable
-private fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp) {
-    val portrait = profile.portrait()
+private fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp, gameDay: Int = 0) {
+    val portrait = profile.portraitAt(gameDay)
     if (portrait != null) {
         Surface(shape = CircleShape, modifier = Modifier.size(size)) {
             Image(painterResource(portrait), contentDescription = null, contentScale = ContentScale.Crop)

@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 
 internal enum class CelebrityAlbum(val label: String) {
     HEADSHOTS("Headshots"), ACTION("Action"), ROMANCE("Romance"), COMEDY("Comedy"), HISTORICAL("Historical"), SCI_FI("Sci-fi"), DRAMA("Drama"),
-    ON_SET("On set"), RED_CARPET("Red carpet"), CANDID("Candid")
+    MATURE("Mature portrait"), SENIOR("Senior portrait"), ON_SET("On set"), RED_CARPET("Red carpet"), CANDID("Candid")
 }
 
 internal data class CelebrityPhoto(val album: CelebrityAlbum, @DrawableRes val image: Int)
@@ -75,6 +75,29 @@ internal fun CelebrityProfile.portrait(): Int? = when (talent) {
     }
     else -> null
 }
+
+private fun CelebrityProfile.agedPortraits(): List<CelebrityPhoto> = when (talent) {
+    Talent.NEWCOMER -> listOf(
+        CelebrityPhoto(CelebrityAlbum.MATURE, R.drawable.empire_portrait_aadi_mature),
+        CelebrityPhoto(CelebrityAlbum.SENIOR, R.drawable.empire_portrait_aadi_senior),
+    )
+    Talent.ESTABLISHED -> listOf(
+        CelebrityPhoto(CelebrityAlbum.MATURE, R.drawable.empire_portrait_sahiti_mature),
+        CelebrityPhoto(CelebrityAlbum.SENIOR, R.drawable.empire_portrait_sahiti_senior),
+    )
+    else -> emptyList()
+}
+
+private fun CelebrityProfile.agedPhotosAt(gameDay: Int): List<CelebrityPhoto> {
+    val age = ageAt(gameDay)
+    return agedPortraits().filter { age >= if (it.album == CelebrityAlbum.SENIOR) 60 else 45 }
+}
+
+internal fun CelebrityProfile.portraitAt(gameDay: Int): Int? =
+    agedPhotosAt(gameDay).lastOrNull()?.image ?: portrait()
+
+internal fun CelebrityProfile.galleryAt(gameDay: Int): List<CelebrityPhoto> =
+    agedPhotosAt(gameDay).asReversed() + albumPhotos()
 
 internal fun CelebrityProfile.albumPhotos(): List<CelebrityPhoto> = buildList {
     val cover = portrait() ?: return@buildList
