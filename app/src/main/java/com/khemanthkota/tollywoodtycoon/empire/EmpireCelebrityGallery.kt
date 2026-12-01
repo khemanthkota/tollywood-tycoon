@@ -46,6 +46,12 @@ internal fun CelebrityProfile.portrait(): Int? = when (talent) {
     Talent.ISHAAN_BODAPATI -> R.drawable.empire_portrait_ishaan
     Talent.AVANI_MANEPALLI -> R.drawable.empire_portrait_avani
     Talent.SIRI_KOTAGIRI -> R.drawable.empire_portrait_siri
+    Talent.DIVYA_RAVURI -> R.drawable.empire_portrait_divya
+    Talent.MALINI_DANTULURI -> R.drawable.empire_portrait_malini
+    Talent.MAYA_CHAGANTI -> R.drawable.empire_portrait_maya
+    Talent.AAROHI_DODDA -> R.drawable.empire_portrait_aarohi
+    Talent.ISHITA_YANAMANDRA -> R.drawable.empire_portrait_ishita
+    Talent.SANJANA_KOLAKALURI -> R.drawable.empire_portrait_sanjana
     Talent.IRA_PASUMARTI -> R.drawable.empire_portrait_ira
     Talent.NAVEEN_CHERUVU -> R.drawable.empire_portrait_naveen
     Talent.AMAR_KORLAKUNTA -> R.drawable.empire_portrait_amar

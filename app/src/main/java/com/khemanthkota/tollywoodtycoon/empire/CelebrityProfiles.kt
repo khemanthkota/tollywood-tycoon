@@ -30,6 +30,12 @@ internal fun Talent.ageInCareerYear(year: Int): Int {
         Talent.AVANI_MANEPALLI -> 24
         Talent.SIRI_KOTAGIRI -> 26
         Talent.IRA_PASUMARTI -> 29
+        Talent.DIVYA_RAVURI -> 30
+        Talent.MALINI_DANTULURI -> 29
+        Talent.MAYA_CHAGANTI -> 33
+        Talent.AAROHI_DODDA -> 27
+        Talent.ISHITA_YANAMANDRA -> 32
+        Talent.SANJANA_KOLAKALURI -> 35
         Talent.STAR -> 49
         else -> when {
             debutYear == 0 && requiredFilms > 0 && Math.floorMod(displayName.hashCode(), 7) == 0 ->
