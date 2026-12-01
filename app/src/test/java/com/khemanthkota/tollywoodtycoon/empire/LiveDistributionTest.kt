@@ -4,7 +4,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LiveDistributionTest {
-    private val projection = FilmResult("Premiere", 73, 931, 0, 419, 314, 0, actualReleaseDay = 100)
+    private val projection = FilmResult("Premiere", 73, 931, 0, 419, 314, 0, actualReleaseDay = 100,
+        performance = FilmPerformance(314, 30, null, null, null, null, null, null, false, 45,
+            costItems = mapOf("Production" to 314)))
     private val forecast = ReleaseForecast(100, emptyList(), emptyList(), 1.0, 100, .65)
 
     @Test fun overlappingRunsShareAvailableScreens() {
@@ -27,6 +29,8 @@ class LiveDistributionTest {
         assertEquals(-6L, promoted.accounts.taxableProfit)
         val film = promoted.history.single()
         assertEquals(opening.cost + 6, film.cost)
+        assertEquals(6, film.performance?.costItems?.get("Theatrical promotion"))
+        assertEquals(film.cost, film.performance?.costItems?.values?.sum())
         assertEquals(opening.gross, film.gross)
         assertNull(promoted.manageDistribution(0, DistributionAction.PROMOTE, 100))
         val regular = opening.exhibition!!.collect(opening, 101, 100)

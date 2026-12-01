@@ -9,6 +9,7 @@ data class ExhibitionRun(
     val targetStudioShare: Int,
     val daysCollected: Int = 0,
     val distribution: LiveDistribution? = null,
+    val ottBonus: TheatricalOttBonus? = null,
 ) {
     init {
         require(targetGross >= 0 && targetStudioShare in 0..targetGross && daysCollected in 0..DURATION)
@@ -18,6 +19,7 @@ data class ExhibitionRun(
 
     internal fun encode() = JSONObject().put("gross", targetGross)
         .put("share", targetStudioShare).put("days", daysCollected).put("distribution", distribution?.encode())
+        .put("ottBonus", ottBonus?.encode())
 
     internal fun collect(film: FilmResult, day: Int, allocatedScreens: Int? = null): FilmResult {
         val elapsed = (day.toLong() - film.actualReleaseDay + 1).coerceIn(0L, DURATION.toLong()).toInt()
@@ -67,15 +69,16 @@ data class ExhibitionRun(
 
         internal fun decode(json: JSONObject?): ExhibitionRun? = json?.let {
             ExhibitionRun(it.getInt("gross"), it.getInt("share"), it.getInt("days"),
-                LiveDistribution.decode(it.optJSONObject("distribution")))
+                LiveDistribution.decode(it.optJSONObject("distribution")),
+                TheatricalOttBonus.decode(it.optJSONObject("ottBonus")))
         }
 
-        internal fun open(projected: FilmResult, forecast: ReleaseForecast? = null): FilmResult {
+        internal fun open(projected: FilmResult, forecast: ReleaseForecast? = null, ottBonus: TheatricalOttBonus? = null): FilmResult {
             if (projected.gross <= 0) return projected
             val distribution = forecast?.takeIf { it.availableScreens > 0 }?.let {
                 LiveDistribution(it.availableScreens, (it.availableScreens - it.studioScreens).coerceIn(0, 100), it.studioScreens)
             }
-            val run = ExhibitionRun(projected.gross, projected.revenue - projected.rights, distribution = distribution)
+            val run = ExhibitionRun(projected.gross, projected.revenue - projected.rights, distribution = distribution, ottBonus = ottBonus)
             return run.collect(projected.copy(gross = 0, revenue = projected.rights, exhibition = run), projected.actualReleaseDay)
         }
     }

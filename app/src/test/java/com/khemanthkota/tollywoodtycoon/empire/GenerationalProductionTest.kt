@@ -48,13 +48,41 @@ class GenerationalProductionTest {
             val rights = OttValuation.openOffers(greenlit.copy(pending = movie, stage = 3, gameDay = forecast.day,
                 releaseDay = forecast.day)).filterNot { it.offer.directStreaming }.maxBy { it.offer.guaranteedLakh }.offer
             val response = Response.REPAIR.takeIf { movie.event }
-            val (settled, film) = EmpireEngine.finishWithRights(greenlit.career, movie, response, greenlit.crafts,
-                RightsBook().accept(rights), forecast)
+            val guaranteed = rights.copy(bonusLakh = 0)
+            val (settled, projection) = EmpireEngine.finishWithRights(greenlit.career, movie, response, greenlit.crafts,
+                RightsBook().accept(guaranteed), forecast)
+            val bonus = TheatricalOttBonus(guaranteed.buyer, (projection.gross / 2).coerceAtLeast(1), 25, forecast.day + 56)
+            val opening = ExhibitionRun.open(projection.copy(actualReleaseDay = forecast.day), forecast, bonus)
+            val guarantee = StreamingPayment.from(opening.title, guaranteed, forecast.day, opening.gross)
+            var released = save.copy(
+                career = settled.copy(cash = save.career.cash + opening.profit - guarantee.amount),
+                gameDay = forecast.day, history = save.history + opening, streamingPayments = listOf(guarantee)
+            )
+            released = requireNotNull(released.manageDistribution(released.history.lastIndex, DistributionAction.PROMOTE, released.career.cash.toLong()))
+            var film = released.history.last()
+            var cash = released.career.cash
+            var payments = released.streamingPayments
+            for (collectionDay in forecast.day + 1..forecast.day + 56) {
+                val collected = film.exhibition!!.collect(film, collectionDay, forecast.availableScreens)
+                cash += collected.revenue - film.revenue
+                val recognition = collected.recognizeTheatricalOttBonus()
+                recognition.payment?.let { payments += it }
+                film = recognition.film
+                val settlement = settleStreaming(payments, collectionDay)
+                cash += settlement.received
+                payments = settlement.remaining
+            }
+            assertTrue(payments.isEmpty())
             assertEquals(film.cost, film.performance!!.costItems.values.sum())
-            assertEquals(save.career.cash + film.revenue - film.cost, settled.cash)
+            assertEquals(save.career.cash + film.profit, cash)
+            assertEquals(guarantee.amount + 25, film.rights)
             netFilmIncome += film.profit
             castSeen += listOf(actor, actress)
-            save = save.copy(career = settled, history = save.history + film.copy(actualReleaseDay = forecast.day))
+            save = released.copy(
+                career = settled.copy(cash = cash),
+                history = released.history.dropLast(1) + film,
+                streamingPayments = payments,
+            )
         }
         assertEquals(13, save.history.size)
         assertEquals(cashAtStart + netFilmIncome, save.career.cash.toLong())

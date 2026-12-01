@@ -102,7 +102,15 @@ internal fun Save.manageDistribution(index: Int, action: DistributionAction, ava
         }
     }
     if (distribution == revised) return null
-    val updated = film.copy(cost = Math.addExact(film.cost, charge), exhibition = run.copy(distribution = revised))
+    val performance = film.performance?.let { record ->
+        if (charge == 0 || record.costItems.isEmpty()) record
+        else {
+            val line = "Theatrical promotion"
+            record.copy(costItems = record.costItems + (line to Math.addExact(record.costItems[line] ?: 0, charge)))
+        }
+    }
+    val updated = film.copy(cost = Math.addExact(film.cost, charge), exhibition = run.copy(distribution = revised),
+        performance = performance)
     return copy(history = history.mapIndexed { i, item -> if (i == index) updated else item },
         career = career.copy(cash = career.cash - charge), accounts = accounts.record(-charge.toLong()))
 }

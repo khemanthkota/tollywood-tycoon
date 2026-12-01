@@ -438,6 +438,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val day = save.gameDay + 1
             val settlement = settleStreaming(save.streamingPayments,day)
             var filmReceipts = 0
+            val earnedBonuses = mutableListOf<StreamingPayment>()
             var credibility = save.career.credibility
             var genreHits = save.career.genreHits
             val forecast = ReleaseSeasonPlanner.year(day/365, "Telugu", 0).forecast(day, "Telugu", 60, 100)
@@ -447,8 +448,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val run = previous.exhibition
                 if (run == null || run.complete) previous
                 else {
-                    val collected = run.collect(previous, day, screenAllocations[index])
-                    filmReceipts = Math.addExact(filmReceipts, collected.revenue - previous.revenue)
+                    val theatrical = run.collect(previous, day, screenAllocations[index])
+                    filmReceipts = Math.addExact(filmReceipts, theatrical.revenue - previous.revenue)
+                    val recognition = theatrical.recognizeTheatricalOttBonus()
+                    recognition.payment?.let(earnedBonuses::add)
+                    val collected = recognition.film
                     val genre = collected.genre
                     val earnedHit = if (run.distribution != null) collected.exhibition?.complete == true
                         else !EmpireMastery.isHit(previous)
@@ -479,9 +483,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val theaterNet = save.theaters.sumOf { t -> t.dailyMargin(day,occupancy,ownFilm) - if(BusinessCalendar.monthBoundary(day) && t.operating(day)) t.acquisition.monthly else 0 }
             val facilities = closeStudioFacilities(save.owned, day)
             val operatingCosts = save.monthlyOperatingCosts(day)
+            val bonusCash = Math.toIntExact(earnedBonuses.filter { it.dueDay <= day }.sumOf { it.amount.toLong() })
+            val queuedBonuses = earnedBonuses.filter { it.dueDay > day }
+            val streamingCash = Math.addExact(settlement.received, bonusCash)
             val business = BusinessCalendar.closeDay(
-                day, Math.addExact(Math.addExact(save.career.cash, settlement.received), Math.addExact(filmReceipts, theaterNet - gifts)),
-                save.accounts.record(theaterNet.toLong() + filmReceipts), save.managers.sumOf { it.salary } + save.craftStaff.salaries,
+                day, Math.addExact(Math.addExact(save.career.cash, streamingCash), Math.addExact(filmReceipts, theaterNet - gifts)),
+                save.accounts.record(theaterNet.toLong() + filmReceipts + earnedBonuses.sumOf { it.amount.toLong() }), save.managers.sumOf { it.salary } + save.craftStaff.salaries,
                 reserved, operatingExpense = operatingCosts.total
             )
             val finance = FinanceLedger(business.cash,save.loans,save.overdue)
@@ -496,9 +503,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             } else {
                 save.career.rivals to emptyList()
             }
-            val updated = save.copy(history = films, relationships=relations, owned = facilities.assets, gameDay = day, streamingPayments = settlement.remaining, accounts = business.accounts, loans = monthly.loans, overdue = monthly.overdue, career = save.career.copy(cash = monthly.cash, credibility = credibility, genreHits = genreHits, rivals = rivals), rivalFilmCredits = save.rivalFilmCredits + rivalReleases)
+            val updated = save.copy(history = films, relationships=relations, owned = facilities.assets, gameDay = day, streamingPayments = settlement.remaining + queuedBonuses, accounts = business.accounts, loans = monthly.loans, overdue = monthly.overdue, career = save.career.copy(cash = monthly.cash, credibility = credibility, genreHits = genreHits, rivals = rivals), rivalFilmCredits = save.rivalFilmCredits + rivalReleases)
             val cashMovements = listOf(
-                "Streaming payments collected" to settlement.received.toLong(),
+                "Streaming payments collected" to streamingCash.toLong(),
                 "Theatrical receipts" to filmReceipts.toLong(),
                 "Theater operations" to theaterNet.toLong(),
                 "Talent gifts" to -gifts.toLong(),
@@ -602,7 +609,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 ReleaseSeasonPlanner.around(day, "Telugu", 0)
                     .forecast(day, "Telugu", p.releaseAppeal(), 100, studioScreensOnDay(day), p.plan.genre)
             }
-            val rights = save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook()
+            val conditionalBonus = TheatricalOttBonus.from(save.ottDeal, save.gameDay)
+            val currentRights = save.ottDeal?.let { if (conditionalBonus == null) it else it.copy(bonusLakh = 0) }
+            val rights = currentRights?.let { RightsBook().accept(it) } ?: RightsBook()
             val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, rights, forecast, staff = save.craftStaff, craftAssets = save.craftAssets)
             val agreements = p.plan.leads.mapNotNull { talent ->
                 save.contracts.firstOrNull {
@@ -631,8 +640,17 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 ottSold = save.ottDeal != null,
                 studioIdentity = save.studioIdentity
             )
-            val film = ExhibitionRun.open(projectedFilm, forecast)
-            val payment = save.ottDeal?.let { StreamingPayment.from(p.plan.title,it,save.gameDay,projectedFilm.gross) }?.takeIf { it.dueDay > save.gameDay }
+            val opening = ExhibitionRun.open(projectedFilm, forecast, conditionalBonus).recognizeTheatricalOttBonus()
+            val film = opening.film
+            val guaranteePayment = currentRights?.let {
+                StreamingPayment.from(p.plan.title, it, save.gameDay, film.gross)
+            }?.takeIf { it.dueDay > save.gameDay }
+            val openingBonus = opening.payment?.takeIf { it.dueDay > save.gameDay }
+            val payment = when {
+                guaranteePayment == null -> openingBonus
+                openingBonus == null -> guaranteePayment
+                else -> guaranteePayment.copy(amount = Math.addExact(guaranteePayment.amount, openingBonus.amount))
+            }
             val next = rawNext.copy(cash=c.cash+film.profit-(payment?.amount ?: 0),
                 credibility = if (film.exhibition != null) c.credibility else rawNext.credibility, genreHits = if (film.exhibition?.distribution == null && EmpireMastery.isHit(film)) c.genreHits + (p.plan.genre to ((c.genreHits[p.plan.genre] ?: 0) + 1)) else c.genreHits)
             val agreementIds = agreements.map { it.second.id }.toSet()
