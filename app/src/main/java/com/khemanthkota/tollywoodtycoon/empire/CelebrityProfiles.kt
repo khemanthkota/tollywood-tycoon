@@ -24,6 +24,12 @@ internal fun Talent.ageInCareerYear(year: Int): Int {
         Talent.AMAR_KORLAKUNTA -> 29
         Talent.TARUN_VUDATA -> 28
         Talent.NISHANTH_NEREDU -> 26
+        Talent.GAUTAM_SIRIGIRI -> 32
+        Talent.NIKHIL_JALLURI -> 33
+        Talent.PARTHIV_ALAPATI -> 28
+        Talent.HARSHA_JADAPALLI -> 32
+        Talent.KARTHIK_YARABATI -> 30
+        Talent.ANIRUDH_TALASILA -> 27
         Talent.RAVI_ANGARAJU -> 29
         Talent.DHEERAJ_VENIGALLA -> 27
         Talent.ISHAAN_BODAPATI -> 26
@@ -51,6 +57,12 @@ internal fun Talent.ageInCareerYear(year: Int): Int {
 internal fun Director.ageAt(gameDay: Int): Int = ageInCareerYear(careerYear(gameDay))
 
 internal fun Director.ageInCareerYear(year: Int): Int = when (this) {
+    Director.KIRAN_SUDDALA -> 34
+    Director.NAVYA_GAJULA -> 35
+    Director.KALYAN_APPIKONDA -> 40
+    Director.POOJA_BARRAM -> 36
+    Director.SURESH_KURAPATI -> 39
+    Director.DEVI_KATAKAM -> 32
     Director.GIRI_RAMANENI -> 33
     Director.SUJATA_MUTYALA -> 35
     else -> 30 + Math.floorMod(displayName.hashCode(), 13)

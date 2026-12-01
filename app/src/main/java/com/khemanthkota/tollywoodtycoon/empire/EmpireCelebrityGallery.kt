@@ -41,6 +41,12 @@ internal data class CelebrityPhoto(val album: CelebrityAlbum, @DrawableRes val i
 
 @DrawableRes
 internal fun CelebrityProfile.portrait(): Int? = when (talent) {
+    Talent.GAUTAM_SIRIGIRI -> R.drawable.empire_portrait_gautam
+    Talent.NIKHIL_JALLURI -> R.drawable.empire_portrait_nikhil
+    Talent.PARTHIV_ALAPATI -> R.drawable.empire_portrait_parthiv
+    Talent.HARSHA_JADAPALLI -> R.drawable.empire_portrait_harsha
+    Talent.KARTHIK_YARABATI -> R.drawable.empire_portrait_karthik
+    Talent.ANIRUDH_TALASILA -> R.drawable.empire_portrait_anirudh
     Talent.RAVI_ANGARAJU -> R.drawable.empire_portrait_ravi
     Talent.DHEERAJ_VENIGALLA -> R.drawable.empire_portrait_dheeraj
     Talent.ISHAAN_BODAPATI -> R.drawable.empire_portrait_ishaan
@@ -70,6 +76,12 @@ internal fun CelebrityProfile.portrait(): Int? = when (talent) {
     Talent.MEERA_VANAM -> R.drawable.empire_portrait_meera
     Talent.KIRAN_TELAGAM -> R.drawable.empire_portrait_kiran
     null -> when (director) {
+        Director.KIRAN_SUDDALA -> R.drawable.empire_portrait_kiran_suddala
+        Director.NAVYA_GAJULA -> R.drawable.empire_portrait_navya
+        Director.KALYAN_APPIKONDA -> R.drawable.empire_portrait_kalyan
+        Director.POOJA_BARRAM -> R.drawable.empire_portrait_pooja
+        Director.SURESH_KURAPATI -> R.drawable.empire_portrait_suresh
+        Director.DEVI_KATAKAM -> R.drawable.empire_portrait_devi
         Director.GIRI_RAMANENI -> R.drawable.empire_portrait_giri
         Director.SUJATA_MUTYALA -> R.drawable.empire_portrait_sujata
         Director.ANYA_TATINENI -> R.drawable.empire_portrait_anya
