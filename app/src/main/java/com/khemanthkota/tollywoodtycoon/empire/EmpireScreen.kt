@@ -522,8 +522,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         val movie = save.pending
         if (movie != null) {
             val available = studioSpendingCash.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-            val recommended = queuedEvent.managerChoice(save.managers, available)
+            val managerChoice = queuedEvent.managerChoice(save.managers, available)
                 .takeUnless { save.career.difficulty == EconomicDifficulty.EXPERT }
+            val firstFilmChoice = if (save.career.difficulty == EconomicDifficulty.ACCESSIBLE &&
+                save.career.completed == 0 && movie.plan.itemizedBudget
+            ) queuedEvent.affordableFirstFilmChoice(available) else null
+            val recommended = managerChoice ?: firstFilmChoice
             fun resolveEvent(choice: EventChoice) {
                 val current = save.pending ?: return
                 if (current.eventLedger.pendingId != queuedEvent.id || choice.cost > available) return
@@ -550,7 +554,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                         "${choice.delay} days").joinToString(" · "),
                                     style = MaterialTheme.typography.labelSmall
                                 )
-                                if (choice == recommended) Text("Manager recommends", style = MaterialTheme.typography.labelSmall)
+                                if (choice == recommended) {
+                                    Text(if (managerChoice != null) "Manager recommends" else "Suggested for your first film",
+                                        style = MaterialTheme.typography.labelSmall)
+                                }
                             }
                         }
                         if (choice == recommended) {
