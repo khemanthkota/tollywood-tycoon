@@ -25,8 +25,11 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
         if (script !in storyLibrary.owned || script.genre != plan.genre || premise != null ||
             activeAdaptation(script) != null) return null
     } else if (premise.isNullOrBlank() || premise.length > 240) return null
-    if (plan.castMembers.any { !talentRoster.isAvailable(it, career.completed) || slots.bookedProduction(it) != null } ||
-        plan.director !in Director.available(career.completed) || slots.bookedProduction(plan.director) != null) return null
+    val generation = GenerationalRoster.onDay(gameDay, career.seed)
+    if (plan.castMembers.any {
+            it !in generation.performers || !talentRoster.isAvailable(it, career.completed) || slots.bookedProduction(it) != null
+        } || plan.director !in generation.directors || plan.director.requiredFilms > career.completed ||
+        slots.bookedProduction(plan.director) != null) return null
     val reserves = productionReserves()
     val crisis = Response.entries.minOf { it.cost }
     if (plan.budget < plan.minimumCost || productionFundsAvailable(reserves.cash, plan.chargeableBase, reserves.payroll, contingency = crisis) < 0) {

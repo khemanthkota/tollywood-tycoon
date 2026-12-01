@@ -6,7 +6,7 @@ internal data class TalentRoster(
     val discovered: Set<Talent> = emptySet(),
     val nextScoutingDay: Int = 0,
 ) {
-    fun available(completedFilms: Int): List<Talent> = Talent.entries.filter { isAvailable(it, completedFilms) }
+    fun available(completedFilms: Int): List<Talent> = Talent.entries.filter { it.debutYear == 0 && isAvailable(it, completedFilms) }
 
     fun isAvailable(talent: Talent, completedFilms: Int): Boolean =
         talent.requiredFilms <= completedFilms && canBrowse(talent)
@@ -15,9 +15,10 @@ internal data class TalentRoster(
 
     fun prospect(seed: Int, day: Int, completedFilms: Int = 0): Talent? {
         val randomSeed = seed xor (day / SCOUT_INTERVAL)
-        val legacy = legacyScouts.shuffled(Random(randomSeed)).firstOrNull { it !in discovered }
+        val market = GenerationalRoster.onDay(day, seed).performers.toSet()
+        val legacy = legacyScouts.filter { it in market }.shuffled(Random(randomSeed)).firstOrNull { it !in discovered }
         return legacy ?: expansionScouts
-            .filter { it.requiredFilms <= completedFilms }
+            .filter { it in market && it.requiredFilms <= completedFilms }
             .shuffled(Random(randomSeed))
             .firstOrNull { it !in discovered }
     }

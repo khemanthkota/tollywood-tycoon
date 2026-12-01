@@ -31,7 +31,9 @@ internal fun CelebrityProfile.ageAt(gameDay: Int): Int {
             else -> (if (director != null) 30 else 22) + Math.floorMod(name.hashCode(), 13)
         }
     }
-    return startingAge + (empireCalendarYear(gameDay) - empireCalendarYear(0)).coerceAtLeast(0)
+    val debut = talent?.debutYear ?: director?.debutYear ?: 0
+    val yearsSinceDebut = (empireCalendarYear(gameDay) - empireCalendarYear(0) - debut).coerceAtLeast(0)
+    return startingAge + yearsSinceDebut
 }
 
 internal fun Talent.profile(): CelebrityProfile {

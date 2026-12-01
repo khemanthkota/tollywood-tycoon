@@ -15,6 +15,7 @@ enum class Talent(
     val secondarySpecialty: Genre? = null,
     val requiredFilms: Int = 0,
     val requiresScouting: Boolean = false,
+    val debutYear: Int = 0,
 ) {
     NEWCOMER(35, 72, 30, "Aadi Peddireddi", LeadRole.ACTOR),
     ESTABLISHED(120, 78, 65, "Sahiti Navule", LeadRole.ACTRESS),
@@ -117,7 +118,53 @@ enum class Talent(
     MYTHILI_VUTLA(254, 91, 89, "Mythili Vutla", LeadRole.ACTRESS, Genre.THRILLER, Genre.COMEDY, 16),
     BHAVYA_SAMA(243, 92, 96, "Bhavya Sama", LeadRole.ACTRESS, Genre.ACTION, Genre.THRILLER, 16, requiresScouting = true),
     PRAGATI_KAKARLA(258, 95, 96, "Pragati Kakarla", LeadRole.ACTRESS, Genre.COMEDY, Genre.ACTION, 16),
-    RISHIKA_PUTTA(237, 82, 81, "Rishika Putta", LeadRole.ACTRESS, Genre.DRAMA, Genre.ACTION, 16)
+    RISHIKA_PUTTA(237, 82, 81, "Rishika Putta", LeadRole.ACTRESS, Genre.DRAMA, Genre.ACTION, 16),
+    AKHIL_PONNURU(41, 68, 32, "Akhil Ponnuru", LeadRole.ACTOR, Genre.ACTION, Genre.ROMANCE, debutYear = 20),
+    TEJAS_ADAPA(52, 75, 39, "Tejas Adapa", LeadRole.ACTOR, Genre.COMEDY, Genre.THRILLER, debutYear = 24),
+    RAGHAV_MEKA(63, 82, 46, "Raghav Meka", LeadRole.ACTOR, Genre.ROMANCE, Genre.DRAMA, debutYear = 40),
+    ARJUN_KALIDINDI(74, 71, 53, "Arjun Kalidindi", LeadRole.ACTOR, Genre.THRILLER, Genre.ACTION, debutYear = 44),
+    VIVEK_UPPALA(45, 78, 60, "Vivek Uppala", LeadRole.ACTOR, Genre.DRAMA, Genre.COMEDY, debutYear = 60),
+    DHRUV_MADDUKURI(56, 85, 37, "Dhruv Maddukuri", LeadRole.ACTOR, Genre.ACTION, Genre.ROMANCE, debutYear = 64),
+    OMKAR_PASALA(67, 74, 44, "Omkar Pasala", LeadRole.ACTOR, Genre.COMEDY, Genre.THRILLER, debutYear = 80),
+    SAHIL_KOTHURI(78, 81, 51, "Sahil Kothuri", LeadRole.ACTOR, Genre.ROMANCE, Genre.DRAMA, debutYear = 84),
+    UDAY_NARLA(49, 70, 58, "Uday Narla", LeadRole.ACTOR, Genre.THRILLER, Genre.ACTION, debutYear = 100),
+    NITIN_KARAMCHEDU(60, 77, 35, "Nitin Karamchedu", LeadRole.ACTOR, Genre.DRAMA, Genre.COMEDY, debutYear = 104),
+    ARAVIND_THOTA(71, 84, 42, "Aravind Thota", LeadRole.ACTOR, Genre.ACTION, Genre.ROMANCE, debutYear = 120),
+    MANAN_BOPPANA(42, 73, 49, "Manan Boppana", LeadRole.ACTOR, Genre.COMEDY, Genre.THRILLER, debutYear = 124),
+    DIYA_KOMMINENI(41, 68, 32, "Diya Kommineni", LeadRole.ACTRESS, Genre.ACTION, Genre.ROMANCE, debutYear = 0),
+    KRITI_BHUPATHI(52, 75, 39, "Kriti Bhupathi", LeadRole.ACTRESS, Genre.COMEDY, Genre.THRILLER, debutYear = 0),
+    MADHURA_PULIPATI(63, 82, 46, "Madhura Pulipati", LeadRole.ACTRESS, Genre.ROMANCE, Genre.DRAMA, debutYear = 0),
+    NILA_NARSIPURAM(74, 71, 53, "Nila Narsipuram", LeadRole.ACTRESS, Genre.THRILLER, Genre.ACTION, debutYear = 0),
+    AMRUTA_KONDA(45, 78, 60, "Amruta Konda", LeadRole.ACTRESS, Genre.DRAMA, Genre.COMEDY, debutYear = 0),
+    RHEA_KILARU(56, 85, 37, "Rhea Kilaru", LeadRole.ACTRESS, Genre.ACTION, Genre.ROMANCE, debutYear = 0),
+    PAVANI_SAMMETA(67, 74, 44, "Pavani Sammeta", LeadRole.ACTRESS, Genre.COMEDY, Genre.THRILLER, debutYear = 0),
+    LAHARI_ALETI(78, 81, 51, "Lahari Aleti", LeadRole.ACTRESS, Genre.ROMANCE, Genre.DRAMA, debutYear = 0),
+    NEHA_TUMMETI(49, 70, 58, "Neha Tummeti", LeadRole.ACTRESS, Genre.THRILLER, Genre.ACTION, debutYear = 0),
+    INDIRA_KARRI(60, 77, 35, "Indira Karri", LeadRole.ACTRESS, Genre.DRAMA, Genre.COMEDY, debutYear = 0),
+    ASHA_PALURI(71, 84, 42, "Asha Paluri", LeadRole.ACTRESS, Genre.ACTION, Genre.ROMANCE, debutYear = 10),
+    DIVIJA_VARANASI(42, 73, 49, "Divija Varanasi", LeadRole.ACTRESS, Genre.COMEDY, Genre.THRILLER, debutYear = 13),
+    NAVIKA_VANGA(53, 80, 56, "Navika Vanga", LeadRole.ACTRESS, Genre.ROMANCE, Genre.DRAMA, debutYear = 20),
+    RITIKA_YENDLURI(64, 69, 33, "Ritika Yendluri", LeadRole.ACTRESS, Genre.THRILLER, Genre.ACTION, debutYear = 23),
+    SNEHA_PATHURI(75, 76, 40, "Sneha Pathuri", LeadRole.ACTRESS, Genre.DRAMA, Genre.COMEDY, debutYear = 30),
+    MALAVIKA_KOMPALLI(46, 83, 47, "Malavika Kompalli", LeadRole.ACTRESS, Genre.ACTION, Genre.ROMANCE, debutYear = 33),
+    TULASI_NUTAKKI(57, 72, 54, "Tulasi Nutakki", LeadRole.ACTRESS, Genre.COMEDY, Genre.THRILLER, debutYear = 40),
+    NAINA_DOPPALAPUDI(68, 79, 61, "Naina Doppalapudi", LeadRole.ACTRESS, Genre.ROMANCE, Genre.DRAMA, debutYear = 43),
+    ROSHNI_MARRIPUDI(79, 68, 38, "Roshni Marripudi", LeadRole.ACTRESS, Genre.THRILLER, Genre.ACTION, debutYear = 50),
+    APARNA_GORANTLA(50, 75, 45, "Aparna Gorantla", LeadRole.ACTRESS, Genre.DRAMA, Genre.COMEDY, debutYear = 53),
+    MRIDULA_CHINNI(61, 82, 52, "Mridula Chinni", LeadRole.ACTRESS, Genre.ACTION, Genre.ROMANCE, debutYear = 60),
+    SMITA_PASAM(72, 71, 59, "Smita Pasam", LeadRole.ACTRESS, Genre.COMEDY, Genre.THRILLER, debutYear = 63),
+    TANAYA_YARLAGADDA(43, 78, 36, "Tanaya Yarlagadda", LeadRole.ACTRESS, Genre.ROMANCE, Genre.DRAMA, debutYear = 70),
+    RAGINI_BALLA(54, 85, 43, "Ragini Balla", LeadRole.ACTRESS, Genre.THRILLER, Genre.ACTION, debutYear = 73),
+    KAMYA_KATTA(65, 74, 50, "Kamya Katta", LeadRole.ACTRESS, Genre.DRAMA, Genre.COMEDY, debutYear = 80),
+    PRISHA_KURELLA(76, 81, 57, "Prisha Kurella", LeadRole.ACTRESS, Genre.ACTION, Genre.ROMANCE, debutYear = 83),
+    DHARANI_GOLI(47, 70, 34, "Dharani Goli", LeadRole.ACTRESS, Genre.COMEDY, Genre.THRILLER, debutYear = 90),
+    VASUDHA_KATURI(58, 77, 41, "Vasudha Katuri", LeadRole.ACTRESS, Genre.ROMANCE, Genre.DRAMA, debutYear = 93),
+    LAVIKA_TALAPULA(69, 84, 48, "Lavika Talapula", LeadRole.ACTRESS, Genre.THRILLER, Genre.ACTION, debutYear = 100),
+    ANUSHA_KOLANU(80, 73, 55, "Anusha Kolanu", LeadRole.ACTRESS, Genre.DRAMA, Genre.COMEDY, debutYear = 103),
+    ANJALI_PINNINTI(51, 80, 32, "Anjali Pinninti", LeadRole.ACTRESS, Genre.ACTION, Genre.ROMANCE, debutYear = 110),
+    KAVITHA_MODUGULA(62, 69, 39, "Kavitha Modugula", LeadRole.ACTRESS, Genre.COMEDY, Genre.THRILLER, debutYear = 113),
+    SARIKA_JAMPANI(73, 76, 46, "Sarika Jampani", LeadRole.ACTRESS, Genre.ROMANCE, Genre.DRAMA, debutYear = 120),
+    RUPA_BUDDIGA(44, 83, 53, "Rupa Buddiga", LeadRole.ACTRESS, Genre.THRILLER, Genre.ACTION, debutYear = 123)
 }
 
 enum class Director(
@@ -126,7 +173,8 @@ enum class Director(
     val displayName: String,
     val specialty: Genre,
     val secondarySpecialty: Genre,
-    val requiredFilms: Int = 0
+    val requiredFilms: Int = 0,
+    val debutYear: Int = 0,
 ) {
     DEBUT(20, 68, "Leela Mannava", Genre.DRAMA, Genre.ROMANCE),
     EXPERIENCED(75, 82, "Rohan Nalluri", Genre.COMEDY, Genre.THRILLER),
@@ -178,11 +226,21 @@ enum class Director(
     RAKESH_SITARAM(173, 80, "Rakesh Sitaram", Genre.DRAMA, Genre.ACTION, 16),
     SIREESHA_RAMANATHAM(178, 83, "Sireesha Ramanatham", Genre.ACTION, Genre.DRAMA, 16),
     HARINI_PRATHIPATI(165, 84, "Harini Prathipati", Genre.ROMANCE, Genre.DRAMA, 16),
-    RAGHU_VALASANI(171, 92, "Raghu Valasani", Genre.ACTION, Genre.COMEDY, 16);
+    RAGHU_VALASANI(171, 92, "Raghu Valasani", Genre.ACTION, Genre.COMEDY, 16),
+    ANIL_TATINENI(41, 68, "Anil Tatineni", Genre.ACTION, Genre.ROMANCE, debutYear = 25),
+    SHILPA_VEERAM(52, 75, "Shilpa Veeram", Genre.COMEDY, Genre.THRILLER, debutYear = 30),
+    RAMESH_GUMMADI(63, 82, "Ramesh Gummadi", Genre.ROMANCE, Genre.DRAMA, debutYear = 50),
+    SIRI_VALAPARLA(74, 71, "Siri Valaparla", Genre.THRILLER, Genre.ACTION, debutYear = 55),
+    CHARU_KANCHERLA(45, 78, "Charu Kancherla", Genre.DRAMA, Genre.COMEDY, debutYear = 75),
+    VASU_KONDAVEETI(56, 85, "Vasu Kondaveeti", Genre.ACTION, Genre.ROMANCE, debutYear = 80),
+    TARA_NELAPATI(67, 74, "Tara Nelapati", Genre.COMEDY, Genre.THRILLER, debutYear = 100),
+    HARI_MANCHALA(78, 81, "Hari Manchala", Genre.ROMANCE, Genre.DRAMA, debutYear = 105),
+    VIJAYA_KALLEM(49, 70, "Vijaya Kallem", Genre.THRILLER, Genre.ACTION, debutYear = 125),
+    NEEL_KANCHETI(60, 77, "Neel Kancheti", Genre.DRAMA, Genre.COMEDY, debutYear = 130);
 
     fun favors(genre: Genre): Boolean = genre == specialty || genre == secondarySpecialty
 
     companion object {
-        fun available(completedFilms: Int): List<Director> = entries.filter { it.requiredFilms <= completedFilms }
+        fun available(completedFilms: Int): List<Director> = entries.filter { it.debutYear == 0 && it.requiredFilms <= completedFilms }
     }
 }

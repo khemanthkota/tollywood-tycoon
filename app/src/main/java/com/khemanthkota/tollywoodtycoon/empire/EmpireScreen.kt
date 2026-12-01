@@ -507,8 +507,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     }
     val stages = listOf("Pre-production", "Principal photography", "Post-production", "Premiere")
     val c = save.career
-    val castRoster = save.talentRoster.available(c.completed)
-    val directorRoster = Director.available(c.completed)
+    val generationYear = empireCalendarYear(save.gameDay)
+    val generation = remember(generationYear, c.seed) { GenerationalRoster.onDay(save.gameDay, c.seed) }
+    val castRoster = generation.performers.filter { save.talentRoster.isAvailable(it, c.completed) }
+    val directorRoster = generation.directors.filter { it.requiredFilms <= c.completed }
     val reserves = save.productionReserves()
     val monthlyPayroll = reserves.payroll
     val loanReserve = reserves.loans
@@ -1249,7 +1251,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (searchCast) {
                 EmpireRosterPicker(
                     title = searchedRole?.label ?: "Lead talent",
-                    entries = Talent.entries.filter { save.talentRoster.canBrowse(it) &&
+                    entries = generation.performers.filter { save.talentRoster.canBrowse(it) &&
                         (searchedRole == null || it.role == searchedRole) }.map { talent ->
                         RosterPickerEntry(talent, talent.profile(), talent.requiredFilms, save.slots.bookedProduction(talent)?.production?.plan?.title)
                     },
@@ -1257,7 +1259,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     completedFilms = c.completed,
                     onSelect = { selectLead(it); searchCast = false },
                     onDismiss = { searchCast = false },
-                    scoutingLeads = Talent.entries.count { !save.talentRoster.canBrowse(it) },
+                    scoutingLeads = generation.performers.count { !save.talentRoster.canBrowse(it) },
                     onProfile = { selectedCelebrity = it; searchCast = false }
                 )
             }
@@ -1278,7 +1280,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (script != null || premise != null) {
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
                 EmpireSupportingCastPicker(
-                    activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, save.slots, c, save.gameDay,
+                    activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, generation.performers, save.slots, c, save.gameDay,
                     director, supportingFeePool
                 ) { supportingSelection = it }
                 FilterChip(selected = chemistryTest, onClick = { chemistryTest = !chemistryTest },
@@ -1302,7 +1304,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (searchDirectors) {
                 EmpireRosterPicker(
                     title = "Directors",
-                    entries = Director.entries.map { person ->
+                    entries = generation.directors.map { person ->
                         RosterPickerEntry(person, person.profile(), person.requiredFilms, save.slots.bookedProduction(person)?.production?.plan?.title)
                     },
                     selected = director,

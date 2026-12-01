@@ -19,6 +19,7 @@ internal fun EmpireSupportingCastPicker(
     genre: Genre,
     script: StoryScript?,
     roster: TalentRoster,
+    activePerformers: List<Talent>,
     slots: ProductionSlots,
     career: Career,
     day: Int,
@@ -48,7 +49,7 @@ internal fun EmpireSupportingCastPicker(
     roleToCast?.let { role ->
         val character = supportingCharacter(role, genre, script) ?: return@let
         val occupied = selected.filterKeys { it != role }.values.toSet() + leads
-        val quotes = Talent.entries.filter { roster.canBrowse(it) && it !in occupied }
+        val quotes = activePerformers.filter { roster.canBrowse(it) && it !in occupied }
             .map { quoteSupportingCast(role, it, career, day) }
         val committedFees = selected.filterKeys { it != role }.entries.sumOf { (otherRole, talent) ->
             quoteSupportingCast(otherRole, talent, career, day).feeLakh

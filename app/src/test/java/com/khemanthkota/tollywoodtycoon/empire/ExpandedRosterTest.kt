@@ -7,12 +7,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExpandedRosterTest {
-    @Test fun allThreeCategoriesContainFiftyNamedPeopleWithVariedGameplayStats() {
-        assertEquals(50, Talent.entries.count { it.role == LeadRole.ACTOR })
-        assertEquals(50, Talent.entries.count { it.role == LeadRole.ACTRESS })
-        assertEquals(50, Director.entries.size)
+    @Test fun originalRosterEntriesRetainTheirIdsAndCategories() {
+        assertEquals(50, Talent.entries.take(100).count { it.role == LeadRole.ACTOR })
+        assertEquals(50, Talent.entries.take(100).count { it.role == LeadRole.ACTRESS })
+        assertEquals(50, Director.entries.take(50).count { it.debutYear == 0 })
         val names = Talent.entries.map { it.displayName } + Director.entries.map { it.displayName }
-        assertEquals(150, names.toSet().size)
+        assertEquals(names.size, names.toSet().size)
         assertTrue(Talent.entries.map { it.fee }.toSet().size > 50)
         assertTrue(Director.entries.map { it.skill }.toSet().size > 20)
         assertEquals(0, Talent.valueOf("NEWCOMER").ordinal)

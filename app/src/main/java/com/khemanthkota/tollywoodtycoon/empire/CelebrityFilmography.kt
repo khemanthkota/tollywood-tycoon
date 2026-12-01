@@ -49,13 +49,14 @@ internal fun rivalFilmCredit(rival: RivalStudio, day: Int, seed: Int, budget: In
     val genre = rival.preferredGenre
     val titles = rivalTitles.getValue(genre)
     val title = titles[Math.floorMod(day / 28 + rival.name.hashCode(), titles.size)]
-    fun lead(role: LeadRole): Talent = Talent.entries.filter {
+    val market = GenerationalRoster.onDay(day, seed)
+    fun lead(role: LeadRole): Talent = market.performers.filter {
         it.role == role && !it.requiresScouting && it != Talent.NEWCOMER && it.fee <= budget &&
             genre in it.performanceSpecialties()
-    }.ifEmpty { Talent.entries.filter { it.role == role && !it.requiresScouting && it != Talent.NEWCOMER } }.random(random)
-    val directors = Director.entries.filter { it != Director.DEBUT && (it.specialty == genre || it.secondarySpecialty == genre) }
+    }.ifEmpty { market.performers.filter { it.role == role && !it.requiresScouting && it != Talent.NEWCOMER } }.random(random)
+    val directors = market.directors.filter { it != Director.DEBUT && (it.specialty == genre || it.secondarySpecialty == genre) }
     return RivalFilmCredit(day, rival.name, title, genre, budget, revenue * 2, revenue - budget,
-        random.nextInt(45, 96), FilmCredits(lead(LeadRole.ACTOR), lead(LeadRole.ACTRESS), directors.random(random)))
+        random.nextInt(45, 96), FilmCredits(lead(LeadRole.ACTOR), lead(LeadRole.ACTRESS), directors.ifEmpty { market.directors }.random(random)))
 }
 
 private val historicalRivalFilms by lazy {
