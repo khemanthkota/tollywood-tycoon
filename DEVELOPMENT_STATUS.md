@@ -342,3 +342,22 @@ Mandatory before release. This extends the existing help, craft, learning, and f
 - `4e33d4b` restores the original Play-source adaptive and round icons, all five legacy density variants, the gold-and-red source artwork, and the dark starting theme from `3f1276b`. On Android 12 and later the restored icon is explicitly selected for the system splash.
 - Added a 320×180 Android TV banner using the original artwork and declared a Leanback launcher route. The packaged TV banner, adaptive and round references, and five legacy densities were checked. The installed API 35 phone emulator resolved the Leanback intent and displayed the restored icon in the app drawer and splash. Physical TV launcher appearance remains unverified.
 - Debug APK, release lint, and unsigned AAB passed for package `com.cinematycoonbid.game` at 1.2.0, code 12. This was a branding-only build.
+
+## Production budgets and crew pricing
+
+QA build `d1545ba6dc5327e41c3a42c308ebde46ebcf7f47` is on `cinema-bid-production-budget`.
+
+| Request | Status |
+| --- | --- |
+| 1–2. Accounting and planned expenditure | The old calculation charged the full approved target as base cost, then added crew and events. New plans use the base estimate, booked crew and actual extras. Legacy records keep their original accounting. Base production currently uses a ₹60L allowance. Previously purchased story rights remain a studio transaction. |
+| 3. Cast fees | The planner itemizes signed talent, including supporting cast and rival offers. The reported ₹39L difference requires the original draft or save to attribute. |
+| 4. Crew assignments | Acting and direction covered by signed contracts are zero-cost assignments in new plans and excluded from paid bulk quotes. Role bookings remain stage-specific. Replacement uses the current booking and quote. |
+| 5. Quote balance | Role, scale, duration and production needs affect price and quality. Low-cost auto-plan strategies have profitable cases. Supplier-specific experience, relationships and premium strategy balance still need review. |
+| 6. Live planner and release reporting | Adds estimated totals, available cash, contingency, budget use, overrun confirmation and release cost items. More granular location, equipment and distribution invoices remain. |
+| 7–8. Guidance and layout | Adds Start Production with 1×, a paused-stage resume action, crew progress and budget indicators. Universal Next Step guidance, stage-by-stage first-film training and a complete visual audit remain. |
+| 9. Validation | Earlier checkpoint passed 174 JVM tests. QA checkpoint passed eight targeted JVM tests and built both debug APKs. Device validation is pending because the API 35 emulator rejected startup for insufficient disk space. |
+| 10. Delivery | Debug QA build retains package `com.cinematycoonbid.game` and version 1.2.0/code 12. Availability of Play version code 13 is unverified. |
+
+The controlled comparison retains ₹140L talent, ₹60L core production, ₹228L crew and ₹82L event spending. The old calculation yields ₹560L from a ₹250L approved budget. The new calculation yields ₹510L for the same commitments. These figures illustrate the accounting effect and do not reconstruct the reported LoveStory save.
+
+The 240-run first-film simulation covered five genres, 16 seeds and three difficulties with an identical signed ₹115L OTT contract. Profitable cases were Easy 24/80, Normal 17/80 and Expert 14/80. Each run reconciled film costs and studio cash. Those rates are specific to the simulated strategy and contract.
