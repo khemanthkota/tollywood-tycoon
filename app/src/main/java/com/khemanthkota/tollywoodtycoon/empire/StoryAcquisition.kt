@@ -20,6 +20,7 @@ enum class StoryScript(
     private val workableFits: Set<Talent>,
     val scope: StoryProductionScope = if (genre == Genre.ACTION || genre == Genre.THRILLER)
         StoryProductionScope.STANDARD else StoryProductionScope.LEAN,
+    internal val coLead: String? = null,
 ) {
     LAST_CONVOY(
         "The Last Convoy", Genre.ACTION, 32, "A veteran driver hiding an old injury",
@@ -171,6 +172,126 @@ enum class StoryScript(
         "Mostly Sunny", Genre.DRAMA, 18, "A theater owner hearing an old friend's story for the first time",
         "A once-busy single-screen cinema survives its closing week by playing free home movies from neighborhood families.",
         setOf(Talent.NEWCOMER, Talent.MEERA_VANAM), setOf(Talent.ANIKA_VELURI, Talent.ESTABLISHED), StoryProductionScope.LEAN,
+    ),
+    TIDE_WALL(
+        "Tide Wall", Genre.ACTION, 46, "A rescue diver who knows the seawall better than the emergency crew",
+        "A repair team must seal a cracked seawall before the second tide reaches a neighborhood hospital.",
+        setOf(Talent.STAR, Talent.VIHAN_RAYAPUDI), setOf(Talent.KIRAN_TELAGAM, Talent.ANIKA_VELURI), StoryProductionScope.AMBITIOUS,
+        "A hospital engineer rerouting water from the basement",
+    ),
+    HILL_ROAD(
+        "The Hill Road", Genre.ACTION, 28, "A courier protecting the only witness to a collapsed road project",
+        "A courier takes a surveyor across a mountain road closed by a series of landslides.",
+        setOf(Talent.KIRAN_TELAGAM, Talent.SARATH_VELLANKI), setOf(Talent.STAR, Talent.KAVYA_PEDDANA), StoryProductionScope.STANDARD,
+        "A surveyor whose maps could expose the unsafe work",
+    ),
+    DAYLIGHT_HANDOVER(
+        "The Daylight Handover", Genre.ACTION, 36, "A relief pilot who cannot make the same landing twice",
+        "A grounded pilot and a nurse improvise a daylight relay when a valley clinic runs out of medicine.",
+        setOf(Talent.ANIKA_VELURI, Talent.STAR), setOf(Talent.VIHAN_RAYAPUDI, Talent.NEWCOMER), StoryProductionScope.AMBITIOUS,
+        "A clinic nurse tracking limited supplies over radio",
+    ),
+    TWENTY_LAPS(
+        "Twenty Laps", Genre.ACTION, 22, "A former rider training one last community race team",
+        "A mechanic and three first-time riders have a single night to rescue a sinking community race track.",
+        setOf(Talent.SARATH_VELLANKI, Talent.VIHAN_RAYAPUDI), setOf(Talent.STAR, Talent.DEV_MARLAPUDI), StoryProductionScope.STANDARD,
+        "A cautious newcomer racing to prove the club should stay open",
+    ),
+    PAPER_MAYOR(
+        "The Paper Mayor", Genre.COMEDY, 14, "A municipal clerk whose harmless joke becomes a campaign promise",
+        "A printer accidentally distributes the city hall mascot's campaign manifesto before a neighborhood election.",
+        setOf(Talent.NAVEEN_CHERUVU, Talent.ESTABLISHED), setOf(Talent.DEV_MARLAPUDI, Talent.NEWCOMER), StoryProductionScope.LEAN,
+        "A local journalist who wants the fake candidate to answer real questions",
+    ),
+    DISPLAY_ONLY(
+        "For Display Only", Genre.COMEDY, 17, "A window dresser who keeps fixing other people's shop displays",
+        "Competing store owners blame each other when all their mannequins appear in the same contest entry.",
+        setOf(Talent.DEV_MARLAPUDI, Talent.SIRI_KOTAGIRI), setOf(Talent.NAVEEN_CHERUVU, Talent.MEERA_VANAM), StoryProductionScope.LEAN,
+        "A shop owner who secretly wants the accidental entry to win",
+    ),
+    HALF_TIME_HOST(
+        "The Half-Time Host", Genre.COMEDY, 31, "A shy announcer drafted to entertain a restive crowd",
+        "A substitute stadium host turns a delayed match into a neighborhood talent show without permission.",
+        setOf(Talent.DEV_MARLAPUDI, Talent.SARATH_VELLANKI), setOf(Talent.ESTABLISHED, Talent.SIRI_KOTAGIRI), StoryProductionScope.STANDARD,
+        "A teenager trying to get their reluctant band on the field",
+    ),
+    CIVIC_FOUNTAIN(
+        "The Civic Fountain", Genre.COMEDY, 20, "A repair technician whose quick fix splashes a visiting delegation",
+        "Three contractors compete to explain why a restored fountain now sprays only when its dedication speech begins.",
+        setOf(Talent.ESTABLISHED, Talent.NAVEEN_CHERUVU), setOf(Talent.NEWCOMER, Talent.SIRI_KOTAGIRI), StoryProductionScope.STANDARD,
+        "A local guide unexpectedly responsible for keeping the delegation dry",
+    ),
+    POSTCARD_ARCHIVE(
+        "The Postcard Archive", Genre.ROMANCE, 19, "An archivist deciding whether to return a private collection",
+        "Unsent postcards help two adult strangers piece together the story of a neighborhood library before it moves.",
+        setOf(Talent.MEERA_VANAM, Talent.ANIKA_VELURI), setOf(Talent.ESTABLISHED, Talent.NISHANTH_NEREDU), StoryProductionScope.LEAN,
+        "A librarian whose family wrote several of the postcards",
+    ),
+    ACROSS_THE_TERRACE(
+        "Across the Terrace", Genre.ROMANCE, 24, "A tenant arranging a move before saying what they mean",
+        "Two neighbors sharing a rooftop garden decide what to save when their buildings are sold.",
+        setOf(Talent.ANIKA_VELURI, Talent.SIRI_KOTAGIRI), setOf(Talent.ESTABLISHED, Talent.TARUN_VUDATA), StoryProductionScope.LEAN,
+        "A gardener who can only keep the plants by moving too",
+    ),
+    THE_BLUE_TICKET(
+        "The Blue Ticket", Genre.ROMANCE, 31, "A museum assistant who keeps giving away the last admission",
+        "Two independent artists use an unclaimed museum ticket as a promise to visit the same exhibit each year.",
+        setOf(Talent.NISHANTH_NEREDU, Talent.ANIKA_VELURI), setOf(Talent.ESTABLISHED, Talent.KAVYA_PEDDANA), StoryProductionScope.STANDARD,
+        "An illustrator afraid to say which of the meetings is the last",
+    ),
+    SWITCHBOARD_SONG(
+        "Switchboard Song", Genre.ROMANCE, 26, "A hotel operator planning a first public performance",
+        "An operator and a closing-night guest keep meeting over increasingly elaborate messages for the hotel pianist.",
+        setOf(Talent.TARUN_VUDATA, Talent.ANIKA_VELURI), setOf(Talent.MEERA_VANAM, Talent.NEWCOMER), StoryProductionScope.STANDARD,
+        "A musician who has one evening to finish a commission",
+    ),
+    KEEPER_OF_KEYS(
+        "Keeper of the Keys", Genre.THRILLER, 29, "A caretaker whose keys open a room missing from the plans",
+        "A building caretaker traces a series of unlogged late-night maintenance calls to a room the landlord denies exists.",
+        setOf(Talent.MEERA_VANAM, Talent.MADHAV_KARAMSETTI), setOf(Talent.KIRAN_TELAGAM, Talent.KAVYA_PEDDANA), StoryProductionScope.STANDARD,
+        "An insurance surveyor withholding a photograph of the missing room",
+    ),
+    WEIGHT_OF_SILENCE(
+        "The Weight of Silence", Genre.THRILLER, 22, "A translator who notices a witness has rehearsed the wrong answer",
+        "A court translator compares two official recordings and discovers the testimony has been subtly reordered.",
+        setOf(Talent.KIRAN_TELAGAM, Talent.MEERA_VANAM), setOf(Talent.MADHAV_KARAMSETTI, Talent.ANIKA_VELURI), StoryProductionScope.LEAN,
+        "A law clerk who was present for the first recording",
+    ),
+    SPARE_ROOM_THIRTEEN(
+        "Spare Room Thirteen", Genre.THRILLER, 39, "A stage manager tracking an impossible rehearsal booking",
+        "An empty rehearsal room appears on a theater's footage as a mirror of events happening elsewhere in the building.",
+        setOf(Talent.KAVYA_PEDDANA, Talent.MADHAV_KARAMSETTI), setOf(Talent.KIRAN_TELAGAM, Talent.STAR), StoryProductionScope.AMBITIOUS,
+        "A projectionist certain the auditorium footage came from next week",
+    ),
+    QUIET_LIFT(
+        "The Quiet Lift", Genre.THRILLER, 27, "A lift engineer whose inspections keep vanishing from the logs",
+        "An elevator engineer witnesses a late-night removal and has one shift to recover evidence before new residents move in.",
+        setOf(Talent.KIRAN_TELAGAM, Talent.KAVYA_PEDDANA), setOf(Talent.MEERA_VANAM, Talent.VIHAN_RAYAPUDI), StoryProductionScope.STANDARD,
+        "A security guard trying to recover a week of deleted calls",
+    ),
+    CINEMA_SEAT(
+        "Seat C12", Genre.DRAMA, 19, "A retired usher rebuilding a friendship one favor at a time",
+        "An usher and a cinema owner try to return the letters they find inside the favorite seat of a regular who stopped coming.",
+        setOf(Talent.NEWCOMER, Talent.MEERA_VANAM), setOf(Talent.NAVEEN_CHERUVU, Talent.ANIKA_VELURI), StoryProductionScope.LEAN,
+        "A cinema owner deciding whether to close an unprofitable weekday show",
+    ),
+    WEAVERS_LEDGER(
+        "The Weaver's Ledger", Genre.DRAMA, 28, "A bookkeeper protecting a cooperative from sale",
+        "A weaving cooperative works through a family debt while preparing its first independent exhibition.",
+        setOf(Talent.MEERA_VANAM, Talent.ANIKA_VELURI), setOf(Talent.ESTABLISHED, Talent.NEWCOMER), StoryProductionScope.STANDARD,
+        "A former apprentice returning with a new business plan",
+    ),
+    NIGHT_STUDENTS(
+        "Night Students", Genre.DRAMA, 16, "A bus driver who joins the class they normally drive home",
+        "A group of adult students tries to keep its night classes open when its volunteer teacher moves away.",
+        setOf(Talent.NEWCOMER, Talent.MEERA_VANAM), setOf(Talent.NAVEEN_CHERUVU, Talent.ESTABLISHED), StoryProductionScope.LEAN,
+        "An adult student keeping the class together during a strike",
+    ),
+    AFTER_THE_MARKET(
+        "After the Market Closes", Genre.DRAMA, 25, "A vegetable seller trying to pass on a trade without imposing it",
+        "A seller spends the last week at an open-air market teaching their nephew why the stalls matter to the neighborhood.",
+        setOf(Talent.NEWCOMER, Talent.NAVEEN_CHERUVU), setOf(Talent.MEERA_VANAM, Talent.ESTABLISHED), StoryProductionScope.STANDARD,
+        "A young apprentice deciding whether the new covered market is worth the move",
     );
 
     fun suitability(talent: Talent): CharacterSuitability = when {

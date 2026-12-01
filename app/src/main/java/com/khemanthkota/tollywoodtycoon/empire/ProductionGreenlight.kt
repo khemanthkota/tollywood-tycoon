@@ -22,7 +22,8 @@ internal fun Save.productionReserves(): ProductionReserves {
 internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: String?, endDay: Int, sourcing: CraftSourcingPlan? = null): Save? {
     if (pending != null || plan.title.isBlank() || plan.leadActor == null || plan.leadActress == null) return null
     if (script != null) {
-        if (script !in storyLibrary.owned || script.genre != plan.genre || premise != null) return null
+        if (script !in storyLibrary.owned || script.genre != plan.genre || premise != null ||
+            activeAdaptation(script) != null) return null
     } else if (premise.isNullOrBlank() || premise.length > 240) return null
     if (plan.castMembers.any { !talentRoster.isAvailable(it, career.completed) || slots.bookedProduction(it) != null } ||
         plan.director !in Director.available(career.completed) || slots.bookedProduction(plan.director) != null) return null

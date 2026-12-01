@@ -8,21 +8,19 @@ import org.junit.Test
 
 class StoryMarketplaceTest {
     @Test fun balancedCatalogRotatesOnTheCalendarAndIncludesEveryStory() {
-        val first = StoryMarketplace.slate(0)
-        val second = StoryMarketplace.slate(14)
-        val third = StoryMarketplace.slate(28)
-        assertEquals(30, StoryScript.entries.size)
+        val rotations = (0 until 5).map { StoryMarketplace.slate(it * StoryMarketplace.ROTATION_DAYS) }
+        val first = rotations.first()
+        assertEquals(50, StoryScript.entries.size)
         assertEquals(10, first.size)
         assertEquals(first, StoryMarketplace.slate(13))
         assertEquals(14, StoryMarketplace.nextRotation(13))
         assertEquals(28, StoryMarketplace.nextRotation(14))
-        assertTrue(first.intersect(second.toSet()).isEmpty())
-        assertTrue(second.intersect(third.toSet()).isEmpty())
-        (listOf(first, second, third)).forEach { slice ->
+        assertEquals(50, rotations.flatten().distinct().size)
+        rotations.forEach { slice ->
             assertTrue(Genre.entries.all { genre -> slice.count { it.genre == genre } == 2 })
         }
-        assertEquals(StoryScript.entries.toSet(), (first + second + third).toSet())
-        assertEquals(first, StoryMarketplace.slate(42))
+        assertEquals(StoryScript.entries.toSet(), rotations.flatten().toSet())
+        assertEquals(first, StoryMarketplace.slate(70))
         assertEquals(StoryScript.LAST_CONVOY, StoryScript.fromSave("LAST_CONVOY"))
     }
 
@@ -49,6 +47,9 @@ class StoryMarketplaceTest {
         val lean = StoryMarketplace.matching(catalog, null, StoryProductionScope.LEAN, "")
         assertTrue(lean.all { it.scope == StoryProductionScope.LEAN })
         assertEquals(lean.sortedBy { it.fee }, lean)
+        assertEquals(listOf(StoryScript.TIDE_WALL), StoryMarketplace.matching(
+            catalog, Genre.ACTION, null, "hospital engineer"
+        ))
     }
 
     @Test fun newStoryScopeChangesCrewQuotesAndNewStoriesUseSupportingRoles() {
@@ -58,4 +59,27 @@ class StoryMarketplaceTest {
         assertTrue(CraftQuoteMarket.forProduction(0, ambitious).storyComplexity > CraftQuoteMarket.forProduction(0, lean).storyComplexity)
         assertTrue(supportingCharacter(SupportingRole.ANTAGONIST, plan.genre, ambitious.script) != null)
     }
+    @Test fun rightsReserveForTheCurrentAdaptationAndRemainAvailableAfterRelease() {
+        val story = StoryScript.RIVER_HOUSE
+        val firstPlan = FilmPlan("First adaptation", Genre.DRAMA, Talent.NEWCOMER, Director.DEBUT, 220)
+        val parked = ProductionSlot("first", Production(firstPlan, false, 42, script = story), stage = 1)
+        val plan = FilmPlan("Second adaptation", Genre.DRAMA, Talent.VIHAN_RAYAPUDI, Director.SUMAN_PATURI,
+            250, otherLead = Talent.KAVYA_PEDDANA)
+        val save = Save(career = Career(seed = 42, cash = 700), storyLibrary = StoryLibrary(setOf(story)),
+            slots = ProductionSlots(listOf(parked)))
+        assertEquals(firstPlan.title, save.activeAdaptation(story))
+        assertNull(save.greenlight(plan, story, null, 80))
+
+        val film = FilmResult(firstPlan.title, 70, 150, 80, 170, 220, 0, posterStory = story)
+        val afterRelease = save.copy(slots = ProductionSlots(), history = listOf(film))
+        assertEquals(mapOf(story to 1), afterRelease.adaptationCounts())
+        assertNull(afterRelease.activeAdaptation(story))
+        assertEquals(story, afterRelease.greenlight(plan, story, null, 80)?.pending?.script)
+    }
+
+    @Test fun customCoLeadReadsDirectlyFromTheAuthoredPitch() {
+        val scripted = requireNotNull(supportingCharacter(SupportingRole.CO_LEAD, Genre.ACTION, StoryScript.TIDE_WALL))
+        assertEquals("A hospital engineer rerouting water from the basement", scripted.description)
+    }
+
 }

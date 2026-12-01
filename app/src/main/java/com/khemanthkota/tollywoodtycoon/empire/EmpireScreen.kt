@@ -314,6 +314,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var showCraftStaff by remember { mutableStateOf(false) }
     var showCraftLessons by remember { mutableStateOf(false) }
     fun chooseScript(script: StoryScript) {
+        if (save.activeAdaptation(script) != null) return
         selectedScript = script
         originalSelected = false
         genre = script.genre
@@ -1159,8 +1160,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     originalSelected = true
                     selectedScript = null
                 }, label = { Text("Original story") })
-                ownedScripts.forEach { owned ->
-                    FilterChip(selected = owned == script, onClick = { chooseScript(owned) }, label = { Text(owned.title) })
+                (listOfNotNull(script) + ownedScripts.filterNot { it == script }.take(4)).forEach { owned ->
+                    FilterChip(selected = owned == script, onClick = { chooseScript(owned) },
+                        enabled = save.activeAdaptation(owned) == null, label = { Text(owned.title) })
                 }
             }
             if (originalSelected) {
@@ -1424,6 +1426,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (showScripts) StoryMarketplaceDialog(
                 day = save.gameDay,
                 library = save.storyLibrary,
+                activeAdaptation = save::activeAdaptation,
+                adaptations = save.adaptationCounts(),
                 spendableCash = studioSpendingCash,
                 error = error,
                 onBuy = { script ->

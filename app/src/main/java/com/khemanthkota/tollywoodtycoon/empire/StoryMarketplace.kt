@@ -31,7 +31,14 @@ internal object StoryMarketplace {
             (genre == null || it.genre == genre) &&
                 (scope == null || it.scope == scope) &&
                 (it.title.contains(query, ignoreCase = true) || it.premise.contains(query, ignoreCase = true) ||
-                    it.lead.contains(query, ignoreCase = true))
+                    it.lead.contains(query, ignoreCase = true) || it.coLead?.contains(query, ignoreCase = true) == true)
         }.sortedWith(compareBy<StoryScript> { it.fee }.thenBy { it.title })
     }
 }
+
+internal fun Save.activeAdaptation(script: StoryScript): String? =
+    pending?.takeIf { it.script == script }?.plan?.title
+        ?: slots.movies.firstOrNull { it.production.script == script }?.production?.plan?.title
+
+internal fun Save.adaptationCounts(): Map<StoryScript, Int> =
+    history.mapNotNull { it.posterStory }.groupingBy { it }.eachCount()

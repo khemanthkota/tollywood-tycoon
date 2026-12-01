@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 internal fun StoryMarketplaceDialog(
     day: Int,
     library: StoryLibrary,
+    activeAdaptation: (StoryScript) -> String?,
+    adaptations: Map<StoryScript, Int>,
     spendableCash: Long,
     error: String,
     onBuy: (StoryScript) -> Unit,
@@ -87,9 +89,15 @@ internal fun StoryMarketplaceDialog(
                                 style = MaterialTheme.typography.labelMedium)
                             Text(script.premise)
                             Text("Lead role · ${script.lead}", style = MaterialTheme.typography.bodySmall)
+                            script.coLead?.let { Text("Co-lead · $it", style = MaterialTheme.typography.bodySmall) }
                             if (script in library.owned) {
                                 Text("Rights owned")
-                                if (onUse != null) TextButton(onClick = { onUse(script) }) { Text("Use ${script.title}") }
+                                adaptations[script]?.let { count -> Text("Released adaptations · $count") }
+                                val current = activeAdaptation(script)
+                                if (current != null) Text("In production · $current")
+                                if (onUse != null && current == null) {
+                                    TextButton(onClick = { onUse(script) }) { Text("Use ${script.title}") }
+                                }
                             } else OutlinedButton(enabled = spendableCash >= script.fee, onClick = { onBuy(script) }) {
                                 Text("Buy rights • ₹${script.fee}L")
                             }
