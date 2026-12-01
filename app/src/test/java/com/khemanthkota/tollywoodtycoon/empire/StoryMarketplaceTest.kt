@@ -8,19 +8,24 @@ import org.junit.Test
 
 class StoryMarketplaceTest {
     @Test fun balancedCatalogRotatesOnTheCalendarAndIncludesEveryStory() {
-        val rotations = (0 until 5).map { StoryMarketplace.slate(it * StoryMarketplace.ROTATION_DAYS) }
+        val rotations = (0 until 10).map { StoryMarketplace.slate(it * StoryMarketplace.ROTATION_DAYS) }
         val first = rotations.first()
-        assertEquals(50, StoryScript.entries.size)
+        assertEquals(100, StoryScript.entries.size)
         assertEquals(10, first.size)
         assertEquals(first, StoryMarketplace.slate(13))
         assertEquals(14, StoryMarketplace.nextRotation(13))
         assertEquals(28, StoryMarketplace.nextRotation(14))
-        assertEquals(50, rotations.flatten().distinct().size)
+        assertEquals(100, rotations.flatten().distinct().size)
         rotations.forEach { slice ->
             assertTrue(Genre.entries.all { genre -> slice.count { it.genre == genre } == 2 })
         }
         assertEquals(StoryScript.entries.toSet(), rotations.flatten().toSet())
-        assertEquals(first, StoryMarketplace.slate(70))
+        assertEquals(first, StoryMarketplace.slate(140))
+        assertTrue(Genre.entries.all { genre -> StoryScript.entries.count { it.genre == genre } == 20 })
+        val expansion = StoryScript.entries.drop(50)
+        assertEquals(50, expansion.map { it.premise }.distinct().size)
+        assertEquals(15, expansion.map { it.writer }.distinct().size)
+        assertTrue(expansion.all { !it.coLead.isNullOrBlank() })
         assertEquals(StoryScript.LAST_CONVOY, StoryScript.fromSave("LAST_CONVOY"))
     }
 
