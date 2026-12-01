@@ -3,6 +3,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 import android.util.Log
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,7 +37,7 @@ class ExpandedRosterGameplayTest {
             compose.onNodeWithText("Movie title").performScrollTo().performTextReplacement("New film")
             compose.onNodeWithText("Original story").performScrollTo().performClick()
             compose.onNodeWithText("Story premise").performScrollTo().performTextReplacement("A stage manager protects the crew.")
-            compose.onNodeWithText("Greenlight movie").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithText("Start Production").performScrollTo().assertIsNotEnabled()
 
             Log.i("CinemaCastingTest", "Searching actors")
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
@@ -54,7 +55,9 @@ class ExpandedRosterGameplayTest {
             compose.onNodeWithText(Director.SUMAN_PATURI.displayName).performClick()
             Log.i("CinemaCastingTest", "Greenlighting with all three selections")
             compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("300")
-            compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
+            compose.onNodeWithText("Start Production").performScrollTo().performClick()
+            val overrun = compose.onAllNodesWithText("Start anyway")
+            if (overrun.fetchSemanticsNodes().isNotEmpty()) overrun[0].performClick()
             compose.waitForIdle()
             assertEquals(Talent.VIHAN_RAYAPUDI, store.load().pending?.plan?.leadActor)
             assertEquals(Talent.KAVYA_PEDDANA, store.load().pending?.plan?.leadActress)

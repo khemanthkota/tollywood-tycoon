@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -49,7 +50,9 @@ class TalentScoutingGameplayTest {
             compose.onNodeWithContentDescription("Select ${prospect.displayName}").performClick()
             compose.onNodeWithText("Original story").performScrollTo().performClick()
             compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A touring troupe returns to its first stage.")
-            compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
+            compose.onNodeWithText("Start Production").performScrollTo().performClick()
+            val overrun = compose.onAllNodesWithText("Start anyway")
+            if (overrun.fetchSemanticsNodes().isNotEmpty()) overrun[0].performClick()
             compose.waitForIdle()
             val plan = store.load().pending?.plan
             assertEquals(prospect, if (prospect.role == LeadRole.ACTOR) plan?.leadActor else plan?.leadActress)
