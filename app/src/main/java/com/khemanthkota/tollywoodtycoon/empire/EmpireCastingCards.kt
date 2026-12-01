@@ -109,6 +109,8 @@ internal fun EmpireCelebrityProfile(
     booking: String? = null,
     gameDay: Int = 0,
     difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD,
+    careerStage: TalentCareerStage? = null,
+    specialAppearanceAvailable: Boolean = false,
     onDismiss: () -> Unit
 ) {
     val photos = remember(profile) { profile.albumPhotos() }
@@ -162,6 +164,13 @@ internal fun EmpireCelebrityProfile(
                         }
                         else -> {
                             Text("${profile.role} · Age ${profile.ageAt(gameDay)}", style = MaterialTheme.typography.titleSmall)
+                            careerStage?.let { stage ->
+                                Text("Career stage · ${stage.label}", style = MaterialTheme.typography.labelLarge)
+                                if (stage == TalentCareerStage.RETIRED) {
+                                    Text(if (specialAppearanceAvailable) "Available for selected supporting roles"
+                                        else "Unavailable for new bookings", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
                             Text(profile.biography)
                             Text("Booking fee ₹${profile.fee}L")
                             Text("Films with this studio · $studioFilms")

@@ -25,10 +25,11 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
         if (script !in storyLibrary.owned || script.genre != plan.genre || premise != null ||
             activeAdaptation(script) != null) return null
     } else if (premise.isNullOrBlank() || premise.length > 240) return null
-    val generation = GenerationalRoster.onDay(gameDay, career.seed)
-    if (plan.castMembers.any {
-            it !in generation.performers || !talentRoster.isAvailable(it, career.completed) || slots.bookedProduction(it) != null
-        } || plan.director !in generation.directors || plan.director.requiredFilms > career.completed ||
+    val generation = generationalRoster()
+    if (plan.leads.any { it !in generation.performers } ||
+        plan.supportingCast.any { !generation.canCastSupporting(it.role, it.talent) } ||
+        plan.castMembers.any { !talentRoster.isAvailable(it, career.completed) || slots.bookedProduction(it) != null } ||
+        plan.director !in generation.directors || plan.director.requiredFilms > career.completed ||
         slots.bookedProduction(plan.director) != null) return null
     val reserves = productionReserves()
     val crisis = Response.entries.minOf { it.cost }
@@ -55,3 +56,6 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
         stageReadyDay = gameDay + ProductionEventSchedule.plannedStageDuration(0, plan.creativeControl),
         ottDeal = null, ottOffers = emptyList()).reserveStageCrew()
 }
+
+internal fun GenerationalRoster.canCastSupporting(role: SupportingRole, talent: Talent): Boolean =
+    talent in performers || (role != SupportingRole.CO_LEAD && talent in specialAppearances)

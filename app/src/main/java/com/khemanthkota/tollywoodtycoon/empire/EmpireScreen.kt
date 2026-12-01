@@ -507,8 +507,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     }
     val stages = listOf("Pre-production", "Principal photography", "Post-production", "Premiere")
     val c = save.career
-    val generationYear = empireCalendarYear(save.gameDay)
-    val generation = remember(generationYear, c.seed) { GenerationalRoster.onDay(save.gameDay, c.seed) }
+    val generation = remember(save.gameDay, save.rosterSeed) { save.generationalRoster() }
     val castRoster = generation.performers.filter { save.talentRoster.isAvailable(it, c.completed) }
     val directorRoster = generation.directors.filter { it.requiredFilms <= c.completed }
     val reserves = save.productionReserves()
@@ -714,7 +713,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 studioFilms = profile.studioFilmography(save.history).size,
                 filmography = profile.careerCredits(save.history, save.rivalFilmCredits),
                 booking = activeBooking ?: parkedBooking?.production?.plan?.title, gameDay = save.gameDay,
-                difficulty = save.career.difficulty) {
+                difficulty = save.career.difficulty,
+                careerStage = talent?.let { save.careerStatus(it) }
+                    ?: profile.director?.let { save.careerStatus(it) },
+                specialAppearanceAvailable = talent?.let { it in generation.specialAppearances } == true) {
                 selectedCelebrity = null
             }
         }
@@ -1280,8 +1282,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (script != null || premise != null) {
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
                 EmpireSupportingCastPicker(
-                    activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, generation.performers, save.slots, c, save.gameDay,
-                    director, supportingFeePool
+                    activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, generation, save.slots, c,
+                    director, supportingFeePool, onProfile = { selectedCelebrity = it }, quote = save::quoteSupportingCast
                 ) { supportingSelection = it }
                 FilterChip(selected = chemistryTest, onClick = { chemistryTest = !chemistryTest },
                     label = { Text("Test lead chemistry · ₹${CHEMISTRY_TEST_COST}L") })
@@ -1368,8 +1370,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val greenlightBlock = when {
                 title.isBlank() -> "Give your movie a name."
                 script == null && premise == null -> "Pick a story or write one sentence about your movie."
-                cast !in castRoster || leadActress !in castRoster || activeSupporting.values.any { it !in castRoster } ->
-                    "Choose actors who can work with your studio."
+                cast !in castRoster || leadActress !in castRoster ->
+                    "Choose lead actors who are available for this production."
+                activeSupporting.any { (role, talent) ->
+                    !generation.canCastSupporting(role, talent) || !save.talentRoster.isAvailable(talent, c.completed)
+                } -> "Choose available supporting cast. Retired performers can only take eligible special appearances."
                 director !in directorRoster -> "Choose a director who can work with your studio."
                 castConflicts.isNotEmpty() || directorConflict != null ->
                     "Choose people who aren’t booked on another movie."

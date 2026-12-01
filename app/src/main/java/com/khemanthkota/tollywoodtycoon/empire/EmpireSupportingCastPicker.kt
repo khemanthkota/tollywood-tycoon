@@ -19,12 +19,13 @@ internal fun EmpireSupportingCastPicker(
     genre: Genre,
     script: StoryScript?,
     roster: TalentRoster,
-    activePerformers: List<Talent>,
+    generation: GenerationalRoster,
     slots: ProductionSlots,
     career: Career,
-    day: Int,
     director: Director,
     feePool: Int,
+    onProfile: (CelebrityProfile) -> Unit,
+    quote: (SupportingRole, Talent) -> SupportingCastMember,
     onSelect: (Map<SupportingRole, Talent>) -> Unit
 ) {
     var roleToCast by remember { mutableStateOf<SupportingRole?>(null) }
@@ -41,18 +42,25 @@ internal fun EmpireSupportingCastPicker(
             }
         }
         if (talent != null) {
-            val fee = quoteSupportingCast(role, talent, career, day).feeLakh
-            Text(listOfNotNull(career.difficulty.castingFit(character.suitability(talent)), "₹${fee}L").joinToString(" · "))
+            val fee = quote(role, talent).feeLakh
+            val status = when {
+                !generation.canCastSupporting(role, talent) -> "Unavailable for this role"
+                talent in generation.specialAppearances -> "Retired · Special appearance"
+                else -> null
+            }
+            Text(listOfNotNull(status, career.difficulty.castingFit(character.suitability(talent)), "₹${fee}L").joinToString(" · "))
             slots.bookedProduction(talent)?.let { booking -> Text("Assigned to ${booking.production.plan.title}") }
         }
     }
     roleToCast?.let { role ->
         val character = supportingCharacter(role, genre, script) ?: return@let
         val occupied = selected.filterKeys { it != role }.values.toSet() + leads
-        val quotes = activePerformers.filter { roster.canBrowse(it) && it !in occupied }
-            .map { quoteSupportingCast(role, it, career, day) }
+        val quotes = generation.supportingPerformers.filter {
+            generation.canCastSupporting(role, it) && roster.canBrowse(it) && it !in occupied
+        }
+            .map { quote(role, it) }
         val committedFees = selected.filterKeys { it != role }.entries.sumOf { (otherRole, talent) ->
-            quoteSupportingCast(otherRole, talent, career, day).feeLakh
+            quote(otherRole, talent).feeLakh
         }
         val recommendation = directorCastingRecommendation(
             character, director,
@@ -63,7 +71,8 @@ internal fun EmpireSupportingCastPicker(
             title = role.label,
             entries = quotes.map { quote ->
                 val talent = quote.talent
-                val details = listOfNotNull(career.difficulty.castingFit(character.suitability(talent)),
+                val appearance = "Retired · Special appearance".takeIf { talent in generation.specialAppearances }
+                val details = listOfNotNull(appearance, career.difficulty.castingFit(character.suitability(talent)),
                     "₹${quote.feeLakh}L").joinToString(" · ")
                 RosterPickerEntry(
                     person = talent,
@@ -77,7 +86,8 @@ internal fun EmpireSupportingCastPicker(
             selected = selected[role],
             completedFilms = career.completed,
             onSelect = { talent -> onSelect(selected + (role to talent)); roleToCast = null },
-            onDismiss = { roleToCast = null }
+            onDismiss = { roleToCast = null },
+            onProfile = { profile -> roleToCast = null; onProfile(profile) }
         )
     }
 }
