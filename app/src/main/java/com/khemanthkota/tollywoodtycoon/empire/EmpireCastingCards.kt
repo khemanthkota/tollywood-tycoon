@@ -214,9 +214,18 @@ private fun CelebrityFilmography(films: List<CelebrityFilmCredit>) {
         val hits = rated.count { it.isHit } - blockbusters
         val average = rated.count { it == FilmCommercialOutcome.AVERAGE }
         Text("${films.size} credits · $successRate% commercial hits", style = MaterialTheme.typography.titleSmall)
+        val recent = rated.take(5)
+        val reputation = when {
+            recent.count { it.isHit } >= 3 -> "Recent box-office draw"
+            films.take(5).count { it.reception == "Acclaimed" } >= 2 -> "Recent critics’ favorite"
+            recent.size < 3 -> "Emerging career"
+            else -> "Mixed recent results"
+        }
+        Text(reputation, style = MaterialTheme.typography.bodySmall)
         Text("$hits hits · $blockbusters blockbusters · $average average · $flops flops")
         films.filter { it.genre != null && it.verdict != null }.groupBy { it.genre }.forEach { (genre, entries) ->
-            Text("${genre?.name?.lowercase()?.replaceFirstChar { it.uppercase() }} · ${entries.count { it.verdict?.isHit == true }} hits in ${entries.size} films",
+            val genreSuccess = entries.count { it.verdict?.isHit == true } * 100 / entries.size
+            Text("${genre?.name?.lowercase()?.replaceFirstChar { it.uppercase() }} · $genreSuccess% hits across ${entries.size} films",
                 style = MaterialTheme.typography.bodySmall)
         }
     }
