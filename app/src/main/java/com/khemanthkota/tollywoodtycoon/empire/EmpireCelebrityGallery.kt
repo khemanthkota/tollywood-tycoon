@@ -109,6 +109,14 @@ private fun CelebrityProfile.agedPortraits(): List<CelebrityPhoto> = when (talen
         CelebrityPhoto(CelebrityAlbum.MATURE, R.drawable.empire_portrait_sahiti_mature),
         CelebrityPhoto(CelebrityAlbum.SENIOR, R.drawable.empire_portrait_sahiti_senior),
     )
+    Talent.SRAVYA_GUMMADI -> listOf(
+        CelebrityPhoto(CelebrityAlbum.MATURE, R.drawable.empire_portrait_sravya_mature),
+        CelebrityPhoto(CelebrityAlbum.SENIOR, R.drawable.empire_portrait_sravya_senior),
+    )
+    Talent.VIHAN_RAYAPUDI -> listOf(
+        CelebrityPhoto(CelebrityAlbum.MATURE, R.drawable.empire_portrait_vihan_mature),
+        CelebrityPhoto(CelebrityAlbum.SENIOR, R.drawable.empire_portrait_vihan_senior),
+    )
     else -> emptyList()
 }
 
