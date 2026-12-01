@@ -88,11 +88,8 @@ internal data class CraftQuoteMarket(
                 ProductionEventSchedule.plannedStageDuration(it.ordinal, plan.creativeControl)
             } + production.eventLedger.delayDays
             val blendedGenres = (plan.hybrid?.genres?.size ?: 1) - 1
-            val storyScope = when (production.script) {
-                StoryScript.LAST_CONVOY -> 2
-                StoryScript.SIGNAL_ROOM -> 1
-                else -> if (plan.genre in setOf(Genre.ACTION, Genre.THRILLER)) 1 else 0
-            }
+            val storyScope = production.script?.scope?.quoteWeight
+                ?: if (plan.genre == Genre.ACTION || plan.genre == Genre.THRILLER) 1 else 0
             return CraftQuoteMarket(day, plan.hybrid?.scale ?: ProductionScale.INDEPENDENT, plannedDays, blendedGenres + storyScope,
                 itemized = plan.itemizedBudget)
         }

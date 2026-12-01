@@ -55,7 +55,7 @@ internal fun supportingCharacter(role: SupportingRole, genre: Genre, script: Sto
             SupportingRole.SUPPORTING -> SupportingCharacter("A surveyor carrying a promise from the family", Genre.ROMANCE)
             SupportingRole.ANTAGONIST -> SupportingCharacter("A land buyer pressing the siblings to sell", Genre.DRAMA)
         }
-        null -> when (role) {
+        else -> when (role) {
             SupportingRole.CO_LEAD -> SupportingCharacter("A second viewpoint on the lead's story", genre)
             SupportingRole.SUPPORTING -> SupportingCharacter("A character who complicates the lead's immediate goal", genre)
             SupportingRole.ANTAGONIST -> when (genre) {

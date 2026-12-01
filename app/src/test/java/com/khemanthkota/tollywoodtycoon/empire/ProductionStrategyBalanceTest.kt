@@ -8,7 +8,7 @@ class ProductionStrategyBalanceTest {
     @Test fun repeatableBudgetAndCastingMatrixProducesVariedCommercialOutcomes() {
         val results = buildList {
             for (genre in Genre.entries) {
-                val story = StoryScript.entries.single { it.genre == genre }
+                val story = StoryMarketplace.slate(0).first { it.genre == genre }
                 for (careerSeed in 0 until 32) {
                     val career = Career(seed = careerSeed, cash = 2_000, completed = 30)
                     for (budget in listOf(425, 550, 800)) {

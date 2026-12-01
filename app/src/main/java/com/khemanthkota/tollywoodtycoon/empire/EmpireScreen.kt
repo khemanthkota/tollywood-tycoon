@@ -1421,28 +1421,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
 
         }
         }
-            if (showScripts) AlertDialog(
-                onDismissRequest = { showScripts = false },
-                title = { Text("Story rights") },
-                text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StoryScript.entries.forEach { script ->
-                        Text("${script.title} • ${script.genre.name}", style = MaterialTheme.typography.titleSmall)
-                        Text(script.premise)
-                        Text("Lead role: ${script.lead}")
-                        if (script in save.storyLibrary.owned) {
-                            Text("Rights owned")
-                            if (pending == null) TextButton(onClick = { chooseScript(script) }) { Text("Use ${script.title}") }
-                        }
-                        else OutlinedButton(enabled = studioSpendingCash >= script.fee, onClick = {
-                            save.acquireStory(script, studioSpendingCash)?.let { updated ->
-                                if (store.write(updated, reason = "Story rights · ${script.title}")) { save = updated; error = "" } else error = "Save failed."
-                            }
-                        }) { Text("Buy rights • ₹${script.fee}L") }
-                        HorizontalDivider()
+            if (showScripts) StoryMarketplaceDialog(
+                day = save.gameDay,
+                library = save.storyLibrary,
+                spendableCash = studioSpendingCash,
+                error = error,
+                onBuy = { script ->
+                    val updated = save.acquireStory(script, studioSpendingCash)
+                    if (updated != null) {
+                        if (store.write(updated, reason = "Story rights · ${script.title}")) {
+                            save = updated
+                            error = ""
+                        } else error = "Save failed."
                     }
-                    if (error.isNotEmpty()) Text(error)
-                } },
-                confirmButton = { TextButton(onClick = { showScripts = false }) { Text("Close") } },
+                },
+                onUse = if (pending == null) ::chooseScript else null,
+                onDismiss = { showScripts = false },
             )
         if (tab == "Market") {
             OutlinedButton(onClick = { showScripts = true }) { Text("Story rights") }
