@@ -22,7 +22,7 @@ class StoryMarketplaceTest {
         assertEquals(StoryScript.entries.toSet(), rotations.flatten().toSet())
         assertEquals(first, StoryMarketplace.slate(700))
         assertTrue(Genre.entries.all { genre -> StoryScript.entries.count { it.genre == genre } == 100 })
-        val expansion = StoryScript.entries.drop(50)
+        val expansion = StoryScript.entries.slice(50 until 100)
         assertEquals(50, expansion.map { it.premise }.distinct().size)
         assertEquals(15, expansion.map { it.writer }.distinct().size)
         assertTrue(expansion.all { !it.coLead.isNullOrBlank() })
