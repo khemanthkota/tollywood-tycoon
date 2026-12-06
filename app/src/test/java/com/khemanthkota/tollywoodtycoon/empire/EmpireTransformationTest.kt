@@ -85,4 +85,23 @@ class EmpireTransformationTest {
         assertEquals(19, Save(owned = listOf(booked), gameDay = 9).rentalBlockedUntil())
         assertNull(Save(owned = listOf(booked), gameDay = 19).rentalBlockedUntil())
     }
+
+    @Test fun loanRecoveryPreservesCashPrincipalAndArrears() {
+        val original = FinanceLedger(25, listOf(StudioLoan("bank", 120, 120, 1000, 12)), 4)
+        val revised = requireNotNull(original.restructure("bank", 12))
+        assertEquals(original.cash, revised.cash)
+        assertEquals(original.overdue, revised.overdue)
+        assertEquals(120, revised.loans.single().outstanding)
+        assertEquals(24, revised.loans.single().monthsRemaining)
+        assertEquals(1200, revised.loans.single().annualRateBps)
+        assertTrue(revised.nextPaymentDue() < original.nextPaymentDue())
+        assertNull(original.restructure("missing", 12))
+        assertNull(original.restructure("bank", 3))
+        assertNull(original.copy(loans = listOf(original.loans.single().copy(monthsRemaining = 59))).restructure("bank", 6))
+        var settled = revised.copy(cash = 1000)
+        repeat(24) { settled = settled.month() }
+        assertTrue(settled.loans.isEmpty())
+        assertEquals(0, settled.overdue)
+        assertTrue(settled.cash < 876)
+    }
 }
