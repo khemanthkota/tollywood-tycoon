@@ -22,14 +22,13 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="Cinema Tycoon Bid"
+        android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.CinemaTycoonBid">
         <activity
             android:name=".CombinedGameSelectionActivity"
             android:exported="true"
-            android:label="Cinema Tycoon Bid"
             android:theme="@style/Theme.CinemaTycoonBid.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

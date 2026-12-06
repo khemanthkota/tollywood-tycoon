@@ -3,6 +3,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val playVersionCode = providers.gradleProperty("playVersionCode").orNull?.let { value ->
+    requireNotNull(value.toIntOrNull()?.takeIf { it in 13..2_100_000_000 }) {
+        "playVersionCode must be an integer between 13 and 2100000000."
+    }
+}
+val sideBySideDebug = providers.gradleProperty("sideBySideDebug").map(String::toBoolean).getOrElse(false)
+
 android {
     namespace = "com.khemanthkota.tollywoodtycoon"
     compileSdk {
@@ -12,14 +19,18 @@ android {
     defaultConfig {
         applicationId = "com.cinematycoonbid.game"
         minSdk = 24
-        targetSdk = 37
-        versionCode = 13
+        // Keep LAN parties working on Android 17 while meeting Play's API 36 update requirement.
+        targetSdk = 36
+        versionCode = playVersionCode ?: 13
         versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            if (sideBySideDebug) applicationIdSuffix = ".qa"
+        }
         release {
             optimization {
                 enable = true
