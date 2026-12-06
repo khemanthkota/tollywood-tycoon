@@ -104,4 +104,24 @@ class EmpireTransformationTest {
         assertEquals(0, settled.overdue)
         assertTrue(settled.cash < 876)
     }
+
+    @Test fun recoveryAuctionSettlesDebtAndProtectsCommittedAssets() {
+        val asset = StudioAsset("camera", "digital4k", "player", 100, debt = 30)
+        val economy = AssetEconomy(listOf(asset), mapOf("player" to 10, "Rival" to 500))
+        val bidders = mapOf("Rival" to AssetEligibility(0, emptySet()))
+        val industry = IndustryTechnology(2026, setOf("digital4k"))
+        val result = requireNotNull(economy.recoveryAuction("camera", "player", 10, bidders, industry, emptySet(), 42))
+        val sold = result.assets.single()
+        assertEquals("Rival", sold.owner)
+        assertEquals(0, sold.debt)
+        assertTrue(sold.value in 55..85)
+        assertEquals(10 + sold.value - 30, result.balances.getValue("player"))
+        assertEquals(500 - sold.value, result.balances.getValue("Rival"))
+        assertNull(economy.recoveryAuction("camera", "player", 10, bidders, industry, setOf("camera"), 42))
+        assertNull(economy.copy(assets = listOf(asset.copy(renter = "Rival", bookedUntil = 20)))
+            .recoveryAuction("camera", "player", 10, bidders, industry, emptySet(), 42))
+        assertNull(economy.copy(balances = mapOf("player" to 10, "Rival" to 100))
+            .recoveryAuction("camera", "player", 10, bidders, industry, emptySet(), 42))
+        assertNull(result.recoveryAuction("camera", "player", 10, bidders, industry, emptySet(), 42))
+    }
 }
