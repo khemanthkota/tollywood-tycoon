@@ -9,7 +9,7 @@ The earlier APK used the Android debug certificate. Android compares the signing
 Set `PLAY_VERSION_CODE` to an unused value above the highest code confirmed in Play Console, and `BUNDLETOOL_JAR` to the local bundletool executable JAR. The repository's default code 13 is used for the unsigned QA bundle only until confirmed. Release and debug builds use API 24 as their minimum. The release targets API 36, which meets Play's Android update requirement effective August 31, 2026 and keeps the compatibility grant for LAN on Android 17. Compile SDK remains 37.
 
 ```sh
-bash gradlew :app:testReleaseUnitTest :app:lintRelease :app:bundleRelease \
+bash gradlew :app:testDebugUnitTest :app:lintRelease :app:bundleRelease \
   -PplayVersionCode="$PLAY_VERSION_CODE"
 java -jar "$BUNDLETOOL_JAR" validate --bundle=app/build/outputs/bundle/release/app-release.aab
 ```
