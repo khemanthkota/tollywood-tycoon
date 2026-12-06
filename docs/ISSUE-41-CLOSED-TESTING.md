@@ -1,5 +1,7 @@
 # Closed testing preparation
 
+**Release hold.** Keep the earlier `dc75174` bundle on hold while the updated Cinema Empire budget and sourcing build completes physical QA. Use the budget and sourcing cases in the [manual checklist](ISSUE-41-MANUAL-TESTING.md) for the retest.
+
 The existing Play app is `com.cinematycoonbid.game`. Closed Testing Alpha currently serves 1.2.0 (code 12), as reported by the app owner. The proposed update is 1.2.1 (code 13). Check App Bundle Explorer for any higher or already-used version code before signing the update.
 
 The earlier APK used the Android debug certificate. Android compares the signing certificates when an APK has the same application ID as an installed app. An upload-key-signed bundle goes to Play, which signs the APK delivered to devices with the app signing key. That Play-delivered update is the path that preserves the installed app and its existing data. Leave the 1.2.0 app installed.
