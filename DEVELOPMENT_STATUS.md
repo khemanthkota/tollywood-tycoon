@@ -44,6 +44,13 @@ The owner approved [cinematic feedback](https://github.com/khemanthkota/tollywoo
 - **Party navigation.** The shared TV Party Play screen now explains the actual phone, QR and TV join flow. Offline Chromium exercised 10 pages at 360 × 640 and 1920 × 1080 with keyboard focus and reduced motion. A further run completed all 21 solo trivia setups and exercised the Codewords win and pause/replay paths plus scripted LAN views.
 - **Balance.** Matched 720 first-film setups with 1,440 settlements. On Expert, the guided policy with hidden incident-quality scores was profitable 95/120 with OTT and 51/120 without it. The visible cost-and-delay policy was profitable 12/120 with OTT. Payouts remain at established rates pending evidence from real play choices.
 
+### Combined checkpoint verification
+
+- The four-game checkpoint at `74d2876` passed 227 Gradle JVM tests and 28 Node tests. Android instrumentation sources compiled and debug APKs assembled. The app keeps `com.cinematycoonbid.game` and the phone and Leanback launcher activities.
+- Chromium passed the offline layout and keyboard checks at phone and TV viewport sizes, including a complete Auction practice loop. The embedded server passed isolated loopback checks for Auction, Trivia, and Codewords. These results cover scripted inputs and the exercised game loops.
+- API 35 software-emulator attempts installed the debug packages. The finance build hit an app startup ANR. The precompiled combined build started the portrait test, then timed out without a completed suite. The finance-only retry also timed out. Android regressions remain compiled and need a reliable device or hardware-accelerated emulator. The cinematic status layer now leaves overlapping input controls interactive, with an Android regression for a pointer tap through the visual layer.
+- Release gates still include the exact 1.2.0 tester artifact and LoveStory save, real phone-to-TV gameplay and QR scanning, independent trivia fact review, and voluntary first-session and replay playtesting.
+
 ## Completed
 
 - APK source checkpoint `c082b03` includes the available-cash header, finance dashboard, story-aware supporting cast, supplier quotes, and Learning Center.

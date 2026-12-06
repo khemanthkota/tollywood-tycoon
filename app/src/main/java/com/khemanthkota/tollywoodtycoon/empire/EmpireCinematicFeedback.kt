@@ -3,10 +3,12 @@ package com.khemanthkota.tollywoodtycoon.empire
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -15,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -94,11 +95,12 @@ internal fun BoxScope.EmpireCinematicFeedback(event: EmpireCueEvent?, reducedMot
         onFinished(event)
     }
     val cue = event.cue
-    Surface(
-        color = Color(0xFF15251F),
-        shape = RoundedCornerShape(18.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, cue.color.copy(alpha = .65f)),
+    val shape = RoundedCornerShape(18.dp)
+    // A visual layer with no pointer-input modifier leaves the controls underneath interactive.
+    Box(
         modifier = Modifier.align(Alignment.TopCenter).padding(top = 78.dp, start = 16.dp, end = 16.dp)
+            .background(Color(0xFF15251F), shape)
+            .border(1.dp, cue.color.copy(alpha = .65f), shape)
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp),

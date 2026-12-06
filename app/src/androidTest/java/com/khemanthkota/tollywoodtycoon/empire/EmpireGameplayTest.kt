@@ -1,7 +1,12 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
@@ -21,13 +26,14 @@ class EmpireGameplayTest {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             androidx.compose.material3.MaterialTheme {
-                androidx.compose.foundation.layout.Box {
-                    androidx.compose.foundation.layout.Column {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                    androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                         EmpireGreenlightAction(enabled.value) {
                             approvals++
                             enabled.value = false
                             event.value = EmpireCueEvent(EmpireCinematicCue.GREENLIGHT)
                         }
+                        Spacer(Modifier.height(33.dp))
                         androidx.compose.material3.Button(onClick = { otherClicks++ }) {
                             androidx.compose.material3.Text("Check studio")
                         }
