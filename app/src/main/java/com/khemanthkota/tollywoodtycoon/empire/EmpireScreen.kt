@@ -1772,7 +1772,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         if (assets.isEmpty()) Text("Buy a studio asset to receive rental offers.")
                         assets.forEach { asset ->
                             val name = EmpireAssetCatalog.allTechnologies.first { it.id == asset.technologyId }.name
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Switch(checked = asset.autoRental, onCheckedChange = { enabled ->
                                     transact { economy.copy(assets = economy.assets.map { if (it.id == asset.id) it.copy(autoRental = enabled) else it }) }
                                 })
