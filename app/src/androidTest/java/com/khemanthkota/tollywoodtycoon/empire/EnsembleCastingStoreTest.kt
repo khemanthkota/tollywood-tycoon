@@ -31,7 +31,9 @@ class EnsembleCastingStoreTest {
             assertEquals(plan, restored.pending?.plan)
             assertEquals(supportingCast, restored.slots.movies.single().production.plan.supportingCast)
             assertEquals(supportingCast, restored.history.single().supportingCast)
-            assertEquals(FilmCredits(Talent.NEWCOMER, Talent.SRAVYA_GUMMADI, Director.DEBUT), restored.history.single().credits)
+            assertEquals(FilmCredits(Talent.NEWCOMER, Talent.SRAVYA_GUMMADI, Director.DEBUT,
+                actorFeeLakh = Talent.NEWCOMER.fee + 7,
+                actressFeeLakh = Talent.SRAVYA_GUMMADI.fee + 4), restored.history.single().credits)
 
             val legacy = JSONObject(requireNotNull(prefs.getString("career", null)))
             legacy.getJSONObject("pending").apply {

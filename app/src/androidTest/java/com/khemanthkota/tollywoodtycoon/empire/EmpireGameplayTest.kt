@@ -1,5 +1,6 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import android.view.KeyEvent
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -22,6 +23,7 @@ class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun reducedMotionKeepsStudioTabsFocusableAndSelectable() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
         val selected = mutableStateOf("Studio")
         compose.setContent {
             androidx.compose.material3.MaterialTheme {
@@ -31,11 +33,22 @@ class EmpireGameplayTest {
             }
         }
 
-        val produce = compose.onNodeWithText("Produce")
-        produce.performSemanticsAction(SemanticsActions.RequestFocus)
-        produce.assertIsFocused().assertIsNotSelected().performClick()
-        produce.assertIsSelected()
-        compose.onNodeWithText("Studio").assertIsNotSelected()
+        // The phone emulator starts in touch mode, where a tab does not take keyboard focus.
+        instrumentation.setInTouchMode(false)
+        try {
+            val studio = compose.onNodeWithText("Studio")
+            studio.performSemanticsAction(SemanticsActions.RequestFocus)
+            studio.assertIsFocused().assertIsSelected()
+
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT)
+            val produce = compose.onNodeWithText("Produce")
+            produce.assertIsFocused().assertIsNotSelected()
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            produce.assertIsSelected()
+            studio.assertIsNotSelected()
+        } finally {
+            instrumentation.setInTouchMode(true)
+        }
     }
 
     @Test fun greenlightFeedbackDoesNotBlockAnotherControlWithReducedMotion() {
@@ -99,7 +112,8 @@ class EmpireGameplayTest {
             tap("Original story")
             compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A producer races to save a local theater.")
             compose.onNodeWithText("Start Production").performScrollTo().assertIsNotEnabled()
-            compose.onNodeWithText("Plan film crew", substring = true).performScrollTo().performClick()
+            compose.onNode(hasText("Plan film crew", substring = true) and hasClickAction())
+                .performScrollTo().performClick()
             compose.onNodeWithText("Auto-plan", substring = true).performScrollTo().performClick()
             tap("Confirm crew plan")
             compose.onNodeWithText("Close").performClick()

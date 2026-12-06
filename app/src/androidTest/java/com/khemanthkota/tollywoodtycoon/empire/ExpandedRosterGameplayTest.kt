@@ -2,6 +2,11 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import android.util.Log
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -19,6 +24,11 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ExpandedRosterGameplayTest {
     @get:Rule val compose = createComposeRule()
+
+    private fun selectSearchResult(name: String) {
+        compose.onNode(hasText(name) and hasClickAction() and !hasSetTextAction() and hasAnyAncestor(isDialog()))
+            .performClick()
+    }
 
     @Test fun searchesForUnbookedCastAndDirectorBeforeGreenlight() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -42,17 +52,17 @@ class ExpandedRosterGameplayTest {
             Log.i("CinemaCastingTest", "Searching actors")
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.VIHAN_RAYAPUDI.displayName)
-            compose.onNodeWithText(Talent.VIHAN_RAYAPUDI.displayName).performClick()
+            selectSearchResult(Talent.VIHAN_RAYAPUDI.displayName)
 
             Log.i("CinemaCastingTest", "Searching actresses")
             compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.KAVYA_PEDDANA.displayName)
-            compose.onNodeWithText(Talent.KAVYA_PEDDANA.displayName).performClick()
+            selectSearchResult(Talent.KAVYA_PEDDANA.displayName)
 
             Log.i("CinemaCastingTest", "Searching directors")
             compose.onNodeWithText("Find a director").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Director.SUMAN_PATURI.displayName)
-            compose.onNodeWithText(Director.SUMAN_PATURI.displayName).performClick()
+            selectSearchResult(Director.SUMAN_PATURI.displayName)
             Log.i("CinemaCastingTest", "Greenlighting with all three selections")
             compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("300")
             compose.onNodeWithText("Start Production").performScrollTo().performClick()

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.khemanthkota.tollywoodtycoon.R
@@ -48,7 +49,7 @@ class CelebrityPortraitTest {
         compose.onNodeWithText("Based on The River House").assertIsDisplayed()
     }
 
-    @Test fun searchableCastingRosterOpensProfilesWithoutSelectingTheActor() {
+    @Test fun searchableCastingRosterOpensProfilesWithoutSelectingThePerformer() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
         val original = prefs.getString("career", null)
@@ -57,9 +58,14 @@ class CelebrityPortraitTest {
             assertTrue(store.write(Save(career = Career(seed = 42))))
             compose.setContent { MaterialTheme { EmpireScreen(onBack = {}) } }
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
-            compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
+            compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
+            compose.onNodeWithText("Search by name").performTextInput(Talent.ESTABLISHED.displayName)
             compose.onNodeWithContentDescription("Open profile for ${Talent.ESTABLISHED.displayName}").performClick()
             compose.onNodeWithText("Filmography").assertIsDisplayed()
+            compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
+            compose.onNodeWithText("Search by name").performTextInput(Talent.SRAVYA_GUMMADI.displayName)
+            compose.onNodeWithText("Selected • ₹${Talent.SRAVYA_GUMMADI.fee}L").assertIsDisplayed()
             assertNull(store.load().pending)
         } finally {
             val editor = prefs.edit()

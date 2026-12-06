@@ -1,5 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -32,19 +34,21 @@ class TalentScoutingGameplayTest {
         try {
             assertTrue(store.write(Save(career = Career(seed = seed))))
             compose.setContent { EmpireScreen(onBack = {}) }
-            compose.onNodeWithText("Market").performClick()
+            compose.onNode(hasText("Market") and isSelectable()).performClick()
             compose.onNodeWithText("Scout ${prospect.displayName} • ₹12L").performScrollTo().performClick()
             compose.waitForIdle()
             assertEquals(setOf(prospect), store.load().talentRoster.discovered)
             assertEquals(988, store.load().career.cash)
             assertEquals(-12L, store.load().accounts.taxableProfit)
 
-            compose.onNodeWithText("Produce").performClick()
+            compose.onNode(hasText("Produce") and isSelectable()).performClick()
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Scouted debut")
             compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("350")
-            val castIndex = store.load().let { it.talentRoster.available(it.career.completed).filter { candidate ->
-                candidate.role == prospect.role
-            }.indexOf(prospect) }
+            val recruited = store.load()
+            val castIndex = recruited.generationalRoster().performers.filter { candidate ->
+                candidate.role == prospect.role && recruited.talentRoster.isAvailable(candidate, recruited.career.completed)
+            }.indexOf(prospect)
+            assertTrue("Scouted talent should appear in the casting roster", castIndex >= 0)
             val roster = if (prospect.role == LeadRole.ACTOR) "lead-cast-roster" else "lead-actress-roster"
             compose.onNodeWithTag(roster).performScrollTo().performScrollToIndex(castIndex)
             compose.onNodeWithContentDescription("Select ${prospect.displayName}").performClick()
