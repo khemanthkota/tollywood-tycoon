@@ -4,5 +4,6 @@
 - Follow your film from the Greenlight clapperboard through shooting, the red carpet, and its box-office results.
 - Cinema Auction adds clearer bid, countdown, and winner feedback. Trivia Break tracks scores by industry and difficulty. Cinema Codewords gives clearer clue, turn, and victory feedback.
 - Use reduced motion and sound controls to adjust how the games feel. TV party screens make it easier to move between games.
+- Controls stay clear of Android system bars, display cutouts, and the keyboard.
 
 Package `com.cinematycoonbid.game`. Confirm the next version code in Play Console before signing. See [closed-testing preparation](docs/ISSUE-41-CLOSED-TESTING.md) and [device checklist](docs/ISSUE-41-MANUAL-TESTING.md).
