@@ -40,7 +40,14 @@ internal fun Production.crewDialogue(
         else ->
             "Check that the crew can cover this job for $story and that the quote fits our remaining cash."
     }
-    return StudioDialogue(speaker, line)
+    val vision = if (roles.size == 1 && recommendation != null && roles.single() !in contractedTalentCrafts && !(market.requiresOwnedCrew && roles.single() in market.exemptions)) {
+        val directorAdvice = when (plan.director) {
+            Director.DEBUT -> "Compare the fee carefully so we can protect our remaining budget."
+            else -> "Compare the crew’s ability to deliver the intended look with the fee and schedule."
+        }
+        "\n${plan.director.displayName} · Director: $directorAdvice"
+    } else ""
+    return StudioDialogue(speaker, line + vision)
 }
 
 internal fun CraftSourcingPlan.changedJobsSince(previous: CraftSourcingPlan, roles: List<FilmCraft> = FilmCraft.entries): List<FilmCraft> =
