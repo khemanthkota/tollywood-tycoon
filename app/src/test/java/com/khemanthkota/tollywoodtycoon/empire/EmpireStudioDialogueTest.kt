@@ -14,10 +14,12 @@ class EmpireStudioDialogueTest {
         script = StoryScript.LAST_CONVOY,
     )
 
-    @Test fun crewAdviceUsesTheBookedDirectorAndTheActualStory() {
+    @Test fun crewAdviceUsesRelevantDepartmentAndActualStory() {
         val market = CraftQuoteMarket(0, ProductionScale.INDEPENDENT, genreNeeds = setOf(FilmCraft.CINEMATOGRAPHY))
         val note = movie.crewDialogue(listOf(FilmCraft.CINEMATOGRAPHY), market, CraftInvestment.FREELANCE)
-        assertEquals("${Director.DEBUT.displayName} · Director", note.speaker)
+        assertEquals("Camera department", note.speaker)
+        assertEquals("${Director.DEBUT.displayName} · Director",
+            movie.crewDialogue(listOf(FilmCraft.DIRECTION), market, null).speaker)
         assertTrue(note.line.contains(StoryScript.LAST_CONVOY.title))
         assertTrue(note.line.contains("freelance"))
         assertFalse(movie.crewDialogue(listOf(FilmCraft.CINEMATOGRAPHY), market, null).line.contains("freelance"))
