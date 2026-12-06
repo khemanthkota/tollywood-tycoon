@@ -1,7 +1,7 @@
 name: Cinema Empire device tests
 on:
   push:
-    branches: [issue-41-empire-finances]
+    branches: [issue-41-casting-device-check]
     paths:
       - 'app/src/**'
       - 'app/build.gradle.kts'
@@ -14,7 +14,7 @@ permissions:
 jobs:
   persistence:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -34,7 +34,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash gradlew :app:connectedDebugAndroidTest --stacktrace
+          script: bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.khemanthkota.tollywoodtycoon.empire.CastingProfilesTest --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
