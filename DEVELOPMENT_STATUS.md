@@ -524,3 +524,16 @@ This update supersedes the fixed-size rule after opening day. New cohorts may ov
 - `7066fcf` adds six distinct offline headshots, bringing opening portrait coverage to 35 of 115. Complete portfolios, galleries, and age-specific artwork across the active and reserve rosters remain open.
 - `71d34f9` adds an accelerated funded-production test and checks that the Android save test covers paid lead fees. The first test run exposed an incomplete test fixture that omitted the required crisis response. The replacement exercises production incidents, release selection and modeled rights.
 - The final source passed 203 JVM tests and compiled Android instrumentation. Roster checks maintained the eight, twelve and six ungated minimums at yearly checkpoints over 120 years across three seeds. A separate one-seed test funded and settled 13 films with incidents, modeled OTT deals and cash reconciliation. It skips intervening time, recurring studio costs and live exhibition settlement. End-to-end Android gameplay, financial sustainability across strategies and on-device save compatibility remain open.
+
+## Issue #41 — Follow-up interaction audit and physical QA package
+
+Reviewed selector and return navigation, game setup and practice, Auction manual/surprise bidding through studio and result reveal, Trivia round/review/replay, Codewords setup/captain/board/replay, LAN host/client and TV views, and Empire career setup, production stages, profiles/market, assets, financing, premiere, and library. The [manual test checklist](docs/ISSUE-41-MANUAL-TESTING.md) maps those surfaces and their release gates to reproducible cases and expected results.
+
+| Priority | Finding | Change or remaining evidence |
+| --- | --- | --- |
+| High | Auction's existing reveal and victory animations followed system motion only, and the reduced-motion winner still had to wait through a countdown. | Shared motion preference now applies to Auction, and reduced-motion results appear immediately. Confetti and sparks use fewer animated elements. Confirm on low-end Android. |
+| Medium | A TV quiz answer reveal used the successful-answer cue for every viewer. | Neutral reveal cue on TV, with personal correct/incorrect feedback on the answering device. The Codewords TV reveal also honors the shared reduced-motion preference. |
+| Medium | Auction LAN lacked a lightweight cue on a newly confirmed bid. | Confirmed bids use shared feedback. The first snapshot of a new connection does not announce the current bid as new. |
+| Medium | Solo Trivia compared scores across different industries and difficulty pools. Hard rounds did not prioritize their distinctive formats. | Best scores are tracked per setting and the aggregate historical best is retained. Hard prioritizes multi-clue, comparison and other challenge formats when available. Playtesting and editorial verification are required for difficulty and fact accuracy claims. |
+| Medium | Empire's displayed earliest release used fixed remaining stage lengths. | Forecast uses the remaining stage durations for the selected production. |
+| Release gate | Exact 1.2.0 APK and LoveStory save, physical LAN/QR, D-pad, screen readers, sound and voluntary playtesting. | Pending physical checks. Automated checks cover modeled careers, loopback and browser paths, and compile Android instrumentation. |

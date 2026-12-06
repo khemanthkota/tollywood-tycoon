@@ -1,4 +1,4 @@
-/* Short procedural effects for quiz answers and card reveals. */
+/* Short procedural effects shared by the bundled games. */
 (() => {
   'use strict';
 
@@ -10,6 +10,12 @@
       if (typeof saved?.[key] === 'boolean') preferences[key] = saved[key];
     }
   } catch (_) {}
+
+  const systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedMotion = () => !preferences.motion || systemMotion.matches;
+  const syncMotion = () => document.documentElement.toggleAttribute('data-cinema-reduced-motion', reducedMotion());
+  syncMotion();
+  systemMotion.addEventListener?.('change', syncMotion);
 
   const captions = {sound: 'Feedback sounds', haptics: 'Haptic feedback', motion: 'Motion effects'};
   const slot = document.querySelector('[data-feedback-settings]');
@@ -27,6 +33,7 @@
       toggle.checked = preferences[key];
       toggle.addEventListener('change', () => {
         preferences[key] = toggle.checked;
+        if (key === 'motion') syncMotion();
         if (key === 'sound' && toggle.checked) play([523]);
         try { localStorage.setItem(storageKey, JSON.stringify(preferences)); } catch (_) {}
       });
@@ -62,14 +69,13 @@
     } catch (_) {}
   }
 
-  const notes = {correct: [440, 587], incorrect: [370, 294], victory: [392, 494, 587]};
+  const notes = {correct: [440, 587], incorrect: [370, 294], victory: [392, 494, 587], bid: [494, 660], reveal: [330, 440]};
   const feedbackTimers = new WeakMap();
   function show(element, kind) {
     if (!element || !Object.hasOwn(notes, kind) || document.hidden) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     clearTimeout(feedbackTimers.get(element));
     element.dataset.cinemaFeedback = kind;
-    element.classList.toggle('cinema-feedback-motion', preferences.motion && !reduce);
+    element.classList.toggle('cinema-feedback-motion', !reducedMotion());
     feedbackTimers.set(element, setTimeout(() => {
       delete element.dataset.cinemaFeedback;
       element.classList.remove('cinema-feedback-motion');
@@ -78,5 +84,5 @@
     if (preferences.haptics) navigator.vibrate?.(kind === 'victory' ? 35 : 12);
   }
 
-  window.CinemaFeedback = Object.freeze({show});
+  window.CinemaFeedback = Object.freeze({show, reducedMotion});
 })();

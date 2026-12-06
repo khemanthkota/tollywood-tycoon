@@ -17,3 +17,6 @@ a[href="index.html"]{color:var(--cinema-gold)}
 .cinema-feedback-motion{animation:cinema-feedback-edge .65s ease-out}
 @keyframes cinema-feedback-edge{from{box-shadow:inset .5rem 0 var(--feedback-edge)}to{box-shadow:inset .2rem 0 var(--feedback-edge)}}
 @media(prefers-reduced-motion:reduce){.cinema-feedback-motion{animation:none}}
+
+[data-cinema-feedback="bid"],[data-cinema-feedback="reveal"]{--feedback-edge:#ffd080}
+:root[data-cinema-reduced-motion] :is(#auctionCelebration,#auctionCelebration *,#celebrityReveal,#celebrityReveal *,#victoryFx,#victoryFx *,#winnerRevealGate *,#winnerCountdown,.winnerFlash,.pulse,.clockUrgent,.cinema-reveal,.cinema-reveal *,.cinema-feedback-motion){animation:none!important;transition:none!important}

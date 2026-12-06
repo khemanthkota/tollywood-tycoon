@@ -172,11 +172,13 @@ function answer(opt){
 }
 function finish(){
  current=null;
- const best=Math.max(points,Number(safeRead('cinema-mini-trivia-best')||0));
- safeSave('cinema-mini-trivia-best',String(best));
+ const recordKey='cinema-trivia-best-v2-'+$('industry').value+'-'+$('difficulty').value;
+ const best=Math.max(points,Number(safeRead(recordKey)||0));
+ safeSave(recordKey,String(best));
+ safeSave('cinema-mini-trivia-best',String(Math.max(best,Number(safeRead('cinema-mini-trivia-best')||0))));
  $('play').classList.add('hidden');$('finish').classList.remove('hidden');
  $('result').textContent=`You scored ${points} / ${selected.length}`;
- $('resultDesc').textContent=`Best score: ${best}/10. Trivia results never affect auction budgets or rankings.`;
+ $('resultDesc').textContent=`Best for this industry and difficulty: ${best}/10.`;
  $('result').focus({preventScroll:true});
  if(points>=Math.ceil(selected.length*.8))window.CinemaFeedback?.show($('finish'),'victory');
 }
@@ -213,6 +215,10 @@ $('start').onclick=()=>{
  };
  // Start with varied formats, then use the remaining distinct questions before repeating films.
  const types=shuffle([...groups.keys()]);
+ if(level==='hard') {
+  const challengeTypes=new Set(['hardfact','multiclue','compare','timeline3']);
+  types.sort((a,b)=>Number(challengeTypes.has(b))-Number(challengeTypes.has(a)));
+ }
  for(const type of types){
   const candidates=groups.get(type);
   const fresh=candidates.find(entry=>!recent.has(entry.key)&&add(entry,false));

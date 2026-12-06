@@ -909,9 +909,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         val p = pending
         if (p != null) {
             val stage = save.stage.coerceIn(0,3)
-            val earliestRelease = maxOf(save.gameDay, save.stageReadyDay) + listOf(65,20,0,0)[stage]
-            val forecastRelease = maxOf(earliestRelease, save.releaseDay ?: earliestRelease)
             val plannedDays = (0..3).map { ProductionEventSchedule.plannedStageDuration(it, p.plan.creativeControl) }
+            val earliestRelease = maxOf(save.gameDay, save.stageReadyDay) + plannedDays.drop(stage + 1).sum()
+            val forecastRelease = maxOf(earliestRelease, save.releaseDay ?: earliestRelease)
             val baseDuration = plannedDays[stage]
             val stageEvents = ProductionEventSchedule.stages(stage)
             val addedDays = p.eventLedger.decisions.sumOf { decision ->
