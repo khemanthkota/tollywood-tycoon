@@ -14,6 +14,7 @@ data class IndustryTechnology(val year: Int, val discovered: Set<String>)
 data class StudioAsset(val id: String, val technologyId: String, val owner: String?,
     val value: Int, val debt: Int = 0, val renter: String? = null,
     val bookedUntil: Int = 0, val auction: Boolean = false)
+data class AutomaticRentalOffer(val assetId: String, val renter: String, val days: Int, val fee: Int)
 data class AssetEconomy(val assets: List<StudioAsset>, val balances: Map<String, Int>) {
     private fun balance(studio: String) = balances[studio] ?: 0
     private fun replace(asset: StudioAsset, money: Map<String, Int> = balances) =
@@ -36,6 +37,24 @@ data class AssetEconomy(val assets: List<StudioAsset>, val balances: Map<String,
         require(balance(renter) >= fee)
         return replace(a.copy(renter = renter, bookedUntil = day + days),
             balances + (renter to balance(renter)-fee) + (owner to balance(owner)+fee))
+    }
+    // Automatic offers are bounded by the next reserved production day.
+    // The caller supplies actual market demand and funded renter balances.
+    fun autoRentIdle(owner: String, day: Int, offers: List<AutomaticRentalOffer>,
+                     nextProductionDay: Map<String, Int>, disabledAssets: Set<String> = emptySet()): AssetEconomy {
+        var result = releaseBookings(day)
+        for (offer in offers.sortedWith(compareByDescending<AutomaticRentalOffer> { it.fee }.thenBy { it.assetId }.thenBy { it.renter })) {
+            val asset = result.assets.firstOrNull { it.id == offer.assetId } ?: continue
+            if (asset.owner != owner || asset.id in disabledAssets || asset.auction ||
+                asset.renter != null || asset.bookedUntil > day || offer.renter == owner ||
+                offer.days <= 0 || offer.fee <= 0 || result.balance(offer.renter) < offer.fee) continue
+            // Missing availability information is not permission to rent.
+            val availableUntil = nextProductionDay[asset.id] ?: continue
+            if (day.toLong() + offer.days > availableUntil.toLong()) continue
+            if (result.balance(owner).toLong() + offer.fee > Int.MAX_VALUE) continue
+            result = result.rent(asset.id, offer.renter, day, offer.days, offer.fee)
+        }
+        return result
     }
     // Add newly discovered inventory once, preserving all existing ownership and debt.
     fun refreshSupply(industry: IndustryTechnology): AssetEconomy {
