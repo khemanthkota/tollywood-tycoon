@@ -10,9 +10,23 @@
 
 ## Finance simulation evidence
 
-The 10,000-film seeded matrix completed across three difficulties, the available genres and four spending strategies. Each difficulty and strategy had both profitable and losing runs. The five-genre comparison keeps projected streaming receipts, collected receipts, and theatrical-only profit distinct.
+The 10,000-film seeded matrix completed with zero simulation failures. Each cell shows profitable films and median profit or loss in lakh rupees. The separate five-genre comparison keeps projected streaming receipts, collected receipts, and theatrical-only profit distinct.
 
-The 1-, 5-, 10- and 25-year checkpoints exercised the game calendar, monthly bills and film settlements. Across three modeled 25-year careers, 252 premieres completed over 27,375 simulated days. The guided model reported zero funding waits. The independent tests cover shortfalls, concurrent reserve accounting, bridge eligibility, repeat settlement, cash conservation and separate theatrical/OTT credit. These results apply to the modeled strategies. The original LoveStory save requires a Play-signed device upgrade to verify.
+| Difficulty | Lean | Guided | Targeted | Premium |
+| --- | --- | --- | --- | --- |
+| Easy | 135/833, −₹69L | 766/834, ₹202L | 739/833, ₹199L | 286/833, −₹144L |
+| Normal | 102/833, −₹78L | 743/833, ₹160L | 695/834, ₹153L | 247/833, −₹202L |
+| Expert | 72/834, −₹87L | 697/833, ₹120L | 636/833, ₹107L | 197/834, −₹262L |
+
+The career checkpoints exercised the game calendar, monthly bills and film settlements. Across three modeled 25-year careers, 252 premieres completed over 27,375 simulated days. Each cell shows profitable films out of releases by that checkpoint.
+
+| Difficulty | Year 1 | Year 5 | Year 10 | Year 25 |
+| --- | --- | --- | --- | --- |
+| Easy | 3/3 | 16/16 | 33/33 | 83/84 |
+| Normal | 3/3 | 15/16 | 32/33 | 82/84 |
+| Expert | 2/3 | 12/16 | 29/33 | 78/84 |
+
+The guided career model reported zero funding waits. Independent tests cover shortfalls, concurrent reserve accounting, bridge eligibility, repeat settlement, cash conservation and separate theatrical and OTT credit. These outcomes apply to the modeled strategies. The original LoveStory save requires a Play-signed device upgrade to verify.
 
 ## Packaging and release checks
 
@@ -29,10 +43,10 @@ The 1-, 5-, 10- and 25-year checkpoints exercised the game calendar, monthly bil
 - Gradle built the minified release bundle and side-by-side APK. All 229 JVM tests passed with zero skips or failures. The 10,000-film matrix and four career-length checkpoints are included in that run.
 - All 31 Node tests passed. Browser checks passed for 10 pages at each of two viewport sizes, all 21 solo Trivia configurations, Auction practice and reduced-motion results, Codewords clue and replay flows, and scripted multiplayer interaction.
 - The live embedded-server loopback check passed HTTP route resolution, decoded the Auction QR destination, joined and attached a spectator, and verified Trivia and Codewords credentialed reconnect and room-close delivery. This exercised the same server implementation with sockets bound to temporary loopback ports.
-- Release lint completed with 0 errors and 39 warnings. Remaining findings concern launcher icons, unused starter resources, dependency and catalog advice, the intentionally retained API 36 target for LAN compatibility, and synchronous career writes. Transactional and rollback writes continue to use confirmed persistence.
+- Release lint completed with 0 errors and 39 warnings. Debug lint completed with 0 errors and 48 warnings, down from the previous 67. Remaining findings concern launcher icons, unused starter resources, dependency and catalog advice, the intentionally retained API 36 target for LAN compatibility, and synchronous career writes. Transactional and rollback writes continue to use confirmed persistence.
 
 ## Device checks and remaining gates
 
-- The local software emulator could not pass its disk-space check. The hosted KVM Android 15 emulator ran 35 tests at the bundle checkpoint. The insets, D-pad, legacy save, transaction persistence and full first-film premiere checks passed. One casting check could not bring a nested carousel's profile action into view. The next run exercises the same profiles through the searchable pickers.
-- The Play-signed upgrade on the original Samsung and the LoveStory save remain unverified. Verify the highest uploaded code, then sign locally using the registered certificate. The signing guide checks the certificate before writing a signed artifact and verifies the signed artifact again.
+- The local software emulator could not pass its disk-space check. The hosted KVM Android 15 emulator ran 35 tests at the bundle checkpoint. The insets, D-pad, legacy save, transaction persistence and full first-film premiere checks passed. One casting check could not bring a nested carousel's profile action into view. The next run exercises the same profiles through the searchable pickers. [Bundle checkpoint device run](https://github.com/khemanthkota/tollywood-tycoon/actions/runs/47650731305) · [Full rerun](https://github.com/khemanthkota/tollywood-tycoon/actions/runs/47651522032) · [Focused casting rerun](https://github.com/khemanthkota/tollywood-tycoon/actions/runs/47653422324)
+- The Play-signed upgrade on the original Samsung and the LoveStory save remain unverified. Verify the highest uploaded code, then sign locally using the registered certificate. The signing guide checks the certificate before writing a signed artifact and verifies the signed artifact again. A simulated fingerprint mismatch was rejected before jarsigner ran.
 - Physical Android and Fire TV layout, gestures and three-button navigation, keyboard and cutout behavior, QR scanning over Wi-Fi, device narration, TalkBack and voluntary beginner testing remain in the 31-case checklist. Play Console must rescan the edge-to-edge warnings after an approved upload.

@@ -17,6 +17,7 @@ java -jar "$BUNDLETOOL_JAR" validate --bundle=app/build/outputs/bundle/release/a
 Sign locally with the registered Play upload keystore after checking the certificate for the alias. Keep the keystore outside the checkout. These commands prompt for passwords interactively. Set `UPLOAD_KEYSTORE` to the local keystore path, `UPLOAD_KEY_ALIAS` to its registered key alias, and `UNSIGNED_AAB` to the downloaded or rebuilt candidate.
 
 ```sh
+(
 set -eu
 expected='72:F6:6A:A9:17:86:07:93:38:60:CD:BD:4D:B1:A7:BC:C2:B0:C5:97:A1:42:AD:B1:24:04:5D:95:24:04:F7:EE'
 key_certificate=$(keytool -J-Duser.language=en -J-Duser.country=US -list -v \
@@ -37,6 +38,7 @@ if [ "$bundle_fingerprint" != "$expected" ]; then
 fi
 java -jar "$BUNDLETOOL_JAR" validate --bundle="$signed"
 sha256sum "$signed"
+)
 ```
 
 The app signing certificate is the separate certificate used for device upgrades. Check the Play Console device catalog, Data safety, content rating, privacy policy and test-track declarations before submission. Microphone permission is optional and used for Auction audio controls. Internet access and local cleartext HTTP/WebSocket are needed for LAN party play. After an approved Play upload, check both edge-to-edge warnings again in Console against the new bundle.
