@@ -55,4 +55,24 @@ class EmpireTransformationTest {
         assertThrows(IllegalArgumentException::class.java) { booked.rent(camera.id, standard.renter, 20, 10, 2) }
         assertNotNull(booked.releaseBookings(39).rentalQuote(booked.releaseBookings(39).assets.single(), 39, 10))
     }
+
+    @Test fun automaticRentalProtectsProductionAndSettlesOnlyOnce() {
+        val camera = StudioAsset("camera", "digital4k", "player", 60)
+        val economy = AssetEconomy(listOf(camera), mapOf("player" to 42, "Rival" to 200))
+        val offers = listOf(
+            AutomaticRentalOffer("camera", "Rival", 30, 12),
+            AutomaticRentalOffer("camera", "Rival", 10, 6),
+            AutomaticRentalOffer("camera", "Rival", 5, 3)
+        )
+        val reservations = mapOf("camera" to 19)
+        val booked = economy.autoRentIdle("player", 9, offers, reservations)
+        assertEquals(19, booked.assets.single().bookedUntil)
+        assertEquals(48, booked.balances["player"])
+        assertEquals(194, booked.balances["Rival"])
+        assertEquals(booked, booked.autoRentIdle("player", 9, offers, reservations))
+        assertEquals(economy, economy.autoRentIdle("player", 9, offers, emptyMap()))
+        assertEquals(economy, economy.autoRentIdle("player", 9, offers, reservations, setOf("camera")))
+        assertEquals(economy, economy.copy(balances = mapOf("player" to 42, "Rival" to 0))
+            .autoRentIdle("player", 9, offers, reservations).copy(balances = economy.balances))
+    }
 }
