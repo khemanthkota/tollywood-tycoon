@@ -1750,7 +1750,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             var rentalDays by remember { mutableIntStateOf(30) }
             val assets = economy.assets.filter { it.owner == "player" }
             val selected = assets.firstOrNull { it.id == selectedId }
-            val quote = selected?.let { economy.rentalQuote(it, save.gameDay, rentalDays) }
+            val quotedState = save
+            val quote = selected?.let { economy.rentalQuote(it, quotedState.gameDay, rentalDays) }
             val idle = pending == null && save.slots.movies.isEmpty()
             AlertDialog(onDismissRequest = { rentalsOpen = false }, title = { Text("Rental business") },
                 text = {
@@ -1785,11 +1786,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     }
                 }, confirmButton = {
                     Button(enabled = quote != null && idle, onClick = {
-                        if (quote != null && idle) {
+                        if (quote != null && idle && selectedId == selected.id && save === quotedState) {
+                            selectedId = null
                             transact(rental = true) {
                                 economy.rent(selected.id, quote.renter, quote.startDay, quote.days, quote.fee)
                             }
-                            selectedId = null
                         }
                     }) { Text("Accept booking") }
                 }, dismissButton = { TextButton(onClick = { rentalsOpen = false }) { Text("Close") } })
