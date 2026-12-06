@@ -37,6 +37,18 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
         return copy(cash = cash + amount.toInt(), loans = loans + StudioLoan(id, amount.toInt(), amount.toInt(), rate, 12))
     }
 
+    // Extend an existing loan without advancing cash or forgiving principal.
+    internal fun restructure(id: String, extraMonths: Int): FinanceLedger? {
+        val loan = loans.singleOrNull { it.id == id } ?: return null
+        if (loan.outstanding <= 0 || extraMonths !in 6..24 ||
+            loan.monthsRemaining > 60 - extraMonths ||
+            loan.annualRateBps > Int.MAX_VALUE - 200) return null
+        val revised = loan.copy(monthsRemaining = loan.monthsRemaining + extraMonths,
+            annualRateBps = loan.annualRateBps + 200)
+        if (revised.principalDue() + revised.interestDue() >= loan.principalDue() + loan.interestDue()) return null
+        return copy(loans = loans.map { if (it.id == id) revised else it })
+    }
+
     internal fun nextPaymentDue(): Long = overdue.coerceAtLeast(0).toLong() +
         loans.sumOf { it.principalDue() + it.interestDue() }
 
