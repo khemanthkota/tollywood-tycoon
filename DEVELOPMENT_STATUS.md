@@ -547,3 +547,9 @@ Reviewed selector and return navigation, game setup and practice, Auction manual
 - Retain the physical and editorial gates in the checklist. No Play track or release was updated.
 
 Debug lint found two errors in the deprecated legacy Back override. The follow-up switches to the lifecycle-aware AndroidX back dispatcher while preserving the existing pause, confirmation and return flow.
+
+### Verified test build 1279e09
+
+- Built the debug and instrumentation APKs from the pushed source. Both signatures and SHA-256 checksums verified. Android lint completed with 0 errors, 67 warnings and 6 hints after the AndroidX Back callback migration.
+- All 227 JVM tests passed. The 29 Node tests and the responsive browser checks passed on the same web assets. Browser coverage included all 21 solo Trivia configurations, Auction practice and winner reveal, Codewords clue and replay flows, and scripted LAN interactions.
+- Android instrumentation packaged successfully. The software emulator remained offline after launch, so the on-device runner did not execute. The 26-case manual checklist records the phone, TV, QR, career-save and transaction checks that still need devices.
