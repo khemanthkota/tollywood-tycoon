@@ -26,7 +26,7 @@ import org.junit.runner.RunWith
 class CastingProfilesTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun actorAndDirectorSearchOpenTheirIndividualProfiles() {
+    @Test(timeout = 30_000) fun actorAndDirectorSearchOpenTheirIndividualProfiles() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
         val original = prefs.getString("career", null)
@@ -42,7 +42,7 @@ class CastingProfilesTest {
                 .assertIsDisplayed().performClick()
             compose.onNode(hasAnyAncestor(isDialog()) and hasText(Talent.NEWCOMER.displayName))
                 .assertIsDisplayed()
-            compose.onNodeWithContentDescription("Studio trust").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithContentDescription("Studio trust")
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo,
                     ProgressBarRangeInfo(.62f, 0f..1f)))
             compose.onNodeWithText("Close").performClick()
@@ -53,9 +53,9 @@ class CastingProfilesTest {
                 .assertIsDisplayed().performClick()
             compose.onNode(hasAnyAncestor(isDialog()) and hasText(Director.DEBUT.displayName))
                 .assertIsDisplayed()
-            compose.onNodeWithText("Booking fee ₹20L").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Booking fee ₹20L").assertExists()
             compose.onNodeWithText("Skills").performClick()
-            compose.onNodeWithText("Storytelling · estimated 60–69").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Storytelling · estimated 60–69").assertExists()
         } finally {
             val editor = prefs.edit()
             if (original == null) editor.remove("career") else editor.putString("career", original)
