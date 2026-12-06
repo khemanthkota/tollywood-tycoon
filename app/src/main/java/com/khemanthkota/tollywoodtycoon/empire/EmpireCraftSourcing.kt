@@ -309,6 +309,9 @@ private fun CraftSourceChoices(
         ) { Text("Skip for this story · ₹0L") }
         Text("This story and its genres do not require this craft.", style = MaterialTheme.typography.bodySmall)
     }
+    Text("Choose how to get the crew", style = MaterialTheme.typography.titleSmall)
+    Text("Studio equipment and facilities are assets, not people. Hiring staff is separate. Compare the booking fee, availability and quality shown below before choosing.",
+        style = MaterialTheme.typography.bodySmall)
     CraftInvestment.sourceOptions.forEach { investment ->
         val quotes = roles.map { role ->
             if (investment == CraftInvestment.IN_HOUSE && market.quote(role, investment) == null) null
@@ -337,8 +340,8 @@ private fun CraftSourceChoices(
             }
             revised.cost > planningBudget && revised.cost > plan.cost ->
                 "Would put the crew plan ₹${revised.cost - planningBudget}L above target."
-            investment == CraftInvestment.IN_HOUSE -> "Wages are paid through studio payroll."
-            else -> "Booking locks the supplier and fee."
+            investment == CraftInvestment.IN_HOUSE -> "Use available studio staff. Wages are paid through studio payroll, not a separate supplier fee."
+            else -> "Pay the quoted supplier fee for this film without hiring permanent staff. Compare the displayed quality and budget impact."
         }
         Text(reason, style = MaterialTheme.typography.bodySmall,
             color = if (!allowed && !selected) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
