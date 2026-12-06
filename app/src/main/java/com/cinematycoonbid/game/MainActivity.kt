@@ -33,6 +33,7 @@ import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.khemanthkota.tollywoodtycoon.R
+import com.khemanthkota.tollywoodtycoon.useCinemaEdgeToEdge
 
 class MainActivity : ComponentActivity() {
 
@@ -140,6 +141,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.useCinemaEdgeToEdge()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = returnToGames()
         })
@@ -283,9 +285,12 @@ class MainActivity : ComponentActivity() {
             addView(webView, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
+            val safeArea = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime()
+            )
+            view.setPadding(safeArea.left, safeArea.top, safeArea.right, safeArea.bottom)
+            WindowInsetsCompat.CONSUMED
         }
         setContentView(root)
     }

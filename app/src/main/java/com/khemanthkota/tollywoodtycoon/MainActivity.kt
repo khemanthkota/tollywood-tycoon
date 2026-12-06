@@ -5,7 +5,6 @@ import android.os.Bundle
 import org.json.JSONArray
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -53,10 +52,10 @@ private val starterQuestions = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        window.useCinemaEdgeToEdge()
         setContent {
             TollywoodTycoonTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
+                Scaffold(modifier = Modifier.fillMaxSize(), contentWindowInsets = WindowInsets.safeDrawing) { padding ->
                     var mode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("home") }
                     when (mode) {
                         "empire" -> com.khemanthkota.tollywoodtycoon.empire.EmpireCareers({ mode = "home" }, Modifier.padding(padding).consumeWindowInsets(padding))
