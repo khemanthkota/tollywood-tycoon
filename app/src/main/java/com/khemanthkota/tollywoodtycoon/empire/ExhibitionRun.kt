@@ -49,7 +49,7 @@ data class ExhibitionRun(
         return film.copy(
             gross = gross,
             revenue = revenue,
-            exhibition = copy(daysCollected = elapsed,
+            exhibition = copy(daysCollected = elapsed, recordedDailyGross = daily,
                 distribution = deployment?.copy(lastScreens = screens ?: deployment.lastScreens)),
         )
     }

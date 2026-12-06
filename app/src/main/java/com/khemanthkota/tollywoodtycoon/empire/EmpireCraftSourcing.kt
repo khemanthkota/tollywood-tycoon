@@ -334,7 +334,7 @@ private fun CraftSourceChoices(
                 if (withoutCashLimit == null) "Not enough crew capacity for this stage."
                 else "Exceeds available cash by ₹${(withoutCashLimit.cost - craftBudget).coerceAtLeast(0)}L."
             }
-            revised != null && revised.cost > planningBudget && revised.cost > plan.cost ->
+            revised.cost > planningBudget && revised.cost > plan.cost ->
                 "Would put the crew plan ₹${revised.cost - planningBudget}L above target."
             investment == CraftInvestment.IN_HOUSE -> "Wages are paid through studio payroll."
             else -> "Booking locks the supplier and fee."

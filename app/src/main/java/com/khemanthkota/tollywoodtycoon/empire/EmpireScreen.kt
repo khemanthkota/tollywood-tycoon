@@ -774,7 +774,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     } else if (!film.ottSold) {
                         Text("OTT rights available to sell after release")
                     } else if (film.rights > 0) {
-                        Text("OTT revenue included at release · ₹${film.rights} lakh")
+                        Text("Recognized rights revenue · ₹${film.rights} lakh")
                     }
                     film.commercialOutcome?.let { Text("Commercial result · ${it.label}") }
                     save.career.difficulty.planningRating(film.quality)?.let { Text(it) }
@@ -1784,8 +1784,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         if (!idle) Text("Finish or cancel your productions before making a new rental booking.")
                     }
                 }, confirmButton = {
-                    Button(enabled = quote != null && selected != null && idle, onClick = {
-                        if (quote != null && selected != null && idle) {
+                    Button(enabled = quote != null && idle, onClick = {
+                        if (quote != null && idle) {
                             transact(rental = true) {
                                 economy.rent(selected.id, quote.renter, quote.startDay, quote.days, quote.fee)
                             }
