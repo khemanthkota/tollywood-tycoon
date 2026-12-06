@@ -11,7 +11,17 @@ internal fun Production.crewDialogue(
     market: CraftQuoteMarket,
     recommendation: CraftInvestment?,
 ): StudioDialogue {
-    val speaker = "${plan.director.displayName} · Director"
+    val speaker = when (roles.singleOrNull()) {
+        FilmCraft.WRITING -> "Screenwriter"
+        FilmCraft.CINEMATOGRAPHY, FilmCraft.CAMERA_OPERATIONS, FilmCraft.LIGHTING -> "Camera department"
+        FilmCraft.VISUAL_EFFECTS, FilmCraft.PRACTICAL_EFFECTS -> "Effects supervisor"
+        FilmCraft.EDITING, FilmCraft.COLOR_GRADING -> "Post-production supervisor"
+        FilmCraft.MUSIC, FilmCraft.SINGING -> "Music coordinator"
+        FilmCraft.PUBLICITY -> "Publicist"
+        FilmCraft.DISTRIBUTION -> "Distribution coordinator"
+        FilmCraft.PRODUCTION_MANAGEMENT, FilmCraft.TRANSPORTATION -> "Production coordinator"
+        else -> "${plan.director.displayName} · Director"
+    }
     val story = script?.let { "our adaptation of “${it.title}”" } ?: dialogueTitle
     val line = when {
         roles.isEmpty() -> "Here’s where we can review the crew for $story. Check the quote details before committing changes."
@@ -49,7 +59,12 @@ internal fun Production.crewReaction(before: CraftSourcingPlan, after: CraftSour
         else -> "The quoted crew total stays the same."
     }
     val confirmation = if (count == 1) "I’ve updated one crew choice." else "I’ve updated $count crew choices."
-    return StudioDialogue("${plan.director.displayName} · Director", "$confirmation $cost")
+    val next = when {
+        difference > 0 -> "🎬 Check the remaining film budget before confirming."
+        difference < 0 -> "👍 We have more room in the crew budget. Check that the booking still meets the film’s needs."
+        else -> "✓ Review the booking details before confirming."
+    }
+    return StudioDialogue("${plan.director.displayName} · Director", "$confirmation $cost $next")
 }
 
 internal fun Production.eventDialogue(event: ProductionEvent): StudioDialogue {
