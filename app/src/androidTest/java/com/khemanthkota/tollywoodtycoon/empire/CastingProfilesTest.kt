@@ -2,7 +2,6 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -15,7 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -27,7 +26,7 @@ import org.junit.runner.RunWith
 class CastingProfilesTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun actorAndDirectorCardsOpenTheirIndividualProfiles() {
+    @Test fun actorAndDirectorSearchOpenTheirIndividualProfiles() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("cinema_empire_v1", 0)
         val original = prefs.getString("career", null)
@@ -37,8 +36,10 @@ class CastingProfilesTest {
             compose.setContent { MaterialTheme { EmpireScreen(onBack = {}) } }
 
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
-            compose.onNodeWithContentDescription("Profile for ${Talent.NEWCOMER.displayName}")
-                .performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
+            compose.onNodeWithText("Search by name").performTextReplacement(Talent.NEWCOMER.displayName)
+            compose.onNodeWithContentDescription("Open profile for ${Talent.NEWCOMER.displayName}")
+                .assertIsDisplayed().performClick()
             compose.onNode(hasAnyAncestor(isDialog()) and hasText(Talent.NEWCOMER.displayName))
                 .assertIsDisplayed()
             compose.onNodeWithContentDescription("Studio trust").performScrollTo().assertIsDisplayed()
@@ -46,8 +47,10 @@ class CastingProfilesTest {
                     ProgressBarRangeInfo(.62f, 0f..1f)))
             compose.onNodeWithText("Close").performClick()
 
-            compose.onNodeWithContentDescription("Profile for ${Director.DEBUT.displayName}")
-                .performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNodeWithText("Find a director").performScrollTo().performClick()
+            compose.onNodeWithText("Search by name").performTextReplacement(Director.DEBUT.displayName)
+            compose.onNodeWithContentDescription("Open profile for ${Director.DEBUT.displayName}")
+                .assertIsDisplayed().performClick()
             compose.onNode(hasAnyAncestor(isDialog()) and hasText(Director.DEBUT.displayName))
                 .assertIsDisplayed()
             compose.onNodeWithText("Booking fee ₹20L").performScrollTo().assertIsDisplayed()
