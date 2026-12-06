@@ -27,6 +27,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
@@ -132,6 +133,9 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = returnToGames()
+        })
 
         webView = WebView(this)
 
@@ -285,11 +289,8 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() = returnToGames()
-
     private fun returnToGames() {
-        if (!::webView.isInitialized || rendererGone) { super.onBackPressed(); return }
+        if (!::webView.isInitialized || rendererGone) { finish(); return }
         webView.evaluateJavascript("Boolean(window.CinemaGameLifecycle && window.CinemaGameLifecycle.isAuctionActive())") { active ->
             if (active == "true") {
                 webView.evaluateJavascript("window.CinemaGameLifecycle.pauseAuction()", null)

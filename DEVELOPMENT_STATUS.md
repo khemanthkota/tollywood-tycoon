@@ -537,3 +537,13 @@ Reviewed selector and return navigation, game setup and practice, Auction manual
 | Medium | Solo Trivia compared scores across different industries and difficulty pools. Hard rounds did not prioritize their distinctive formats. | Best scores are tracked per setting and the aggregate historical best is retained. Hard prioritizes multi-clue, comparison and other challenge formats when available. Playtesting and editorial verification are required for difficulty and fact accuracy claims. |
 | Medium | Empire's displayed earliest release used fixed remaining stage lengths. | Forecast uses the remaining stage durations for the selected production. |
 | Release gate | Exact 1.2.0 APK and LoveStory save, physical LAN/QR, D-pad, screen readers, sound and voluntary playtesting. | Pending physical checks. Automated checks cover modeled careers, loopback and browser paths, and compile Android instrumentation. |
+
+### Initial test build 403c3a6
+
+- Assembled the debug APK and Android instrumentation APK from the pushed source. The app is `com.cinematycoonbid.game` version 1.2.1, code 13, with both phone and Leanback launcher entries. The debug APK SHA-256 is `ee58772cbca5d380f21c8fd212f92911b096d00ba0b3f9fc2f9146cf099411cf`.
+- Passed 227 Gradle unit tests and 29 Node tests. Offline Chromium exercised phone and TV viewport layouts, keyboard focus, Auction practice and instant reduced-motion winner reveal, all 21 solo Trivia configurations, scoped records, Codewords victory and replay, and scripted LAN Trivia and Codewords. Static checks covered links and script syntax across all 12 bundled HTML pages.
+- All 69 packaged Empire WebP images decoded. Gradle enforced the 5,000,000-byte limit against 1,911,206 bytes.
+- Android instrumentation compiled and was packaged. The emulator initially refused to start for disk space. After cleanup the software guest launched, then stayed offline past the boot deadline. This checkpoint has no completed on-device instrumentation result.
+- Retain the physical and editorial gates in the checklist. No Play track or release was updated.
+
+Debug lint found two errors in the deprecated legacy Back override. The follow-up switches to the lifecycle-aware AndroidX back dispatcher while preserving the existing pause, confirmation and return flow.
