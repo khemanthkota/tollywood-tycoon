@@ -1,11 +1,8 @@
-# Cinema Tycoon Bid 1.2.1 closed-testing candidate
+# Cinema Tycoon Bid 1.2.1 closed testing
 
-Expected version code 13. Confirm availability in Play Console before submission. Package `com.cinematycoonbid.game`.
+- Cinema Empire keeps movie costs separate from studio bills, protects money set aside for production and premiere, and offers recovery options when a film runs short of cash.
+- Follow your film from the Greenlight clapperboard through shooting, the red carpet, and its box-office results.
+- Cinema Auction adds clearer bid, countdown, and winner feedback. Trivia Break tracks scores by industry and difficulty. Cinema Codewords gives clearer clue, turn, and victory feedback.
+- Use reduced motion and sound controls to adjust how the games feel. TV party screens make it easier to move between games.
 
-- Browse 500 rotating story concepts in Cinema Empire, across action, comedy, romance, thriller and drama.
-- Cinema Empire keeps earlier paid lead fees and uses them to estimate supporting-role pay. New generations and reserve talent enter the casting market over time.
-- Follow Cinema Empire’s production clock through pause, pending decisions, and a scheduled premiere. Reopen the setup guide from Help.
-- See paid promotions in a film’s invoice. Conditional streaming bonuses now depend on collected theatrical gross. Studios can use recovered cash to pay overdue loan interest.
-- Find the updated privacy policy from the combined game selector. It describes optional microphone use and local multiplayer.
-
-The earlier 1.2.0 closed-testing build used version code 12. The candidate must pass signed in-place upgrade, Android gameplay, layout and multiplayer checks before promotion. See DEVELOPMENT_STATUS.md for verified results and outstanding release gates.
+Package `com.cinematycoonbid.game`. Confirm the next version code in Play Console before signing. See [closed-testing preparation](docs/ISSUE-41-CLOSED-TESTING.md) and [device checklist](docs/ISSUE-41-MANUAL-TESTING.md).

@@ -59,3 +59,12 @@ Mark each case **Pass**, **Fail**, or **Blocked**. For a failure record case ID,
 | N01 | Host each LAN game on a real Android phone. With internet off and Wi-Fi active, scan its QR using a second phone. Enter the room manually and open the host’s TV address on a physical TV. | QR and typed routes join the intended room locally; no internet dependency. No private captain data on television. |
 | N02 | Try an invalid room, wrong game, disconnected Wi-Fi and a room on an isolated guest network. Restore connectivity and rejoin. | Clear error and exit or retry. No old socket accepts commands in the new room. |
 | N03 | Review all failures and repeat the fixed cases. Compare the exact Play 1.2.0 artifact and LoveStory save if supplied. | Source/build identity and ledger evidence can be reconciled. Release approval is a separate step. |
+
+## Closed Testing upgrade and Fire TV
+
+| ID | Steps | Pass condition |
+| --- | --- | --- |
+| P01 | On the Samsung with Play 1.2.0, write down the LoveStory career slot, cash, production stage and invoice totals. Once approved and available, update from the same Play Closed Testing listing. Open the existing career and check the same values before advancing time. | The update installs in place. The slot, progress and balances are preserved, and loading creates no duplicate charge or settlement. |
+| P02 | On the same Samsung, install the optional `.qa` APK beside the existing Play app. Create a disposable QA career and re-open the Play app. | Both apps open independently. The QA build starts with a clean store and the Play app still shows LoveStory. |
+| F01 | On an API 24 or newer Fire TV, sideload the isolated QA APK, record the Fire OS release, and open all four games using the remote. Run S01–S05 and the game-specific TV checks above. | The app is discoverable, the focused control is visible, and D-pad, Select and Back work through gameplay and menus without touch. Voice availability can vary with Fire TV system services. |
+| F02 | Host a game on Fire TV. Join with a phone using the QR code, then repeat through the displayed address. Disconnect and reconnect the phone during a round. Repeat for each supported LAN game. | The phone reaches the selected game. Its reconnect behavior preserves server-authoritative scores, turns and remaining time. Switching games from the host screen reaches the intended game. |
