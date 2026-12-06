@@ -1888,6 +1888,35 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Button(enabled = pending == null && save.slots.movies.isEmpty() && eligible && c.cash >= t.price && available.isNotEmpty(), onClick = { auctionAsset = available.first(); bidText = t.price.toString() }) { Text("Enter auction") }
             } }
         }
+        var recoveryAsset by remember { mutableStateOf<String?>(null) }
+        val recoveryIdle = pending == null && save.slots.movies.isEmpty()
+        val recoveryBidders = c.rivals.associate { it.name to eligibility }
+        economy.assets.filter { it.owner == "player" && it.bookedUntil <= save.gameDay && !it.auction }.forEach { asset ->
+            val name = EmpireAssetCatalog.allTechnologies.first { it.id == asset.technologyId }.name
+            OutlinedButton(enabled = recoveryIdle, onClick = { clockSpeed = 0; recoveryAsset = asset.id }) {
+                Text("Recovery auction · $name")
+            }
+        }
+        recoveryAsset?.let { id ->
+            val quotedState = save
+            val result = if (recoveryIdle) economy.recoveryAuction(id, "player", save.gameDay,
+                recoveryBidders, industry, emptySet(), c.seed) else null
+            val asset = result?.assets?.firstOrNull { it.id == id }
+            AlertDialog(onDismissRequest = { recoveryAsset = null }, title = { Text("Emergency asset sale") },
+                text = { Column {
+                    if (asset == null) Text("No eligible funded bid, or the asset is needed for production.")
+                    else {
+                        Text("Winning offer: ${asset.owner} · ₹${asset.value}L")
+                        Text("Secured debt settled: ₹${economy.assets.first { it.id == id }.debt}L")
+                        Text("Cash received: ₹${result.balances.getValue("player").toLong() - c.cash}L")
+                        Text("You permanently transfer ownership if you accept.")
+                    }
+                } }, confirmButton = {
+                    Button(enabled = result != null, onClick = {
+                        if (result != null && save === quotedState) { transact { result }; recoveryAsset = null }
+                    }) { Text("Accept sale") }
+                }, dismissButton = { TextButton(onClick = { recoveryAsset = null }) { Text("Cancel") } })
+        }
         Text("Owned assets: ${save.owned.count { it.owner == "player" }}")
         economy.assets.filter { it.owner == "player" }.forEach { a ->
             Text(EmpireAssetCatalog.allTechnologies.first { it.id == a.technologyId }.name + " • ₹${a.value} lakh • Debt ₹${a.debt} lakh")
