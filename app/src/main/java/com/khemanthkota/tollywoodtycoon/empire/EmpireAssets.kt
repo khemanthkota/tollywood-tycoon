@@ -13,7 +13,7 @@ data class AssetEligibility(val films: Int, val achievements: Set<String>)
 data class IndustryTechnology(val year: Int, val discovered: Set<String>)
 data class StudioAsset(val id: String, val technologyId: String, val owner: String?,
     val value: Int, val debt: Int = 0, val renter: String? = null,
-    val bookedUntil: Int = 0, val auction: Boolean = false)
+    val bookedUntil: Int = 0, val auction: Boolean = false, val autoRental: Boolean = true)
 data class AutomaticRentalOffer(val assetId: String, val renter: String, val days: Int, val fee: Int)
 data class AssetEconomy(val assets: List<StudioAsset>, val balances: Map<String, Int>) {
     private fun balance(studio: String) = balances[studio] ?: 0
@@ -45,7 +45,7 @@ data class AssetEconomy(val assets: List<StudioAsset>, val balances: Map<String,
         var result = releaseBookings(day)
         for (offer in offers.sortedWith(compareByDescending<AutomaticRentalOffer> { it.fee }.thenBy { it.assetId }.thenBy { it.renter })) {
             val asset = result.assets.firstOrNull { it.id == offer.assetId } ?: continue
-            if (asset.owner != owner || asset.id in disabledAssets || asset.auction ||
+            if (asset.owner != owner || asset.id in disabledAssets || !asset.autoRental || asset.auction ||
                 asset.renter != null || asset.bookedUntil > day || offer.renter == owner ||
                 offer.days <= 0 || offer.fee <= 0 || result.balance(offer.renter) < offer.fee) continue
             // Missing availability information is not permission to rent.
