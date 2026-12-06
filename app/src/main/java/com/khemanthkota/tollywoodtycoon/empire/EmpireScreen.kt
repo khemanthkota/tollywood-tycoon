@@ -889,11 +889,19 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         if (StudioEvents.distressed(c.cash, save.accounts.arrears + save.overdue.toLong()) ||
             c.cash < 0 || fundingRecovery) {
-            Text("Financial distress: sell assets or arrange financing.",color=MaterialTheme.colorScheme.error)
-            TextButton(onClick = { tab = "Assets" }) { Text("Open studio assets") }
+            EmpirePanel {
+                Text("Financial recovery", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+                Text("Save your studio before closing it. Your films and career history remain intact while you recover.")
+                Text("Cash ₹${c.cash}L · Overdue bills ₹${save.accounts.arrears + save.overdue.toLong()}L")
+                Text("Production funding gap ₹${save.productionFundingGap()}L")
+                Button(onClick = { tab = "Assets" }) { Text("Sell or mortgage assets") }
+                OutlinedButton(onClick = { tab = "Studio"; openCraftStaff() }) { Text("Review staffing and operating costs") }
+                OutlinedButton(onClick = { showFinances = true }) { Text("Review debts and upcoming bills") }
+                Text("Existing bookings and production commitments still apply.", style = MaterialTheme.typography.bodySmall)
+            }
             ProductionBridge(incidentCost.toLong())
             var confirmBankruptcy by remember { mutableStateOf(false) }
-            OutlinedButton(onClick={confirmBankruptcy=true}) { Text("Declare bankruptcy") }
+            OutlinedButton(onClick={confirmBankruptcy=true}) { Text("Close studio — last resort") }
             if(confirmBankruptcy) AlertDialog(onDismissRequest={confirmBankruptcy=false},title={Text("Close studio and restart?")},text={Text("This ends your current career, cancels productions and removes assets, debts and film history. Start a new studio.")},confirmButton={TextButton(onClick={
                 val updated = newStudioSave(kotlin.random.Random.nextInt(), c.difficulty).copy(studioIdentity = save.studioIdentity)
                 if(store.write(updated, reason = "New studio")) { clockSpeed=0; save=updated; pending=null; cast=Talent.NEWCOMER; leadActress=Talent.SRAVYA_GUMMADI; director=Director.DEBUT; confirmBankruptcy=false; error="" } else error="Save failed."
