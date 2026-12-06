@@ -2,6 +2,9 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -65,7 +68,7 @@ class CelebrityPortraitTest {
             compose.onNodeWithText("Close").performClick()
             compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextInput(Talent.SRAVYA_GUMMADI.displayName)
-            compose.onNodeWithText("Selected", substring = true).assertIsDisplayed()
+            compose.onNode(hasAnyAncestor(isDialog()) and hasText("Selected", substring = true)).assertExists()
             assertNull(store.load().pending)
         } finally {
             val editor = prefs.edit()
