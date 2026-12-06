@@ -102,28 +102,30 @@ class EmpireGameplayTest {
                     EmpireCareerGame(onBack = {}, modifier = androidx.compose.ui.Modifier, slot = slot.id)
                 }
             }
+            fun action(label: String, substring: Boolean = false) =
+                compose.onNode(hasText(label, substring = substring) and hasClickAction())
+
             fun tap(label: String) {
-                compose.onNodeWithText(label).performScrollTo().performClick()
+                action(label).performScrollTo().performClick()
                 compose.waitForIdle()
             }
-            compose.onNodeWithText("Start / resume production").assertIsDisplayed().performClick()
+            action("Start / resume production").assertIsDisplayed().performClick()
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Smoke Test Film")
             compose.onNodeWithText("Start Production").performScrollTo().assertIsNotEnabled()
             tap("Original story")
             compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A producer races to save a local theater.")
             compose.onNodeWithText("Start Production").performScrollTo().assertIsNotEnabled()
-            compose.onNode(hasText("Plan film crew", substring = true) and hasClickAction())
-                .performScrollTo().performClick()
-            compose.onNodeWithText("Auto-plan", substring = true).performScrollTo().performClick()
+            action("Plan film crew", substring = true).performScrollTo().performClick()
+            action("Auto-plan", substring = true).performScrollTo().performClick()
             tap("Confirm crew plan")
-            compose.onNodeWithText("Close").performClick()
+            action("Close").performClick()
             tap("Start Production")
-            val overrun = compose.onAllNodesWithText("Start anyway")
+            val overrun = compose.onAllNodes(hasText("Start anyway") and hasClickAction())
             if (overrun.fetchSemanticsNodes().isNotEmpty()) overrun[0].performClick()
             assertTrue(store.load().crafts.keys.containsAll(FilmCraft.entries))
             compose.onNodeWithText("Complete Pre-production").assertDoesNotExist()
             compose.onNodeWithTag("clock-speed").performClick()
-            compose.onNodeWithText("10×").performClick()
+            action("10×").performClick()
             fun awaitDay(day: Int) {
                 compose.waitUntil(timeoutMillis = 120000) {
                     val state = store.load()
@@ -131,12 +133,12 @@ class EmpireGameplayTest {
                     val event = movie?.eventLedger?.pendingId?.let(EmpireEventCatalog::find)
                     if (event != null) {
                         val choice = event.choices.minByOrNull { it.cost }!!
-                        val node = compose.onAllNodesWithText(choice.label, substring = true)
-                        if (node.fetchSemanticsNodes().size == 1) node[0].performClick()
+                        val node = compose.onAllNodes(hasText(choice.label) and hasClickAction())
+                        if (node.fetchSemanticsNodes().size == 1) node[0].performScrollTo().performClick()
                         false
                     } else if (state.stage == 1 && movie?.event == true && state.response == null && state.gameDay >= state.stageReadyDay) {
-                        val node = compose.onAllNodesWithText("COMPROMISE •", substring = true)
-                        if (node.fetchSemanticsNodes().size == 1) node[0].performClick()
+                        val node = compose.onAllNodes(hasText("COMPROMISE •", substring = true) and hasClickAction())
+                        if (node.fetchSemanticsNodes().size == 1) node[0].performScrollTo().performClick()
                         false
                     } else {
                         state.gameDay >= maxOf(day, state.stageReadyDay) &&
@@ -148,21 +150,21 @@ class EmpireGameplayTest {
                 compose.waitForIdle()
             }
             awaitDay(store.load().stageReadyDay)
-            compose.onNodeWithText("Complete Pre-production").assertIsDisplayed().performClick()
+            action("Complete Pre-production").assertIsDisplayed().performClick()
             awaitDay(store.load().stageReadyDay)
-            if (store.load().stage == 1) compose.onNodeWithText("Complete Principal photography").assertIsDisplayed().performClick()
+            if (store.load().stage == 1) action("Complete Principal photography").assertIsDisplayed().performClick()
             awaitDay(store.load().stageReadyDay)
-            compose.onNodeWithText("Complete Post-production").assertIsDisplayed().performClick()
+            action("Complete Post-production").assertIsDisplayed().performClick()
             awaitDay(store.load().stageReadyDay)
             compose.onNodeWithTag("clock-speed").performClick()
-            compose.onNodeWithText("Pause").performClick()
-            compose.onNodeWithTag("earliest-release").performScrollTo().performClick()
+            action("Pause").performClick()
+            compose.onNodeWithTag("earliest-release").performScrollTo().assertHasClickAction().performClick()
             compose.waitForIdle()
-            assertNotNull(store.load().releaseDay)
+            val releaseDay = requireNotNull(store.load().releaseDay)
             compose.onNodeWithTag("clock-speed").performClick()
-            compose.onNodeWithText("10×").performClick()
-            awaitDay(store.load().stageReadyDay)
-            compose.onNodeWithText("Premiere movie").assertIsDisplayed().performClick()
+            action("10×").performClick()
+            awaitDay(releaseDay)
+            action("Premiere movie").assertIsDisplayed().performClick()
             compose.waitForIdle()
             val saved = store.load()
             assertEquals(1, saved.career.completed)

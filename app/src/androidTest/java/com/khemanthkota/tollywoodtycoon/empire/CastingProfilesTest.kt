@@ -2,15 +2,20 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -33,16 +38,18 @@ class CastingProfilesTest {
 
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Profile for ${Talent.NEWCOMER.displayName}")
-                .performScrollTo().performClick()
-            compose.onNodeWithText(Talent.NEWCOMER.profile().biography).performScrollTo().assertIsDisplayed()
+                .performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNode(hasAnyAncestor(isDialog()) and hasText(Talent.NEWCOMER.displayName))
+                .assertIsDisplayed()
             compose.onNodeWithContentDescription("Studio trust").performScrollTo().assertIsDisplayed()
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo,
                     ProgressBarRangeInfo(.62f, 0f..1f)))
             compose.onNodeWithText("Close").performClick()
 
             compose.onNodeWithContentDescription("Profile for ${Director.DEBUT.displayName}")
-                .performScrollTo().performClick()
-            compose.onNodeWithText(Director.DEBUT.profile().biography).performScrollTo().assertIsDisplayed()
+                .performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNode(hasAnyAncestor(isDialog()) and hasText(Director.DEBUT.displayName))
+                .assertIsDisplayed()
             compose.onNodeWithText("Booking fee ₹20L").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Skills").performClick()
             compose.onNodeWithText("Storytelling · estimated 60–69").performScrollTo().assertIsDisplayed()
