@@ -132,6 +132,7 @@ internal fun EmpireCraftSourcing(
                                     Text(roles.joinToString(" · ") { it.crewLabel() }, style = MaterialTheme.typography.bodySmall)
                                 } else {
                                     Text(crewBookingStatus(roles.single(), plan, market), style = MaterialTheme.typography.bodyMedium)
+                                    Text(roles.single().jobExplanation(), style = MaterialTheme.typography.bodySmall)
                                 }
                                 val suggestion = if (openRole != null && difficulty != EconomicDifficulty.EXPERT) {
                                     plan.recommend(stage, roles.single(), craftBudget, market)

@@ -104,3 +104,35 @@ internal fun Production.eventReaction(difficulty: EconomicDifficulty): StudioEve
         listOfNotNull("₹${decision.cost}L committed", time, difficulty.eventQuality(decision.quality)),
     )
 }
+
+internal fun FilmCraft.jobExplanation(): String = when (this) {
+    FilmCraft.WRITING -> "The writer turns the idea into scenes and lines the actors can perform."
+    FilmCraft.DIRECTION -> "The director decides how the scenes should look and feel."
+    FilmCraft.CASTING -> "The casting team finds performers who suit the roles."
+    FilmCraft.PRODUCTION_MANAGEMENT -> "The production manager organizes people, bookings and the shooting schedule."
+    FilmCraft.ART_DIRECTION -> "The art team plans the colors and look of the film’s world."
+    FilmCraft.COSTUME -> "The costume team makes or finds clothes that fit the characters and story."
+    FilmCraft.LOCATION -> "The location team finds places to film and arranges permission to use them."
+    FilmCraft.CINEMATOGRAPHY -> "The cinematographer plans the framing, movement and look of the camera shots."
+    FilmCraft.LIGHTING -> "The lighting crew sets up lights and shadows so the scene looks right."
+    FilmCraft.ACTING -> "The actors perform the characters and bring the scenes to life."
+    FilmCraft.MAKEUP -> "The makeup team prepares faces and effects for the camera."
+    FilmCraft.STUNTS -> "The stunt team plans how to film risky action safely."
+    FilmCraft.CHOREOGRAPHY -> "The choreographer plans dance steps and other coordinated movement."
+    FilmCraft.PRODUCTION_SOUND -> "The sound crew records voices and sounds on set."
+    FilmCraft.SET_CONSTRUCTION -> "Builders make the rooms and scenery the camera will see."
+    FilmCraft.PROPS -> "The props team finds and looks after the objects used in the scenes."
+    FilmCraft.EDITING -> "The editor chooses the shots and joins them in the right order."
+    FilmCraft.VISUAL_EFFECTS -> "The effects team adds or changes things in the footage after filming."
+    FilmCraft.MUSIC -> "The music team creates the score and songs the film will use."
+    FilmCraft.SOUND_DESIGN -> "The sound designer builds the final sound world from recordings and new effects."
+    FilmCraft.DUBBING -> "The dubbing team records replacement dialogue or another language."
+    FilmCraft.COLOR_GRADING -> "The colorist matches the shots and gives the film its final colors."
+    FilmCraft.PUBLICITY -> "The publicity team uses posters, trailers and news to get people interested."
+    FilmCraft.DISTRIBUTION -> "The distribution team helps get the movie onto screens and out to audiences."
+    FilmCraft.CAMERA_OPERATIONS -> "Camera operators set up and run the cameras during the takes."
+    FilmCraft.HAIR_STYLING -> "The hair team prepares each look and keeps it consistent between takes."
+    FilmCraft.SINGING -> "Singers perform the vocals that the music team has planned."
+    FilmCraft.PRACTICAL_EFFECTS -> "This team makes effects you can film on set, such as rain, smoke or moving scenery."
+    FilmCraft.TRANSPORTATION -> "The transport team moves people and equipment to the right place on time."
+}

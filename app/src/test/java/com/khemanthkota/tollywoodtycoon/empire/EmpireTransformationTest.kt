@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EmpireTransformationTest {
+    @Test fun relatedCraftsExplainTheirDifferentJobs() {
+        val explanations = FilmCraft.entries.map { it.jobExplanation() }
+        assertEquals(29, explanations.distinct().size)
+        assertTrue(explanations.none { it.isBlank() })
+        assertNotEquals(FilmCraft.CINEMATOGRAPHY.jobExplanation(), FilmCraft.CAMERA_OPERATIONS.jobExplanation())
+        assertNotEquals(FilmCraft.MUSIC.jobExplanation(), FilmCraft.SINGING.jobExplanation())
+    }
+
     @Test fun guidancePointsToTheMissingCrewBeforeProduction() {
         val guide = DraftGuidance.from(true, true, true, true, true, 8, 29, false)
         assertEquals(5, guide.completed)
