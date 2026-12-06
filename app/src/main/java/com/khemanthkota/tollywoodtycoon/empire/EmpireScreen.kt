@@ -135,8 +135,6 @@ private fun encodeTalentRoster(roster: TalentRoster) = JSONObject()
 private data class PremiereResult(
     val film: FilmResult,
     val pendingOttPayment: StreamingPayment?,
-    val lead: Talent,
-    val historical: Boolean
 )
 
 internal data class Save(val career: Career = Career(seed = kotlin.random.Random.nextInt()), val history: List<FilmResult> = emptyList(), val pending: Production? = null, val owned: List<StudioAsset> = emptyList(), val research: Set<String> = emptySet(), val stage: Int = 0, val response: Response? = null, val crafts: Map<FilmCraft,CraftInvestment> = emptyMap(), val contracts: List<TalentContract> = emptyList(), val loans: List<StudioLoan> = emptyList(), val overdue: Int = 0, val managers: List<StudioManager> = emptyList(), val slots: ProductionSlots = ProductionSlots(), val releaseDay: Int? = null, val gameDay: Int = 0, val stageReadyDay: Int = 0, val ottDeal: RightsOffer? = null, val ottOffers: List<RightsNegotiation> = emptyList(), val streamingPayments: List<StreamingPayment> = emptyList(), val accounts: BusinessAccounts = BusinessAccounts(), val theaters: List<StudioTheater> = emptyList(), val relationships: StudioRelationships = StudioRelationships(), val talentRoster: TalentRoster = TalentRoster(), val studioIdentity: StudioIdentity = StudioIdentity(), val storyLibrary: StoryLibrary = StoryLibrary(), val craftStaff: CraftStaff = CraftStaff(), val requiresOwnedCrew: Boolean = false, val craftAssets: CraftAssets = CraftAssets(), val rivalFilmCredits: List<RivalFilmCredit> = emptyList(), val rosterSeed: Int = career.seed)
@@ -174,7 +172,8 @@ internal class CareerStore(context: Context, slot: String = "legacy") {
                 exhibition = ExhibitionRun.decode(f.optJSONObject("exhibition")),
                 credits = FilmCreditsPersistence.decode(f.optJSONObject("credits")),
                 posterGenre = StoryGenre.entries.firstOrNull { it.name == f.optString("posterGenre") },
-                posterStory = StoryScript.entries.firstOrNull { it.name == f.optString("posterStory") })
+                posterStory = StoryScript.entries.firstOrNull { it.name == f.optString("posterStory") },
+                posterPremise = f.optString("posterPremise").takeIf(String::isNotBlank))
         }
         val rivals = j.optJSONArray("rivals")?.let { arr ->
             (0 until arr.length()).map { i ->
@@ -238,7 +237,8 @@ internal class CareerStore(context: Context, slot: String = "legacy") {
                 .put("exhibition", f.exhibition?.encode())
                 .put("credits", FilmCreditsPersistence.encode(f.credits))
                 .put("posterGenre", f.posterGenre?.name)
-                .put("posterStory", f.posterStory?.name))
+                .put("posterStory", f.posterStory?.name)
+                .put("posterPremise", f.posterPremise))
         }
         val rivals = JSONArray()
         c.rivals.forEach { s -> rivals.put(JSONObject().put("name", s.name).put("cash", s.cash).put("genre", s.preferredGenre.name).put("ambition", s.ambition)) }
@@ -294,11 +294,26 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var ambienceVolume by remember { mutableStateOf(audioPrefs.getFloat("ambience", .18f)) }
     var audioSettings by remember { mutableStateOf(false) }
     var foreground by remember { mutableStateOf(true) }
+    var confirmationHaptics by remember { mutableStateOf(audioPrefs.getBoolean("confirmationHaptics", false)) }
+    var cinematicCue by remember { mutableStateOf<EmpireCueEvent?>(null) }
+    val haptic = LocalHapticFeedback.current
+    fun showCinematicCue(cue: EmpireCinematicCue, withSound: Boolean = true) {
+        if (!foreground) return
+        cinematicCue = EmpireCueEvent(cue)
+        if (confirmationHaptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (!withSound || effectsVolume <= 0f) return
+        when (cue) {
+            EmpireCinematicCue.GREENLIGHT -> audio.event("clapper")
+            EmpireCinematicCue.BLOCKBUSTER, EmpireCinematicCue.AWARD -> audio.event("applause")
+            EmpireCinematicCue.OTT, EmpireCinematicCue.LOAN -> audio.event("purchase")
+            else -> audio.cue()
+        }
+    }
     DisposableEffect(audio, context) {
         val owner = context as? androidx.lifecycle.LifecycleOwner
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when(event) {
-                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> { foreground = false; audio.pause() }
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> { foreground = false; cinematicCue = null; audio.pause() }
                 androidx.lifecycle.Lifecycle.Event.ON_RESUME -> { foreground = true; audio.resume() }
                 else -> Unit
             }
@@ -328,11 +343,13 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var leadActress by remember { mutableStateOf(Talent.SRAVYA_GUMMADI) }
     var supportingSelection by remember { mutableStateOf<Map<SupportingRole, Talent>>(emptyMap()) }
     fun selectLead(talent: Talent) {
+        if (talent == cast || talent == leadActress) return
         when (talent.role) {
             LeadRole.ACTOR -> cast = talent
             LeadRole.ACTRESS -> leadActress = talent
         }
         supportingSelection = supportingSelection.filterValues { it != talent }
+        showCinematicCue(EmpireCinematicCue.CASTING)
     }
     var director by remember { mutableStateOf(Director.DEBUT) }
     var creativeControl by remember { mutableStateOf(DirectorCreativeControl.SHARED) }
@@ -376,7 +393,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var deadlineSound by remember { mutableStateOf(deadlinePrefs.getBoolean("sound", false)) }
     var deadlineVibration by remember { mutableStateOf(deadlinePrefs.getBoolean("vibration", false)) }
     var deadlineReducedMotion by remember { mutableStateOf(deadlinePrefs.getBoolean("reducedMotion", false)) }
-    val haptic = LocalHapticFeedback.current
     var acknowledgedDeadlines by remember { mutableStateOf(emptySet<String>()) }
     var overriddenDeadlines by remember { mutableStateOf(emptySet<String>()) }
     fun activeDeadlines(state: Save): List<SimulationDeadline> =
@@ -462,8 +478,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             kotlinx.coroutines.delay(4000L / simulationSpeed)
             if (effectiveSpeed(save) != simulationSpeed) break
             val daily = save.settleStudioDay(save.gameDay + 1) ?: break
-            if (store.writeFinancialTransition(save, daily.save, daily.cashMovements)) save = daily.save
-            else { clockSpeed = 0; error = "Clock save failed." }
+            val before = save
+            if (store.writeFinancialTransition(before, daily.save, daily.cashMovements)) {
+                save = daily.save
+                val blockbuster = before.history.indices.any { index ->
+                    before.history[index].exhibition?.complete == false && save.history[index].isBlockbuster()
+                }
+                if (blockbuster) showCinematicCue(EmpireCinematicCue.BLOCKBUSTER)
+            } else { clockSpeed = 0; error = "Clock save failed." }
         }
     }
     val stages = listOf("Pre-production", "Principal photography", "Post-production", "Premiere")
@@ -495,6 +517,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 if (store.write(updated, reason = "Production bridge loan")) {
                     save = updated
                     error = ""
+                    showCinematicCue(EmpireCinematicCue.LOAN)
                 } else error = "Loan save failed. Please retry."
             }
         }) { Text("Borrow ₹${quote.principal}L · 12 months · ${quote.annualRateBps / 100.0}% APR") }
@@ -522,7 +545,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.fillMaxWidth().height(60.dp)) {
-                        EmpireStageScene(queuedEvent.stage.ordinal.coerceAtMost(3))
+                        EmpireStageScene(queuedEvent.stage.ordinal.coerceAtMost(3), reducedMotion = deadlineReducedMotion)
                     }
                     Text("Clock paused · ₹${available}L available")
                     if (blockedIncident) {
@@ -562,7 +585,15 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     fun stageIsReady(movie: Production): Boolean = save.productionStageReady(movie)
     fun advanceStage(movie: Production, response: Response? = save.response) {
         val updated = save.completeProductionStage(movie, response) ?: return
-        if (store.write(updated)) { save = updated; audio.event("clapper"); error = "" } else error = "Save failed."
+        if (store.write(updated)) {
+            save = updated
+            error = ""
+            showCinematicCue(when (updated.stage) {
+                1 -> EmpireCinematicCue.RECORDING
+                2 -> EmpireCinematicCue.EDITING
+                else -> EmpireCinematicCue.PREMIERE
+            })
+        } else error = "Save failed."
     }
     fun finish(p: Production, response: Response? = null) {
         try {
@@ -575,8 +606,15 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             save = settlement.save
             pending = null
             title = ""
-            resultPopup = PremiereResult(film, settlement.payment, p.plan.cast, StoryGenre.HISTORICAL in p.plan.hybrid?.genres.orEmpty())
-            audio.event(if (film.exhibition != null || film.profit > 0) "applause" else "crisis")
+            resultPopup = PremiereResult(film, settlement.payment)
+            when {
+                film.isBlockbuster() -> showCinematicCue(EmpireCinematicCue.BLOCKBUSTER)
+                careerMilestones.containsKey(save.career.completed) -> showCinematicCue(EmpireCinematicCue.AWARD)
+                else -> {
+                    showCinematicCue(EmpireCinematicCue.PREMIERE, withSound = false)
+                    audio.event(if (film.exhibition != null || film.profit > 0) "applause" else "crisis")
+                }
+            }
             tab = "Studio"
             error = ""
         } catch (e: Exception) { error = e.message ?: "Cannot complete film." }
@@ -590,7 +628,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         "Assets" -> 2
         else -> 1
     }
-    EmpireStageScene(scene)
+    EmpireStageScene(scene, reducedMotion = deadlineReducedMotion)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         var showFinances by remember { mutableStateOf(false) }
         var showHelp by remember { mutableStateOf(false) }
@@ -644,6 +682,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Slider(value = effectsVolume, onValueChange = { effectsVolume = it }, onValueChangeFinished = { audio.cue() })
                 Text("Studio ambience • ${(ambienceVolume*100).toInt()}%")
                 Slider(value = ambienceVolume, onValueChange = { ambienceVolume = it })
+                TextButton(onClick = {
+                    confirmationHaptics = !confirmationHaptics
+                    audioPrefs.edit().putBoolean("confirmationHaptics", confirmationHaptics).apply()
+                }) { Text("Confirmation vibration · ${if (confirmationHaptics) "On" else "Off"}") }
+                TextButton(onClick = {
+                    deadlineReducedMotion = !deadlineReducedMotion
+                    deadlinePrefs.edit().putBoolean("reducedMotion", deadlineReducedMotion).apply()
+                }) { Text("Reduced motion · ${if (deadlineReducedMotion) "On" else "Off"}") }
                 TextButton(onClick = { musicVolume = 0f; effectsVolume = 0f; ambienceVolume = 0f }) { Text("Mute all") }
             } },
             confirmButton = { TextButton(onClick = { audioSettings = false }) { Text("Done") } }
@@ -685,12 +731,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 selectedCelebrity = null
             }
         }
-        resultPopup?.let { (film, payment, lead, historical) ->
+        resultPopup?.let { (film, payment) ->
             val animatedGross by animateIntAsState(targetValue = film.gross, animationSpec = tween(1200))
             AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text("Premiere") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EmpirePremierePoster(film, lead, historical,
-                        listOfNotNull(film.credits?.leadActor, film.credits?.leadActress) + film.supportingCast.map { it.talent })
+                    EmpirePremierePoster(film)
                     if (film.exhibition != null) Text("Opening day box office ₹${animatedGross} lakh")
                     else if (film.gross > 0) Text("Box office ₹${animatedGross} lakh")
                     if (film.exhibition?.complete == false) {
@@ -761,7 +806,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         var showMilestones by remember { mutableStateOf(false) }
         OutlinedButton(onClick={showMilestones=true}) { Text("Career achievements") }
         if(showMilestones) AlertDialog(onDismissRequest={showMilestones=false},title={Text("Studio milestones")},text={Column {
-            listOf(1 to "First premiere",5 to "Established producer",10 to "Studio veteran",25 to "Film mogul",50 to "Industry legend",100 to "Cinema empire").forEach { (goal,label) -> Text("$label • ${minOf(c.completed,goal)}/$goal ${if(c.completed>=goal) "✓" else ""}") }
+            careerMilestones.forEach { (goal, label) ->
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    if (c.completed >= goal) {
+                        EmpireCueIcon(EmpireCinematicCue.AWARD, EmpireCinematicCue.AWARD.color, Modifier.size(24.dp))
+                    }
+                    Text("$label · ${minOf(c.completed, goal)}/$goal")
+                }
+            }
         }},confirmButton={TextButton(onClick={showMilestones=false}) { Text("Close") }})
         StudioEvents.birthdays(save.gameDay).filter { it in castRoster }.forEach { Text("Birthday today: ${it.displayName}") }
         Text("Business arrears: ₹${save.accounts.arrears}L • Last annual tax: ₹${save.accounts.lastTax}L")
@@ -823,8 +875,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         val last = save.history.lastOrNull()
         if (last != null) {
             EmpirePanel {
-                val leads = listOfNotNull(last.credits?.leadActor, last.credits?.leadActress)
-                EmpirePremierePoster(last, leads.firstOrNull(), cast = leads + last.supportingCast.map { it.talent })
+                EmpirePremierePoster(last)
                 val liveRun = last.exhibition?.takeUnless { it.complete }
                 if (liveRun != null) {
                     Text("Theatrical run · Day ${liveRun.daysCollected}/${ExhibitionRun.DURATION} · Box office to date ₹${last.gross}L")
@@ -874,7 +925,17 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             Box(Modifier.fillMaxWidth().heightIn(min = 180.dp)) {
                 Column(Modifier.padding(16.dp)) {
                     Text(p.plan.title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
-                    Text("Stage ${stage+1} of 4 • ${stages[stage]}", color = Color.White)
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val stageCue = when (stage) {
+                            1 -> EmpireCinematicCue.RECORDING
+                            2 -> EmpireCinematicCue.EDITING
+                            3 -> EmpireCinematicCue.PREMIERE
+                            else -> EmpireCinematicCue.GREENLIGHT
+                        }
+                        EmpireCueIcon(stageCue, stageCue.color, Modifier.size(22.dp))
+                        Text("Stage ${stage+1} of 4 • ${stages[stage]}", color = Color.White)
+                    }
                     if (remaining > 0) Text("$remaining game days remaining", color = Color.White)
                     val activities = listOf(
                         listOf("Script development","Casting discussions","Location scouting","Crew and schedule preparation"),
@@ -1084,7 +1145,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                         if (save.ottDeal != null || save.ottOffers.getOrNull(index) != deal ||
                                             !deal.isOpenOn(save.gameDay)) return@accept
                                         val updated = save.copy(ottDeal = deal.offer)
-                                        if (store.write(updated)) { save = updated; ottDialogSeed = null } else error = "Save failed."
+                                        if (store.write(updated)) {
+                                            save = updated
+                                            ottDialogSeed = null
+                                            showCinematicCue(EmpireCinematicCue.OTT)
+                                        } else error = "Save failed."
                                     },
                                     reject = reject@{
                                         if (save.ottOffers.getOrNull(index) != deal || !deal.isOpenOn(save.gameDay)) return@reject
@@ -1409,10 +1474,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 if (updated == null) {
                     error = "Review story rights, bookings, and available funds before greenlight."
                 } else if (store.write(updated)) {
-                    audio.event("clapper")
                     save = updated
                     pending = updated.pending
                     clockSpeed = 1
+                    error = ""
+                    showCinematicCue(EmpireCinematicCue.GREENLIGHT)
                     selectedScript = null
                     originalSelected = false
                     originalPremise = ""
@@ -1420,9 +1486,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     secondaryGenres = emptyList()
                 } else error = "Save failed."
             }
-            EmpireGameplayAction("Start Production",
-                "Say yes to making the movie and start the clock at 1×. Crew is paid once at settlement.",
-                emphasized = true, enabled = greenlightBlock == null,
+            EmpireGreenlightAction(enabled = greenlightBlock == null,
                 onClick = { if (remaining < 0) confirmOverrun = true else startProduction() })
             if (confirmOverrun) AlertDialog(
                 onDismissRequest = { confirmOverrun = false },
@@ -1744,7 +1808,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         OutlinedButton(onClick={ reviseOffer(negotiation.copy(status=DealStatus.WALKED_AWAY)) }) { Text("Reject: ${offer.buyer}") }
                         OutlinedButton(onClick = {
                             if (canUseOffer()) save.acceptPostReleaseOtt(index, film, offer)?.let { updated ->
-                                if (store.write(updated, reason = "OTT rights · ${film.title}")) save = updated else error = "Save failed."
+                                if (store.write(updated, reason = "OTT rights · ${film.title}")) {
+                                    save = updated
+                                    showCinematicCue(EmpireCinematicCue.OTT)
+                                } else error = "Save failed."
                             }
                         }) { Text("Sell OTT: ${offer.buyer} • ₹${offer.guaranteedLakh}L") }
                     }
@@ -1826,7 +1893,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Button(enabled=pending==null && c.credibility>=40 && amount<=c.cash.toLong()*c.credibility/100-save.loans.sumOf { it.outstanding.toLong() },onClick={
                     val ledger=FinanceLedger(c.cash,save.loans,save.overdue).borrow(java.util.UUID.randomUUID().toString(),amount,12,c.credibility,c.difficulty)
                     val updated=save.copy(career=c.copy(cash=ledger.cash),loans=ledger.loans)
-                    if(store.write(updated)) save=updated else error="Save failed."
+                    if (store.write(updated, reason = "Bank loan")) {
+                        save = updated
+                        showCinematicCue(EmpireCinematicCue.LOAN)
+                    } else error = "Save failed."
                 }) { Text("₹$amount L") }
             }
         }
@@ -1894,6 +1964,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         EmpireBottomNavigation(tab) { name -> audio.cue(); tab = name }
     }
+        if (foreground) EmpireCinematicFeedback(cinematicCue, deadlineReducedMotion) {
+            if (cinematicCue === it) cinematicCue = null
+        }
         SimulationDeadlineOverlay(
             if (incidentPending || !foreground || deadlineSettingsOpen || learningOpen) emptyList() else visibleDeadlines,
             save.gameDay, simulationSpeed, deadlineReducedMotion, ::chooseDeadlineSpeed,

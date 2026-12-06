@@ -1,12 +1,15 @@
 package com.cinematycoonbid.game
 
 import android.content.Context
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
 import fi.iki.elonen.NanoHTTPD
 import org.java_websocket.WebSocket
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.server.WebSocketServer
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.security.SecureRandom
@@ -17,11 +20,15 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /** In-memory LAN-only party server. Host device and all players must share a reachable LAN. */
-class LocalPartyServer(private val context: Context) {
+class LocalPartyServer internal constructor(private val openAsset: (String) -> InputStream) {
+    constructor(context: Context) : this({ filename -> context.assets.open(filename) })
+
     private val random = SecureRandom()
     private val players = linkedMapOf<String, Player>()
     private val sessions = ConcurrentHashMap<WebSocket, String>()
     private var host: WebSocket? = null
+    private var bidHostToken = ""
+    private var bidHostResumeUntil = 0L
     private var room = ""
     private var mode = "manual"
     private var seconds = 30
@@ -71,7 +78,7 @@ class LocalPartyServer(private val context: Context) {
             .put("revealSeq",codeRevealSeq).put("revealKind",codeRevealKind).put("revealIndex",codeRevealIndex)
             .put("clue",codeClue).put("clueCount",codeClueCount).put("clueTeam",codeClueTeam)
             .put("autoAssign",codeAutoAssign)
-            .put("members",JSONArray().apply { codeNames.forEach { (token,name)->put(JSONObject().put("id",token).put("name",name).put("role",codeRoles[token]?: "player").put("online",codeConnections.containsValue(token))) } })
+            .put("members",JSONArray().apply { codeNames.forEach { (id,name)->put(JSONObject().put("id",id).put("name",name).put("role",codeRoles[id]?: "player").put("online",codeConnections.containsValue(id))) } })
     }
     private fun codeBroadcast(){
         send(codeHost,codeState(false))
@@ -110,9 +117,12 @@ class LocalPartyServer(private val context: Context) {
                 if(codeHost==null||m.optString("code")!=codeRoom)error("Room not found")
                 if(sessions.containsKey(c)||c==codeHost||codeScreens.contains(c))error("Already in another room")
                 val token=m.optString("token")
-                val existing=token.isNotBlank()&&codeNames.containsKey(token)
-                val id=if(existing)token else UUID.randomUUID().toString()
-                if(!existing){
+                val existingId=token.takeIf{it.isNotBlank()}?.let { credential ->
+                    codeTokens.entries.firstOrNull { it.value==credential }?.key
+                        ?: error("Reconnect credential is invalid")
+                }
+                val id=existingId?:UUID.randomUUID().toString()
+                if(existingId==null){
                     if(codeNames.size>=24)error("Room full")
                     val name=m.optString("name").trim().take(32)
                     if(name.isBlank())error("Enter your name to join")
@@ -124,13 +134,13 @@ class LocalPartyServer(private val context: Context) {
                         if(!codeRoles.values.contains(team+"Captain"))team+"Captain" else team
                     }
                     codeRoles[id]=assigned
-                    codeTokens[id]=assigned
+                    codeTokens[id]=UUID.randomUUID().toString()
                 }
                 val previousSockets=codeConnections.filterValues{it==id}.keys.toList()
                 previousSockets.forEach{ codeConnections.remove(it);codeGuests.remove(it) }
                 codeConnections[c]=id
                 codeGuests[c]=codeRoles[id]?: "player"
-                send(c,JSONObject().put("type","code_joined").put("role",codeRoles[id]).put("token",id))
+                send(c,JSONObject().put("type","code_joined").put("role",codeRoles[id]).put("token",codeTokens.getValue(id)))
                 codeBroadcast()
             }
             "code_assignment_mode"->{
@@ -146,11 +156,10 @@ class LocalPartyServer(private val context: Context) {
                 if(role !in listOf("player","red","blue","redCaptain","blueCaptain"))error("Invalid role")
                 if(role.endsWith("Captain")&&codeRoles.any{it.key!=id&&it.value==role})error("Captain already assigned")
                 codeRoles[id]=role
-                codeTokens[id]=role
                 codeConnections.forEach { (socket,memberId)->
                     if(memberId==id){
                         codeGuests[socket]=role
-                        send(socket,JSONObject().put("type","code_joined").put("role",role).put("token",id))
+                        send(socket,JSONObject().put("type","code_joined").put("role",role).put("token",codeTokens.getValue(id)))
                     }
                 }
                 codeBroadcast()
@@ -168,7 +177,11 @@ class LocalPartyServer(private val context: Context) {
             }
             "code_guess","code_end"->{
                 if(codeHost==null||codeWinner.isNotEmpty())error("No active game")
-                if(c!=codeHost&&codeGuests[c] !in listOf(codeTurn,"player"))error("Only active-team players can guess")
+                val playerRole=codeGuests[c]
+                val allowed=c==codeHost||playerRole==codeTurn||type=="code_end"&&playerRole==codeTurn+"Captain"
+                if(!allowed)error("Only the active team can act")
+                if(m.has("turn")&&m.optString("turn")!=codeTurn)error("Turn has changed")
+                if(m.has("revealSeq")&&m.optInt("revealSeq",-1)!=codeRevealSeq)error("The board has changed")
                 if(type=="code_end"){codeTurn=if(codeTurn=="red")"blue" else "red";codeNote="Turn ended";codeClue="";codeClueCount=0;codeClueTeam=""}
                 else{
                     val index=m.optInt("index",-1)
@@ -205,13 +218,15 @@ class LocalPartyServer(private val context: Context) {
     private var triviaAdvanceAt=0L
     private var triviaDuration=30
     private var triviaDeck=listOf<Int>()
-    private var triviaQuestions=listOf<List<String>>()
-    private val triviaFullBank:List<Triple<String,String,List<String>>> by lazy {
-        val raw=context.assets.open("trivia-lan-bank.json").bufferedReader().use{it.readText()}
+    private var triviaQuestions=emptyList<TriviaQuestion>()
+    private val triviaFullBank:List<TriviaQuestion> by lazy {
+        val raw=openAsset("trivia-lan-bank.json").bufferedReader().use{it.readText()}
         val arr=JSONArray(raw)
         (0 until arr.length()).map { i->
             val item=arr.getJSONObject(i);val options=item.getJSONArray("options")
-            Triple(item.getString("industry"),item.optString("difficulty","easy"),listOf(item.getString("question"))+(0 until 4).map{options.getString(it)}+listOf(item.getInt("correct").toString(),item.optString("visual",""),item.optString("type","text")))
+            TriviaQuestion(item.getString("industry"), item.getString("difficulty"), item.getString("question"),
+                (0 until options.length()).map { options.getString(it) }, item.getInt("correct"),
+                item.optString("visual"), item.optString("type","text"))
         }
     }
     // Question, four options, correct answer index. Curated starter set; expand using the existing trivia dataset later.
@@ -238,10 +253,12 @@ class LocalPartyServer(private val context: Context) {
         val players=JSONArray()
         triviaPlayers.values.sortedWith(compareByDescending<TriviaPlayer>{it.score}.thenBy{it.name}).forEach{players.put(JSONObject().put("name",it.name).put("score",it.score).put("answered",it.answer>=0))}
         return JSONObject().put("type","trivia_state").put("code",triviaRoom).put("index",triviaIndex).put("total",triviaDeck.size)
-            .put("finished",triviaFinished).put("revealed",triviaRevealed).put("deadline",if(triviaDeadline>0)triviaDeadline else JSONObject.NULL).put("question",q?.get(0)?:JSONObject.NULL)
-            .put("options",if(q==null)JSONArray() else JSONArray(q.subList(1,5)))
-            .put("visual",q?.getOrNull(6) ?: "").put("questionType",q?.getOrNull(7) ?: "text")
-            .put("correct",if(triviaRevealed&&q!=null)q[5].toInt() else JSONObject.NULL).put("players",players)
+            .put("finished",triviaFinished).put("revealed",triviaRevealed).put("deadline",if(triviaDeadline>0)triviaDeadline else JSONObject.NULL)
+            .put("remainingMs", (triviaDeadline-System.currentTimeMillis()).coerceAtLeast(0L))
+            .put("question",q?.prompt?:JSONObject.NULL)
+            .put("options",JSONArray(q?.options.orEmpty()))
+            .put("visual",q?.visual.orEmpty()).put("questionType",q?.kind?:"text")
+            .put("correct",if(triviaRevealed&&q!=null)q.correct else JSONObject.NULL).put("players",players)
     }
     private fun triviaBroadcast(){
         val public=triviaState()
@@ -256,17 +273,12 @@ class LocalPartyServer(private val context: Context) {
             "trivia_create"->{
                 if(triviaHost!=null)error("Trivia room already active")
                 if(sessions.containsKey(c)||codeGuests.containsKey(c)||c==codeHost)error("Already in another room")
-                triviaReset();triviaHost=c;triviaRoom=(100000+random.nextInt(900000)).toString()
                 val industry=m.optString("industry","all")
                 val difficulty=m.optString("difficulty","hard").takeIf{it in listOf("easy","medium","hard","expert")} ?: "hard"
-                val candidates=triviaFullBank.filter{(industry=="all"||it.first==industry) && when(difficulty){"easy"->it.second=="easy";"medium"->true;else->it.second=="hard"}}.map{it.third}.toMutableList()
-                if(candidates.size<10)error("Not enough questions for this industry")
-                java.util.Collections.shuffle(candidates,random)
-                triviaQuestions=candidates.take(10).map{q->
-                    val answer=q[q[5].toInt()+1]
-                    val options=q.subList(1,5).toMutableList();java.util.Collections.shuffle(options,random)
-                    listOf(q[0])+options+listOf(options.indexOf(answer).toString(),q.getOrElse(6){""},q.getOrElse(7){"text"})
-                }
+                val deck=selectTriviaRound(triviaFullBank, industry, difficulty, random)
+                if(deck.size<10)error("Not enough questions for this industry")
+                triviaReset();triviaHost=c;triviaRoom=(100000+random.nextInt(900000)).toString()
+                triviaQuestions=deck
                 triviaDeck=triviaQuestions.indices.toList()
                 triviaDuration=m.optInt("seconds",30).takeIf{it in listOf(15,30,45,60)}?:30
                 send(c,JSONObject().put("type","trivia_created").put("code",triviaRoom));triviaBroadcast()
@@ -302,6 +314,7 @@ class LocalPartyServer(private val context: Context) {
             "trivia_answer"->{
                 val player=triviaPlayers[c]?:error("Join as a player first")
                 if(triviaIndex !in triviaDeck.indices||triviaRevealed||triviaFinished||player.answer>=0||System.currentTimeMillis()>=triviaDeadline)error("Answer unavailable")
+                if(m.has("index")&&m.optInt("index",-1)!=triviaIndex)error("Question has changed")
                 val answer=m.optInt("answer",-1)
                 if(answer !in 0..3)error("Invalid answer")
                 player.answer=answer;triviaBroadcast()
@@ -310,7 +323,7 @@ class LocalPartyServer(private val context: Context) {
                 if(c!=triviaHost)error("Host only")
                 if(triviaIndex !in triviaDeck.indices||triviaRevealed)error("No active unanswered question")
                 triviaRevealed=true;triviaDeadline=0L;triviaAdvanceAt=System.currentTimeMillis()+8000L
-                val correct=triviaQuestions[triviaIndex][5].toInt()
+                val correct=triviaQuestions[triviaIndex].correct
                 triviaPlayers.values.forEach{if(it.answer==correct)it.score+=100}
                 triviaBroadcast()
             }
@@ -319,16 +332,20 @@ class LocalPartyServer(private val context: Context) {
         return true
     }
 
-    private data class Player(val id:String,val name:String,var budget:Int=100,val contracts:JSONArray=JSONArray(),var movie:JSONObject?=null,var ws:WebSocket?=null)
+    private data class Player(val id:String,val name:String,val token:String=UUID.randomUUID().toString(),var budget:Int=100,val contracts:JSONArray=JSONArray(),var movie:JSONObject?=null,var ws:WebSocket?=null)
     private val http = object : NanoHTTPD(8080) {
         override fun serve(session: IHTTPSession): Response {
             val path = session.uri.substringBefore('?')
+            if (path == "/auction-join-qr.svg") return auctionJoinQr(session)
             val filename = when(path) {
                 "/", "/join", "/multiplayer.html" -> "multiplayer.html"
                 "/codewords", "/codewords-lan.html" -> "codewords-lan.html"
                 "/tv.html" -> "tv.html"
                 "/trivia-lan.html" -> "trivia-lan.html"
                 "/cinema-ui.css" -> "cinema-ui.css"
+                "/cinema-feedback.js" -> "cinema-feedback.js"
+                "/cinema-rules.js" -> "cinema-rules.js"
+                "/organizer-dashboard.js" -> "organizer-dashboard.js"
                 "/industries.js" -> "industries.js"
                 "/telugu-roster.js" -> "telugu-roster.js"
                 else -> ""
@@ -340,7 +357,7 @@ class LocalPartyServer(private val context: Context) {
                 else -> "text/html; charset=utf-8"
             }
             return try {
-                val body=context.assets.open(filename).use { it.readBytes() }
+                val body=openAsset(filename).use { it.readBytes() }
                 newFixedLengthResponse(Response.Status.OK,mime,body.inputStream(),body.size.toLong()).apply {
                     addHeader("Cache-Control","no-store")
                     addHeader("X-Content-Type-Options","nosniff")
@@ -348,6 +365,31 @@ class LocalPartyServer(private val context: Context) {
             } catch (_:Exception) { newFixedLengthResponse(Response.Status.INTERNAL_ERROR,"text/plain","Page unavailable") }
         }
     }
+
+    private fun auctionJoinQr(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+        val code = session.parameters["code"]?.singleOrNull()
+        val hostName = session.headers["host"]?.substringBefore(':')
+        val activeRoom = synchronized(this) { room.isNotEmpty() && code == room && phase == "lobby" }
+        if (!activeRoom || hostName == null || !hostName.matches(Regex("[A-Za-z0-9.-]{1,253}"))) {
+            return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, "text/plain", "No active auction lobby")
+        }
+        val matrix = MultiFormatWriter().encode(
+            "http://$hostName:8080/multiplayer.html?code=$code", BarcodeFormat.QR_CODE, 1, 1
+        )
+        val path = buildString {
+            for (row in 0 until matrix.height) {
+                for (column in 0 until matrix.width) {
+                    if (matrix[column, row]) append("M").append(column).append(',').append(row).append("h1v1h-1z")
+                }
+            }
+        }
+        val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${matrix.width} ${matrix.height}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="$path"/></svg>"""
+        return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.OK, "image/svg+xml", svg).apply {
+            addHeader("Cache-Control", "no-store")
+            addHeader("X-Content-Type-Options", "nosniff")
+        }
+    }
+
     private val socket = object: WebSocketServer(InetSocketAddress("0.0.0.0",3000)) {
         override fun onOpen(conn:WebSocket, handshake:ClientHandshake) {}
         override fun onClose(conn:WebSocket, code:Int, reason:String, remote:Boolean) = synchronized(this@LocalPartyServer) {
@@ -360,15 +402,24 @@ class LocalPartyServer(private val context: Context) {
             codeConnections.remove(conn)
             if(codeGuests.remove(conn)!=null){codeBroadcast();return@synchronized}
             val id=sessions.remove(conn)
-            if(id=="HOST") { reset(); broadcast() }
-            else if(id!=null) { players[id]?.ws=null; broadcast() }
+            if (id == "HOST") {
+                host = null
+                bidHostResumeUntil = System.currentTimeMillis() + 30_000
+                broadcast()
+            } else if (id != null) {
+                players[id]?.ws = null
+                broadcast()
+            }
         }
         override fun onMessage(conn:WebSocket, message:String) = synchronized(this@LocalPartyServer) {
-            try { if(message.length>8192) error("Message too large"); val payload=JSONObject(message);if(!triviaHandle(conn,payload)&&!codeHandle(conn,payload))handle(conn,payload) }
+            try { if(message.length>8192) error("Message too large"); handlePartyMessage(conn,JSONObject(message)) }
             catch(e:Exception) { send(conn,JSONObject().put("type","error").put("message",e.message?:"Invalid request")) }
         }
         override fun onError(conn:WebSocket?, ex:Exception) { socketStartupError.compareAndSet(null, ex); socketStarted.countDown() }
         override fun onStart() { connectionLostTimeout=30; socketStarted.countDown() }
+    }
+    internal fun handlePartyMessage(connection: WebSocket, message: JSONObject) {
+        if (!triviaHandle(connection, message) && !codeHandle(connection, message)) handleAuctionMessage(connection, message)
     }
     fun start():String = synchronized(this) {
         if(!running) {
@@ -394,13 +445,18 @@ class LocalPartyServer(private val context: Context) {
         }
         return null
     }
-    private fun reset(){bidScreens.clear();players.clear();sessions.clear();usedLots.clear();host=null;room="";lot=null;highId=null;highAmount=0;deadline=0;phase="lobby";tvControlEnabled=false;results=null;while(history.length()>0)history.remove(0)}
+    private fun reset(){bidScreens.clear();players.clear();sessions.clear();usedLots.clear();host=null;bidHostToken="";bidHostResumeUntil=0;room="";lot=null;highId=null;highAmount=0;deadline=0;phase="lobby";tvControlEnabled=false;results=null;while(history.length()>0)history.remove(0)}
     private fun send(c:WebSocket?,o:JSONObject){try{if(c?.isOpen==true)c.send(o.toString())}catch(_:Exception){}}
     private fun state():JSONObject {
         val list=JSONArray()
         players.values.forEach { p->list.put(JSONObject().put("id",p.id).put("name",p.name).put("budget",p.budget).put("contracts",p.contracts).put("movie",if(p.movie!=null)JSONObject().put("submitted",true) else JSONObject.NULL)) }
-        val high=highId?.let{players[it]}?.let{JSONObject().put("name",it.name).put("amount",highAmount)}
-        return JSONObject().put("code",room).put("mode",mode).put("seconds",seconds).put("phase",phase).put("tvControlEnabled",tvControlEnabled).put("lot",lot?:JSONObject.NULL).put("high",high?:JSONObject.NULL).put("remaining",if(deadline>0) ((deadline-System.currentTimeMillis()+999)/1000).coerceAtLeast(0) else JSONObject.NULL).put("players",list).put("history",history).put("results",results?:JSONObject.NULL)
+        val auctionTime = if (bidHostResumeUntil > 0) bidHostResumeUntil - 30_000 else System.currentTimeMillis()
+        val remaining = if (deadline > 0) (deadline - auctionTime).coerceAtLeast(0) else null
+        val high=highId?.let{players[it]}?.let{JSONObject().put("id", it.id).put("name",it.name).put("amount",highAmount)}
+        return JSONObject().put("code",room).put("mode",mode).put("seconds",seconds).put("phase",phase).put("tvControlEnabled",tvControlEnabled).put("lot",lot?:JSONObject.NULL).put("high",high?:JSONObject.NULL)
+            .put("hostConnected", host != null)
+            .put("remainingMillis", remaining ?: JSONObject.NULL)
+            .put("remaining", remaining?.let { (it + 999) / 1000 } ?: JSONObject.NULL).put("players",list).put("history",history).put("results",results?:JSONObject.NULL)
     }
     private fun broadcast(){val s=state();send(host,JSONObject().put("type","state").put("state",s));players.values.forEach{p->send(p.ws,JSONObject().put("type","state").put("state",s).put("you",p.id))};bidScreens.forEach{send(it,JSONObject().put("type","state").put("state",s))}}
     private fun endLot(){
@@ -414,7 +470,8 @@ class LocalPartyServer(private val context: Context) {
     }
     private fun startBidGame() {
         if(phase!="lobby")error("Game already started")
-        if(players.isEmpty())error("Wait for at least one player")
+        if(players.values.none { it.ws?.isOpen == true }) error("Wait for at least one player")
+        players.values.removeAll { it.ws?.isOpen != true }
         phase="auction";broadcast()
     }
     private fun handleTvBidAction(type:String,m:JSONObject) {
@@ -424,19 +481,19 @@ class LocalPartyServer(private val context: Context) {
                 val kind=m.optString("kind");val name=m.optString("name").trim().take(40)
                 if(kind !in listOf("director","actor","actress")||name.isEmpty())error("Enter a valid celebrity")
                 val lotKey=kind+"|"+name;if(usedLots.contains(lotKey))error("This exact contract has already been auctioned. Choose another contract or celebrity.");usedLots.add(lotKey)
-                lot=JSONObject().put("kind",kind).put("name",name);highId=null;highAmount=0
+                lot=JSONObject().put("id", UUID.randomUUID().toString()).put("kind",kind).put("name",name);highId=null;highAmount=0
                 deadline=if(mode=="auto")System.currentTimeMillis()+seconds*1000L else 0;broadcast()
             }
             "close" -> {if(phase!="auction")error("Auction not started");endLot()}
             "movies" -> {if(phase!="auction"||lot!=null)error("Finish auction first");phase="movies";broadcast()}
         }
     }
-    private fun handle(c:WebSocket,m:JSONObject) {
+    internal fun handleAuctionMessage(c:WebSocket,m:JSONObject) {
         val type=m.optString("type")
         val id=sessions[c]
         if(id==null) {
             if(bidScreens.contains(c) && type in listOf("start","lot","close","movies")) {
-                if(!tvControlEnabled) error("Host must enable TV controls first")
+                if (!tvControlEnabled || host == null) error("Host must be connected and enable TV controls first")
                 if(type=="start") {startBidGame();return}
                 handleTvBidAction(type,m);return
             }
@@ -446,27 +503,46 @@ class LocalPartyServer(private val context: Context) {
                 if(c==triviaHost||triviaPlayers.containsKey(c)||c==codeHost||codeGuests.containsKey(c))error("Already in another room")
                 bidScreens.add(c);send(c,JSONObject().put("type","state").put("state",state()));return
             }
+            if (type == "resume_host") {
+                if (bidHostToken.isBlank() || m.optString("token") != bidHostToken || m.optString("code") != room ||
+                    (bidHostResumeUntil > 0 && System.currentTimeMillis() >= bidHostResumeUntil)) {
+                    error("Host session has expired. Create a new room.")
+                }
+                host?.let { sessions.remove(it) }
+                if (bidHostResumeUntil > 0 && deadline > 0) {
+                    deadline += (System.currentTimeMillis() - (bidHostResumeUntil - 30_000)).coerceAtLeast(0)
+                }
+                host = c
+                bidHostResumeUntil = 0L
+                sessions[c] = "HOST"
+                send(c, JSONObject().put("type", "created").put("code", room).put("token", bidHostToken))
+                broadcast()
+                return
+            }
             if(type=="create"){
-                if(host!=null)error("This device already hosts a room")
+                if(room.isNotEmpty())error("This device already hosts a room")
                 if(c==triviaHost||triviaPlayers.containsKey(c)||c==codeHost||codeGuests.containsKey(c))error("Already in another room")
                 reset();room=(100000+random.nextInt(900000)).toString();host=c;sessions[c]="HOST";mode=if(m.optString("mode")=="auto")"auto" else "manual";seconds=m.optInt("seconds",30).takeIf{it in listOf(15,30,45,60)}?:30
-                send(c,JSONObject().put("type","created").put("code",room));broadcast();return
+                bidHostToken = UUID.randomUUID().toString()
+                send(c,JSONObject().put("type","created").put("code",room).put("token",bidHostToken));broadcast();return
             }
             if(type=="join"){
                 if(room.isEmpty()||m.optString("code")!=room)error("Room not found")
                 if(c==triviaHost||triviaPlayers.containsKey(c)||c==codeHost||codeGuests.containsKey(c))error("Already in another room")
                 val token=m.optString("token")
-                val returning=players.values.firstOrNull{it.id==token&&token.isNotBlank()}
+                val returning = players.values.firstOrNull { it.token == token && token.isNotBlank() }
                 if(returning!=null){
                     returning.ws?.let{sessions.remove(it)}
                     returning.ws=c;sessions[c]=returning.id
-                    send(c,JSONObject().put("type","joined").put("code",room).put("id",returning.id));broadcast();return
+                    send(c,JSONObject().put("type","joined").put("code",room).put("id",returning.id).put("token",returning.token));broadcast();return
                 }
                 if(players.size>=20)error("Room full")
-                if(phase=="results")error("Game ended")
+                if (phase != "lobby") error("Auction has already started. Returning players can reconnect from their original tab.")
                 val pid=UUID.randomUUID().toString();val name=m.optString("name").trim().take(40).ifBlank{"Player "+(players.size+1)}
-                players[pid]=Player(pid,name,ws=c);sessions[c]=pid
-                send(c,JSONObject().put("type","joined").put("code",room).put("id",pid));broadcast();return
+                val player = Player(pid, name, ws = c)
+                players[pid] = player
+                sessions[c] = pid
+                send(c,JSONObject().put("type","joined").put("code",room).put("id",pid).put("token",player.token));broadcast();return
             }
             error("Create or join first")
         }
@@ -474,22 +550,23 @@ class LocalPartyServer(private val context: Context) {
         when(type) {
             "tv_control" -> {if(!isHost)error("Host only");tvControlEnabled=m.optBoolean("enabled");broadcast()}
             "start" -> {if(!isHost)error("Host only");startBidGame()}
-            "lot" -> {if(!isHost||phase!="auction"||lot!=null)error("Start game and finish current auction first")
-                val kind=m.optString("kind");val name=m.optString("name").trim().take(40)
-                if(kind !in listOf("director","actor","actress")||name.isEmpty())error("Enter a valid celebrity")
-                val lotKey=kind+"|"+name;if(usedLots.contains(lotKey))error("This exact contract has already been auctioned. Choose another contract or celebrity.");usedLots.add(lotKey)
-                lot=JSONObject().put("kind",kind).put("name",name);highId=null;highAmount=0
-                deadline=if(mode=="auto")System.currentTimeMillis()+seconds*1000L else 0;broadcast()
+            "lot", "close", "movies" -> {
+                if (!isHost) error("Host only")
+                handleTvBidAction(type, m)
             }
-            "bid" -> {if(isHost||p==null||phase!="auction"||lot==null)error("Bidding unavailable")
+            "bid" -> {if(isHost||p==null||phase!="auction"||lot==null||host==null)error("Bidding unavailable")
                 if(deadline>0&&System.currentTimeMillis()>=deadline){endLot();error("Auction closed")}
-                val amount=highAmount+1;if(p.budget<amount)error("Insufficient budget")
+                if (p.id == highId) error("You already lead this auction")
+                val amount = highAmount + 1
+                if ((m.has("lotId") && m.optString("lotId") != lot?.optString("id")) ||
+                    (m.has("amount") && m.optInt("amount", -1) != amount)) {
+                    error("The lot or price changed. Review the current bid.")
+                }
+                if (p.budget < amount) error("Insufficient budget")
                 highId=p.id;highAmount=amount
                 if(mode=="auto"&&deadline-System.currentTimeMillis()<5000)deadline=System.currentTimeMillis()+5000
                 broadcast()
             }
-            "close" -> {if(!isHost)error("Host only");endLot()}
-            "movies" -> {if(!isHost||lot!=null)error("Close the auction first");phase="movies";broadcast()}
             "mode" -> {if(!isHost||lot!=null)error("Host only, between lots");mode=if(m.optString("mode")=="auto")"auto" else "manual";seconds=m.optInt("seconds",30).takeIf{it in listOf(15,30,45,60)}?:30;broadcast()}
             "submit" -> {
                 if(isHost||p==null||phase!="movies")error("Movie submissions unavailable")
@@ -519,10 +596,17 @@ class LocalPartyServer(private val context: Context) {
         }
     }
     init { Thread {
-        while(true) {Thread.sleep(250);synchronized(this@LocalPartyServer) {if(running&&deadline>0&&System.currentTimeMillis()>=deadline)endLot()
+        while(true) {Thread.sleep(250);synchronized(this@LocalPartyServer) {
+            if (running && bidHostResumeUntil > 0 && System.currentTimeMillis() >= bidHostResumeUntil) {
+                val ended = JSONObject().put("type", "room_ended").put("message", "Host did not reconnect. The room ended.")
+                players.values.forEach { send(it.ws, ended) }
+                bidScreens.forEach { send(it, ended) }
+                reset()
+            }
+            if(running&&host!=null&&deadline>0&&System.currentTimeMillis()>=deadline)endLot()
             if(running&&triviaDeadline>0&&System.currentTimeMillis()>=triviaDeadline&&!triviaRevealed){
                 triviaRevealed=true;triviaDeadline=0L;triviaAdvanceAt=System.currentTimeMillis()+8000L
-                val correct=triviaQuestions[triviaIndex][5].toInt()
+                val correct=triviaQuestions[triviaIndex].correct
                 triviaPlayers.values.forEach{if(it.answer==correct)it.score+=100}
                 triviaBroadcast()
             }

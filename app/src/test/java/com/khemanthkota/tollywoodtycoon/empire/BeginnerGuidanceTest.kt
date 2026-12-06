@@ -6,6 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BeginnerGuidanceTest {
+    @Test fun underfundedPremiereNamesTheCashShortfallAndRecovery() {
+        val movie = Production(FilmPlan("Debut", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250), false, 42)
+        val studio = Save(career = Career(cash = 220), pending = movie, stage = 3, gameDay = 100, stageReadyDay = 110)
+        val message = beginnerNextAction("Produce", studio)
+        assertTrue(message.contains("₹30L"))
+        assertTrue(message.contains("financing or asset sales"))
+    }
+
     @Test fun premiereWaitingUsesTheBookedDateWhenTheStageIsReady() {
         assertEquals(100, nextProductionClockDay(3, gameDay = 90, stageReadyDay = 85, releaseDay = 100))
         assertEquals(100, nextProductionClockDay(3, gameDay = 90, stageReadyDay = 100, releaseDay = 95))

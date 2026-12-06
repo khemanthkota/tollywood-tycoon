@@ -173,8 +173,7 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
     var showDecisions by remember { mutableStateOf(false) }
     val credits = film.credits
     EmpirePanel(Modifier.fillMaxWidth(), EmpireLilac) {
-            EmpirePremierePoster(film, credits?.leadActor ?: credits?.leadActress,
-                cast = listOfNotNull(credits?.leadActor, credits?.leadActress) + film.supportingCast.map { it.talent })
+            EmpirePremierePoster(film)
             val release = film.actualReleaseDay.takeIf { it >= 0 }?.let(::empireCalendarDate) ?: "Release date unavailable"
             Text(listOfNotNull(film.genre?.name?.let(::performanceLabel), release).joinToString(" · "),
                 style = MaterialTheme.typography.labelLarge)

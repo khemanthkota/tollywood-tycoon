@@ -18,13 +18,17 @@ class EmpireLifetimeAndPosterTest {
         assertFalse(EmpireMastery.isHit(film))
         assertTrue(EmpireMastery.isHit(film.copy(cost = 590)))
     }
-    @Test fun campaignsAvoidPreviousDesignsAndRemainDeterministic() {
-        val first = EmpirePosterDesign.campaign(Genre.ACTION, 42)
-        assertEquals(PosterFocus.values().toSet(), first.map { it.focus }.toSet())
-        assertEquals(first, EmpirePosterDesign.campaign(Genre.ACTION, 42))
-        val used = first.map { it.signature }.toSet()
-        val second = EmpirePosterDesign.campaign(Genre.ACTION, 42, used)
-        assertTrue(second.none { it.signature in used })
-        assertEquals(3, second.map { it.signature }.toSet().size)
+    @Test fun posterReusesBackdropsBasedOnStoryAndSavedGenre() {
+        val film = FilmResult("Action", 77, 300, 100, 235, 200, 0, genre = Genre.ACTION)
+        assertEquals(EmpirePosterBackdrop.CITY, film.posterBackdrop())
+        assertEquals(EmpirePosterBackdrop.CITY, film.copy(genre = null).posterBackdrop())
+        assertEquals(EmpirePosterBackdrop.COUNTRYSIDE,
+            film.copy(posterPremise = "A musician returns to the village.").posterBackdrop())
+        assertEquals(EmpirePosterBackdrop.MARKET, film.copy(posterStory = StoryScript.FREE_PARKING).posterBackdrop())
+        assertEquals(EmpirePosterBackdrop.COUNTRYSIDE, film.copy(posterStory = StoryScript.RIVER_HOUSE).posterBackdrop())
+        assertEquals(EmpirePosterBackdrop.ORBIT,
+            film.copy(posterGenre = StoryGenre.SCI_FI, posterStory = StoryScript.RIVER_HOUSE).posterBackdrop())
+        assertEquals(EmpirePosterBackdrop.PERIOD,
+            film.copy(posterGenre = StoryGenre.HISTORICAL, posterStory = StoryScript.FREE_PARKING).posterBackdrop())
     }
 }

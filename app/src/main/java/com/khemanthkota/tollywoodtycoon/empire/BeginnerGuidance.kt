@@ -22,6 +22,10 @@ internal fun beginnerNextAction(tab: String, save: Save, speed: Int = 0, pausedD
     }
     if (pausedDeadline != null) return "The clock is paused for ${pausedDeadline.title}. Review the deadline before advancing."
     if (movie != null) {
+        val fundingGap = save.productionFundingGap()
+        if (save.stage == 3 && fundingGap > 0 && (save.releaseDay ?: save.gameDay) <= save.gameDay) {
+            return "Premiere needs ₹${fundingGap}L more. Review financing or asset sales in Studio, or choose a later date."
+        }
         if (tab != "Produce") return "Open Produce to continue ${movie.plan.title}."
         if (save.stage == 3 && save.releaseDay == null) return "Choose a premiere date and review any streaming offers before committing."
         if (nextProductionClockDay(save.stage, save.gameDay, save.stageReadyDay, save.releaseDay) != null) {

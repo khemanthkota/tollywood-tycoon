@@ -9,6 +9,8 @@ class BeginnerProfitabilityMatrixTest {
         LEAN(250), GUIDED(300), TARGETED(375), PREMIUM(550),
     }
 
+    private enum class IncidentPolicy { GUIDED, VISIBLE_COST_AND_DELAY }
+
     private data class Outcome(
         val difficulty: EconomicDifficulty,
         val strategy: Strategy,
@@ -56,6 +58,47 @@ class BeginnerProfitabilityMatrixTest {
         }
     }
 
+    @Test fun compareGuidedAndPlayerVisibleDecisionsWithActualTheatricalReceipts() {
+        val seeds = 1..24
+        for (difficulty in EconomicDifficulty.entries) {
+            for (policy in IncidentPolicy.entries) {
+                val withOngoingCollections = mutableListOf<Int>()
+                val withoutOtt = mutableListOf<Int>()
+                val projection = mutableListOf<Int>()
+                for (genre in Genre.entries) {
+                    for (seed in seeds) {
+                        val prepared = prepare(difficulty, genre, seed, Strategy.GUIDED, policy)
+                        val projected = projectFilm(prepared)
+                        val settled = collectFilm(prepared.save)
+                        assertEquals(projected.cost, settled.cost)
+                        projection += projected.profit
+                        withOngoingCollections += settled.profit
+                        // Hold all production and release choices fixed while varying the contract.
+                        withoutOtt += collectFilm(prepared.save.copy(ottDeal = null)).profit
+                    }
+                }
+                fun summary(profits: List<Int>): String =
+                    "${profits.count { it > 0 }}/${profits.size} · median ${profits.sorted()[profits.size / 2]} lakh"
+                println("$difficulty $policy: projected ${summary(projection)} | collected ${summary(withOngoingCollections)} | theatrical only ${summary(withoutOtt)}")
+                assertTrue(withoutOtt.zip(withOngoingCollections).all { (theatrical, withContract) -> withContract >= theatrical })
+                assertTrue(withOngoingCollections.any { it > 0 })
+                assertTrue(withOngoingCollections.any { it <= 0 })
+            }
+        }
+    }
+
+    private fun collectFilm(prepared: Save): FilmResult {
+        val opening = checkNotNull(prepared.settlePremiere(checkNotNull(prepared.pending)))
+        assertEquals(prepared.career.cash.toLong() + opening.cashMovements.sumOf { it.second }, opening.save.career.cash.toLong())
+        var studio = opening.save
+        while (studio.history.single().exhibition?.complete == false || studio.streamingPayments.isNotEmpty()) {
+            val day = checkNotNull(studio.settleStudioDay(studio.gameDay + 1))
+            assertEquals(studio.career.cash.toLong() + day.cashMovements.sumOf { it.second }, day.save.career.cash.toLong())
+            studio = day.save
+        }
+        return studio.history.single()
+    }
+
     @Test fun firstFilmSuggestionNeverExceedsIncidentAllowanceOrAvailableCash() {
         val event = ProductionEvent("test", EventStage.PREPRODUCTION, "A surprise", listOf(
             EventChoice("wait", "Wait", 0, -5, 3),
@@ -66,7 +109,18 @@ class BeginnerProfitabilityMatrixTest {
         assertEquals("wait", event.affordableFirstFilmChoice(7)?.id)
     }
 
-    private fun makeFilm(difficulty: EconomicDifficulty, genre: Genre, seed: Int, strategy: Strategy): Outcome {
+    private data class PreparedFilm(val save: Save, val forecast: ReleaseForecast)
+
+    private fun makeFilm(difficulty: EconomicDifficulty, genre: Genre, seed: Int, strategy: Strategy): Outcome =
+        Outcome(difficulty, strategy, projectFilm(prepare(difficulty, genre, seed, strategy)))
+
+    private fun prepare(
+        difficulty: EconomicDifficulty,
+        genre: Genre,
+        seed: Int,
+        strategy: Strategy,
+        incidentPolicy: IncidentPolicy = IncidentPolicy.GUIDED,
+    ): PreparedFilm {
         val studio = newStudioSave(seed, difficulty)
         val cast = when (strategy) {
             Strategy.LEAN, Strategy.GUIDED -> Talent.SARATH_VELLANKI
@@ -101,7 +155,12 @@ class BeginnerProfitabilityMatrixTest {
                 val event = checkNotNull(ProductionEventSchedule.due(stage, movie, day, day, releaseDay = day))
                 val choice = when (strategy) {
                     Strategy.LEAN -> event.choices.minBy { it.cost }
-                    Strategy.GUIDED -> checkNotNull(event.affordableFirstFilmChoice(600))
+                    Strategy.GUIDED -> when (incidentPolicy) {
+                        IncidentPolicy.GUIDED -> checkNotNull(event.affordableFirstFilmChoice(600))
+                        // The player can see both costs and schedule impact, even when quality is hidden.
+                        IncidentPolicy.VISIBLE_COST_AND_DELAY -> event.choices.filter { it.cost <= 10 }
+                            .minWith(compareBy<EventChoice> { it.delay }.thenBy { it.cost })
+                    }
                     Strategy.TARGETED -> event.choices.maxBy { it.quality * 4 - it.cost - it.delay * 3 }
                     Strategy.PREMIUM -> event.choices.maxBy { it.quality }
                 }
@@ -118,13 +177,19 @@ class BeginnerProfitabilityMatrixTest {
         val forecast = dates.map {
             calendar.forecast(it, "Telugu", movie.releaseAppeal(), 100, genre = genre)
         }.maxBy { it.occupancy * it.availableScreens }
-        val rights = OttValuation.openOffers(studio.copy(pending = movie, crafts = crew.assignments,
-            stage = 3, gameDay = forecast.day, releaseDay = forecast.day))
+        val ready = studio.copy(pending = movie, crafts = crew.assignments,
+            stage = 3, gameDay = forecast.day, releaseDay = forecast.day)
+        val rights = OttValuation.openOffers(ready)
             .filterNot { it.offer.directStreaming }.maxBy { it.offer.guaranteedLakh }.offer
-        val (next, film) = EmpireEngine.finishWithRights(studio.career, movie, null, crew.assignments,
-            RightsBook().accept(rights), forecast)
+        return PreparedFilm(ready.copy(ottDeal = rights), forecast)
+    }
+
+    private fun projectFilm(prepared: PreparedFilm): FilmResult {
+        val studio = prepared.save
+        val (next, film) = EmpireEngine.finishWithRights(studio.career, checkNotNull(studio.pending), null, studio.crafts,
+            RightsBook().accept(checkNotNull(studio.ottDeal)), prepared.forecast)
         assertEquals(studio.career.cash + film.profit, next.cash)
         assertEquals(film.cost, checkNotNull(film.performance).costItems.values.sum())
-        return Outcome(difficulty, strategy, film)
+        return film
     }
 }

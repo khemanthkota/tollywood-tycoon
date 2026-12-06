@@ -1,0 +1,120 @@
+const {strict: assert} = require('node:assert');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {test} = require('node:test');
+const {runInNewContext} = require('node:vm');
+
+function loadPage(name) {
+  const source = readFileSync(join(__dirname, '../app/src/main/assets', name + '.html'), 'utf8');
+  const [script] = [...source.matchAll(/<script>(.*?)<\/script>/gs)].map(match => match[1]);
+  const elements = new Map();
+  const intervals = new Set();
+  let socket;
+  let now = 100000;
+
+  function element(id) {
+    if (elements.has(id)) return elements.get(id);
+    const classes = new Set();
+    const node = {
+      dataset: {}, value: '', textContent: '', selections: [],
+      classList: {
+        add(name) { classes.add(name); },
+        remove(name) { classes.delete(name); },
+        toggle(name, on) { if (on) classes.add(name); else classes.delete(name); },
+        contains(name) { return classes.has(name); },
+      },
+      addEventListener() {}, focus() {}, replaceChildren() {}, appendChild() {}, setAttribute() {},
+    };
+    Object.defineProperty(node, 'innerHTML', {
+      get() { return node.html || ''; },
+      set(html) { node.html = html; node.selections = []; },
+    });
+    elements.set(id, node);
+    return node;
+  }
+
+  class FakeSocket {
+    constructor() { socket = this; this.readyState = 1; this.sent = []; }
+    send(message) { this.sent.push(JSON.parse(message)); }
+    close() { this.readyState = 3; }
+  }
+
+  runInNewContext(script, {
+    document: {
+      getElementById: element,
+      createElement: () => element(Symbol()),
+      querySelector: () => null,
+    },
+    window: {}, WebSocket: FakeSocket,
+    INDUSTRY_ROSTERS: {}, TELUGU_D: [], TELUGU_H: [], TELUGU_F: [],
+    location: {href: 'http://host.local:8080/' + name + '.html', protocol: 'http:', hostname: 'host.local', search: ''},
+    sessionStorage: {getItem() {}, setItem() {}},
+    URL, URLSearchParams, Date: {now: () => now},
+    setInterval(callback) { intervals.add(callback); return callback; },
+    clearInterval(callback) { intervals.delete(callback); },
+    clearTimeout() {},
+    fetch: async () => ({ok: false}),
+  });
+  return {
+    element,
+    connectPlayer() { element('code').value = '123456'; element('joinConfirm').onclick(); },
+    connectTv() { element('room').value = '123456'; element('join').onclick(); },
+    receive(message) { socket.onmessage({data: JSON.stringify(message)}); },
+    advance(milliseconds) { now += milliseconds; intervals.forEach(callback => callback()); },
+    sent() { return socket.sent; },
+  };
+}
+
+function player(id) { return {id, name: id, budget: 100, contracts: []}; }
+function auctionState(phase, overrides = {}) {
+  return {phase, code: '123456', players: [player('one'), player('two')], history: [], remaining: null, ...overrides};
+}
+
+test('a teammate submitting their movie preserves the selected cast', () => {
+  const page = loadPage('multiplayer');
+  page.connectPlayer();
+  page.receive({type: 'joined', id: 'one', code: '123456', token: 'private-token'});
+  const state = auctionState('movies');
+  state.players[0].contracts = [{kind: 'director', name: 'Director', price: 3}];
+  page.receive({type: 'state', state, you: 'one'});
+  page.element('movieContracts').selections.push('0');
+
+  state.players[1].movie = {submitted: true};
+  page.receive({type: 'state', state, you: 'one'});
+
+  assert.deepEqual(page.element('movieContracts').selections, ['0']);
+});
+
+test('phone confirms the displayed price for the active lot and disables self-bids', () => {
+  const page = loadPage('multiplayer');
+  page.connectPlayer();
+  page.receive({type: 'joined', id: 'one', code: '123456', token: 'private-token'});
+  const state = auctionState('auction', {lot: {id: 'lot-id', kind: 'director', name: 'Director'}});
+  page.receive({type: 'state', state, you: 'one'});
+  assert.equal(page.element('bid').disabled, false);
+  page.element('bid').onclick();
+  assert.deepEqual(page.sent(), [{type: 'bid', lotId: 'lot-id', amount: 1}]);
+
+  state.high = {id: 'one', name: 'one', amount: 1};
+  page.receive({type: 'state', state, you: 'one'});
+  assert.equal(page.element('bid').disabled, true);
+  page.element('bid').onclick();
+  assert.equal(page.sent().length, 1);
+});
+
+test('TV uses a local join QR and updates the auction timer without new packets', () => {
+  const page = loadPage('tv');
+  page.connectTv();
+  page.receive({type: 'state', state: auctionState('lobby')});
+  assert.equal(page.element('tvQR').src, '/auction-join-qr.svg?code=123456');
+
+  const state = auctionState('auction', {lot: {kind: 'director', name: 'Director'}, remaining: 5, remainingMillis: 5000});
+  page.receive({type: 'state', state});
+  page.advance(2000);
+  assert.match(page.element('clock').textContent, /\b3 seconds\b/);
+
+  state.hostConnected = false;
+  page.receive({type: 'state', state});
+  page.advance(4000);
+  assert.equal(page.element('clock').textContent, 'Waiting for host to reconnect');
+});

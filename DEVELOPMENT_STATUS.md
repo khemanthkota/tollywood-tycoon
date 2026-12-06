@@ -15,8 +15,34 @@
 
 - The game clock and premiere use the same settlement functions as the simulator. Successful transitions save the game and its cash journal together. The persistence guard rejects replay from a stale snapshot, and the production model rejects a repeat close for a posted date or a second settlement for a released film.
 - Discretionary spending accounts for the full bank installment, previous bills, scheduled payroll and its annual bonus, and estimated tax. Talent agreements distinguish the signing fee from the per-film rate, respect reserves, and can be renewed after expiry without reusing their ID.
-- One seeded career per difficulty used affordable casting and crews, scheduled releases, and selected the strongest available modeled OTT offer. Each run reached years 1, 5, 10 and 25 with 3, 16, 33 and 84 releases respectively. The test reconciles every day and premiere, rejects duplicate posts, and checks committed production funding. A separate targeted scenario covers bridge eligibility and a concurrent film through month-end and premiere.
+- One seeded career per difficulty used affordable casting and crews, scheduled releases, and selected the strongest available modeled OTT offer. Each run reached years 1, 5, 10 and 25 with 3, 16, 33 and 84 releases respectively. The test reconciles every day and premiere, rejects duplicate posts, and checks committed production funding. Targeted scenarios cover bridge eligibility and concurrent films through month-end and premiere, plus a dated OTT guarantee and performance bonus paid once. The clean finance Gradle build passed 218 unit tests and compiled Android instrumentation.
 - At year 25 Easy ended with 83 profitable releases and ₹33,805L cash, Normal with 82 and ₹29,718L, and Expert with 78 and ₹25,383L. No run needed to delay a film for cash. These results describe a guided policy on one seed per difficulty. Player-facing balance still needs validation under more varied choices.
+
+### Tester build trace
+
+The owner identified the Play tester version as 1.2.0. The integrated repository has several version-code-12 source checkpoints, including the closed-testing build source at `c3bfb26` and the branded rebuild at `4e33d4b`. Both use the approved budget as base cost, add craft and event charges at release, require cash for future payroll at premiere, and gate regular loans behind three completed films. The newer code-12 branch also includes itemized costing before the later 1.2.1 bump. The version name alone therefore cannot select the exact uploaded revision. GitHub listed no release assets or Actions package from the integrated code-12 branches. A build link or fingerprint and the original career save would resolve the remaining LoveStory discrepancies.
+
+## Issue #41 — Four-game usability audit
+
+The owner approved [cinematic feedback](https://github.com/khemanthkota/tollywood-tycoon/issues/41#issuecomment-7452131782) and [first-session and replay usability](https://github.com/khemanthkota/tollywood-tycoon/issues/41#issuecomment-7452196076) after the initial finance checkpoint. The following came from reproductions or source review of the integrated application. The available attributable tester report covers Empire’s LoveStory career.
+
+| Severity | Game | Evidence and existing features |
+| --- | --- | --- |
+| High | Empire | The delayed premiere, charge reconciliation and recovery scenarios now have deterministic coverage. Existing guided setup, deadlines, difficulty visibility and forecast screens remain the entry points. Closing the original report still requires the exact tester save and build. |
+| High | Auction | A host could bypass the auction, late arrivals could enter after start, and a leader could raise their own bid. Another player's submission could clear cast selections. The existing auction already has countdowns, celebrity reveals and winner presentation. |
+| High | Trivia | Double Next skipped a question in all 21 solo industry and difficulty configurations tested. Embedded help altered answers' visible text and broke correct/incorrect highlighting. The bundled 18,000 entries are marked unverified. A playable bank needs separate structural and editorial checks. |
+| High | Codewords | Uncovering an opponent’s last card left the solo board active at zero cards. A nested help control could intercept taps on a tile. LAN already has authoritative wins and a shared timer. |
+| Medium | TV/LAN | The auction clock froze between packets and the join QR used an external service. Validate host and player roles, reconnect, the offline join address, and usable focus order under equivalent TV input. |
+| Pending evidence | All games | Test first-run comprehension, pacing and repeat-session depth with voluntary participants on phones and actual TV controls. Local automated interaction tests provide regression evidence for the exercised paths. |
+
+### Implemented and checked
+
+- **Empire.** Added a green clapperboard action, confirmation only after a successful save, and short procedural casting, stage, premiere, award, financing and streaming cues. Added confirmation vibration and reduced-motion controls alongside mute. Poster backdrops use the saved story or original premise when available. Existing portrait and age variants remain. Removing pose albums and cast composites reduced Empire artwork to 1,911,206 bytes in 69 bundled files. Gradle checks the 5,000,000-byte limit.
+- **Auction.** Both LAN servers enforce start, phase and bid-price rules. The Android host renders join QR locally. Phone cast selections survive another player's submission, and the TV clock runs between packets. The winner banner leaves controls accessible. ZXing round-tripped the locally generated SVG in a CPU test.
+- **Trivia.** Solo scoring and answer feedback handle rapid taps. Imported unreviewed questions stay out of scored rounds until reviewed. LAN preserves real Expert sets, uses a labeled fallback where Medium is sparse, and guards submissions by question.
+- **Codewords.** Ends when either team uncovers its last card. Removed nested help controls from gameplay tiles, preserved elapsed time across visibility changes, and kept team assignment IDs separate from reconnect credentials. Trivia and Codewords use optional tones and haptics with reduced-motion support.
+- **Party navigation.** The shared TV Party Play screen now explains the actual phone, QR and TV join flow. Offline Chromium exercised 10 pages at 360 × 640 and 1920 × 1080 with keyboard focus and reduced motion. A further run completed all 21 solo trivia setups and exercised the Codewords win and pause/replay paths plus scripted LAN views.
+- **Balance.** Matched 720 first-film setups with 1,440 settlements. On Expert, the guided policy with hidden incident-quality scores was profitable 95/120 with OTT and 51/120 without it. The visible cost-and-delay policy was profitable 12/120 with OTT. Payouts remain at established rates pending evidence from real play choices.
 
 ## Completed
 

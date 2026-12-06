@@ -7,3 +7,13 @@ button,select,input,dialog{font-family:system-ui,sans-serif}
 dialog{background:var(--cinema-panel);color:var(--cinema-text);border:1px solid var(--cinema-line);border-radius:16px}
 a[href="index.html"]{color:var(--cinema-gold)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.cinema-feedback-settings{margin:.65rem 0}
+.cinema-feedback-settings summary{cursor:pointer;font-weight:650}
+.cinema-feedback-settings label{display:flex;align-items:center;gap:.5rem;margin:.35rem 0}
+[data-cinema-feedback]{--feedback-edge:#a5e9bd;box-shadow:inset .2rem 0 var(--feedback-edge)}
+[data-cinema-feedback="incorrect"]{--feedback-edge:#ff9fa4}
+[data-cinema-feedback="victory"]{--feedback-edge:#f4c778}
+.cinema-feedback-motion{animation:cinema-feedback-edge .65s ease-out}
+@keyframes cinema-feedback-edge{from{box-shadow:inset .5rem 0 var(--feedback-edge)}to{box-shadow:inset .2rem 0 var(--feedback-edge)}}
+@media(prefers-reduced-motion:reduce){.cinema-feedback-motion{animation:none}}

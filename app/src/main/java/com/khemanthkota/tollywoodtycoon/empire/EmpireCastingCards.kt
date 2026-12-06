@@ -30,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -114,13 +113,7 @@ internal fun EmpireCelebrityProfile(
     specialAppearanceAvailable: Boolean = false,
     onDismiss: () -> Unit
 ) {
-    val photos = remember(profile, gameDay) { profile.galleryAt(gameDay) }
     var section by remember(profile) { mutableStateOf("About") }
-    var openPhoto by remember(profile) { mutableIntStateOf(-1) }
-    if (openPhoto in photos.indices) {
-        EmpireCelebrityGallery(profile.name, photos, openPhoto) { openPhoto = -1 }
-        return
-    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -135,7 +128,7 @@ internal fun EmpireCelebrityProfile(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    val pages = listOf("About", "Skills", "Filmography") + listOf("Photos").takeIf { photos.isNotEmpty() }.orEmpty()
+                    val pages = listOf("About", "Skills", "Filmography")
                     pages.forEach { label ->
                         FilterChip(selected = section == label, onClick = { section = label }, label = { Text(label) })
                     }
@@ -150,19 +143,6 @@ internal fun EmpireCelebrityProfile(
                             CelebrityRatingChart(profile, difficulty)
                         }
                         "Filmography" -> CelebrityFilmography(filmography)
-                        "Photos" -> LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(photos.size) { index ->
-                                val photo = photos[index]
-                                Card(onClick = { openPhoto = index }, modifier = Modifier.width(108.dp)
-                                    .semantics { contentDescription = "Open ${photo.album.label} album" }) {
-                                    Image(painterResource(photo.image), contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxWidth().height(119.dp))
-                                    Text(photo.album.label, modifier = Modifier.padding(8.dp),
-                                        style = MaterialTheme.typography.labelMedium)
-                                }
-                            }
-                        }
                         else -> {
                             Text("${profile.role} · Age ${profile.ageAt(gameDay)}", style = MaterialTheme.typography.titleSmall)
                             careerStage?.let { stage ->

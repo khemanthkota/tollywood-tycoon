@@ -76,6 +76,7 @@ class EmpireAudio {
         runCatching { music = track(samples,musicVolume).also { it.setLoopPoints(0,samples.size,-1); it.play() } }
     }
     fun cue(success: Boolean = false) {
+        if (effectsVolume <= 0f) return
         effect?.release(); effect = null
         val count = if(success) 11025 else 2205
         val samples = ShortArray(count) { i ->
@@ -87,6 +88,7 @@ class EmpireAudio {
         runCatching { effect = track(samples,effectsVolume).also { it.play() } }
     }
     fun event(name: String) {
+        if (effectsVolume <= 0f) return
         effect?.release(); effect = null
         val random = kotlin.random.Random(71)
         val duration = if (name == "applause") 33075 else 6615

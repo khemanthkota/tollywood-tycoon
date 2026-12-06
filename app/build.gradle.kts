@@ -57,3 +57,20 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+// Keep packaged Empire images under the empire_ prefix in resources or assets.
+val checkEmpireImageBudget = tasks.register("checkEmpireImageBudget") {
+    group = "verification"
+    description = "Checks the total size of bundled Empire image assets."
+    inputs.files(fileTree("src") {
+        include("**/res/**/empire_*", "**/assets/**/empire_*", "**/assets/empire/**")
+        exclude("androidTest/**", "test/**")
+    })
+    doLast {
+        val limit = 5_000_000L
+        val bytes = inputs.files.sumOf { it.length() }
+        check(bytes <= limit) { "Bundled Empire assets total ${bytes} bytes (limit: ${limit} bytes)." }
+        logger.lifecycle("Bundled Empire assets: ${bytes} of ${limit} bytes.")
+    }
+}
+
+tasks.named("preBuild").configure { dependsOn(checkEmpireImageBudget) }

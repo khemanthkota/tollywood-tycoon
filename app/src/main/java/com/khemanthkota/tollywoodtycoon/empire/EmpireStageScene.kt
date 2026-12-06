@@ -20,7 +20,7 @@ import androidx.compose.ui.res.painterResource
 import com.khemanthkota.tollywoodtycoon.R
 
 @Composable
-internal fun BoxScope.EmpireStageScene(stage: Int) {
+internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = false) {
     val artwork = when (stage) {
         0 -> R.drawable.empire_stage_planning
         1 -> R.drawable.empire_stage_shooting
@@ -31,7 +31,7 @@ internal fun BoxScope.EmpireStageScene(stage: Int) {
     LaunchedEffect(stage) { visible = true }
     val opacity by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(250),
+        animationSpec = tween(if (reducedMotion) 0 else 250),
         label = "Production stage artwork"
     )
     Box(Modifier.matchParentSize().background(Color(0xFF101522)))

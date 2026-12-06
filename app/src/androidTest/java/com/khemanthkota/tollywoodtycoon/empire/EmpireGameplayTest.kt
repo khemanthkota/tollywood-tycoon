@@ -13,6 +13,44 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun greenlightFeedbackDoesNotBlockAnotherControlWithReducedMotion() {
+        val enabled = androidx.compose.runtime.mutableStateOf(false)
+        val event = androidx.compose.runtime.mutableStateOf<EmpireCueEvent?>(null)
+        var approvals = 0
+        var otherClicks = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Box {
+                    androidx.compose.foundation.layout.Column {
+                        EmpireGreenlightAction(enabled.value) {
+                            approvals++
+                            enabled.value = false
+                            event.value = EmpireCueEvent(EmpireCinematicCue.GREENLIGHT)
+                        }
+                        androidx.compose.material3.Button(onClick = { otherClicks++ }) {
+                            androidx.compose.material3.Text("Check studio")
+                        }
+                    }
+                    EmpireCinematicFeedback(event.value, reducedMotion = true) { event.value = null }
+                }
+            }
+        }
+        compose.onNodeWithText("Start Production").assertIsNotEnabled()
+        compose.onNodeWithText("Production approved").assertDoesNotExist()
+        compose.runOnIdle { enabled.value = true }
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("Start Production").assertIsEnabled().performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("Production approved").assertExists()
+        compose.onNodeWithText("Start Production").assertIsNotEnabled()
+        compose.onNodeWithText("Check studio").performTouchInput { click() }
+        compose.runOnIdle {
+            assertEquals(1, approvals)
+            assertEquals(1, otherClicks)
+        }
+    }
+
     @Test fun produceAndPremiereFirstFilm() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val slots = EmpireCareerSlots(context)

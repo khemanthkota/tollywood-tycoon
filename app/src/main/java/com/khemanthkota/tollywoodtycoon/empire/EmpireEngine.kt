@@ -80,7 +80,7 @@ enum class Response(val cost: Int, val quality: Int, val delay: Int) {
 data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null, val originalPremise: String? = null, val craftFees: Map<FilmCraft, Int> = emptyMap(), val craftSuppliers: Map<FilmCraft, String> = emptyMap())
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
     val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val supportingCast: List<SupportingCastMember> = emptyList(), val performance: FilmPerformance? = null, val exhibition: ExhibitionRun? = null, val credits: FilmCredits? = null,
-    val posterGenre: StoryGenre? = null, val posterStory: StoryScript? = null) {
+    val posterGenre: StoryGenre? = null, val posterStory: StoryScript? = null, val posterPremise: String? = null) {
     val profit get() = revenue - cost
 }
 object EmpireEngine {
@@ -171,6 +171,7 @@ object EmpireEngine {
                 if (p.leadActress == p.cast) p.primaryLeadFee else p.leadActress?.let { p.otherLeadFee }),
             posterGenre = p.hybrid?.genres?.firstOrNull { it == StoryGenre.SCI_FI || it == StoryGenre.HISTORICAL },
             posterStory = production.script,
+            posterPremise = production.originalPremise,
             performance = FilmPerformance(
                 approvedBudget = p.budget,
                 leadAppeal = p.cast.appeal,
