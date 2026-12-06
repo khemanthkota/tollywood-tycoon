@@ -94,6 +94,25 @@ data class AssetEconomy(val assets: List<StudioAsset>, val balances: Map<String,
         require(a.owner == owner && !a.auction && amount in 1..a.debt && balance(owner) >= amount)
         return replace(a.copy(debt = a.debt-amount), balances + (owner to balance(owner)-amount))
     }
+    // Voluntary recovery auction: accept only funded bids that cover secured debt.
+    internal fun recoveryAuction(id: String, owner: String, day: Int,
+        bidders: Map<String, AssetEligibility>, industry: IndustryTechnology,
+        protectedAssets: Set<String>, seed: Int): AssetEconomy? {
+        val a = assets.singleOrNull { it.id == id } ?: return null
+        if (a.owner != owner || a.auction || a.bookedUntil > day ||
+            id in protectedAssets || a.value <= 0) return null
+        val technology = EmpireAssetCatalog.allTechnologies.singleOrNull { it.id == a.technologyId } ?: return null
+        val offers = bidders.filter { (buyer, e) -> buyer != owner && eligible(technology, e, industry) }
+            .mapNotNull { (buyer, e) ->
+                val demand = kotlin.random.Random(seed xor day xor id.hashCode() xor buyer.hashCode()).nextInt(55, 86)
+                val bid = minOf(a.value.toLong() * demand / 100, (balance(buyer).toLong() - 100).coerceAtLeast(0)).toInt()
+                if (bid <= 0 || bid < a.debt || balance(owner).toLong() + bid - a.debt > Int.MAX_VALUE) null
+                else Triple(buyer, bid, e)
+            }.sortedWith(compareByDescending<Triple<String, Int, AssetEligibility>> { it.second }.thenBy { it.first })
+        val winner = offers.firstOrNull() ?: return null
+        return releaseBookings(day).replace(a.copy(auction = true, renter = null))
+            .settleAuction(id, winner.first, winner.second, winner.third, industry)
+    }
     // Called by a future loan scheduler only after contractual default and grace period.
     fun repossess(id: String): AssetEconomy {
         val a = assets.single { it.id == id }
