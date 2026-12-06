@@ -58,8 +58,10 @@ internal fun Save.productionReserves(): ProductionReserves {
         (career.cash.toLong() - loan - parked - operating).coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), operating)
 }
 
+internal fun Save.rentalBlockedUntil(): Int? = owned.filter { it.owner == "player" && it.renter != null && it.bookedUntil > gameDay }.maxOfOrNull { it.bookedUntil }
+
 internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: String?, endDay: Int, sourcing: CraftSourcingPlan? = null): Save? {
-    if (pending != null || plan.title.isBlank() || plan.leadActor == null || plan.leadActress == null) return null
+    if (rentalBlockedUntil() != null || pending != null || plan.title.isBlank() || plan.leadActor == null || plan.leadActress == null) return null
     if (script != null) {
         if (script !in storyLibrary.owned || script.genre != plan.genre || premise != null ||
             activeAdaptation(script) != null) return null
