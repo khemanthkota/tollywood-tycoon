@@ -1,5 +1,11 @@
 name: Cinema Empire device tests
 on:
+  push:
+    branches: [issue-41-empire-finances]
+    paths:
+      - 'app/src/**'
+      - 'app/build.gradle.kts'
+      - '.github/workflows/cinema-empire-device-tests.yml'
   pull_request:
     branches: [cinema-empire]
   workflow_dispatch:
@@ -21,14 +27,14 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Build and run persistence tests
+      - name: Build and run device tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.khemanthkota.tollywoodtycoon.empire --stacktrace
+          script: bash gradlew :app:connectedDebugAndroidTest --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
