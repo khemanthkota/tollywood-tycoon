@@ -8,9 +8,14 @@ internal data class FilmProfitAndLoss(
     val recognizedRights: Long,
     val productionCost: Long,
     val outstandingRights: Long?,
+    val prepaidStoryRights: Long = 0,
 ) {
     val recognizedRevenue: Long get() = studioBoxOfficeShare + recognizedRights
     val recognizedProfit: Long get() = recognizedRevenue - productionCost
+    val fullCost: Long get() = productionCost + prepaidStoryRights
+    val profitAfterRights: Long get() = recognizedRevenue - fullCost
+    val roiAfterRightsPercent: Long?
+        get() = if (fullCost > 0) (profitAfterRights * 100.0 / fullCost).roundToLong() else null
     val roiPercent: Long?
         get() = if (productionCost > 0) (recognizedProfit * 100.0 / productionCost).roundToLong() else null
     val collectedRevenue: Long? get() = outstandingRights?.let { recognizedRevenue - it }
@@ -46,6 +51,7 @@ internal data class FilmProfitAndLoss(
                     recognizedRights = film.rights.toLong(),
                     productionCost = film.cost.toLong(),
                     outstandingRights = pending,
+                    prepaidStoryRights = film.performance?.prepaidStoryRights?.toLong() ?: 0,
                 )
             }
         }

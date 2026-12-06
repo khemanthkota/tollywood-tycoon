@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -50,11 +51,20 @@ internal fun EmpireCraftSourcing(
     market: CraftQuoteMarket,
     difficulty: EconomicDifficulty,
     planningBudget: Long = craftBudget,
+    production: Production? = null,
     onAssign: (List<FilmCraft>, CraftInvestment?) -> Unit,
     onApplyPlan: (CraftSourcingPlan) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var review by remember { mutableStateOf<CrewPlanReview?>(null) }
+    var previousPlan by remember { mutableStateOf(plan) }
+    var reaction by remember { mutableStateOf<StudioDialogue?>(null) }
+    LaunchedEffect(plan) {
+        if (plan != previousPlan) {
+            reaction = production?.crewReaction(previousPlan, plan)
+            previousPlan = plan
+        }
+    }
     var planningStage by remember(stage) { mutableStateOf(stage) }
     var openRole by remember(planningStage) { mutableStateOf<FilmCraft?>(null) }
     var openDepartment by remember(planningStage) { mutableStateOf<Department?>(null) }
@@ -110,6 +120,7 @@ internal fun EmpireCraftSourcing(
                         fundingNote?.let {
                             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         }
+                        reaction?.let { EmpireCharacterDialogue(it, announce = true) }
                         when {
                             previewPlan != null -> CrewPlanPreview(stage, plan, previewPlan, planningBudget, market)
                             openRole != null || openDepartment != null -> {
@@ -121,11 +132,16 @@ internal fun EmpireCraftSourcing(
                                     Text(roles.joinToString(" · ") { it.crewLabel() }, style = MaterialTheme.typography.bodySmall)
                                 } else {
                                     Text(crewBookingStatus(roles.single(), plan, market), style = MaterialTheme.typography.bodyMedium)
-                                    val recommendation = plan.recommend(stage, roles.single(), craftBudget, market)
-                                    if (difficulty != EconomicDifficulty.EXPERT && recommendation != null && recommendation != plan.assignments[roles.single()]) {
-                                        Text("Director suggests ${recommendation.sourceLabel.lowercase()} for this role.",
-                                            style = MaterialTheme.typography.bodySmall)
-                                    }
+                                }
+                                val suggestion = if (openRole != null && difficulty != EconomicDifficulty.EXPERT) {
+                                    plan.recommend(stage, roles.single(), craftBudget, market)
+                                        ?.takeUnless { it == plan.assignments[roles.single()] }
+                                } else null
+                                if (production != null) {
+                                    EmpireCharacterDialogue(production.crewDialogue(roles, market, suggestion))
+                                } else if (suggestion != null) {
+                                    Text("Director suggests ${suggestion.sourceLabel.lowercase()} for this role.",
+                                        style = MaterialTheme.typography.bodySmall)
                                 }
                                 CraftSourceChoices(stage, plan, roles, craftBudget, planningBudget, market, difficulty, onAssign)
                             }
@@ -143,8 +159,11 @@ internal fun EmpireCraftSourcing(
                                         OutlinedButton(onClick = { review = option }) { Text(option.label) }
                                     }
                                 }
-                                Text("Auto-plan fills open jobs. Optimize can replace future bookings. Review costs before applying.",
+                                Text("Auto-plan fills open jobs. Optimize can replace future bookings.",
                                     style = MaterialTheme.typography.bodySmall)
+                                if (production != null && reaction == null) {
+                                    EmpireCharacterDialogue(production.crewDialogue(emptyList(), market, null))
+                                }
                                 HorizontalDivider()
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     CraftStage.entries.drop(stage.ordinal).forEach { phase ->
@@ -218,10 +237,7 @@ private fun CrewPlanPreview(
     market: CraftQuoteMarket,
 ) {
     val roles = FilmCraft.entries.filter { it.stage.ordinal >= stage.ordinal }
-    val changed = roles.filter { role ->
-        current.assignments[role] != proposed.assignments[role] ||
-            current.fees[role] != proposed.fees[role] || current.suppliers[role] != proposed.suppliers[role]
-    }
+    val changed = proposed.changedJobsSince(current, roles)
     val open = roles.filter { market.requiresOwnedCrew && it !in proposed.assignments || isBlockedInHouse(it, proposed, market) }
     var showDetails by remember { mutableStateOf(false) }
     if (changed.isEmpty()) {

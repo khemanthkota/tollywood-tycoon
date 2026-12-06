@@ -16,7 +16,7 @@ internal data class ProductionCommitment(
 internal fun Production.commitment(id: String, crafts: Map<FilmCraft, CraftInvestment>, response: Response?) =
     ProductionCommitment(
         id, plan.chargeableBase,
-        EmpireProductionCrafts.assess(crafts, craftFees).extraCost + eventLedger.totalCost,
+        crewCost(crafts) + eventLedger.totalCost,
         crisisReserve(response)
     )
 

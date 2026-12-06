@@ -50,6 +50,8 @@ internal fun <T : Enum<T>> EmpireCastingCards(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     booking: (T) -> ProductionSlot? = { null },
+    gameDay: Int = 0,
+    quoteFor: (T) -> Int? = { null },
     onProfile: (CelebrityProfile) -> Unit
 ) {
     LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -70,10 +72,10 @@ internal fun <T : Enum<T>> EmpireCastingCards(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CelebrityInitials(profile)
+                        CelebrityInitials(profile, gameDay = gameDay)
                         Column {
                             Text(profile.name, style = MaterialTheme.typography.titleSmall)
-                            Text("₹${profile.fee}L", style = MaterialTheme.typography.bodySmall)
+                            Text("₹${quoteFor(person) ?: profile.fee}L", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     assigned?.let {
@@ -105,12 +107,11 @@ internal fun EmpireCelebrityProfile(
     activeAgreement: TalentContract?,
     studioFilms: Int = 0,
     filmography: List<CelebrityFilmCredit> = emptyList(),
-    booking: String? = null,
+    availability: String = "Availability unknown",
     gameDay: Int = 0,
     difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD,
     careerStage: TalentCareerStage? = null,
     roleFees: List<String> = emptyList(),
-    specialAppearanceAvailable: Boolean = false,
     onDismiss: () -> Unit
 ) {
     var section by remember(profile) { mutableStateOf("About") }
@@ -145,19 +146,19 @@ internal fun EmpireCelebrityProfile(
                         "Filmography" -> CelebrityFilmography(filmography)
                         else -> {
                             Text("${profile.role} · Age ${profile.ageAt(gameDay)}", style = MaterialTheme.typography.titleSmall)
-                            careerStage?.let { stage ->
-                                Text("Career stage · ${stage.label}", style = MaterialTheme.typography.labelLarge)
-                                if (stage == TalentCareerStage.RETIRED) {
-                                    Text(if (specialAppearanceAvailable) "Available for selected supporting roles"
-                                        else "Unavailable for new bookings", style = MaterialTheme.typography.bodySmall)
-                                }
-                            }
+                            careerStage?.let { Text("Career stage · ${it.label}", style = MaterialTheme.typography.labelLarge) }
+                            Text(availability, style = MaterialTheme.typography.bodyMedium)
                             Text(profile.biography)
+                            firstPublicCreditYear(filmography)?.let { Text("Public film career since $it") }
+                            Text("Public feature credits · ${filmography.size} · With your studio · $studioFilms")
+                            Text(careerReputation(filmography), style = MaterialTheme.typography.bodySmall)
+                            val specialties = profile.specialties.distinct()
+                            specialties.getOrNull(0)?.let { Text("Primary strength · ${performanceLabel(it.name)}") }
+                            specialties.getOrNull(1)?.let { Text("Secondary strength · ${performanceLabel(it.name)}") }
+                            difficulty.planningRating(profile.skill)?.let { Text("Overall skill · $it") }
                             if (roleFees.isEmpty() && profile.director != null) Text("Booking fee ₹${profile.fee}L")
                             roleFees.forEach { Text(it) }
-                            Text("Films with this studio · $studioFilms")
-                            Text(booking?.let { "Booked · $it" } ?: "No current studio booking")
-                            profile.appeal?.let { ProfileBar("Popularity", it, EmpireMint) }
+                            profile.appeal?.let { ProfileBar("Public popularity", it, EmpireMint) }
                             trust?.let { ProfileBar("Studio trust", it, EmpireMint) }
                             activeAgreement?.let { Text("Agreement: ${it.remainingFilms} films left · ₹${it.fee}L each") }
                         }
@@ -205,14 +206,7 @@ private fun CelebrityFilmography(films: List<CelebrityFilmCredit>) {
         val hits = rated.count { it.isHit } - blockbusters
         val average = rated.count { it == FilmCommercialOutcome.AVERAGE }
         Text("${films.size} credits · $successRate% commercial hits", style = MaterialTheme.typography.titleSmall)
-        val recent = rated.take(5)
-        val reputation = when {
-            recent.count { it.isHit } >= 3 -> "Recent box-office draw"
-            films.take(5).count { it.reception == "Acclaimed" } >= 2 -> "Recent critics’ favorite"
-            recent.size < 3 -> "Emerging career"
-            else -> "Mixed recent results"
-        }
-        Text(reputation, style = MaterialTheme.typography.bodySmall)
+        Text(careerReputation(films), style = MaterialTheme.typography.bodySmall)
         Text("$hits hits · $blockbusters blockbusters · $average average · $flops flops")
         films.filter { it.genre != null && it.verdict != null }.groupBy { it.genre }.forEach { (genre, entries) ->
             val genreSuccess = entries.count { it.verdict?.isHit == true } * 100 / entries.size
@@ -220,6 +214,8 @@ private fun CelebrityFilmography(films: List<CelebrityFilmCredit>) {
                 style = MaterialTheme.typography.bodySmall)
         }
     }
+    val recognized = films.count { it.recognition != null }
+    if (recognized > 0) Text("Public awards or recognition · $recognized film credits", style = MaterialTheme.typography.bodySmall)
     var showAll by remember { mutableStateOf(false) }
     Text(if (showAll) "All film credits" else "Latest five films", style = MaterialTheme.typography.titleSmall)
     (if (showAll) films else films.take(5)).forEach { film ->

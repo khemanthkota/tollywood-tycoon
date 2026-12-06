@@ -151,7 +151,7 @@ internal fun FilmPerformanceSummary(film: FilmResult, finances: FilmProfitAndLos
         EmpireInfo("Production quality", "Craft, casting and production decisions shape your film. A well-made film can still lose money if studio receipts fall short of its cost.")
     }
     if (details != null) {
-        val budgetDifference = finances.productionCost - details.approvedBudget
+        val budgetDifference = finances.fullCost - details.approvedBudget
         val budgetStatus = when {
             budgetDifference == 0L -> "On budget"
             budgetDifference > 0 -> "Over by ₹${budgetDifference}L"
@@ -165,21 +165,21 @@ internal fun FilmPerformanceSummary(film: FilmResult, finances: FilmProfitAndLos
         if (details.directStreaming) {
             Text("The film premiered exclusively on streaming.")
         } else {
-            details.audienceResponse?.let { Text("Audience word of mouth · ${performanceLabel(it)}") }
+            details.audienceResponse?.takeIf { film.exhibition?.complete != false }?.let { Text("Audience word of mouth · ${performanceLabel(it)}") }
             details.demandPercent?.let { Text("Release demand ${it}% of baseline") }
             details.screenCount?.let { Text("Available screens $it · ${details.competingReleases ?: 0} competing releases") }
-            details.occupancyPercent?.let { Text("Estimated theater occupancy ${it}%") }
+            details.occupancyPercent?.let { Text("Opening theater occupancy ${it}%") }
         }
     } else {
         Text("This release predates detailed audience and distribution tracking.")
     }
     Text("Recorded production delays ${film.delay} days")
-    if (finances.recognizedProfit < 0) {
+    if (finances.profitAfterRights < 0) {
         val additional = finances.additionalGrossToBreakEven(details?.studioSharePercent)
         if (additional != null && details?.directStreaming != true) {
             Text("Break-even gap · about ₹${additional}L more box-office gross at the same revenue split and rights income")
         } else {
-            Text("Break-even gap · ₹${-finances.recognizedProfit}L more producer revenue")
+            Text("Break-even gap · ₹${-finances.profitAfterRights}L more producer revenue")
         }
     }
 }

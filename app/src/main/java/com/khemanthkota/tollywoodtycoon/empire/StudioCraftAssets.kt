@@ -6,21 +6,72 @@ internal enum class CraftCapability(val label: String) {
     BASIC("Basic"), STANDARD("Standard"), PROFESSIONAL("Professional"), PREMIUM("Premium"), WORLD_CLASS("World-class")
 }
 
-internal enum class CraftAssetKind(val label: String, private val priceFactor: Int, private val upkeepFactor: Int) {
+internal enum class CraftAssetKind(val label: String, private val legacyPriceFactor: Int, private val upkeepFactor: Int) {
     EQUIPMENT("Equipment", 3, 1), FACILITY("Facility", 5, 2);
 
-    fun investment(role: FilmCraft, level: CraftCapability) = (role.weight + 4) * priceFactor * (level.ordinal + 1)
-    fun resale(role: FilmCraft, level: CraftCapability) =
-        CraftCapability.entries.take(level.ordinal + 1).sumOf { investment(role, it) } / 2
+    fun investment(role: FilmCraft, level: CraftCapability): Int {
+        val entry = role.assetPricing
+        val base = if (this == EQUIPMENT) entry.equipmentPrice else entry.facilityPrice
+        return base * (level.ordinal + 1)
+    }
+
+    fun description(role: FilmCraft): String = role.assetPricing.let {
+        if (this == EQUIPMENT) it.equipment else it.facility
+    }
+
+    internal fun legacyInvestment(role: FilmCraft, level: CraftCapability): Int {
+        val tier = level.ordinal + 1
+        return (role.weight + 4) * legacyPriceFactor * tier * (tier + 1) / 2
+    }
 
     fun upkeep(level: CraftCapability) = upkeepFactor * (level.ordinal + 1)
 }
+
+private data class CraftAssetPricing(
+    val equipmentPrice: Int, val equipment: String,
+    val facilityPrice: Int, val facility: String,
+)
+
+// Game prices in lakh, with a different starter kit and workspace for each specialty.
+private val FilmCraft.assetPricing: CraftAssetPricing
+    get() = when (this) {
+        FilmCraft.WRITING -> CraftAssetPricing(8, "Writing workstation and script software", 14, "Small writing room")
+        FilmCraft.DIRECTION -> CraftAssetPricing(12, "Planning and playback kit", 20, "Rehearsal and planning room")
+        FilmCraft.CASTING -> CraftAssetPricing(10, "Audition camera and lighting kit", 18, "Audition room")
+        FilmCraft.PRODUCTION_MANAGEMENT -> CraftAssetPricing(10, "Scheduling and communications kit", 16, "Production office")
+        FilmCraft.ART_DIRECTION -> CraftAssetPricing(14, "Design and model-making tools", 24, "Art department workshop")
+        FilmCraft.COSTUME -> CraftAssetPricing(12, "Sewing and wardrobe kit", 22, "Wardrobe and fitting room")
+        FilmCraft.LOCATION -> CraftAssetPricing(9, "Location survey and communications kit", 15, "Location office")
+        FilmCraft.CINEMATOGRAPHY -> CraftAssetPricing(42, "Cinema camera, lenses and monitoring kit", 56, "Camera preparation bay")
+        FilmCraft.LIGHTING -> CraftAssetPricing(27, "Lighting, stands and power distribution kit", 31, "Lighting storage and test bay")
+        FilmCraft.ACTING -> CraftAssetPricing(10, "Rehearsal camera and playback kit", 22, "Acting rehearsal room")
+        FilmCraft.MAKEUP -> CraftAssetPricing(9, "Makeup kit and station", 14, "Makeup room")
+        FilmCraft.STUNTS -> CraftAssetPricing(29, "Protective equipment and harness kit", 40, "Stunt training space")
+        FilmCraft.CHOREOGRAPHY -> CraftAssetPricing(10, "Playback and rehearsal-monitoring kit", 22, "Dance rehearsal room")
+        FilmCraft.PRODUCTION_SOUND -> CraftAssetPricing(24, "Field recorder, microphones and wireless kit", 28, "Sound equipment room")
+        FilmCraft.SET_CONSTRUCTION -> CraftAssetPricing(28, "Carpentry and fabrication tools", 48, "Set fabrication workshop")
+        FilmCraft.PROPS -> CraftAssetPricing(10, "Prop fabrication and storage kit", 18, "Prop workshop")
+        FilmCraft.EDITING -> CraftAssetPricing(22, "Editing workstation and storage", 30, "Edit suite")
+        FilmCraft.VISUAL_EFFECTS -> CraftAssetPricing(35, "Effects workstations and render storage", 46, "Effects production suite")
+        FilmCraft.MUSIC -> CraftAssetPricing(22, "Music workstation, instruments and monitors", 38, "Music recording room")
+        FilmCraft.SOUND_DESIGN -> CraftAssetPricing(20, "Sound workstation and studio monitors", 34, "Sound mixing room")
+        FilmCraft.DUBBING -> CraftAssetPricing(18, "Dialogue microphones and recording kit", 31, "Dubbing booth")
+        FilmCraft.COLOR_GRADING -> CraftAssetPricing(23, "Calibrated display and grading workstation", 34, "Grading suite")
+        FilmCraft.PUBLICITY -> CraftAssetPricing(10, "Campaign and editing workstation", 18, "Publicity office")
+        FilmCraft.DISTRIBUTION -> CraftAssetPricing(14, "Delivery and booking workstation", 22, "Distribution office")
+        FilmCraft.CAMERA_OPERATIONS -> CraftAssetPricing(25, "Camera supports and motion-control kit", 26, "Rigging preparation bay")
+        FilmCraft.HAIR_STYLING -> CraftAssetPricing(8, "Hair styling kit and station", 14, "Hair styling room")
+        FilmCraft.SINGING -> CraftAssetPricing(16, "Vocal microphone and monitoring kit", 28, "Vocal recording booth")
+        FilmCraft.PRACTICAL_EFFECTS -> CraftAssetPricing(24, "Practical effects tools and safety kit", 37, "Effects workshop")
+        FilmCraft.TRANSPORTATION -> CraftAssetPricing(34, "Studio transport van and loading kit", 42, "Vehicle staging garage")
+    }
 
 internal data class CraftRental(val renter: String, val untilDay: Int, val fee: Int)
 
 internal data class CraftAssets(
     val levels: Map<FilmCraft, Map<CraftAssetKind, CraftCapability>> = emptyMap(),
     val rentals: Map<FilmCraft, Map<CraftAssetKind, CraftRental>> = emptyMap(),
+    private val investmentBasis: Map<FilmCraft, Map<CraftAssetKind, Int>> = emptyMap(),
 ) {
     fun rental(role: FilmCraft, kind: CraftAssetKind, day: Int): CraftRental? =
         rentals[role]?.get(kind)?.takeIf { day < it.untilDay }
@@ -38,19 +89,31 @@ internal data class CraftAssets(
 
     fun bonus(role: FilmCraft): Int = levels[role].orEmpty().values.sumOf { it.ordinal + 1 }
 
-    fun upgrade(role: FilmCraft, kind: CraftAssetKind, next: CraftCapability): CraftAssets =
-        copy(levels = levels + (role to (levels[role].orEmpty() + (kind to next))))
+    private fun invested(role: FilmCraft, kind: CraftAssetKind): Int {
+        val level = level(role, kind) ?: return 0
+        return investmentBasis[role]?.get(kind) ?: kind.legacyInvestment(role, level)
+    }
+
+    fun upgrade(role: FilmCraft, kind: CraftAssetKind, next: CraftCapability): CraftAssets = copy(
+        levels = levels + (role to (levels[role].orEmpty() + (kind to next))),
+        investmentBasis = investmentBasis + (role to (investmentBasis[role].orEmpty() +
+            (kind to Math.addExact(invested(role, kind), kind.investment(role, next))))),
+    )
+
+    fun resale(role: FilmCraft, kind: CraftAssetKind): Int = invested(role, kind) / 2
 
     val liquidationValue: Long get() = levels.entries.sumOf { (role, assets) ->
-        assets.entries.sumOf { (kind, level) -> kind.resale(role, level).toLong() }
+        assets.keys.sumOf { kind -> resale(role, kind).toLong() }
     }
 
     fun remove(role: FilmCraft, kind: CraftAssetKind): CraftAssets {
         val remaining = levels[role].orEmpty() - kind
         val remainingRentals = rentals[role].orEmpty() - kind
+        val remainingInvestment = investmentBasis[role].orEmpty() - kind
         return copy(
             levels = if (remaining.isEmpty()) levels - role else levels + (role to remaining),
             rentals = if (remainingRentals.isEmpty()) rentals - role else rentals + (role to remainingRentals),
+            investmentBasis = if (remainingInvestment.isEmpty()) investmentBasis - role else investmentBasis + (role to remainingInvestment),
         )
     }
 
@@ -62,6 +125,11 @@ internal data class CraftAssets(
                         put(kind.name, JSONObject().put("renter", booking.renter).put("until", booking.untilDay).put("fee", booking.fee))
                     }
                 })
+            }
+        })
+        put("investmentBasis", JSONObject().apply {
+            investmentBasis.forEach { (role, costs) ->
+                put(role.name, JSONObject().apply { costs.forEach { (kind, cost) -> put(kind.name, cost) } })
             }
         })
         levels.forEach { (role, assets) ->
@@ -81,6 +149,11 @@ internal data class CraftAssets(
                 val saved = row.optJSONObject(kind.name) ?: return@mapNotNull null
                 kind to CraftRental(saved.optString("renter"), saved.optInt("until"), saved.optInt("fee"))
             }.toMap()
+        }.toMap(), FilmCraft.entries.mapNotNull { role ->
+            val row = json?.optJSONObject("investmentBasis")?.optJSONObject(role.name) ?: return@mapNotNull null
+            role to CraftAssetKind.entries.mapNotNull { kind ->
+                row.optInt(kind.name, -1).takeIf { it > 0 }?.let { kind to it }
+            }.toMap()
         }.toMap())
     }
 }
@@ -91,19 +164,29 @@ internal val Save.firstFilmReserve: Int
 internal fun Save.craftSpendingCash(reserves: ProductionReserves = productionReserves()): Long =
     (reserves.cash.toLong() - reserves.payroll - firstFilmReserve).coerceAtLeast(0)
 
-internal fun Save.investInCraft(role: FilmCraft, kind: CraftAssetKind): Save? {
+private fun Save.affordableCraftUpgrade(role: FilmCraft, kind: CraftAssetKind): Pair<CraftAssets, Int>? {
     if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay) != null) return null
     val next = CraftCapability.entries.getOrNull((craftAssets.level(role, kind)?.ordinal ?: -1) + 1) ?: return null
     val upgraded = craftAssets.upgrade(role, kind, next)
     val cost = kind.investment(role, next)
-    if (craftSpendingCash() < cost.toLong() + upgraded.upkeep - craftAssets.upkeep) return null
+    val reserves = copy(craftAssets = upgraded).productionReserves()
+    val requiredCash = reserves.operating + reserves.payroll + reserves.loans + firstFilmReserve
+    if (career.cash.toLong() - cost < requiredCash) return null
+    return upgraded to cost
+}
+
+internal fun Save.canInvestInCraft(role: FilmCraft, kind: CraftAssetKind): Boolean =
+    affordableCraftUpgrade(role, kind) != null
+
+internal fun Save.investInCraft(role: FilmCraft, kind: CraftAssetKind): Save? {
+    val (upgraded, cost) = affordableCraftUpgrade(role, kind) ?: return null
     return copy(craftAssets = upgraded, career = career.copy(cash = career.cash - cost))
 }
 
 internal fun Save.sellCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
     if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay) != null) return null
-    val level = craftAssets.level(role, kind) ?: return null
-    val proceeds = kind.resale(role, level)
+    if (craftAssets.level(role, kind) == null) return null
+    val proceeds = craftAssets.resale(role, kind)
     if (career.cash > Int.MAX_VALUE - proceeds) return null
     return copy(
         craftAssets = craftAssets.remove(role, kind),
@@ -113,8 +196,8 @@ internal fun Save.sellCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
 
 internal fun Save.craftRentalOffer(role: FilmCraft, kind: CraftAssetKind): CraftRental? {
     if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay) != null) return null
-    val level = craftAssets.level(role, kind) ?: return null
-    val fee = (kind.resale(role, level) / 6).coerceAtLeast(1)
+    if (craftAssets.level(role, kind) == null) return null
+    val fee = (craftAssets.resale(role, kind) / 6).coerceAtLeast(1)
     val rival = career.rivals.filter { it.cash >= fee + 100 }.maxByOrNull { it.cash } ?: return null
     return CraftRental(rival.name, gameDay + 30, fee)
 }

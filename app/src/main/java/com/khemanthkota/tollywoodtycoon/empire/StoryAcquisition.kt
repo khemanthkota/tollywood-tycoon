@@ -2625,10 +2625,17 @@ private val expansionCast by lazy {
     )
 }
 
-internal data class StoryLibrary(val owned: Set<StoryScript> = emptySet()) {
+internal data class StoryLibrary(
+    val owned: Set<StoryScript> = emptySet(),
+    val unallocatedRights: Map<StoryScript, Int> = emptyMap(),
+) {
     fun acquire(script: StoryScript, spendableCash: Long): StoryLibrary? =
-        if (script in owned || spendableCash < script.fee) null else copy(owned = owned + script)
+        if (script in owned || spendableCash < script.fee) null
+        else copy(owned = owned + script, unallocatedRights = unallocatedRights + (script to script.fee))
 }
+
+internal fun Save.unattributedStoryRights(script: StoryScript?): Int =
+    script?.let { storyLibrary.unallocatedRights[it] } ?: 0
 
 internal fun Save.acquireStory(script: StoryScript, spendableCash: Long): Save? {
     if (!StoryMarketplace.isOffered(script, gameDay)) return null

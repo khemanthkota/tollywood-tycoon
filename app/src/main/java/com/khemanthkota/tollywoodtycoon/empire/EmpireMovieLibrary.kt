@@ -1,5 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -186,18 +189,18 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
             if (liveRun != null) {
                 Text("Theatrical run · Day ${liveRun.daysCollected}/${ExhibitionRun.DURATION}",
                     style = MaterialTheme.typography.titleSmall)
-                Text("Studio result to date ₹${finances.recognizedProfit}L")
+                Text("Studio result to date ₹${finances.profitAfterRights}L")
             } else {
                 Text("Commercial result · ${film.commercialOutcome?.label ?: "Unavailable"}",
                     style = MaterialTheme.typography.titleSmall)
-                val result = if (finances.recognizedProfit < 0) {
-                    "Loss ₹${-finances.recognizedProfit}L"
-                } else "Profit ₹${finances.recognizedProfit}L"
-                Text(result + (finances.roiPercent?.let { " · $it% ROI" } ?: ""),
-                    color = if (finances.recognizedProfit < 0) EmpireCoral else EmpireMint)
+                val result = if (finances.profitAfterRights < 0) {
+                    "Loss ₹${-finances.profitAfterRights}L"
+                } else "Profit ₹${finances.profitAfterRights}L"
+                Text(result + (finances.roiAfterRightsPercent?.let { " · $it% ROI" } ?: ""),
+                    color = if (finances.profitAfterRights < 0) EmpireCoral else EmpireMint)
             }
             difficulty.planningRating(film.quality)?.let { Text("Production · $it") }
-            film.performance?.takeUnless { it.directStreaming }?.audienceResponse?.let {
+            film.performance?.takeIf { !it.directStreaming && film.exhibition?.complete != false }?.audienceResponse?.let {
                 Text("Audience word of mouth · ${performanceLabel(it)}")
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -221,6 +224,7 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, d
         title = { Text("${film.title} performance") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilmShowcaseFinances(film, finances)
                 FilmPerformanceSummary(film, finances, difficulty)
                 HorizontalDivider()
                 Text("Theatrical gross ₹${finances.theatricalGross}L")
@@ -238,7 +242,13 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, d
                         Text("$item · ₹${cost}L", style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Text("Recognized profit/loss ₹${finances.recognizedProfit}L")
+                if (finances.prepaidStoryRights > 0) {
+                    Text("Story rights paid earlier · ₹${finances.prepaidStoryRights}L")
+                    Text("Total movie cost including rights · ₹${finances.fullCost}L")
+                    Text("Result including rights · ₹${finances.profitAfterRights}L")
+                    finances.roiAfterRightsPercent?.let { Text("Return including rights · $it%") }
+                }
+                Text("Recognized operating profit/loss ₹${finances.recognizedProfit}L")
                 finances.roiPercent?.let { Text("Return on production cost $it%") }
                 EmpireInfo("Revenue and ROI", "During a theatrical run these figures reflect collections to date. The commercial result uses recognized profit as a share of production cost after the run closes.")
                 HorizontalDivider()
@@ -254,4 +264,34 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, d
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
     )
+}
+
+@Composable
+private fun FilmShowcaseFinances(film: FilmResult, finances: FilmProfitAndLoss) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        EmpireMetric("Studio revenue", "₹${finances.recognizedRevenue}L", EmpireMint, Modifier.weight(1f))
+        EmpireMetric("Total cost", "₹${finances.fullCost}L", EmpireLilac, Modifier.weight(1f))
+    }
+    film.performance?.let { info ->
+        val largest = maxOf(info.originalApprovedBudget.toLong(), info.approvedBudget.toLong(), finances.fullCost, 1L)
+        Text("Original target · ₹${info.originalApprovedBudget}L")
+        LinearProgressIndicator(progress = { info.originalApprovedBudget.toFloat() / largest }, modifier = Modifier.fillMaxWidth())
+        if (info.originalApprovedBudget != info.approvedBudget) Text("Revised target · ₹${info.approvedBudget}L")
+        Text("Movie cost · ₹${finances.fullCost}L")
+        LinearProgressIndicator(progress = { finances.fullCost.toFloat() / largest }, modifier = Modifier.fillMaxWidth())
+    }
+    val run = film.exhibition ?: return
+    val daily = run.recordedDailyGross
+    if (daily.isEmpty()) return
+    val max = daily.maxOrNull()?.coerceAtLeast(1) ?: 1
+    Text("Daily box office · Days ${run.daysCollected - daily.size + 1}–${run.daysCollected}")
+    Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+        daily.forEach { gross ->
+            Box(Modifier.weight(1f).height((44f * gross / max).coerceAtLeast(1f).dp)
+                .background(MaterialTheme.colorScheme.primary))
+        }
+    }
+    Text("Latest day ₹${daily.last()}L · Highest recorded day ₹${daily.maxOrNull()}L",
+        style = MaterialTheme.typography.bodySmall)
 }

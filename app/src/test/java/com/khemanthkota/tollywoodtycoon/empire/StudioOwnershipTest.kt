@@ -1,5 +1,6 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -8,6 +9,66 @@ class StudioOwnershipTest {
         350, otherLead = Talent.SRAVYA_GUMMADI)
     private val premise = "Two friends help a new school."
     private val movie = Production(plan, false, 42)
+
+    @Test fun entryPricesMatchTheCraftAndKeepRecruitmentSeparate() {
+        val writing = FilmCraft.WRITING
+        val equipment = CraftAssetKind.EQUIPMENT
+        val facility = CraftAssetKind.FACILITY
+        val basic = CraftCapability.BASIC
+        assertEquals(8, equipment.investment(writing, basic))
+        assertEquals(14, facility.investment(writing, basic))
+        assertEquals(42, equipment.investment(FilmCraft.CINEMATOGRAPHY, basic))
+        assertTrue(facility.investment(FilmCraft.SET_CONSTRUCTION, basic) > facility.investment(writing, basic))
+        assertEquals(20, CraftStaffRole.WRITING.hiringCost)
+        assertEquals(4, CraftStaffRole.WRITING.salary)
+        for (role in FilmCraft.entries) {
+            for (kind in CraftAssetKind.entries) {
+                assertTrue(kind.description(role).isNotBlank())
+                assertTrue(CraftCapability.entries.zipWithNext().all { (lower, higher) ->
+                    kind.investment(role, higher) > kind.investment(role, lower)
+                })
+            }
+        }
+    }
+
+    @Test fun firstEquipmentPurchaseReservesMaintenanceAndUtilityBills() {
+        val studio = newStudioSave(42)
+        val role = FilmCraft.WRITING
+        val kind = CraftAssetKind.EQUIPMENT
+        val exact = studio.copy(career = studio.career.copy(cash = studio.firstFilmReserve + 8 + 2))
+        val short = exact.copy(career = exact.career.copy(cash = exact.career.cash - 1))
+
+        assertFalse(short.canInvestInCraft(role, kind))
+        assertNull(short.investInCraft(role, kind))
+        assertTrue(exact.canInvestInCraft(role, kind))
+        val equipped = requireNotNull(exact.investInCraft(role, kind))
+        assertEquals(2L, equipped.nextStudioOperatingCosts().total)
+        assertEquals(0L, equipped.craftSpendingCash())
+        assertEquals(exact.firstFilmReserve, equipped.productionReserves().cash - equipped.productionReserves().payroll)
+    }
+
+    @Test fun legacyAssetsKeepTheirPaidValueAndNewUpgradesRecordActualCosts() {
+        val role = FilmCraft.WRITING
+        val equipment = CraftAssetKind.EQUIPMENT
+        val facility = CraftAssetKind.FACILITY
+        val oldJson = """{"WRITING":{"EQUIPMENT":"BASIC","FACILITY":"STANDARD"}}"""
+        val original = CraftAssets.decode(JSONObject(oldJson))
+        val studio = newStudioSave(42).copy(craftAssets = original)
+        assertEquals(21, original.resale(role, equipment))
+        assertEquals(105, original.resale(role, facility))
+        assertEquals(126L, original.liquidationValue)
+        assertEquals(3, studio.craftRentalOffer(role, equipment)?.fee)
+
+        val upgraded = requireNotNull(studio.investInCraft(role, equipment))
+        assertEquals(studio.career.cash - 16, upgraded.career.cash)
+        val reopened = CraftAssets.decode(JSONObject(upgraded.craftAssets.encode().toString()))
+        assertEquals(29, reopened.resale(role, equipment))
+        assertEquals(105, reopened.resale(role, facility))
+        val sold = requireNotNull(upgraded.copy(craftAssets = reopened).sellCraftAsset(role, equipment))
+        assertEquals(upgraded.career.cash + 29, sold.career.cash)
+        val boughtAgain = requireNotNull(sold.investInCraft(role, equipment))
+        assertEquals(4, boughtAgain.craftAssets.resale(role, equipment))
+    }
 
     @Test fun firstFilmCashStaysAvailableAfterShopping() {
         var studio = newStudioSave(42)
@@ -73,7 +134,7 @@ class StudioOwnershipTest {
         val studio = requireNotNull(withEquipment.investInCraft(role, CraftAssetKind.FACILITY))
         assertNull(studio.copy(pending = movie).sellCraftAsset(role, equipment))
         val sold = requireNotNull(studio.sellCraftAsset(role, equipment))
-        assertEquals(studio.career.cash + equipment.resale(role, CraftCapability.BASIC), sold.career.cash)
+        assertEquals(studio.career.cash + studio.craftAssets.resale(role, equipment), sold.career.cash)
         assertNull(sold.craftAssets.level(role, equipment))
         assertEquals(CraftCapability.BASIC, sold.craftAssets.level(role, CraftAssetKind.FACILITY))
         assertEquals(2L, sold.nextStudioOperatingCosts().maintenance)

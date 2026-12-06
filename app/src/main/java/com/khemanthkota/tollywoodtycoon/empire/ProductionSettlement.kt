@@ -41,6 +41,7 @@ internal fun Save.settlePremiere(p: Production, response: Response? = this.respo
         talent to (booked - agreement.fee).coerceAtLeast(0)
     }
     val discount = leadDiscounts.values.sum()
+    val prepaidRights = unattributedStoryRights(p.script)
     val projectedFilm = rawFilm.copy(
         cost = rawFilm.cost - discount,
         credits = rawFilm.credits?.let { credits ->
@@ -50,8 +51,9 @@ internal fun Save.settlePremiere(p: Production, response: Response? = this.respo
             )
         },
         performance = rawFilm.performance?.let { details ->
-            if (discount == 0 || details.costItems.isEmpty()) details
-            else details.copy(costItems = details.costItems + ("Talent agreement discounts" to -discount))
+            val costs = if (discount == 0 || details.costItems.isEmpty()) details.costItems
+                else details.costItems + ("Talent agreement discounts" to -discount)
+            details.copy(costItems = costs, prepaidStoryRights = prepaidRights)
         },
         actualReleaseDay = gameDay,
         ottSold = ottDeal != null,
@@ -82,8 +84,9 @@ internal fun Save.settlePremiere(p: Production, response: Response? = this.respo
         if (it.id in agreementIds) it.copy(remainingFilms = it.remainingFilms - 1) else it
     }
     require(next.cash.toLong() >= parkedReserve) { "Settlement would consume funds reserved for other productions." }
-    val vendorRelationships = p.craftSuppliers.filterKeys {
-        crafts[it] in setOf(CraftInvestment.FREELANCE, CraftInvestment.OUTSOURCED)
+    val vendorRelationships = p.craftSuppliers.filterKeys { role ->
+        val source = crafts[role] ?: return@filterKeys false
+        source in setOf(CraftInvestment.FREELANCE, CraftInvestment.OUTSOURCED) && p.payableCraftFee(role, source) > 0
     }.values.toSet().fold(relationships) { relationships, supplier -> relationships.change(supplier, 3) }
     val updated = copy(
         relationships = ottDeal?.let { vendorRelationships.change(it.buyer, 3) } ?: vendorRelationships,
@@ -91,6 +94,7 @@ internal fun Save.settlePremiere(p: Production, response: Response? = this.respo
         craftStaff = craftStaff.completeFilm(crafts), streamingPayments = streamingPayments + listOfNotNull(payment),
         contracts = updatedContracts, pending = null, stage = 0, response = null, crafts = emptyMap(),
         releaseDay = null, ottDeal = null, ottOffers = emptyList(),
+        storyLibrary = p.script?.let { storyLibrary.copy(unallocatedRights = storyLibrary.unallocatedRights - it) } ?: storyLibrary,
     )
     return PremiereSettlement(updated, film, payment, listOf(
         "Producer receipts · ${film.title}" to receipts,

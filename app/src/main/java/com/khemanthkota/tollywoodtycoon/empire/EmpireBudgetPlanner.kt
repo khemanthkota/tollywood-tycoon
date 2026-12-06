@@ -35,6 +35,8 @@ internal fun EmpireBudgetPlanner(
     draftBudget: String? = null,
     onOptimize: (() -> Unit)? = null,
     onAdoptEstimate: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    forecast: MovieRevenueForecast? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val difference = film.budget.toLong() - estimate.total
@@ -49,12 +51,21 @@ internal fun EmpireBudgetPlanner(
         Triple("Crisis reserve", estimate.reserve, colors.onSurfaceVariant),
         Triple("Paid story rights", estimate.paidRights, colors.outline),
     ).filter { it.second > 0 }
-    Card(Modifier.fillMaxWidth()) {
+    Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Movie budget", style = MaterialTheme.typography.titleMedium)
             Text("₹${estimate.total}L estimated total", style = MaterialTheme.typography.headlineSmall)
             Text("₹${estimate.remaining}L still to fund · ₹${estimate.paidRights}L paid")
             Text("₹${film.budget}L target", style = MaterialTheme.typography.labelLarge)
+            if (film.originalBudget != film.budget) Text("Original target · ₹${film.originalBudget}L")
+            Text("Studio cash available after other commitments · ₹${(financingRoom + estimate.remaining).coerceAtLeast(0)}L")
+            Text("Break-even · ₹${estimate.total}L in studio revenue")
+            forecast?.let { range ->
+                val profit = range.profitRange(estimate.total)
+                Text("Theater revenue estimate (studio share) · ₹${range.low}L to ₹${range.high}L")
+                Text("Possible result before streaming · ₹${profit.first}L to ₹${profit.last}L")
+            }
+            if (draftBudget != null && forecast == null) Text("Complete your crew plan to see a theater revenue estimate.")
             if (rows.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))) {
                     rows.forEach { (_, amount, color) ->

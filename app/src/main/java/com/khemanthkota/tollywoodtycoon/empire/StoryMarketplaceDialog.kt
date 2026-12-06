@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+private enum class StoryMarketView { LIVE, CATALOGUE, OWNED }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StoryMarketplaceDialog(
@@ -42,13 +44,25 @@ internal fun StoryMarketplaceDialog(
     onUse: ((StoryScript) -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    var ownedOnly by remember { mutableStateOf(false) }
+    var view by remember { mutableStateOf(StoryMarketView.LIVE) }
     var genre by remember { mutableStateOf<Genre?>(null) }
     var scope by remember { mutableStateOf<StoryProductionScope?>(null) }
     var search by remember { mutableStateOf("") }
+    var order by remember { mutableStateOf(StoryMarketOrder.PRICE) }
+    var affordableOnly by remember { mutableStateOf(false) }
     var sale by remember { mutableStateOf<StoryScript?>(null) }
-    val catalogue = if (ownedOnly) library.owned else StoryMarketplace.slate(day)
-    val scripts = remember(catalogue, genre, scope, search) { StoryMarketplace.matching(catalogue, genre, scope, search) }
+    val live = remember(day) { StoryMarketplace.slate(day) }
+    val catalogue = when (view) {
+        StoryMarketView.LIVE -> live
+        StoryMarketView.CATALOGUE -> StoryScript.entries
+        StoryMarketView.OWNED -> library.owned
+    }
+    val matching = remember(catalogue, genre, scope, search, order) {
+        StoryMarketplace.matching(catalogue, genre, scope, search, order)
+    }
+    val scripts = if (affordableOnly && view == StoryMarketView.LIVE) {
+        matching.filter { it in library.owned || it.fee <= spendableCash }
+    } else matching
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -56,11 +70,15 @@ internal fun StoryMarketplaceDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = !ownedOnly, onClick = { ownedOnly = false }, label = { Text("This rotation") })
-                    FilterChip(selected = ownedOnly, onClick = { ownedOnly = true }, label = { Text("Owned (${library.owned.size})") })
+                    FilterChip(selected = view == StoryMarketView.LIVE, onClick = { view = StoryMarketView.LIVE },
+                        label = { Text("Available (${live.size})") })
+                    FilterChip(selected = view == StoryMarketView.CATALOGUE, onClick = { view = StoryMarketView.CATALOGUE },
+                        label = { Text("All stories") })
+                    FilterChip(selected = view == StoryMarketView.OWNED, onClick = { view = StoryMarketView.OWNED },
+                        label = { Text("Owned (${library.owned.size})") })
                 }
-                if (!ownedOnly) {
-                    Text("Next rotation · ${empireCalendarDate(StoryMarketplace.nextRotation(day))}",
+                if (view != StoryMarketView.OWNED) {
+                    Text("Two stories per genre change on ${empireCalendarDate(StoryMarketplace.nextRotation(day))}.",
                         style = MaterialTheme.typography.bodySmall)
                 }
                 OutlinedTextField(
@@ -78,9 +96,14 @@ internal fun StoryMarketplaceDialog(
                     ) { genre = it }
                     StoryMarketFilter(scope?.label ?: "All scopes", listOf(null) + StoryProductionScope.entries,
                         { it?.label ?: "All scopes" }) { scope = it }
+                    StoryMarketFilter(order.label, StoryMarketOrder.entries, { it.label }) { order = it }
+                    if (view == StoryMarketView.LIVE) {
+                        FilterChip(selected = affordableOnly, onClick = { affordableOnly = !affordableOnly },
+                            label = { Text("Within budget") })
+                    }
                 }
                 if (scripts.isEmpty()) {
-                    Text(if (ownedOnly && library.owned.isEmpty()) "Your acquired stories will appear here."
+                    Text(if (view == StoryMarketView.OWNED && library.owned.isEmpty()) "Your acquired stories will appear here."
                         else "No stories match these filters.")
                 }
                 if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
@@ -108,8 +131,19 @@ internal fun StoryMarketplaceDialog(
                                         TextButton(onClick = { sale = script }) { Text("Sell rights · ₹${script.resalePrice}L") }
                                     }
                                 }
-                            } else OutlinedButton(enabled = spendableCash >= script.fee, onClick = { onBuy(script) }) {
-                                Text("Buy rights • ₹${script.fee}L")
+                            } else if (script in live) {
+                                OutlinedButton(enabled = spendableCash >= script.fee, onClick = { onBuy(script) }) {
+                                    Text("Buy rights · ₹${script.fee}L")
+                                }
+                                if (spendableCash < script.fee) {
+                                    Text("Requires ₹${script.fee - spendableCash.coerceAtLeast(0)}L more available cash.",
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                            } else {
+                                val offer = remember(script, day) { StoryMarketplace.nextOfferDay(script, day) }
+                                Text(offer?.let { "Returns ${empireCalendarDate(it)} · Rights ₹${script.fee}L" }
+                                    ?: "Unavailable for purchase · Rights ₹${script.fee}L",
+                                    style = MaterialTheme.typography.bodySmall)
                             }
                             HorizontalDivider()
                         }

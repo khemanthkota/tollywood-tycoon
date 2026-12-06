@@ -110,13 +110,15 @@ class EmpireGameplayTest {
                 compose.waitForIdle()
             }
             action("Start / resume production").assertIsDisplayed().performClick()
+            saveGameplayScreenshot("film-preparation")
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Smoke Test Film")
             compose.onNodeWithText("Start Production").performScrollTo().assertIsNotEnabled()
             tap("Original story")
             compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A producer races to save a local theater.")
             compose.onNodeWithText("Start Production").performScrollTo().assertIsNotEnabled()
             compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("400")
-            action("Plan film crew", substring = true).performScrollTo().performClick()
+            action("Plan film crew ·", substring = true).performScrollTo().performClick()
+            saveGameplayScreenshot("crew-sourcing")
             action("Auto-plan open roles").performClick()
             action("Confirm crew plan").assertIsDisplayed().performClick()
             action("Close").performClick()
@@ -167,6 +169,7 @@ class EmpireGameplayTest {
             awaitDay(releaseDay)
             action("Premiere movie").assertIsDisplayed().performClick()
             compose.waitForIdle()
+            saveGameplayScreenshot("premiere")
             val saved = store.load()
             assertEquals(1, saved.career.completed)
             assertEquals("Smoke Test Film", saved.history.last().title)
@@ -260,4 +263,16 @@ class EmpireGameplayTest {
             slots.delete(slot.id)
         }
     }
+}
+
+private fun saveGameplayScreenshot(name: String) {
+    val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+    instrumentation.waitForIdleSync()
+    val image = instrumentation.uiAutomation.takeScreenshot() ?: return
+    val folder = java.io.File(instrumentation.targetContext.getExternalFilesDir(null), "empire-screenshots")
+    folder.mkdirs()
+    java.io.File(folder, "$name.png").outputStream().use {
+        image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+    }
+    image.recycle()
 }

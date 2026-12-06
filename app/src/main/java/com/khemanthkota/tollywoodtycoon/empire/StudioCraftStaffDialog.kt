@@ -27,6 +27,7 @@ internal fun StudioCraftStaffDialog(
     managerSalaries: Int,
     assets: CraftAssets,
     canChange: Boolean,
+    canInvest: (FilmCraft, CraftAssetKind) -> Boolean,
     onInvest: (FilmCraft, CraftAssetKind) -> Boolean,
     onSell: (FilmCraft, CraftAssetKind) -> Boolean,
     rentalOffer: (FilmCraft, CraftAssetKind) -> CraftRental?,
@@ -47,19 +48,20 @@ internal fun StudioCraftStaffDialog(
         title = { Text("Craft ownership and staff") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (firstFilmReserve > 0) {
-                    EmpirePanel(accent = EmpireMint) {
-                        Text("Craft shopping budget · ₹${availableCash}L", style = MaterialTheme.typography.titleSmall)
+                EmpirePanel(accent = EmpireMint) {
+                    Text("Craft shopping budget · ₹${availableCash}L", style = MaterialTheme.typography.titleSmall)
+                    if (firstFilmReserve > 0) {
                         Text("Keep ₹${firstFilmReserve}L for your first film, after upcoming studio bills. You can hire outside crews for crafts you don’t own.")
-                        if (availableCash == 0L) {
-                            Text("You can sell unused equipment or facilities to raise cash.")
-                        }
+                    }
+                    if (canChange && availableCash == 0L && assets.liquidationValue > 0) {
+                        Text("You can sell unused equipment or facilities to raise cash.")
                     }
                 }
                 TextButton(onClick = onLearnCrafts) { Text("Learn the 24 crafts") }
-                EmpireInfo("Buy, rent, hire or upgrade", "🧰 Buy a camera to keep it. 📅 Rent a camera to use it for a while. 👤 Hire someone to run it. ⬆️ Upgrade a camera you own to improve your shots.")
+                Text("Equipment and facilities are optional. Recruit or contract a specialist to cover a job in-house, or hire an outside crew in Plan film crew.")
+                EmpireInfo("What the prices cover", "Each craft starts with a different kit and workspace. A writing workstation and small room need less capital than a cinema camera or set workshop. Recruitment is a one-time hiring cost. Wages and asset upkeep are monthly studio bills.")
                 EmpireInfo("First movie tip", "Choose one job you will use often, like editing. Buy its tools only if you plan to use them again. You can hire other studios for the remaining jobs when you plan your movie.")
-                EmpireInfo("Rent or own?", "Outside quotes change with the length and needs of your movie and which crews are free. Compare a quote in Plan film crew with the shop price plus monthly care and staff pay. Renting out your own gear pays you, but ties it up for 30 days.")
+                EmpireInfo("Rent or own?", "Outside quotes in Plan film crew cover the supplier's work for one film. Compare them with the shop price, upkeep and staff pay if you plan to use a craft often. Renting out your own gear pays you once and ties it up for 30 days.")
                 Text("₹${staff.salaries}L monthly wages · +${staff.potentialQualityBonus} potential quality when assigned")
                 Text("Equipment and facilities cost ₹${assets.upkeep}L each month · ₹${assets.upkeep * 12}L each year.")
                 EmpireInfo("Build your studio", "Hire people for the jobs you use often. Buy tools and workspaces to help them do better work. Start with a few crafts and pay other studios for the rest.")
@@ -80,6 +82,7 @@ internal fun StudioCraftStaffDialog(
                         val level = assets.level(role.craft, kind)
                         val next = CraftCapability.entries.getOrNull((level?.ordinal ?: -1) + 1)
                         Text("${kind.label} · ${level?.label ?: "Unowned"}")
+                        Text(kind.description(role.craft), style = MaterialTheme.typography.bodySmall)
                         val booking = assets.rental(role.craft, kind, gameDay)
                         if (booking != null) {
                             Text("Rented to ${booking.renter} until ${empireCalendarDate(booking.untilDay)}.")
@@ -94,7 +97,7 @@ internal fun StudioCraftStaffDialog(
                         }
                         if (level != null) {
                             EmpireGameplayAction(
-                                "Sell ${kind.label.lowercase()} · ₹${kind.resale(role.craft, level)}L",
+                                "Sell ${kind.label.lowercase()} · ₹${assets.resale(role.craft, kind)}L",
                                 "Gives you cash and removes this asset’s upkeep and craft quality bonus. Your employees keep their jobs.",
                                 enabled = canChange && booking == null,
                                 onClick = { sale = role.craft to kind },
@@ -105,8 +108,8 @@ internal fun StudioCraftStaffDialog(
                             val extraUpkeep = kind.upkeep(next) - (level?.let(kind::upkeep) ?: 0)
                             EmpireGameplayAction(
                                 "${if (level == null) "Buy" else "Upgrade to"} ${next.label} ${kind.label.lowercase()} · ₹${price}L",
-                                "Adds ₹${extraUpkeep}L each month (₹${extraUpkeep * 12}L a year). Helps your own staff make better work. Each purchased level gives one more craft quality point.",
-                                enabled = canChange && booking == null && availableCash >= price + extraUpkeep,
+                                "Adds ₹${extraUpkeep}L in monthly upkeep. Your first studio asset may also start a ₹1L monthly utility bill. Each purchased level adds one craft quality point when your studio crew does the work.",
+                                enabled = canInvest(role.craft, kind),
                                 onClick = { saveError = !onInvest(role.craft, kind) },
                             )
                         }
@@ -150,7 +153,7 @@ internal fun StudioCraftStaffDialog(
         if (level != null) AlertDialog(
             onDismissRequest = { sale = null },
             title = { Text("Sell ${kind.label.lowercase()}?") },
-            text = { Text("The studio receives ₹${kind.resale(role, level)}L and loses this asset's craft bonus.") },
+            text = { Text("The studio receives ₹${assets.resale(role, kind)}L and loses this asset's craft bonus.") },
             confirmButton = { TextButton(onClick = { sale = null; saveError = !onSell(role, kind) }) { Text("Sell asset") } },
             dismissButton = { TextButton(onClick = { sale = null }) { Text("Cancel") } },
         )

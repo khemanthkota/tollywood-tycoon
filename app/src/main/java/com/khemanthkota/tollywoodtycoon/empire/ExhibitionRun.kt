@@ -10,6 +10,7 @@ data class ExhibitionRun(
     val daysCollected: Int = 0,
     val distribution: LiveDistribution? = null,
     val ottBonus: TheatricalOttBonus? = null,
+    val recordedDailyGross: List<Int> = emptyList(),
 ) {
     init {
         require(targetGross >= 0 && targetStudioShare in 0..targetGross && daysCollected in 0..DURATION)
@@ -19,7 +20,7 @@ data class ExhibitionRun(
 
     internal fun encode() = JSONObject().put("gross", targetGross)
         .put("share", targetStudioShare).put("days", daysCollected).put("distribution", distribution?.encode())
-        .put("ottBonus", ottBonus?.encode())
+        .put("ottBonus", ottBonus?.encode()).put("recordedDailyGross", org.json.JSONArray(recordedDailyGross))
 
     internal fun collect(film: FilmResult, day: Int, allocatedScreens: Int? = null): FilmResult {
         val elapsed = (day.toLong() - film.actualReleaseDay + 1).coerceIn(0L, DURATION.toLong()).toInt()
@@ -31,6 +32,7 @@ data class ExhibitionRun(
         } else 1.0
         var gross = film.gross
         var revenue = film.revenue
+        val daily = recordedDailyGross.toMutableList()
         for (collected in daysCollected + 1..elapsed) {
             val collectionDay = film.actualReleaseDay.toLong() + collected - 1
             val promoted = deployment?.promotionThrough?.let { through ->
@@ -39,7 +41,9 @@ data class ExhibitionRun(
             val exposure = capacity * if (promoted) 1.25 else 1.0
             val grossDelta = total(targetGross, collected) - total(targetGross, collected - 1)
             val receipts = total(targetStudioShare, collected) - total(targetStudioShare, collected - 1)
-            gross = Math.addExact(gross, (grossDelta * exposure).roundToInt())
+            val collectedGross = (grossDelta * exposure).roundToInt()
+            daily.add(collectedGross)
+            gross = Math.addExact(gross, collectedGross)
             revenue = Math.addExact(revenue, (receipts * exposure).roundToInt())
         }
         return film.copy(
@@ -70,7 +74,10 @@ data class ExhibitionRun(
         internal fun decode(json: JSONObject?): ExhibitionRun? = json?.let {
             ExhibitionRun(it.getInt("gross"), it.getInt("share"), it.getInt("days"),
                 LiveDistribution.decode(it.optJSONObject("distribution")),
-                TheatricalOttBonus.decode(it.optJSONObject("ottBonus")))
+                TheatricalOttBonus.decode(it.optJSONObject("ottBonus")),
+                it.optJSONArray("recordedDailyGross")?.let { days ->
+                    (0 until days.length().coerceAtMost(DURATION)).map { index -> days.getInt(index) }
+                }.orEmpty())
         }
 
         internal fun open(projected: FilmResult, forecast: ReleaseForecast? = null, ottBonus: TheatricalOttBonus? = null): FilmResult {

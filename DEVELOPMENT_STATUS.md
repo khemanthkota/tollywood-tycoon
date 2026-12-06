@@ -568,3 +568,8 @@ Debug lint found two errors in the deprecated legacy Back override. The follow-u
 - Crew planning identifies missing jobs and cash, availability, and eligibility restrictions. The popup keeps navigation and confirmation visible while the quote content scrolls. An explicit revised target can be approved while planning and during itemized pre-production.
 - The next Closed Testing release remains on hold pending the updated build's verification and physical retest. The earlier unsigned candidate is superseded for release consideration.
 - QA checkpoint `6dffe22` built as the side-by-side debug package `com.cinematycoonbid.game.qa`. All 232 JVM tests passed, including the reconciliation fixture, the 10,000-film matrix and career-length checks. All 36 hosted Android 15 tests passed, including pinned confirmation on a long quote preview and the complete first film through premiere. The APK archive, signing certificate and checksum verified. The original reported save and physical screen sizes remain for retesting. [Hosted Android run](https://github.com/khemanthkota/tollywood-tycoon/actions/runs/47659878832)
+
+### Cinema Empire gameplay transformation QA
+
+- Closed Testing remains on hold. The [implementation and accounting audit](docs/ISSUE-41-EMPIRE-TRANSFORMATION.md) records the reconciled Last Receipt figures, verified duplicate-charge fix, new gameplay, existing systems, and remaining gates.
+- This checkpoint adds budget forecasting and original targets, guided preparation, story-aware crew and incident dialogue, six live story offers per genre, richer profiles, department pricing, a rental desk, and recorded box-office results. Latest physical-save, beginner and TV checks remain open.

@@ -143,3 +143,41 @@ internal fun CelebrityProfile.studioFilmography(history: List<FilmResult>): List
             else -> false
         }
     }
+
+
+internal fun Save.celebrityAvailability(profile: CelebrityProfile, market: GenerationalRoster): String {
+    val talent = profile.talent
+    val director = profile.director
+    val active = pending?.takeIf { production ->
+        stage < 3 && ((talent != null && talent in production.plan.castMembers) ||
+            (director != null && director == production.plan.director))
+    }?.plan?.title
+    val parked = talent?.let(slots::bookedProduction) ?: director?.let(slots::bookedProduction)
+    val booking = active ?: parked?.production?.plan?.title
+    if (booking != null) return "Booked for $booking"
+
+    val requiredFilms = talent?.requiredFilms ?: director?.requiredFilms ?: 0
+    val debutYear = talent?.debutYear ?: director?.debutYear ?: 0
+    if (debutYear > careerYear(gameDay)) return "Debuts in ${2026 + debutYear}"
+    val specialAppearance = talent?.let { it in market.specialAppearances } == true
+    val activeTalent = talent?.let { it in market.performers } == true
+    val activeDirector = director?.let { it in market.directors } == true
+    if (!activeTalent && !activeDirector && !specialAppearance) return "Outside the active casting market"
+    if (requiredFilms > career.completed) return "Available after $requiredFilms released films"
+    if (talent != null && !talentRoster.canBrowse(talent)) return "Discover through Market scouting"
+    return if (specialAppearance) "Available for special appearances" else "Available to book"
+}
+
+internal fun careerReputation(credits: List<CelebrityFilmCredit>): String {
+    val recent = credits.take(5)
+    return when {
+        recent.count { it.verdict?.isHit == true } >= 3 -> "Recent box-office draw"
+        recent.count { it.reception == "Acclaimed" } >= 2 -> "Recent critics’ favorite"
+        recent.none { it.verdict != null } -> "No rated feature releases yet"
+        recent.count { it.verdict != null } < 3 -> "Early public track record"
+        else -> "Mixed recent results"
+    }
+}
+
+internal fun firstPublicCreditYear(credits: List<CelebrityFilmCredit>): Int? =
+    credits.mapNotNull { it.day }.minOrNull()?.let(::empireCalendarYear)

@@ -2,6 +2,18 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 internal val contractedTalentCrafts = setOf(FilmCraft.ACTING, FilmCraft.DIRECTION)
 
+internal fun Production.payableCraftFee(role: FilmCraft, source: CraftInvestment): Int =
+    if (plan.itemizedBudget && role in contractedTalentCrafts) 0 else source.payableFee(craftFees[role])
+
+internal fun Production.crewCost(crafts: Map<FilmCraft, CraftInvestment>): Int =
+    crafts.entries.sumOf { (role, source) -> payableCraftFee(role, source) }
+
+internal fun Production.sourcingPlan(crafts: Map<FilmCraft, CraftInvestment>): CraftSourcingPlan {
+    if (!plan.itemizedBudget) return CraftSourcingPlan(crafts, craftFees, craftSuppliers)
+    return CraftSourcingPlan(crafts + contractedTalentCrafts.associateWith { CraftInvestment.CONTRACTED_TALENT },
+        craftFees - contractedTalentCrafts, craftSuppliers - contractedTalentCrafts)
+}
+
 internal fun releaseCrewCost(crafts: Map<FilmCraft, CraftInvestment>, fees: Map<FilmCraft, Int>): Int =
     crafts.entries.sumOf { (role, source) ->
         if (role.stage == CraftStage.RELEASE) source.payableFee(fees[role]) else 0
@@ -32,7 +44,7 @@ internal fun Production.costInvoice(crafts: Map<FilmCraft, CraftInvestment>, res
         put("Screen test", plan.chemistryTestCost)
         put("Core production operations", 60)
         crafts.forEach { (role, source) ->
-            val fee = source.payableFee(craftFees[role])
+            val fee = payableCraftFee(role, source)
             if (fee > 0) {
                 val label = role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
                 val provider = craftSuppliers[role] ?: source.sourceLabel

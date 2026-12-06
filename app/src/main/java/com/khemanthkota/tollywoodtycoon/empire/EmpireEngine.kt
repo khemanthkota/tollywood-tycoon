@@ -13,7 +13,8 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val leadPremiumLakh: Int = 0,
     val otherLead: Talent? = null,
     val otherLeadPremiumLakh: Int = 0,
-    val itemizedBudget: Boolean = false
+    val itemizedBudget: Boolean = false,
+    val originalBudget: Int = budget,
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
@@ -119,7 +120,7 @@ object EmpireEngine {
             if (source == CraftInvestment.IN_HOUSE) craft.weight * craftAssets.bonus(craft) else 0
         } / FilmCraft.entries.sumOf { it.weight }
         val costs = production.costInvoice(crafts, choice)
-        val cost = p.chargeableBase + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
+        val cost = p.chargeableBase + (choice?.cost ?: 0) + production.crewCost(crafts) + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
         val craft = ((p.chargeableBase - p.remuneration - p.chemistryTestCost) / 12).coerceIn(0, 20)
@@ -174,6 +175,7 @@ object EmpireEngine {
             posterPremise = production.originalPremise,
             performance = FilmPerformance(
                 approvedBudget = p.budget,
+                originalApprovedBudget = p.originalBudget,
                 leadAppeal = p.cast.appeal,
                 storyFit = production.script?.suitability(p.cast)?.name,
                 audienceResponse = surprise.name.takeUnless { rightsBook?.directStreaming == true },

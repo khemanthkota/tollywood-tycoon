@@ -33,7 +33,7 @@ internal data class RosterPickerEntry<T : Enum<T>>(
     val profile: CelebrityProfile,
     val requiredFilms: Int,
     val bookedTitle: String? = null,
-    val details: String? = null
+    val details: String? = null,
 )
 
 @Composable
@@ -47,6 +47,8 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
     scoutingLeads: Int = 0,
     onProfile: ((CelebrityProfile) -> Unit)? = null,
     recommended: T? = null,
+    difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD,
+    quoteFor: (T) -> Int? = { null },
 ) {
     var query by remember { mutableStateOf("") }
     var role by remember { mutableStateOf<LeadRole?>(null) }
@@ -64,7 +66,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(
                     value = query,
-                    onValueChange = { query = it },
+                    onValueChange = { query = it.take(80) },
                     label = { Text("Search by name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -90,8 +92,11 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                                     !unlocked -> "Available after ${item.requiredFilms} released films"
                                     item.bookedTitle != null -> "Assigned to ${item.bookedTitle}"
                                     item.details != null -> if (item.person == selected) "Selected • ${item.details}" else item.details
-                                    item.person == selected -> "Selected • ₹${item.profile.fee}L"
-                                    else -> "₹${item.profile.fee}L • Skill ${item.profile.skill}"
+                                    else -> listOfNotNull(
+                                        "Selected".takeIf { item.person == selected },
+                                        "₹${quoteFor(item.person) ?: item.profile.fee}L",
+                                        difficulty.planningRating(item.profile.skill)?.let { "Skill $it" },
+                                    ).joinToString(" · ")
                                 }
                                 Text(details, style = MaterialTheme.typography.bodySmall)
                             }

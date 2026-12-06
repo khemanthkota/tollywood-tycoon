@@ -34,7 +34,12 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash gradlew :app:connectedDebugAndroidTest --stacktrace
+          script: >-
+            bash gradlew :app:connectedDebugAndroidTest --stacktrace;
+            result=$?;
+            mkdir -p app/build/empire-screenshots;
+            adb pull /sdcard/Android/data/com.cinematycoonbid.game/files/empire-screenshots app/build/ || true;
+            exit "$result"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,3 +47,4 @@ jobs:
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
+            app/build/empire-screenshots/

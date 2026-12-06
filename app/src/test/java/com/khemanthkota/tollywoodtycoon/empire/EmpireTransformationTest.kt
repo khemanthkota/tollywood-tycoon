@@ -1,0 +1,50 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class EmpireTransformationTest {
+    @Test fun guidancePointsToTheMissingCrewBeforeProduction() {
+        val guide = DraftGuidance.from(true, true, true, true, true, 8, 29, false)
+        assertEquals(5, guide.completed)
+        assertEquals(DraftStep.CREW, guide.next)
+        assertTrue(guide.message.contains("8 of 29"))
+        assertEquals(DraftStep.START, DraftGuidance.from(true, true, true, true, true, 0, 29, true).next)
+    }
+
+    @Test fun revenuePreviewUsesTheaterShareAndLeavesTheCareerUnchanged() {
+        val state = Save()
+        val film = Production(FilmPlan("Preview", Genre.DRAMA, Talent.NEWCOMER, Director.DEBUT, 300), false, 9)
+        val preview = state.previewTheatricalRevenue(film, emptyMap(), 90)
+        assertTrue(preview.low >= 0 && preview.high > preview.low)
+        assertEquals(preview, state.previewTheatricalRevenue(film.copy(seed = 777), emptyMap(), 90))
+        assertEquals(preview.low - 477L, preview.profitRange(477).first)
+        assertEquals(0, state.career.completed)
+        assertTrue(state.history.isEmpty())
+    }
+
+    @Test fun recordedBoxOfficeContainsOnlyCollectedDaysAndSurvivesReload() {
+        val film = FilmResult("Daily", 65, 400, 0, 200, 220, 0, actualReleaseDay = 30)
+        val opening = ExhibitionRun.open(film)
+        val next = opening.exhibition!!.collect(opening, 31)
+        assertEquals(2, next.exhibition!!.recordedDailyGross.size)
+        assertEquals(next.gross, next.exhibition!!.recordedDailyGross.sum())
+        assertEquals(next, next.exhibition!!.collect(next, 31))
+        assertEquals(next.exhibition, ExhibitionRun.decode(next.exhibition!!.encode()))
+    }
+
+    @Test fun rentalTermsTransferOnePaymentAndRejectAnOverlappingBooking() {
+        val camera = StudioAsset("test-camera", "digital4k", "player", 60)
+        val assets = AssetEconomy(listOf(camera), mapOf("player" to 42, "Rival" to 200))
+        val short = assets.rentalQuote(camera, 9, 10)!!
+        val standard = assets.rentalQuote(camera, 9, 30)!!
+        assertEquals(2, short.fee)
+        assertEquals(6, standard.fee)
+        val booked = assets.rent(camera.id, standard.renter, 9, standard.days, standard.fee)
+        assertEquals(48, booked.balances["player"])
+        assertEquals(194, booked.balances["Rival"])
+        assertNull(booked.rentalQuote(booked.assets.single(), 20, 10))
+        assertThrows(IllegalArgumentException::class.java) { booked.rent(camera.id, standard.renter, 20, 10, 2) }
+        assertNotNull(booked.releaseBookings(39).rentalQuote(booked.releaseBookings(39).assets.single(), 39, 10))
+    }
+}
