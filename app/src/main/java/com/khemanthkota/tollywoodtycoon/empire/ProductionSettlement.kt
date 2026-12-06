@@ -8,7 +8,7 @@ internal data class PremiereSettlement(
 )
 
 internal fun Save.productionStageReady(movie: Production): Boolean = gameDay >= stageReadyDay &&
-    ProductionEventSchedule.complete(stage, movie) && movie.eventLedger.pendingId == null
+    ProductionEventSchedule.complete(stage, movie) && movie.eventLedger.pendingId == null && blockedCrewRoles().isEmpty()
 
 internal fun Save.completeProductionStage(movie: Production, response: Response? = this.response): Save? {
     if (pending != movie || !productionStageReady(movie) || stage >= 3) return null

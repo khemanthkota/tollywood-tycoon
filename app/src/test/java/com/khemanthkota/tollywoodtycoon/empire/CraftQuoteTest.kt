@@ -87,6 +87,28 @@ class CraftQuoteTest {
         assertEquals(initial, constrained)
     }
 
+    @Test fun optimizationReplacesFutureExpensiveBookingsAndPreservesEarlierTerms() {
+        val finished = FilmCraft.WRITING
+        val open = FilmCraft.EDITING
+        val initial = CraftSourcingPlan(
+            mapOf(finished to CraftInvestment.OUTSOURCED, open to CraftInvestment.OUTSOURCED),
+            mapOf(finished to 30, open to 75),
+            mapOf(finished to "Original writers", open to "Original editors"),
+        )
+        val market = CraftQuoteMarket(36, ProductionScale.INDEPENDENT,
+            requiresOwnedCrew = true, specialists = mapOf(open to CraftSpecialist()))
+        val cap = 45L
+        val proposed = initial.optimize(CraftStage.POST_PRODUCTION, cap, 300, market)
+        assertEquals(105, initial.cost)
+        assertEquals(CraftInvestment.OUTSOURCED, initial.assignments[open])
+        assertEquals(CraftInvestment.OUTSOURCED, proposed.assignments[finished])
+        assertEquals(CraftQuote(30, "Original writers"), proposed.quote(finished, CraftInvestment.OUTSOURCED, market))
+        assertEquals(CraftInvestment.IN_HOUSE, proposed.assignments[open])
+        assertEquals(0, proposed.fees[open])
+        assertTrue(proposed.cost <= cap)
+        assertEquals(proposed, proposed.optimize(CraftStage.POST_PRODUCTION, cap, 300, market))
+    }
+
     @Test fun quotedFeesSettleExactlyOnceAndLegacyPlansKeepBasePrices() {
         val craft = mapOf(FilmCraft.DIRECTION to CraftInvestment.OUTSOURCED)
         val career = Career(seed = 42)

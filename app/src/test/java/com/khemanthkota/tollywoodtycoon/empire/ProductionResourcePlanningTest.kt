@@ -35,6 +35,35 @@ class ProductionResourcePlanningTest {
         assertNull(plan.recommend(CraftStage.SHOOTING, role, 0, market))
     }
 
+    @Test fun overlappingCrewCanBeReplacedWithoutChargingOrTrainingTheSameSpecialistTwice() {
+        val role = FilmCraft.CINEMATOGRAPHY
+        val assignments = mapOf(role to CraftInvestment.IN_HOUSE)
+        val movie = Production(plan.copy(title = "Second feature"), false, 4)
+        val parked = ProductionSlot("parked", Production(plan, false, 9), stage = 1, crafts = assignments)
+        val staff = CraftStaff(mapOf(CraftStaffRole.CAMERA to CraftSpecialist()))
+        val studio = Save(pending = movie, stage = 1, slots = ProductionSlots(listOf(parked)),
+            crafts = assignments, craftStaff = staff, requiresOwnedCrew = true)
+        assertEquals(setOf(role), studio.blockedCrewRoles())
+        assertNull(studio.resourceMarket(movie).quote(role, CraftInvestment.IN_HOUSE))
+
+        val initial = CraftSourcingPlan(assignments)
+        val replacement = requireNotNull(initial.assign(CraftStage.SHOOTING, listOf(role),
+            CraftInvestment.OUTSOURCED, 100, studio.resourceMarket(movie)))
+        val revised = movie.copy(craftFees = replacement.fees, craftSuppliers = replacement.suppliers)
+        val renewed = studio.copy(pending = revised, crafts = replacement.assignments)
+        assertTrue(renewed.blockedCrewRoles().isEmpty())
+        assertEquals(parked, renewed.slots.movies.single())
+        assertTrue(replacement.cost > 0)
+        assertNotNull(replacement.suppliers[role])
+        assertEquals(0, staff.qualityBonus(replacement.assignments))
+        assertEquals(staff, staff.completeFilm(mapOf(role to CraftInvestment.FREELANCE)))
+        assertEquals(1, staff.completeFilm(assignments).specialists.getValue(CraftStaffRole.CAMERA).filmCredits)
+
+        val afterParkedWrap = studio.copy(slots = ProductionSlots(listOf(parked.copy(stage = 2))))
+        assertTrue(afterParkedWrap.blockedCrewRoles().isEmpty())
+        assertEquals(0, afterParkedWrap.resourceMarket(movie).quote(role, CraftInvestment.IN_HOUSE)?.fee)
+    }
+
     @Test fun monthlyStudioCostsAndPayrollDoNotEnterFilmCost() {
         val asset = StudioAsset("camera", "digital4k", "player", 1200)
         val save = Save(owned = listOf(asset), craftStaff = CraftStaff(mapOf(CraftStaffRole.CAMERA to CraftSpecialist())))

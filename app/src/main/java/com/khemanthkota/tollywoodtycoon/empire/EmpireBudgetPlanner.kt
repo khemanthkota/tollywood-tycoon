@@ -1,9 +1,15 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -15,54 +21,76 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun EmpireBudgetPlanner(
-    budget: String,
-    onBudget: (String) -> Unit,
-    minimum: Int,
-    castAndDirector: Int,
-    premium: Int,
-    chemistry: Int,
-    payroll: Int,
-    otherReserves: Long,
-    operatingReserve: Long,
-    contingency: Int,
-    story: StoryScript?,
-    firstFilm: Boolean,
+    estimate: MovieBudgetEstimate,
+    film: FilmPlan,
+    financingRoom: Long,
+    releaseServices: Int,
+    onBudget: ((String) -> Unit)? = null,
+    draftBudget: String? = null,
+    onOptimize: (() -> Unit)? = null,
+    onAdoptEstimate: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val entered = budget.toIntOrNull() ?: 0
-    val shortfall = (minimum - entered).coerceAtLeast(0)
+    val difference = film.budget.toLong() - estimate.total
+    val colors = MaterialTheme.colorScheme
+    val rows = listOf(
+        Triple("Cast, director and rehearsals", (film.remuneration + film.chemistryTestCost).coerceAtMost(estimate.base), colors.primary),
+        Triple(if (film.itemizedBudget) "Core operations" else "Other costs in original budget",
+            (estimate.base - film.remuneration - film.chemistryTestCost).coerceAtLeast(0), colors.secondary),
+        Triple("Crew bookings", estimate.crew - releaseServices, colors.tertiary),
+        Triple("Marketing and release", releaseServices, colors.tertiaryContainer),
+        Triple("Production decisions", estimate.decisions, colors.error),
+        Triple("Crisis reserve", estimate.reserve, colors.onSurfaceVariant),
+        Triple("Paid story rights", estimate.paidRights, colors.outline),
+    ).filter { it.second > 0 }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Production budget", style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                budget, { onBudget(it.filter(Char::isDigit).take(8)) },
-                label = { Text("Total budget (lakh)") }, singleLine = true, modifier = Modifier.fillMaxWidth()
-            )
-            Text("Minimum budget: ₹${minimum}L · Cast and director ₹${castAndDirector}L")
-            if (shortfall > 0) {
-                Text("Add ₹${shortfall}L to reach the minimum.", color = MaterialTheme.colorScheme.error)
-            } else {
-                Text("₹${entered - minimum}L above the minimum")
+            Text("Movie budget", style = MaterialTheme.typography.titleMedium)
+            Text("₹${estimate.total}L estimated total", style = MaterialTheme.typography.headlineSmall)
+            Text("₹${estimate.remaining}L still to fund · ₹${estimate.paidRights}L paid")
+            Text("₹${film.budget}L target", style = MaterialTheme.typography.labelLarge)
+            if (rows.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))) {
+                    rows.forEach { (_, amount, color) ->
+                        Box(Modifier.weight(amount.toFloat()).height(8.dp).background(color))
+                    }
+                }
             }
+            Text(
+                if (difference < 0) "₹${-difference}L over target" else "₹${difference}L within target",
+                color = if (difference < 0) colors.error else colors.primary,
+            )
+            if (financingRoom < 0) {
+                Text("Studio cash falls short by ₹${-financingRoom}L after other commitments.", color = colors.error)
+            }
+            if (draftBudget != null && onBudget != null) {
+                OutlinedTextField(draftBudget, { onBudget(it.filter(Char::isDigit).take(8)) },
+                    label = { Text("Total budget (lakh)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth())
+            }
+            if (difference < 0 && onAdoptEstimate != null && financingRoom >= 0) {
+                TextButton(onClick = onAdoptEstimate) { Text("Set target to ₹${estimate.total}L") }
+            }
+            if (onOptimize != null) TextButton(onClick = onOptimize) { Text("Review crew savings") }
             TextButton(onClick = { expanded = !expanded }) {
-                Text(if (expanded) "Hide budget details" else "Show budget details")
+                Text(if (expanded) "Hide cost breakdown" else "Show cost breakdown")
             }
             if (expanded) {
-                if (firstFilm) Text("For your first film, keep the budget close to the minimum so you have room for production decisions. Compare theatrical dates and streaming offers before committing to release.")
-                Text("Estimated before greenlight", style = MaterialTheme.typography.titleSmall)
-                Text("Cast and director remuneration ₹${castAndDirector}L")
-                if (chemistry > 0) Text("Chemistry test and rehearsal ₹${chemistry}L")
-                Text("Base production package ₹60L")
-                story?.let { Text("Story rights already purchased · ₹${it.fee}L") }
-                if (premium > 0) Text("Rival offers add ₹${premium}L to the minimum shown.")
-                Text("Studio reserves outside this budget", style = MaterialTheme.typography.titleSmall)
-                Text("Payroll ₹${payroll}L · Crisis reserve ₹${contingency}L")
-                Text("Loans and other productions ₹${otherReserves}L · Other studio bills ₹${operatingReserve}L")
-                EmpireInfo("Budget and rival offers", "The minimum includes the current signed-off talent quotes and a base package for crew, locations and equipment. Rival offers can raise talent quotes. The approved budget is a spending target. Greenlight reserves your actual cast, core operations and booked crew. Production decisions can add costs, and settlement records the final invoice.")
+                rows.forEach { (label, amount, color) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("●", color = color)
+                        Text("$label · ₹${amount}L")
+                    }
+                }
+                Text("The reserve covers possible production costs. Studio payroll and other bills are separate.")
+                if (onBudget != null) Text("Minimum before crew and reserve · ₹${film.minimumCost.toLong() + estimate.paidRights}L")
             }
         }
     }

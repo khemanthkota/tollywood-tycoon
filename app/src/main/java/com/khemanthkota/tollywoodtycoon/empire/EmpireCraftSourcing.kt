@@ -5,24 +5,40 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+private enum class CrewPlanReview(val label: String) {
+    FILL("Auto-plan open roles"),
+    OPTIMIZE("Optimize crew bookings"),
+}
+
+private fun Enum<*>.crewLabel(): String =
+    name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -33,172 +49,281 @@ internal fun EmpireCraftSourcing(
     filmBudget: Int,
     market: CraftQuoteMarket,
     difficulty: EconomicDifficulty,
+    planningBudget: Long = craftBudget,
     onAssign: (List<FilmCraft>, CraftInvestment?) -> Unit,
-    onAutoPlan: () -> Unit,
+    onApplyPlan: (CraftSourcingPlan) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val choices = plan.assignments
-    var previewOpen by remember { mutableStateOf(false) }
+    var review by remember { mutableStateOf<CrewPlanReview?>(null) }
     var planningStage by remember(stage) { mutableStateOf(stage) }
+    var openRole by remember(planningStage) { mutableStateOf<FilmCraft?>(null) }
     var openDepartment by remember(planningStage) { mutableStateOf<Department?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Department sourcing") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val remainingRoles = FilmCraft.entries.filter { it.stage.ordinal >= stage.ordinal }
-                val bookedRoles = remainingRoles.count { it in choices }
-                Text("$bookedRoles / ${remainingRoles.size} assignments covered · ₹${plan.cost}L booked")
-                LinearProgressIndicator(progress = { bookedRoles.toFloat() / remainingRoles.size.coerceAtLeast(1) },
-                    modifier = Modifier.fillMaxWidth())
-                val uncommitted = (craftBudget - plan.cost).coerceAtLeast(0)
-                Text("₹${uncommitted}L available after current commitments.")
-                EmpireInfo("Department sourcing", "Use permanent crew within studio capacity or compare outside quotes. For example, a freelance editor adds a film cost while permanent crew wages run through studio payroll.")
-                val autoPlan = plan.autoPlan(stage, craftBudget, filmBudget, market)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(enabled = autoPlan != plan, onClick = { previewOpen = !previewOpen }) {
-                        Text("Auto-plan ${autoPlan.assignments.size - choices.size} roles · ₹${autoPlan.cost - plan.cost}L")
-                    }
-                    EmpireHelpIcon("Auto-plan", "Fill open roles within the budget shown. Can accept paid quotes. Saved choices and overrides keep their terms.")
-                }
-                if (previewOpen) {
-                    val additions = autoPlan.assignments.filterKeys { it !in choices }
-                    Text("${additions.size} new choices · ${FilmCraft.entries.count { it.stage.ordinal >= stage.ordinal && it !in autoPlan.assignments }} still open")
-                    additions.forEach { (role, source) ->
-                        Text("${role.name.lowercase().replace('_', ' ')} · ${source.sourceLabel} · ₹${autoPlan.fees[role] ?: 0}L",
-                            style = MaterialTheme.typography.bodySmall)
-                    }
-                    TextButton(onClick = { onAutoPlan(); previewOpen = false }) { Text("Confirm crew plan") }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CraftStage.entries.drop(stage.ordinal).forEach { phase ->
-                        FilterChip(
-                            selected = planningStage == phase,
-                            onClick = { planningStage = phase },
-                            label = { Text(phase.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }) },
-                        )
-                    }
-                }
-                market.stageStarts[planningStage]?.let { start ->
-                    Text("Planned stage start · ${empireCalendarDate(start)}", style = MaterialTheme.typography.labelMedium)
-                }
-                EmpireProductionCrafts.departments(planningStage).forEach { (department, roles) ->
-                    HorizontalDivider()
-                    val name = department.name.lowercase().replaceFirstChar { it.titlecase() }
-                    val assignedCount = roles.count { it in choices }
-                    val expanded = openDepartment == department
-                    TextButton(
-                        onClick = { openDepartment = if (expanded) null else department },
+    val remainingRoles = FilmCraft.entries.filter { it.stage.ordinal >= stage.ordinal }
+    val blocked = remainingRoles.filter { isBlockedInHouse(it, plan, market) }
+    val missing = remainingRoles.filter { market.requiresOwnedCrew && it !in plan.assignments }
+    val covered = remainingRoles.size - missing.size - blocked.size
+    val previewPlan = remember(review, stage, plan, planningBudget, filmBudget, market) {
+        when (review) {
+            CrewPlanReview.FILL -> plan.autoPlan(stage, planningBudget, filmBudget, market)
+            CrewPlanReview.OPTIMIZE -> plan.optimize(stage, planningBudget, filmBudget, market)
+            null -> null
+        }
+    }
+    fun back() {
+        when {
+            review != null -> review = null
+            openRole != null -> openRole = null
+            openDepartment != null -> openDepartment = null
+            else -> onDismiss()
+        }
+    }
+
+    Dialog(onDismissRequest = ::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            Modifier.widthIn(max = 680.dp).fillMaxWidth(.94f).fillMaxHeight(.91f),
+            shape = MaterialTheme.shapes.extraLarge,
+        ) {
+            Column {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(review?.label ?: openRole?.crewLabel() ?: openDepartment?.crewLabel() ?: "Department sourcing",
+                        style = MaterialTheme.typography.titleLarge)
+                    Text("$covered / ${remainingRoles.size} covered · ₹${plan.cost}L booked",
+                        style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(
+                        progress = { covered.toFloat() / remainingRoles.size.coerceAtLeast(1) },
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("$name · $assignedCount/${roles.size} assigned · ${if (expanded) "Hide" else "Show"}")
-                    }
-                    if (expanded) {
-                        val internalUsed = EmpireProductionCrafts.inHouseUsed(choices, department, planningStage)
-                        val ownedCapacity = if (market.requiresOwnedCrew) roles.count { market.quote(it, CraftInvestment.IN_HOUSE) != null }
-                            else EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY
-                        Text("In-house roles: $internalUsed/$ownedCapacity this stage")
-                        val outsideTalent = roles.filter { !market.itemized || it !in contractedTalentCrafts }
-                        if (outsideTalent.size > 1) {
-                            Text("Assign these crew jobs together", style = MaterialTheme.typography.labelMedium)
-                            CraftSourceChoices(stage, plan, outsideTalent, craftBudget, market, difficulty, onAssign)
+                    )
+                    Text("Crew target ₹${planningBudget.coerceAtLeast(0)}L · Cash limit ₹${craftBudget.coerceAtLeast(0)}L",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                HorizontalDivider()
+                key(review, planningStage, openRole, openDepartment) {
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val fundingNote = when {
+                            craftBudget < 0 -> "The film and studio bills already exceed available cash. Reduce the film cost or arrange financing."
+                            plan.cost > craftBudget -> "Crew commitments exceed the cash limit by ₹${plan.cost - craftBudget}L."
+                            plan.cost > planningBudget -> "Crew commitments exceed your target by ₹${plan.cost - planningBudget}L."
+                            else -> null
                         }
-                        roles.forEach { role ->
-                            val roleName = role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
-                            Text(roleName, style = MaterialTheme.typography.labelLarge)
-                            val booked = choices[role]?.let { plan.quote(role, it, market) }
-                            Text(
-                                if (booked != null) {
-                                    val provider = booked.supplier ?: choices.getValue(role).sourceLabel
-                                    "$provider booked · ₹${booked.fee}L"
-                                } else if (market.requiresOwnedCrew) "Crew still needed" else "Covered by base production budget",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            val recommended = plan.recommend(stage, role, craftBudget, market)
-                            if (difficulty != EconomicDifficulty.EXPERT && recommended != null && recommended != choices[role]) {
-                                val target = market.qualityTarget(role)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    TextButton(onClick = { onAssign(listOf(role), recommended) }) {
-                                        Text("Accept director: ${recommended.sourceLabel}")
+                        fundingNote?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
+                        when {
+                            previewPlan != null -> CrewPlanPreview(stage, plan, previewPlan, planningBudget, market)
+                            openRole != null || openDepartment != null -> {
+                                val roles = openRole?.let(::listOf)
+                                    ?: EmpireProductionCrafts.departments(planningStage).getValue(requireNotNull(openDepartment))
+                                        .filter { !market.itemized || it !in contractedTalentCrafts }
+                                if (openRole == null) {
+                                    Text("Assign ${roles.size} jobs together", style = MaterialTheme.typography.titleSmall)
+                                    Text(roles.joinToString(" · ") { it.crewLabel() }, style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    Text(crewBookingStatus(roles.single(), plan, market), style = MaterialTheme.typography.bodyMedium)
+                                    val recommendation = plan.recommend(stage, roles.single(), craftBudget, market)
+                                    if (difficulty != EconomicDifficulty.EXPERT && recommendation != null && recommendation != plan.assignments[roles.single()]) {
+                                        Text("Director suggests ${recommendation.sourceLabel.lowercase()} for this role.",
+                                            style = MaterialTheme.typography.bodySmall)
                                     }
-                                    EmpireHelpIcon("Director recommendation for $roleName",
-                                        "The director considers genre, script, crew availability and the current budget." +
-                                            (difficulty.planningRating(target)?.let { " Target: $it." } ?: "") +
-                                            " Choose another option to override it.")
+                                }
+                                CraftSourceChoices(stage, plan, roles, craftBudget, planningBudget, market, difficulty, onAssign)
+                            }
+                            else -> {
+                                Text(
+                                    if (missing.isEmpty() && blocked.isEmpty()) "All remaining jobs are covered."
+                                    else listOfNotNull(
+                                        "${missing.size} open".takeIf { missing.isNotEmpty() },
+                                        "${blocked.size} in-house bookings need a replacement".takeIf { blocked.isNotEmpty() },
+                                    ).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    CrewPlanReview.entries.forEach { option ->
+                                        OutlinedButton(onClick = { review = option }) { Text(option.label) }
+                                    }
+                                }
+                                Text("Auto-plan fills open jobs. Optimize can replace future bookings. Review costs before applying.",
+                                    style = MaterialTheme.typography.bodySmall)
+                                HorizontalDivider()
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    CraftStage.entries.drop(stage.ordinal).forEach { phase ->
+                                        val needsAttention = (missing + blocked).count { it.stage == phase }
+                                        FilterChip(
+                                            selected = planningStage == phase,
+                                            onClick = { planningStage = phase },
+                                            label = { Text(if (needsAttention == 0) phase.crewLabel() else "${phase.crewLabel()} · $needsAttention open") },
+                                        )
+                                    }
+                                }
+                                market.stageStarts[planningStage]?.let { start ->
+                                    Text("Planned start · ${empireCalendarDate(start)}", style = MaterialTheme.typography.bodySmall)
+                                }
+                                EmpireProductionCrafts.departments(planningStage).forEach { (department, roles) ->
+                                    HorizontalDivider()
+                                    Text(department.crewLabel(), style = MaterialTheme.typography.titleSmall)
+                                    roles.sortedBy { it !in missing && it !in blocked }.forEach { role ->
+                                        OutlinedButton(onClick = { openRole = role }, modifier = Modifier.fillMaxWidth()) {
+                                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(role.crewLabel())
+                                                Text(crewBookingStatus(role, plan, market), style = MaterialTheme.typography.bodySmall,
+                                                    color = if (role in missing || role in blocked) MaterialTheme.colorScheme.error
+                                                        else MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                        }
+                                    }
+                                    if (roles.count { !market.itemized || it !in contractedTalentCrafts } > 1) {
+                                        TextButton(onClick = { openDepartment = department }) { Text("Assign ${department.crewLabel().lowercase()} together") }
+                                    }
                                 }
                             }
-                            CraftSourceChoices(stage, plan, listOf(role), craftBudget, market, difficulty, onAssign)
                         }
+                    }
+                }
+                HorizontalDivider()
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = ::back) {
+                        Text(if (review != null || openRole != null || openDepartment != null) "Back" else "Close")
+                    }
+                    if (previewPlan != null) {
+                        Button(
+                            enabled = previewPlan != plan,
+                            onClick = { onApplyPlan(previewPlan); review = null },
+                        ) { Text("Confirm crew plan") }
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-    )
+        }
+    }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private fun crewBookingStatus(role: FilmCraft, plan: CraftSourcingPlan, market: CraftQuoteMarket): String {
+    val source = plan.assignments[role]
+        ?: return if (market.requiresOwnedCrew) "Assignment missing" else "Base production crew"
+    if (isBlockedInHouse(role, plan, market)) return "In-house crew unavailable · change booking"
+    val quote = plan.quote(role, source, market)
+    return "${quote?.supplier ?: source.sourceLabel} · ₹${quote?.fee ?: 0}L"
+}
+
+private fun isBlockedInHouse(role: FilmCraft, plan: CraftSourcingPlan, market: CraftQuoteMarket): Boolean =
+    plan.assignments[role] == CraftInvestment.IN_HOUSE && !market.canReserve(role, plan.assignments)
+
+@Composable
+private fun CrewPlanPreview(
+    stage: CraftStage,
+    current: CraftSourcingPlan,
+    proposed: CraftSourcingPlan,
+    target: Long,
+    market: CraftQuoteMarket,
+) {
+    val roles = FilmCraft.entries.filter { it.stage.ordinal >= stage.ordinal }
+    val changed = roles.filter { role ->
+        current.assignments[role] != proposed.assignments[role] ||
+            current.fees[role] != proposed.fees[role] || current.suppliers[role] != proposed.suppliers[role]
+    }
+    val open = roles.filter { market.requiresOwnedCrew && it !in proposed.assignments || isBlockedInHouse(it, proposed, market) }
+    var showDetails by remember { mutableStateOf(false) }
+    if (changed.isEmpty()) {
+        Text("No booking changes to apply.", style = MaterialTheme.typography.titleMedium)
+        Text(if (open.isEmpty() && current.cost <= target) "Current bookings already fit the crew target."
+            else "Review open jobs, switch to cheaper suppliers, or increase your production target within the cash limit.")
+    } else {
+        val difference = proposed.cost.toLong() - current.cost
+        Text("₹${current.cost}L → ₹${proposed.cost}L total crew cost", style = MaterialTheme.typography.titleMedium)
+        Text(when {
+            difference > 0 -> "Adds ₹${difference}L to the current plan."
+            difference < 0 -> "Reduces commitments by ₹${-difference}L."
+            else -> "The total commitment stays the same."
+        })
+        if (proposed.cost > target) Text("This lowers the cost. It remains ₹${proposed.cost - target}L above target.",
+            color = MaterialTheme.colorScheme.error)
+        Text("${changed.size} booking changes · ${open.size} jobs still open", style = MaterialTheme.typography.titleSmall)
+        TextButton(onClick = { showDetails = !showDetails }) {
+            Text(if (showDetails) "Hide quote details" else "Review quote details")
+        }
+        if (showDetails) {
+            changed.groupBy { it.stage }.forEach { (phase, jobs) ->
+                HorizontalDivider()
+                Text(phase.crewLabel(), style = MaterialTheme.typography.titleSmall)
+                jobs.forEach { role ->
+                    Text("${role.crewLabel()} · ${crewBookingStatus(role, proposed, market)}", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+    if (open.isNotEmpty()) {
+        HorizontalDivider()
+        Text("Jobs still open", style = MaterialTheme.typography.titleSmall)
+        Text(open.joinToString(" · ") { it.crewLabel() }, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
 @Composable
 private fun CraftSourceChoices(
     stage: CraftStage,
     plan: CraftSourcingPlan,
     roles: List<FilmCraft>,
     craftBudget: Long,
+    planningBudget: Long,
     market: CraftQuoteMarket,
     difficulty: EconomicDifficulty,
     onAssign: (List<FilmCraft>, CraftInvestment?) -> Unit,
 ) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (!market.requiresOwnedCrew && roles.any { it in plan.assignments }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { onAssign(roles, null) }) { Text("Use base crew") }
-                EmpireHelpIcon("Use base crew", "Keep this craft in the film's base package. This releases the selected booking, adds no sourcing fee, and prevents the stage default from replacing your choice.")
+    if (market.itemized && roles.all { it in contractedTalentCrafts }) {
+        val source = CraftInvestment.CONTRACTED_TALENT
+        Text("Your signed cast or director contract covers this job.")
+        OutlinedButton(onClick = { onAssign(roles, source) },
+            enabled = roles.any { plan.assignments[it] != source } &&
+                plan.assign(stage, roles, source, craftBudget, market) != null,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Use signed contract · ₹0L") }
+        return
+    }
+    if (!market.requiresOwnedCrew && roles.any { it in plan.assignments }) {
+        OutlinedButton(onClick = { onAssign(roles, null) }, modifier = Modifier.fillMaxWidth()) { Text("Use base crew · ₹0L") }
+        Text("Release the current booking and use the film's base crew.", style = MaterialTheme.typography.bodySmall)
+    }
+    if (market.requiresOwnedCrew && roles.size == 1 && roles.single() in market.exemptions) {
+        val source = CraftInvestment.EXEMPT
+        OutlinedButton(onClick = { onAssign(roles, source) },
+            enabled = plan.assign(stage, roles, source, craftBudget, market) != null,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Skip for this story · ₹0L") }
+        Text("This story and its genres do not require this craft.", style = MaterialTheme.typography.bodySmall)
+    }
+    CraftInvestment.sourceOptions.forEach { investment ->
+        val quotes = roles.map { role ->
+            if (investment == CraftInvestment.IN_HOUSE && market.quote(role, investment) == null) null
+            else plan.quote(role, investment, market)
+        }
+        val allAvailable = quotes.all { it != null }
+        val amount = quotes.sumOf { it?.fee ?: 0 }
+        val selected = roles.all { plan.assignments[it] == investment }
+        val revised = if (allAvailable) plan.assign(stage, roles, investment, craftBudget, market) else null
+        val allowed = revised != null
+        val rate = difficulty.planningRating(roles.map { market.qualitySignal(it, investment) }.average().toInt())
+        val supplier = quotes.singleOrNull()?.supplier
+        FilterChip(selected = selected, onClick = { onAssign(roles, investment) }, enabled = allowed && !selected,
+            modifier = Modifier.fillMaxWidth(), label = {
+                Text(if (allAvailable) listOfNotNull(investment.sourceLabel, "₹${amount}L", rate, supplier).joinToString(" · ")
+                    else investment.sourceLabel)
+            })
+        val reason = when {
+            !allAvailable && investment == CraftInvestment.IN_HOUSE -> "No free studio crew for this booking."
+            !allAvailable -> "No supplier quotes this booking."
+            selected -> "Already booked."
+            !allowed -> {
+                val withoutCashLimit = plan.assign(stage, roles, investment, Long.MAX_VALUE, market)
+                if (withoutCashLimit == null) "Not enough crew capacity for this stage."
+                else "Exceeds available cash by ₹${(withoutCashLimit.cost - craftBudget).coerceAtLeast(0)}L."
             }
+            revised != null && revised.cost > planningBudget && revised.cost > plan.cost ->
+                "Would put the crew plan ₹${revised.cost - planningBudget}L above target."
+            investment == CraftInvestment.IN_HOUSE -> "Wages are paid through studio payroll."
+            else -> "Booking locks the supplier and fee."
         }
-        if (market.requiresOwnedCrew && roles.size == 1 && roles.single() in market.exemptions) {
-            EmpireGameplayAction("Skip for this story",
-                "Your story and genres do not need this craft. Skipping costs nothing and leaves it out of the craft score.",
-                onClick = { onAssign(roles, CraftInvestment.EXEMPT) })
-        }
-        if (market.itemized && roles.all { it in contractedTalentCrafts }) {
-            Text("Already covered by your cast or director contract.")
-        }
-        CraftInvestment.sourceOptions.filter { !market.itemized || roles.none { it in contractedTalentCrafts } }.forEach { investment ->
-            val quotes = roles.map { plan.quote(it, investment, market) }
-            val allAvailable = quotes.all { it != null }
-            val amount = quotes.sumOf { it?.fee ?: 0 }
-            val supplier = quotes.singleOrNull()?.supplier
-            val canBook = allAvailable && plan.assign(stage, roles, investment, craftBudget, market) != null
-            val score = roles.map { market.qualitySignal(it, investment) }.average().toInt()
-            val rating = difficulty.planningRating(score)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FilterChip(
-                    selected = roles.all { plan.assignments[it] == investment },
-                    onClick = { onAssign(roles, investment) },
-                    enabled = canBook,
-                    label = {
-                        Column {
-                            Text(if (allAvailable) listOfNotNull(investment.sourceLabel, "₹${amount}L", rating).joinToString(" · ")
-                                else "${investment.sourceLabel} unavailable")
-                            if (supplier != null) Text(supplier, style = MaterialTheme.typography.labelSmall)
-                        }
-                    },
-                )
-                val availability = when {
-                    !allAvailable && investment == CraftInvestment.IN_HOUSE && market.requiresOwnedCrew ->
-                        "This role needs studio staff who are free for the booking. Check your staff and other films."
-                    !allAvailable -> "No supplier is available for this booking."
-                    !canBook -> "The budget or stage crew capacity prevents this assignment."
-                    else -> "Available to book now for the selected stage."
-                }
-                val terms = if (investment == CraftInvestment.IN_HOUSE) {
-                    "No movie rental charge. Wages and overhead are paid through monthly studio accounts."
-                } else {
-                    "Accepting locks the supplier and movie-specific fee. Open quotes refresh weekly."
-                }
-                EmpireHelpIcon(investment.sourceLabel,
-                    "$availability Cost ₹${amount}L. " + (rating?.let { "$it. " } ?: "") + terms)
-            }
-        }
+        Text(reason, style = MaterialTheme.typography.bodySmall,
+            color = if (!allowed && !selected) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

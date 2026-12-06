@@ -43,6 +43,15 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
     )
 }
 
+internal fun Save.blockedCrewRoles(): Set<FilmCraft> {
+    val movie = pending ?: return emptySet()
+    if (crafts.none { (role, source) -> role.stage.ordinal == stage && source == CraftInvestment.IN_HOUSE }) return emptySet()
+    val market = resourceMarket(movie)
+    return crafts.filter { (role, source) ->
+        role.stage.ordinal == stage && source == CraftInvestment.IN_HOUSE && market.conflictsWithBookings(role, crafts)
+    }.keys
+}
+
 internal fun Save.reserveStageCrew(): Save {
     val movie = pending ?: return this
     val phase = CraftStage.entries[stage]

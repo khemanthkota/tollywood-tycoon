@@ -84,7 +84,7 @@ internal data class CraftStaff(
     }
 
     private fun CraftStaffRole.worksOn(assignments: Map<FilmCraft, CraftInvestment>): Boolean =
-        assignments[craft] == CraftInvestment.IN_HOUSE || assignments[craft] == CraftInvestment.FREELANCE
+        assignments[craft] == CraftInvestment.IN_HOUSE
 
     fun recruit(role: CraftStaffRole, availableLakh: Long, managerSalaries: Int, day: Int = 0): StaffChange? {
         val payroll = managerSalaries + salaries

@@ -57,7 +57,6 @@ internal data class CraftQuoteMarket(
     fun qualitySignal(role: FilmCraft, source: CraftInvestment): Int =
         quoteQuality(role, source) + when (source) {
             CraftInvestment.IN_HOUSE -> (specialists[role]?.qualityBonus ?: 0) + craftAssets.bonus(role)
-            CraftInvestment.FREELANCE -> specialists[role]?.qualityBonus ?: 0
             else -> 0
         }
 
@@ -72,14 +71,17 @@ internal data class CraftQuoteMarket(
         74 + (if (role in genreNeeds) 6 + storyComplexity.coerceAtMost(4) else 0) +
             if (directorSkill >= 78 && role.weight >= 7) 3 else 0
 
-    fun canReserve(role: FilmCraft, assignments: Map<FilmCraft, CraftInvestment>): Boolean {
-        if (role in parkedBookings) return false
-        if (requiresOwnedCrew) return role in specialists
+    fun canReserve(role: FilmCraft, assignments: Map<FilmCraft, CraftInvestment>): Boolean =
+        !conflictsWithBookings(role, assignments) && (!requiresOwnedCrew || role in specialists)
+
+    fun conflictsWithBookings(role: FilmCraft, assignments: Map<FilmCraft, CraftInvestment>): Boolean {
+        if (role in parkedBookings) return true
+        if (requiresOwnedCrew) return false
         val department = EmpireManagers.department(role)
         fun sameCrew(craft: FilmCraft) = craft.stage == role.stage && EmpireManagers.department(craft) == department
         val used = parkedBookings.count(::sameCrew) +
             assignments.count { (craft, source) -> source == CraftInvestment.IN_HOUSE && sameCrew(craft) }
-        return used <= EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY
+        return used > EmpireProductionCrafts.IN_HOUSE_DEPARTMENT_CAPACITY
     }
 
     companion object {
@@ -161,6 +163,43 @@ internal data class CraftSourcingPlan(
         val suitable = options.filter { market.qualitySignal(role, it) >= market.qualityTarget(role) }
         return suitable.minByOrNull { quote(role, it, market)?.fee ?: Int.MAX_VALUE }
             ?: options.maxByOrNull { market.qualitySignal(role, it) }
+    }
+
+    // Build a preview only. The caller must explicitly accept replacements and their exact quotes.
+    fun optimize(stage: CraftStage, budget: Long, filmBudget: Int, market: CraftQuoteMarket): CraftSourcingPlan {
+        val cap = if (market.requiresOwnedCrew) budget else minOf(budget, maxOf(cost.toLong(), filmBudget.toLong() / 6))
+        val remaining = FilmCraft.entries.filter { it.stage.ordinal >= stage.ordinal }.sortedByDescending { it.weight }
+        var plan = this
+        for (role in remaining.filter { it in assignments }) {
+            val cheapest = plan.optimizationOptions(stage, role, Long.MAX_VALUE, market).firstOrNull() ?: continue
+            if (cheapest.cost < plan.cost) plan = cheapest
+        }
+        for (role in remaining) {
+            val current = plan.assignments[role]
+            if (current == null || (current == CraftInvestment.IN_HOUSE && !market.canReserve(role, plan.assignments))) {
+                plan = plan.optimizationOptions(stage, role, cap, market).firstOrNull() ?: plan
+            }
+        }
+        return plan
+    }
+
+    private fun optimizationOptions(
+        stage: CraftStage,
+        role: FilmCraft,
+        budget: Long,
+        market: CraftQuoteMarket,
+    ): List<CraftSourcingPlan> {
+        val sources = when {
+            market.itemized && role in contractedTalentCrafts -> listOf(CraftInvestment.CONTRACTED_TALENT)
+            market.requiresOwnedCrew && role in market.exemptions -> listOf(CraftInvestment.EXEMPT)
+            else -> CraftInvestment.sourceOptions
+        }
+        return sources.mapNotNull { source ->
+            val revised = assign(stage, listOf(role), source, budget, market) ?: return@mapNotNull null
+            revised.takeIf { source != CraftInvestment.IN_HOUSE || market.canReserve(role, revised.assignments) }
+        }.sortedWith(compareBy<CraftSourcingPlan> { it.cost }
+            .thenBy { it.assignments[role] != assignments[role] }
+            .thenByDescending { market.qualitySignal(role, it.assignments.getValue(role)) })
     }
 
     fun autoPlan(stage: CraftStage, budget: Long, filmBudget: Int, market: CraftQuoteMarket): CraftSourcingPlan {
