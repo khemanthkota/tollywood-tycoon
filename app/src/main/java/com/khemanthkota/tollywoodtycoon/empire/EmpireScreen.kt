@@ -2027,7 +2027,33 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         Text("Studio financing",style=MaterialTheme.typography.titleLarge)
         Text("Outstanding: ₹${save.loans.sumOf { it.outstanding }} lakh • Unpaid interest: ₹${save.overdue} lakh")
-        save.loans.forEach { loan -> Text("₹${loan.outstanding} lakh • ${loan.annualRateBps/100.0}% APR • ${loan.monthsRemaining} months") }
+        save.loans.forEach { loan ->
+            Text("₹${loan.outstanding} lakh • ${loan.annualRateBps/100.0}% APR • ${loan.monthsRemaining} months")
+            val ledger = FinanceLedger(c.cash, save.loans, save.overdue)
+            var extensionOpen by remember(loan.id) { mutableStateOf(false) }
+            val offers = listOf(6, 12, 24).mapNotNull { months ->
+                ledger.restructure(loan.id, months)?.let { months to it }
+            }
+            OutlinedButton(enabled = offers.isNotEmpty(), onClick = { extensionOpen = true }) { Text("Reduce monthly payment") }
+            if (extensionOpen) AlertDialog(
+                onDismissRequest = { extensionOpen = false },
+                title = { Text("Extend bank loan") },
+                text = { Column {
+                    Text("Current next bank bill: ₹${ledger.nextPaymentDue()}L")
+                    Text("Interest rises by 2 percentage points. Total interest may increase. Existing overdue bills remain due.")
+                    offers.forEach { (months, revised) ->
+                        TextButton(onClick = {
+                            val updated = save.copy(loans = revised.loans)
+                            if (store.write(updated, reason = "Loan restructuring")) {
+                                save = updated
+                                extensionOpen = false
+                            } else error = "Save failed."
+                        }) { Text("+$months months · Next bank bill ₹${revised.nextPaymentDue()}L") }
+                    }
+                } },
+                confirmButton = { TextButton(onClick = { extensionOpen = false }) { Text("Cancel") } }
+            )
+        }
         if(c.completed>=3) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             listOf(50,100,250).forEach { amount ->
                 Button(enabled=pending==null && c.credibility>=40 && amount<=c.cash.toLong()*c.credibility/100-save.loans.sumOf { it.outstanding.toLong() },onClick={
