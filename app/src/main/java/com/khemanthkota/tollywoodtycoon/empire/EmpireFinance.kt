@@ -37,14 +37,25 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
         return copy(cash = cash + amount.toInt(), loans = loans + StudioLoan(id, amount.toInt(), amount.toInt(), rate, 12))
     }
 
+    internal fun nextPaymentDue(): Long = overdue.coerceAtLeast(0).toLong() +
+        loans.sumOf { it.principalDue() + it.interestDue() }
+
+    private fun StudioLoan.principalDue(): Long {
+        val periods = monthsRemaining.coerceAtLeast(1)
+        return (outstanding.toLong() + periods - 1) / periods
+    }
+
+    private fun StudioLoan.interestDue(): Long =
+        (outstanding.toLong() * annualRateBps + 119999) / 120000
+
     fun month():FinanceLedger {
         val overduePayment = minOf(overdue.coerceAtLeast(0), cash.coerceAtLeast(0))
         var balance = cash - overduePayment
         var arrears = overdue - overduePayment
         val next=loans.map { loan ->
             if(loan.outstanding==0) loan else {
-                val principal=(loan.outstanding.toLong()+loan.monthsRemaining.coerceAtLeast(1)-1)/loan.monthsRemaining.coerceAtLeast(1)
-                val interest=(loan.outstanding.toLong()*loan.annualRateBps+119999)/120000
+                val principal = loan.principalDue()
+                val interest = loan.interestDue()
                 val paid=minOf(balance.coerceAtLeast(0).toLong(),principal+interest)
                 balance-=paid.toInt()
                 arrears+=(interest-paid).coerceAtLeast(0).toInt()

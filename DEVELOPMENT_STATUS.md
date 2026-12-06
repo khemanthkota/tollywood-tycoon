@@ -11,6 +11,13 @@
 - The expanded first-film matrix completed 10,000 seeded scenarios with no cash or invoice reconciliation failures. 5,315 films were profitable, with profitability ranging from 9% to 92% across difficulty and strategy combinations. The marketplace tests verified 500 rotating stories and 100 per genre.
 - Coverage pending includes the tester save, on-device reload and repeat-settlement checks, 1/5/10/25-year end-to-end careers and the four-game tester triage. Empire-named bundled image files total 3,683,126 bytes across 103 resources. The asset cap automation and poster simplification remain open.
 
+## Issue #41 — Financial validation and career checkpoints
+
+- The game clock and premiere use the same settlement functions as the simulator. Successful transitions save the game and its cash journal together. The persistence guard rejects replay from a stale snapshot, and the production model rejects a repeat close for a posted date or a second settlement for a released film.
+- Discretionary spending accounts for the full bank installment, previous bills, scheduled payroll and its annual bonus, and estimated tax. Talent agreements distinguish the signing fee from the per-film rate, respect reserves, and can be renewed after expiry without reusing their ID.
+- One seeded career per difficulty used affordable casting and crews, scheduled releases, and selected the strongest available modeled OTT offer. Each run reached years 1, 5, 10 and 25 with 3, 16, 33 and 84 releases respectively. The test reconciles every day and premiere, rejects duplicate posts, and checks committed production funding. A separate targeted scenario covers bridge eligibility and a concurrent film through month-end and premiere.
+- At year 25 Easy ended with 83 profitable releases and ₹33,805L cash, Normal with 82 and ₹29,718L, and Expert with 78 and ₹25,383L. No run needed to delay a film for cash. These results describe a guided policy on one seed per difficulty. Player-facing balance still needs validation under more varied choices.
+
 ## Completed
 
 - APK source checkpoint `c082b03` includes the available-cash header, finance dashboard, story-aware supporting cast, supplier quotes, and Learning Center.

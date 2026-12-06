@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,6 +12,34 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ManualTestingFinanceStoreTest {
+    @Test fun daySettlementPostsOnlyOnceAcrossRetryAndConcurrentReload() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val slot = "finance-clock-replay"
+        val prefs = empireCareerPreferences(context, slot)
+        try {
+            val first = CareerStore(context, slot)
+            assertTrue(first.write(Save(career = Career(cash = 1000, seed = 42), gameDay = 30,
+                streamingPayments = listOf(StreamingPayment("Film", "Network", 31, 80)))))
+            val before = first.load()
+            val concurrent = CareerStore(context, slot)
+            val stale = concurrent.load()
+            val day = checkNotNull(before.settleStudioDay(31))
+            val duplicate = checkNotNull(stale.settleStudioDay(31))
+            assertTrue(first.writeFinancialTransition(before, day.save, day.cashMovements))
+            assertFalse(first.writeFinancialTransition(before, day.save, day.cashMovements))
+            assertFalse(concurrent.writeFinancialTransition(stale, duplicate.save, duplicate.cashMovements))
+
+            val reloaded = CareerStore(context, slot)
+            val saved = reloaded.load()
+            assertEquals(1080, saved.career.cash)
+            assertTrue(saved.streamingPayments.isEmpty())
+            assertNull(saved.settleStudioDay(31))
+            assertEquals(listOf(CashMovement(31, "Streaming payments collected", 80)), reloaded.journal.movements)
+        } finally {
+            prefs.edit().remove("career").commit()
+        }
+    }
+
     @Test fun lockedCraftFeesAndSuppliersSurviveAndroidJsonRoundTrip() {
         val fees = mapOf(FilmCraft.DIRECTION to 17)
         val suppliers = mapOf(FilmCraft.DIRECTION to "Jubilee Technical Services")

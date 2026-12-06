@@ -6,9 +6,7 @@ internal data class ProductionReserves(
     val parkedFilms: Long,
     val cash: Int,
     val operating: Long,
-) {
-    val requiredAfterSettlement: Long get() = payroll.toLong() + loans + parkedFilms + operating
-}
+)
 
 internal fun Save.activeCommitment(): Long =
     pending?.commitment("active", crafts, response)?.total ?: 0L
@@ -29,30 +27,33 @@ internal fun Save.bridgeLoan(id: String, additionalCost: Long = 0): FinanceLedge
 }
 
 internal fun Save.projectedCashAtPremiere(day: Int, filmCommitment: Long): Long {
-    var cash = career.cash.toLong() - filmCommitment - parkedCommitments()
+    var cash = career.cash.toLong() - filmCommitment - parkedCommitments() - accounts.arrears
     cash += streamingPayments.filter { it.dueDay <= day }.sumOf { it.amount.toLong() }
     var debt = FinanceLedger(Int.MAX_VALUE, loans, overdue)
-    var business = accounts
+    var business = accounts.copy(arrears = 0)
     val salaries = managers.sumOf { it.salary } + craftStaff.salaries
     for (date in gameDay + 1..day) {
         if (!BusinessCalendar.monthBoundary(date)) continue
-        val close = BusinessCalendar.closeDay(date, Int.MAX_VALUE, business, salaries,
-            operatingExpense = monthlyOperatingCosts(date).total + monthlyTheaterBills(date))
-        val payment = debt.copy(cash = Int.MAX_VALUE).month()
-        cash -= (Int.MAX_VALUE.toLong() - close.cash) + (Int.MAX_VALUE.toLong() - payment.cash)
-        business = close.accounts
-        debt = payment
+        val charges = BusinessCalendar.charges(date, business, salaries,
+            monthlyOperatingCosts(date).total + monthlyTheaterBills(date))
+        cash -= charges.total + debt.nextPaymentDue()
+        business = business.copy(taxableProfit = if (date % 365 == 0) 0 else charges.taxableResult)
+        debt = debt.copy(cash = Int.MAX_VALUE).month()
     }
     return cash
 }
 
+internal fun Save.upcomingBusinessCharges(day: Int): BusinessCharges =
+    BusinessCalendar.charges(day, accounts, managers.sumOf { it.salary } + craftStaff.salaries,
+        monthlyOperatingCosts(day).total + monthlyTheaterBills(day))
+
 internal fun Save.productionReserves(): ProductionReserves {
-    val payroll = BusinessCalendar.employeeCost(managers.sumOf { it.salary } + craftStaff.salaries, false)
-    val loan = (career.cash.toLong() - FinanceLedger(career.cash, loans, overdue).month().cash).coerceAtLeast(0)
+    val loan = FinanceLedger(career.cash, loans, overdue).nextPaymentDue()
     val parked = parkedCommitments()
     val nextMonth = (gameDay + 1..gameDay + 32).first(BusinessCalendar::monthBoundary)
-    val operating = monthlyOperatingCosts(nextMonth).total + monthlyTheaterBills(nextMonth)
-    return ProductionReserves(payroll, loan, parked,
+    val charges = upcomingBusinessCharges(nextMonth)
+    val operating = charges.total - charges.payroll
+    return ProductionReserves(charges.payroll, loan, parked,
         (career.cash.toLong() - loan - parked - operating).coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), operating)
 }
 

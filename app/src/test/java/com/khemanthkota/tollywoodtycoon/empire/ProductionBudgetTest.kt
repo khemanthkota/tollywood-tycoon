@@ -75,7 +75,43 @@ class ProductionBudgetTest {
         assertEquals(before.loans, after.loans)
         assertEquals(before.operating, after.operating)
         assertEquals(before.cash - 500, after.cash)
-        assertEquals(500L, after.requiredAfterSettlement - before.requiredAfterSettlement)
+    }
+
+    @Test fun expiredTalentAgreementCanRenewWithoutSpendingReservedBills() {
+        val talent = Talent.NEWCOMER
+        val career = Career(cash = 500, completed = 5, seed = 42)
+        val base = Save(career = career)
+        val signed = requireNotNull(base.signMultiFilmAgreement(talent, "first"))
+        val signingFee = talent.fee / 2
+        assertEquals(career.cash - signingFee, signed.career.cash)
+        assertEquals(talent.fee * 80 / 100, signed.contracts.single().fee)
+        assertNull(signed.signMultiFilmAgreement(talent, "another"))
+
+        val expired = signed.copy(gameDay = signed.contracts.single().expiresDay)
+        val renewed = requireNotNull(expired.signMultiFilmAgreement(talent, "renewed"))
+        assertEquals(listOf("first", "renewed"), renewed.contracts.map { it.id })
+        assertEquals(signed.career.cash - signingFee, renewed.career.cash)
+        val withBills = expired.copy(career = career.copy(cash = signingFee),
+            accounts = BusinessAccounts(arrears = 1))
+        assertNull(withBills.signMultiFilmAgreement(talent, "unfunded"))
+    }
+
+    @Test fun yearEndReserveIncludesFullBankPaymentBonusTaxAndPriorBills() {
+        val save = newStudioSave(42).copy(
+            gameDay = 364,
+            career = Career(cash = 200, seed = 42),
+            accounts = BusinessAccounts(taxableProfit = 101, arrears = 6),
+            managers = listOf(StudioManager("floor", Department.PRODUCTION, 75, 85, 20)),
+            loans = listOf(StudioLoan("bank", 130, 130, 1200, 1)),
+            overdue = 5,
+        )
+        val reserves = save.productionReserves()
+        assertEquals(43, reserves.payroll)
+        assertEquals(137L, reserves.loans)
+        // One lakh in utilities, 14 in annual taxes, and 6 previously unpaid.
+        assertEquals(21L, reserves.operating)
+        assertEquals(137L, save.copy(career = save.career.copy(cash = 42)).productionReserves().loans)
+        assertEquals(0, save.copy(career = save.career.copy(cash = 42)).productionReserves().cash)
     }
 
     @Test fun monthlyTheaterBillsAndPayrollProtectBothFilmsWithoutBlockingPremiere() {

@@ -1,0 +1,100 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+internal data class StudioDaySettlement(val save: Save, val cashMovements: List<Pair<String, Long>>)
+
+internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
+    if (day.toLong() != gameDay.toLong() + 1 || hasBlockingProductionEvent()) return null
+    val settlement = settleStreaming(streamingPayments, day)
+    var filmReceipts = 0
+    val earnedBonuses = mutableListOf<StreamingPayment>()
+    var credibility = career.credibility
+    var genreHits = career.genreHits
+    val forecast = ReleaseSeasonPlanner.year(day / 365, "Telugu", 0).forecast(day, "Telugu", 60, 100)
+    val screenAllocations = LiveDistribution.screensFor(history, day, forecast.availableScreens,
+        theaters.count { it.operating(day) })
+    val films = history.mapIndexed { index, previous ->
+        val run = previous.exhibition
+        if (run == null || run.complete) previous
+        else {
+            val theatrical = run.collect(previous, day, screenAllocations[index])
+            filmReceipts = Math.addExact(filmReceipts, theatrical.revenue - previous.revenue)
+            val recognition = theatrical.recognizeTheatricalOttBonus()
+            recognition.payment?.let(earnedBonuses::add)
+            val collected = recognition.film
+            val genre = collected.genre
+            val earnedHit = if (run.distribution != null) collected.exhibition?.complete == true
+                else !EmpireMastery.isHit(previous)
+            if (genre != null && earnedHit && EmpireMastery.isHit(collected)) {
+                genreHits = genreHits + (genre to ((genreHits[genre] ?: 0) + 1))
+            }
+            if (collected.exhibition?.complete == true) {
+                credibility = (credibility + if (collected.profit >= 0) 4 else -5).coerceIn(0, 100)
+            }
+            collected
+        }
+    }
+    val reserved = parkedCommitments() + activeCommitment()
+    val ownFilm = history.any { it.actualReleaseDay >= 0 && day - it.actualReleaseDay in 1..28 && it.gross > 0 }
+    val occupancy = StudioEvents.occupancy(forecast.occupancy, ownFilm, forecast.rivals.size)
+    var relations = relationships
+    var gifts = 0
+    if (managers.isNotEmpty()) {
+        val birthdays = StudioEvents.birthdays(day).filter { talent ->
+            talentRoster.isAvailable(talent, career.completed) &&
+                (talent.specialty == null || talent.name in relationships.scores)
+        }
+        for (talent in birthdays) {
+            if (StudioEvents.managerGift(career.cash - gifts, reserved, relations.score(talent.name))) {
+                gifts += 5
+                relations = relations.gift(talent.name, 5)
+            }
+        }
+    }
+    val theaterNet = theaters.sumOf { it.dailyMargin(day, occupancy, ownFilm) }
+    val theaterReceipts = theaterNet.coerceAtLeast(0)
+    val theaterBills = monthlyTheaterBills(day) + (-theaterNet.toLong()).coerceAtLeast(0)
+    val assets = closeStudioFacilities(owned, day).assets
+    val operatingCosts = monthlyOperatingCosts(day)
+    val bonusCash = Math.toIntExact(earnedBonuses.filter { it.dueDay <= day }.sumOf { it.amount.toLong() })
+    val queuedBonuses = earnedBonuses.filter { it.dueDay > day }
+    val streamingCash = Math.addExact(settlement.received, bonusCash)
+    val business = BusinessCalendar.closeDay(
+        day = day,
+        cash = Math.toIntExact(career.cash.toLong() + streamingCash + filmReceipts + theaterReceipts - gifts),
+        accounts = accounts.record(theaterReceipts.toLong() + filmReceipts + earnedBonuses.sumOf { it.amount.toLong() }),
+        salaries = managers.sumOf { it.salary } + craftStaff.salaries,
+        reserved = reserved,
+        operatingExpense = operatingCosts.total + theaterBills,
+    )
+    val closingMonth = BusinessCalendar.monthBoundary(day)
+    val finance = FinanceLedger(business.cash, loans, overdue)
+    val monthly = if (closingMonth) {
+        val available = (business.cash.toLong() - reserved).coerceAtLeast(0).toInt()
+        val paid = FinanceLedger(available, loans, overdue).month()
+        FinanceLedger(Math.addExact(business.cash - available, paid.cash), paid.loans, paid.overdue)
+    } else finance
+    val (rivals, rivalReleases) = if (closingMonth) {
+        StudioEvents.settleRivalMonth(career.rivals, day, career.seed, rosterSeed,
+            form = this::talentCareerForm, lastLeadFee = this::lastPaidLeadFee)
+    } else {
+        career.rivals to emptyList()
+    }
+    val updated = copy(
+        history = films, relationships = relations, owned = assets, gameDay = day,
+        streamingPayments = settlement.remaining + queuedBonuses, accounts = business.accounts,
+        loans = monthly.loans, overdue = monthly.overdue, rivalFilmCredits = rivalFilmCredits + rivalReleases,
+        career = career.copy(cash = monthly.cash, credibility = credibility, genreHits = genreHits, rivals = rivals),
+    )
+    val cashMovements = listOf(
+        "Streaming payments collected" to streamingCash.toLong(),
+        "Theatrical receipts" to filmReceipts.toLong(),
+        "Theater operations" to theaterReceipts.toLong(),
+        "Talent gifts" to -gifts.toLong(),
+        "Salaries and benefits paid" to -business.payrollPaid,
+        "Annual tax paid" to -business.taxPaid,
+        "Studio operations paid" to -business.facilityPaid,
+        "Previous bills paid" to -business.arrearsPaid,
+        "Loan repayment" to (monthly.cash.toLong() - business.cash),
+    )
+    return StudioDaySettlement(OttValuation.reprice(updated), cashMovements)
+}

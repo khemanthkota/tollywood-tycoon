@@ -32,8 +32,8 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
     val assets = save.craftAssets.liquidationValue + save.owned.sumOf { it.value.toLong() } + save.theaters.sumOf { StudioEvents.resale(it).toLong() }
     val production = save.activeCommitment() + save.parkedCommitments()
     val nextMonth = (save.gameDay + 1..save.gameDay + 32).first(BusinessCalendar::monthBoundary)
-    val nextLoanPayment = save.career.cash.toLong() -
-        FinanceLedger(save.career.cash, save.loans, save.overdue).month().cash
+    val nextLoanPayment = FinanceLedger(save.career.cash, save.loans, save.overdue).nextPaymentDue()
+    val upcomingCharges = save.upcomingBusinessCharges(nextMonth)
     val studioCosts = save.monthlyOperatingCosts(nextMonth)
     val nextTheaterBills = save.monthlyTheaterBills(nextMonth)
     var report by remember { mutableStateOf("Balance") }
@@ -67,17 +67,19 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
                     Text("Films ${save.career.completed} · Credibility ${save.career.credibility} · Audience ${save.career.audience}")
                     Text("Upcoming bills", style = MaterialTheme.typography.titleSmall)
                     Text("Payroll ₹${payroll}L · ${empireCalendarDate(nextMonth)}")
-                    if (nextLoanPayment > 0) Text("Estimated bank payment ₹${nextLoanPayment}L · ${empireCalendarDate(nextMonth)}")
+                    if (nextLoanPayment > 0) Text("Bank payment due ₹${nextLoanPayment}L · ${empireCalendarDate(nextMonth)}")
                     if (studioCosts.total > 0) {
                         Text("Studio operations ₹${studioCosts.total}L · ${empireCalendarDate(nextMonth)}")
                         Text("Maintenance ₹${studioCosts.maintenance}L · Utilities ₹${studioCosts.utilities}L · Insurance ₹${studioCosts.insurance}L",
                             style = MaterialTheme.typography.bodySmall)
                     }
                     if (nextTheaterBills > 0) Text("Theater operating bills ₹${nextTheaterBills}L · ${empireCalendarDate(nextMonth)}")
+                    if (upcomingCharges.tax > 0) Text("Estimated annual tax ₹${upcomingCharges.tax}L · ${empireCalendarDate(nextMonth)}")
+                    if (upcomingCharges.arrears > 0) Text("Unpaid studio bills ₹${upcomingCharges.arrears}L")
                     save.streamingPayments.sortedBy { it.dueDay }.take(5).forEach {
                         Text("${empireCalendarDate(it.dueDay)} · ${it.buyer} owes ₹${it.amount}L for ${it.film}")
                     }
-                    EmpireInfo("Available cash", "Cash you can spend after reserving production commitments, payroll and loan payments. A signed ₹200L streaming deal remains a receivable until the platform pays.")
+                    EmpireInfo("Available cash", "Cash you can spend after reserving production commitments and scheduled bills. A signed ₹200L streaming deal remains a receivable until the platform pays.")
                 }
                 "Monthly" -> {
                     CashStatement("Current month", journal.statement { CashJournal.month(it) == month })
