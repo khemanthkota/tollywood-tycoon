@@ -83,6 +83,11 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
                 }
                 "Monthly" -> {
                     CashStatement("Current month", journal.statement { CashJournal.month(it) == month })
+                    val rentalEntries = journal.movements.filter { it.reason == "Automatic asset rentals" || it.reason == "Facility rental" }
+                    Text("Rental receipts this month ₹${rentalEntries.filter { CashJournal.month(it.day) == month }.sumOf { it.amount }}L")
+                    if (lastCompletedMonth >= 0) Text("Previous month rental receipts ₹${rentalEntries.filter { CashJournal.month(it.day) == lastCompletedMonth }.sumOf { it.amount }}L")
+                    Text("Active rental bookings ${save.owned.count { it.owner == "player" && it.renter != null && it.bookedUntil > save.gameDay }}")
+                    Text("Rental receipts are gross income, before maintenance and tax.", style = MaterialTheme.typography.bodySmall)
                     if (lastCompletedMonth >= 0) CashStatement("Previous month", journal.statement {
                         CashJournal.month(it) == lastCompletedMonth
                     })
