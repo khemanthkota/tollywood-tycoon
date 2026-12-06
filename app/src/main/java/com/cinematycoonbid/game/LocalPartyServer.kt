@@ -434,7 +434,9 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     internal fun handlePartyMessage(connection: WebSocket, message: JSONObject) {
         if (!triviaHandle(connection, message) && !codeHandle(connection, message)) handleAuctionMessage(connection, message)
     }
-    fun start():String = synchronized(this) {
+    private val lifecycleLock = Any()
+
+    fun start():String = synchronized(lifecycleLock) {
         if(!running) {
             try {
                 http.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
@@ -449,7 +451,19 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         }
         return address() ?: ""
     }
-    fun stop() = synchronized(this) { if(running){socket.stop(1000);http.stop();running=false};reset();codeReset();triviaReset() }
+    fun stop() = synchronized(lifecycleLock) {
+        if (running) {
+            // The WebSocket close callback acquires the room-state lock.
+            socket.stop(1000)
+            http.stop()
+            running = false
+        }
+        synchronized(this) {
+            reset()
+            codeReset()
+            triviaReset()
+        }
+    }
     fun address():String? {
         val interfaces=NetworkInterface.getNetworkInterfaces() ?: return null
         for(n in interfaces) {
