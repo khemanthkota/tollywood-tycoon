@@ -53,15 +53,32 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
     val theaterNet = theaters.sumOf { it.dailyMargin(day, occupancy, ownFilm) }
     val theaterReceipts = theaterNet.coerceAtLeast(0)
     val theaterBills = monthlyTheaterBills(day) + (-theaterNet.toLong()).coerceAtLeast(0)
-    val assets = closeStudioFacilities(owned, day).assets
+    val releasedAssets = closeStudioFacilities(owned, day).assets
+    val rentalBase = AssetEconomy(releasedAssets, career.rivals.associate { it.name to it.cash } + ("player" to career.cash))
+    // Conservative policy: only book when no active or parked production exists.
+    // Check weekly, with deterministic demand so reloading cannot reroll offers.
+    val rentalResult = if (pending == null && slots.movies.isEmpty() && day % 7 == 0) {
+        val offers = releasedAssets.filter { it.owner == "player" && it.debt == 0 && it.renter == null }
+            .filter { kotlin.random.Random(career.seed xor day xor it.id.hashCode()).nextInt(100) < 40 }
+            .mapNotNull { asset ->
+                rentalBase.rentalQuote(asset, day, 10)?.let {
+                    AutomaticRentalOffer(asset.id, it.renter, it.days, it.fee)
+                }
+            }
+        rentalBase.autoRentIdle("player", day, offers,
+            releasedAssets.associate { it.id to (day + 10) })
+    } else rentalBase
+    val assets = rentalResult.assets
+    val rentalReceipts = rentalResult.balances.getValue("player").toLong() - career.cash
+    val fundedRivals = career.rivals.map { it.copy(cash = rentalResult.balances[it.name] ?: it.cash) }
     val operatingCosts = monthlyOperatingCosts(day)
     val bonusCash = Math.toIntExact(earnedBonuses.filter { it.dueDay <= day }.sumOf { it.amount.toLong() })
     val queuedBonuses = earnedBonuses.filter { it.dueDay > day }
     val streamingCash = Math.addExact(settlement.received, bonusCash)
     val business = BusinessCalendar.closeDay(
         day = day,
-        cash = Math.toIntExact(career.cash.toLong() + streamingCash + filmReceipts + theaterReceipts - gifts),
-        accounts = accounts.record(theaterReceipts.toLong() + filmReceipts + earnedBonuses.sumOf { it.amount.toLong() }),
+        cash = Math.toIntExact(career.cash.toLong() + streamingCash + filmReceipts + theaterReceipts + rentalReceipts - gifts),
+        accounts = accounts.record(theaterReceipts.toLong() + rentalReceipts + filmReceipts + earnedBonuses.sumOf { it.amount.toLong() }),
         salaries = managers.sumOf { it.salary } + craftStaff.salaries,
         reserved = reserved,
         operatingExpense = operatingCosts.total + theaterBills,
@@ -74,10 +91,10 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
         FinanceLedger(Math.addExact(business.cash - available, paid.cash), paid.loans, paid.overdue)
     } else finance
     val (rivals, rivalReleases) = if (closingMonth) {
-        StudioEvents.settleRivalMonth(career.rivals, day, career.seed, rosterSeed,
+        StudioEvents.settleRivalMonth(fundedRivals, day, career.seed, rosterSeed,
             form = this::talentCareerForm, lastLeadFee = this::lastPaidLeadFee)
     } else {
-        career.rivals to emptyList()
+        fundedRivals to emptyList()
     }
     val updated = copy(
         history = films, relationships = relations, owned = assets, gameDay = day,
@@ -89,6 +106,7 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
         "Streaming payments collected" to streamingCash.toLong(),
         "Theatrical receipts" to filmReceipts.toLong(),
         "Theater operations" to theaterReceipts.toLong(),
+        "Automatic asset rentals" to rentalReceipts,
         "Talent gifts" to -gifts.toLong(),
         "Salaries and benefits paid" to -business.payrollPaid,
         "Annual tax paid" to -business.taxPaid,
