@@ -268,11 +268,12 @@ class EmpireGameplayTest {
 private fun saveGameplayScreenshot(name: String) {
     val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
     instrumentation.waitForIdleSync()
-    val image = instrumentation.uiAutomation.takeScreenshot() ?: return
-    val folder = java.io.File(instrumentation.targetContext.getExternalFilesDir(null), "empire-screenshots")
-    folder.mkdirs()
-    java.io.File(folder, "$name.png").outputStream().use {
-        image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+    val location = "/data/local/tmp/empire-screenshots"
+    fun shell(command: String) {
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            instrumentation.uiAutomation.executeShellCommand(command),
+        ).use { it.readBytes() }
     }
-    image.recycle()
+    shell("mkdir -p $location")
+    shell("screencap -p $location/$name.png")
 }

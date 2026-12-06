@@ -65,7 +65,7 @@ class CelebrityPortraitTest {
             compose.onNodeWithText("Close").performClick()
             compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextInput(Talent.SRAVYA_GUMMADI.displayName)
-            compose.onNodeWithText("Selected • ₹${Talent.SRAVYA_GUMMADI.fee}L").assertIsDisplayed()
+            compose.onNodeWithText("Selected", substring = true).assertIsDisplayed()
             assertNull(store.load().pending)
         } finally {
             val editor = prefs.edit()

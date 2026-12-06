@@ -38,7 +38,7 @@ jobs:
             bash gradlew :app:connectedDebugAndroidTest --stacktrace;
             result=$?;
             mkdir -p app/build/empire-screenshots;
-            adb pull /sdcard/Android/data/com.cinematycoonbid.game/files/empire-screenshots app/build/ || true;
+            adb pull /data/local/tmp/empire-screenshots app/build/ || true;
             exit "$result"
       - uses: actions/upload-artifact@v4
         if: always()
