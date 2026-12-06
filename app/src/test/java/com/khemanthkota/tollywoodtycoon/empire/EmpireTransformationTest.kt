@@ -75,4 +75,14 @@ class EmpireTransformationTest {
         assertEquals(economy, economy.copy(balances = mapOf("player" to 42, "Rival" to 0))
             .autoRentIdle("player", 9, offers, reservations).copy(balances = economy.balances))
     }
+
+    @Test fun automaticRentalOptOutAndProductionStartProtection() {
+        val camera = StudioAsset("camera", "digital4k", "player", 60, autoRental = false)
+        val economy = AssetEconomy(listOf(camera), mapOf("player" to 42, "Rival" to 200))
+        assertEquals(economy, economy.autoRentIdle("player", 9,
+            listOf(AutomaticRentalOffer("camera", "Rival", 10, 6)), mapOf("camera" to 19)))
+        val booked = camera.copy(renter = "Rival", bookedUntil = 19)
+        assertEquals(19, Save(owned = listOf(booked), gameDay = 9).rentalBlockedUntil())
+        assertNull(Save(owned = listOf(booked), gameDay = 19).rentalBlockedUntil())
+    }
 }
