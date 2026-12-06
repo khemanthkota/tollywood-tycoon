@@ -13,7 +13,6 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.WindowManager
 import android.content.Intent
-import android.net.Uri
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.speech.tts.TextToSpeech
@@ -28,8 +27,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.set
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.khemanthkota.tollywoodtycoon.R
 
 class MainActivity : ComponentActivity() {
 
@@ -38,7 +41,7 @@ class MainActivity : ComponentActivity() {
     private var lastGameUrl: String? = null
 
     private fun bundledGameUrl(url: String?): String? =
-        url?.takeIf { it.startsWith("file:///android_asset/") && android.net.Uri.parse(it).pathSegments.size == 2 }
+        url?.takeIf { it.startsWith("file:///android_asset/") && it.toUri().pathSegments.size == 2 }
 
     private var localParty: LocalPartyServer? = null
     private inner class LocalPartyBridge {
@@ -50,8 +53,12 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun address(): String = localParty?.address() ?: ""
         @JavascriptInterface fun qr(url: String): String = try {
             val matrix = com.google.zxing.MultiFormatWriter().encode(url.take(1024), com.google.zxing.BarcodeFormat.QR_CODE, 300, 300)
-            val bmp = android.graphics.Bitmap.createBitmap(300, 300, android.graphics.Bitmap.Config.ARGB_8888)
-            for(y in 0 until 300) for(x in 0 until 300) bmp.setPixel(x,y,if(matrix[x,y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+            val bmp = createBitmap(matrix.width, matrix.height)
+            for (y in 0 until matrix.height) {
+                for (x in 0 until matrix.width) {
+                    bmp[x, y] = if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                }
+            }
             val bytes=java.io.ByteArrayOutputStream()
             bmp.compress(android.graphics.Bitmap.CompressFormat.PNG,100,bytes)
             bmp.recycle()
@@ -178,14 +185,14 @@ class MainActivity : ComponentActivity() {
                     gravity = android.view.Gravity.CENTER
                     setPadding(32, 32, 32, 32)
                     addView(android.widget.TextView(context).apply {
-                        text = "The game stopped loading. Try again or return to the games menu."
+                        setText(R.string.game_load_failed)
                     })
                     addView(android.widget.Button(context).apply {
-                        text = "Try again"
+                        setText(R.string.game_retry)
                         setOnClickListener { recreate() }
                     })
                     addView(android.widget.Button(context).apply {
-                        text = "Games menu"
+                        setText(R.string.games_menu)
                         setOnClickListener { finish() }
                     })
                 }
@@ -230,7 +237,7 @@ class MainActivity : ComponentActivity() {
             }
             override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult): Boolean {
                 AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Cinema Tycoon Bid")
+                    .setTitle(R.string.app_name)
                     .setMessage(message)
                     .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
                     .setOnCancelListener { result.cancel() }
@@ -240,7 +247,7 @@ class MainActivity : ComponentActivity() {
 
             override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult): Boolean {
                 AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Cinema Tycoon Bid")
+                    .setTitle(R.string.app_name)
                     .setMessage(message)
                     .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
                     .setNegativeButton(android.R.string.cancel) { _, _ -> result.cancel() }
@@ -261,8 +268,8 @@ class MainActivity : ComponentActivity() {
             orientation = android.widget.LinearLayout.VERTICAL
             setBackgroundColor(0xFF241A30.toInt())
             addView(android.widget.TextView(context).apply {
-                text = "‹  Games"
-                contentDescription = "Games"
+                setText(R.string.games_back)
+                contentDescription = getString(R.string.games)
                 setTextColor(0xFFF4C778.toInt())
                 textSize = 17f
                 gravity = android.view.Gravity.CENTER_VERTICAL
@@ -295,19 +302,19 @@ class MainActivity : ComponentActivity() {
             if (active == "true") {
                 webView.evaluateJavascript("window.CinemaGameLifecycle.pauseAuction()", null)
                 AlertDialog.Builder(this)
-                    .setTitle("Leave auction?")
-                    .setMessage("Bidding is paused. Your bids and game progress will be saved.")
-                    .setNegativeButton("Stay in Auction", null)
-                    .setPositiveButton("Leave Auction") { _, _ ->
+                    .setTitle(R.string.leave_auction_title)
+                    .setMessage(R.string.leave_auction_message)
+                    .setNegativeButton(R.string.stay_in_auction, null)
+                    .setPositiveButton(R.string.leave_auction) { _, _ ->
                         webView.evaluateJavascript("window.CinemaGameLifecycle.leaveAuction()") { finish() }
                     }
                     .show()
             } else if (webView.url?.contains("/android_asset/index.html") == false) {
                 AlertDialog.Builder(this)
-                    .setTitle("Leave game?")
-                    .setMessage("Return to game selection? Any unsaved progress in this screen may be lost.")
-                    .setNegativeButton("Stay", null)
-                    .setPositiveButton("Leave") { _, _ -> finish() }
+                    .setTitle(R.string.leave_game_title)
+                    .setMessage(R.string.leave_game_message)
+                    .setNegativeButton(R.string.stay_in_game, null)
+                    .setPositiveButton(R.string.leave_game) { _, _ -> finish() }
                     .show()
             } else {
                 finish()

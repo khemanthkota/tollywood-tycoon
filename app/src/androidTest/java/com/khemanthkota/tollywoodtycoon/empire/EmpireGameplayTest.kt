@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
@@ -17,6 +20,23 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 @RunWith(AndroidJUnit4::class)
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun reducedMotionKeepsStudioTabsFocusableAndSelectable() {
+        val selected = mutableStateOf("Studio")
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                CompositionLocalProvider(LocalEmpireReducedMotion provides true) {
+                    EmpireBottomNavigation(selected.value) { selected.value = it }
+                }
+            }
+        }
+
+        val produce = compose.onNodeWithText("Produce")
+        produce.performSemanticsAction(SemanticsActions.RequestFocus)
+        produce.assertIsFocused().assertIsNotSelected().performClick()
+        produce.assertIsSelected()
+        compose.onNodeWithText("Studio").assertIsNotSelected()
+    }
 
     @Test fun greenlightFeedbackDoesNotBlockAnotherControlWithReducedMotion() {
         val enabled = androidx.compose.runtime.mutableStateOf(false)

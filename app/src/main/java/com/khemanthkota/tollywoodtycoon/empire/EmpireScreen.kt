@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import org.json.JSONObject
 import org.json.JSONArray
 
@@ -289,9 +290,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     val store = remember(context, slot) { CareerStore(context, slot) }
     val audio = remember { EmpireAudio() }
     val audioPrefs = remember { context.getSharedPreferences("empire_audio", Context.MODE_PRIVATE) }
-    var musicVolume by remember { mutableStateOf(audioPrefs.getFloat("music", .25f)) }
-    var effectsVolume by remember { mutableStateOf(audioPrefs.getFloat("effects", .45f)) }
-    var ambienceVolume by remember { mutableStateOf(audioPrefs.getFloat("ambience", .18f)) }
+    var musicVolume by remember { mutableFloatStateOf(audioPrefs.getFloat("music", .25f)) }
+    var effectsVolume by remember { mutableFloatStateOf(audioPrefs.getFloat("effects", .45f)) }
+    var ambienceVolume by remember { mutableFloatStateOf(audioPrefs.getFloat("ambience", .18f)) }
     var audioSettings by remember { mutableStateOf(false) }
     var foreground by remember { mutableStateOf(true) }
     var confirmationHaptics by remember { mutableStateOf(audioPrefs.getBoolean("confirmationHaptics", false)) }
@@ -325,7 +326,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         audio.musicVolume = musicVolume
         audio.effectsVolume = effectsVolume
         audio.ambienceVolume = ambienceVolume
-        audioPrefs.edit().putFloat("music",musicVolume).putFloat("effects",effectsVolume).putFloat("ambience",ambienceVolume).apply()
+        audioPrefs.edit {
+            putFloat("music", musicVolume)
+            putFloat("effects", effectsVolume)
+            putFloat("ambience", ambienceVolume)
+        }
     }
     val loaded = remember { runCatching { store.load() } }
     var save by remember { mutableStateOf(loaded.getOrNull() ?: Save()) }
@@ -378,7 +383,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             else -> tab
         })
     }
-    var clockSpeed by remember { mutableStateOf(0) }
+    var clockSpeed by remember { mutableIntStateOf(0) }
     fun openCraftStaff() {
         clockSpeed = 0
         showCraftStaff = true
@@ -620,6 +625,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         } catch (e: Exception) { error = e.message ?: "Cannot complete film." }
     }
     com.khemanthkota.tollywoodtycoon.ui.theme.CinemaBidTheme {
+    CompositionLocalProvider(LocalEmpireReducedMotion provides deadlineReducedMotion) {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     Box(Modifier.fillMaxSize()) {
     val scene = when (tab) {
@@ -663,10 +669,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         if (deadlineSettingsOpen) DeadlineSettingsDialog(
             guard, deadlineSound, deadlineVibration, deadlineReducedMotion,
-            { guard = it; deadlinePrefs.edit().putString("guard", it.name).apply() },
-            { deadlineSound = it; deadlinePrefs.edit().putBoolean("sound", it).apply() },
-            { deadlineVibration = it; deadlinePrefs.edit().putBoolean("vibration", it).apply() },
-            { deadlineReducedMotion = it; deadlinePrefs.edit().putBoolean("reducedMotion", it).apply() },
+            { guard = it; deadlinePrefs.edit { putString("guard", it.name) } },
+            { deadlineSound = it; deadlinePrefs.edit { putBoolean("sound", it) } },
+            { deadlineVibration = it; deadlinePrefs.edit { putBoolean("vibration", it) } },
+            { deadlineReducedMotion = it; deadlinePrefs.edit { putBoolean("reducedMotion", it) } },
             { deadlineSettingsOpen = false }
         )
         if (showFinances) StudioFinanceDashboard(save, studioSpendingCash, store.journal, monthlyPayroll) {
@@ -684,11 +690,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Slider(value = ambienceVolume, onValueChange = { ambienceVolume = it })
                 TextButton(onClick = {
                     confirmationHaptics = !confirmationHaptics
-                    audioPrefs.edit().putBoolean("confirmationHaptics", confirmationHaptics).apply()
+                    audioPrefs.edit { putBoolean("confirmationHaptics", confirmationHaptics) }
                 }) { Text("Confirmation vibration · ${if (confirmationHaptics) "On" else "Off"}") }
                 TextButton(onClick = {
                     deadlineReducedMotion = !deadlineReducedMotion
-                    deadlinePrefs.edit().putBoolean("reducedMotion", deadlineReducedMotion).apply()
+                    deadlinePrefs.edit { putBoolean("reducedMotion", deadlineReducedMotion) }
                 }) { Text("Reduced motion · ${if (deadlineReducedMotion) "On" else "Off"}") }
                 TextButton(onClick = { musicVolume = 0f; effectsVolume = 0f; ambienceVolume = 0f }) { Text("Mute all") }
             } },
@@ -732,7 +738,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
         }
         resultPopup?.let { (film, payment) ->
-            val animatedGross by animateIntAsState(targetValue = film.gross, animationSpec = tween(1200))
+            val animatedGross = if (deadlineReducedMotion) film.gross else {
+                animateIntAsState(targetValue = film.gross, animationSpec = tween(1200)).value
+            }
             AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text("Premiere") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     EmpirePremierePoster(film)
@@ -1648,7 +1656,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         val industry = IndustryTechnology(year, discovered)
         Text("Industry year: $year")
         var category by remember { mutableStateOf("camera") }
-        var page by remember(category) { mutableStateOf(0) }
+        var page by remember(category) { mutableIntStateOf(0) }
         Text("Browse asset categories")
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EmpireTechnologyRoadmap.families.forEach { f -> FilterChip(category == f.id, { category = f.id }, { Text(f.id) }) }
@@ -1973,6 +1981,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             ::acknowledgeDeadline, ::reviewDeadline
         )
     }
+}
 }
 }
 }

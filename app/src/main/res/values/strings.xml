@@ -1,3 +1,16 @@
 <resources>
-    <string name="app_name">Tollywood Tycoon</string>
+    <string name="app_name">Cinema Tycoon Bid</string>
+    <string name="game_load_failed">The game stopped loading. Try again or return to the games menu.</string>
+    <string name="game_retry">Try again</string>
+    <string name="games_menu">Games menu</string>
+    <string name="games_back">‹&#160;&#160;Games</string>
+    <string name="games">Games</string>
+    <string name="leave_auction_title">Leave auction?</string>
+    <string name="leave_auction_message">Bidding is paused. Your bids and game progress will be saved.</string>
+    <string name="stay_in_auction">Stay in Auction</string>
+    <string name="leave_auction">Leave Auction</string>
+    <string name="leave_game_title">Leave game?</string>
+    <string name="leave_game_message">Return to game selection? Any unsaved progress in this screen may be lost.</string>
+    <string name="stay_in_game">Stay</string>
+    <string name="leave_game">Leave</string>
 </resources>

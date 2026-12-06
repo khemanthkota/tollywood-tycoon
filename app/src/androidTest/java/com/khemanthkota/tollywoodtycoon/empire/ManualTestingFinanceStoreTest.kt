@@ -56,7 +56,7 @@ class ManualTestingFinanceStoreTest {
         val prefs = empireCareerPreferences(context, slot)
         try {
             val plan = FilmPlan("Release", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250,
-                otherLead = Talent.SRAVYA_GUMMADI, itemizedBudget = true)
+                otherLead = Talent.SRAVYA_GUMMADI)
             val movie = Production(plan, false, 42, craftFees = mapOf(FilmCraft.EDITING to 17))
             val store = CareerStore(context, slot)
             assertTrue(store.write(Save(
@@ -65,13 +65,15 @@ class ManualTestingFinanceStoreTest {
                 crafts = mapOf(FilmCraft.EDITING to CraftInvestment.IN_HOUSE),
             )))
             val older = JSONObject(prefs.getString("career", null)!!)
-            listOf("cashJournal", "loans", "overdue", "businessArrears", "craftStaff").forEach { older.remove(it) }
+            listOf("cashJournal", "loans", "overdue", "businessArrears", "craftStaff", "stageReadyDay").forEach { older.remove(it) }
+            older.getJSONObject("pending").remove("itemizedBudget")
             assertTrue(prefs.edit().putString("career", older.toString()).commit())
 
             val reloadedStore = CareerStore(context, slot)
             val reloaded = reloadedStore.load()
             assertEquals(20L, reloaded.productionFundingGap())
-            assertEquals(plan.chargeableBase.toLong(), reloaded.activeCommitment())
+            assertFalse(requireNotNull(reloaded.pending).plan.itemizedBudget)
+            assertEquals(plan.budget.toLong(), reloaded.activeCommitment())
             val loan = requireNotNull(reloaded.bridgeLoan("bridge"))
             assertTrue(reloadedStore.write(reloaded.copy(career = reloaded.career.copy(cash = loan.cash),
                 loans = loan.loans), reason = "Production bridge loan"))

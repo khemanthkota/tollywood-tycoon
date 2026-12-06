@@ -43,7 +43,7 @@ internal fun EmpireLearningCenter(onClose: () -> Unit) {
                 HorizontalDivider()
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when {
-                        selectedMode == null -> Column(learningBody(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        selectedMode == null -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button(onClick = { mode = LearningMode.PRACTICE }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Practice studio")
                             }
@@ -57,7 +57,7 @@ internal fun EmpireLearningCenter(onClose: () -> Unit) {
                             }
                         }
                         selectedMode == LearningMode.WALKTHROUGHS -> EmpireWalkthroughs()
-                        selectedLevel == null -> Column(learningBody(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        selectedLevel == null -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             LearningLevel.entries.forEach { choice ->
                                 val detail = if (selectedMode == LearningMode.PRACTICE) {
                                     practiceScenarios.single { it.level == choice }.title
@@ -84,7 +84,6 @@ internal fun EmpireLearningCenter(onClose: () -> Unit) {
 }
 
 @Composable
-private fun learningBody() = Modifier.fillMaxWidth()
     .verticalScroll(rememberScrollState()).padding(16.dp)
 
 @Composable

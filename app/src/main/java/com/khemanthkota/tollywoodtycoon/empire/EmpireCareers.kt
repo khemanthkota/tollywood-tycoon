@@ -1,6 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +68,7 @@ internal class EmpireCareerSlots(private val context: Context) {
 
     fun delete(id: String): Boolean {
         if (!empireCareerPreferences(context, id).edit().clear().commit()) return false
-        index.edit().putStringSet("ids", index.getStringSet("ids", emptySet()).orEmpty() - id).apply()
+        index.edit { putStringSet("ids", index.getStringSet("ids", emptySet()).orEmpty() - id) }
         return true
     }
 }

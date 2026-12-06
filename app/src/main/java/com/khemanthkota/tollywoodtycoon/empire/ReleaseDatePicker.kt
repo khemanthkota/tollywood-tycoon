@@ -23,7 +23,7 @@ internal fun ReleaseDatePicker(
     directStreaming: Boolean = false,
     onSelect: (Int) -> Unit
 ) {
-    var offset by remember(earliestDay) { mutableStateOf(0) }
+    var offset by remember(earliestDay) { mutableIntStateOf(0) }
     val dates = (0..27).map { earliestDay + offset + it }
     val forecasts = if (directStreaming) emptyMap() else dates.associateWith {
         calendar.forecast(it, region, appeal, screens, studioScreensOnDay(it), genre)

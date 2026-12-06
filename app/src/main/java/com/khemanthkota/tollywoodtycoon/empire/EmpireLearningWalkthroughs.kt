@@ -2,6 +2,8 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import android.speech.tts.TextToSpeech
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -110,11 +112,13 @@ internal fun EmpireWalkthroughs() {
         } else {
             TextButton(onClick = { selection = null }) { Text("All walkthroughs") }
             Text(selected.title, style = MaterialTheme.typography.headlineSmall)
-            Crossfade(slide, label = "walkthrough slide") { page ->
+            val reducedMotion = LocalEmpireReducedMotion.current
+            Crossfade(slide, animationSpec = if (reducedMotion) snap() else tween(),
+                label = "walkthrough slide") { page ->
                 val (action, subtitle) = selected.screens[page]
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.fillMaxWidth().height(100.dp)) {
-                        EmpireStageScene(selected.scene)
+                        EmpireStageScene(selected.scene, reducedMotion = reducedMotion)
                         Surface(Modifier.padding(12.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = .92f)) {
                             Text(action, Modifier.padding(8.dp), style = MaterialTheme.typography.titleMedium)
                         }

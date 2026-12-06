@@ -19,6 +19,7 @@ internal data class CraftQuoteMarket(
     val exemptions: Set<FilmCraft> = emptySet(),
     val itemized: Boolean = false,
     val supplierRelationships: StudioRelationships = StudioRelationships(),
+    val allowPartialSavings: Boolean = false,
 ) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
@@ -140,7 +141,7 @@ internal data class CraftSourcingPlan(
             updated,
             fees + quoted.mapValues { it.value.fee },
             (suppliers - roles.toSet()) + assignedSuppliers,
-        ).takeIf { it.cost <= budget }
+        ).takeIf { revised -> revised.cost <= budget || (market.allowPartialSavings && revised.cost < cost) }
     }
 
     fun completeWithin(budget: Long): Boolean =

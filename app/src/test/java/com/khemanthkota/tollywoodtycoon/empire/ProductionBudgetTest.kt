@@ -143,6 +143,44 @@ class ProductionBudgetTest {
         assertEquals(1L, updated.copy(career = updated.career.copy(cash = 499)).productionFundingGap())
     }
 
+    @Test fun activeReleaseCanRecoverThroughSeveralSmallerSupplierSavings() {
+        val plan = FilmPlan("Release", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250,
+            otherLead = Talent.SRAVYA_GUMMADI, itemizedBudget = true)
+        val releaseJobs = listOf(FilmCraft.PUBLICITY, FilmCraft.DISTRIBUTION)
+        val movie = Production(plan, false, 42, craftFees = releaseJobs.associateWith { 40 })
+        val sourcing = CraftSourcingPlan(releaseJobs.associateWith { CraftInvestment.OUTSOURCED }, movie.craftFees)
+        val studio = newStudioSave(42).copy(pending = movie, stage = 3)
+        val market = (0..31).asSequence().map { studio.copy(gameDay = it).resourceMarket(movie) }
+            .first { quote -> releaseJobs.all { quote.quote(it, CraftInvestment.FREELANCE) != null } }
+        val draftMarket = studio.copy(pending = null, gameDay = market.day).resourceMarket(movie)
+        val available = 23L
+
+        assertNull(sourcing.assign(CraftStage.RELEASE, listOf(FilmCraft.PUBLICITY), CraftInvestment.FREELANCE, available, draftMarket))
+        val reduced = requireNotNull(sourcing.assign(CraftStage.RELEASE, listOf(FilmCraft.PUBLICITY),
+            CraftInvestment.FREELANCE, available, market))
+        assertTrue(reduced.cost > available && reduced.cost < sourcing.cost)
+        assertNull(reduced.assign(CraftStage.RELEASE, listOf(FilmCraft.PUBLICITY), CraftInvestment.OUTSOURCED, available, market))
+        val funded = requireNotNull(reduced.assign(CraftStage.RELEASE, listOf(FilmCraft.DISTRIBUTION),
+            CraftInvestment.FREELANCE, available, market))
+        assertTrue(funded.cost <= available)
+    }
+
+    @Test fun bridgeAccountsForPlayerFacilityMortgageDebtDuringEveryProductionStage() {
+        val production = Production(FilmPlan("Release", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250), false, 42)
+        val facility = StudioAsset("camera", "digital4k", "player", 50, debt = 25)
+        val save = newStudioSave(42).copy(
+            pending = production, career = Career(cash = 230, credibility = 50, seed = 42), owned = listOf(facility),
+        )
+        for (stage in 0..3) {
+            val atStage = save.copy(stage = stage)
+            // ₹31L of underwriting less ₹25L remaining mortgage principal.
+            assertEquals(6, requireNotNull(atStage.bridgeLoan("bridge")).loans.single().principal)
+            assertEquals(20, requireNotNull(atStage.copy(owned = listOf(facility.copy(owner = "rival")))
+                .bridgeLoan("bridge")).loans.single().principal)
+            assertNull(atStage.copy(owned = listOf(facility.copy(value = 80, debt = 31))).bridgeLoan("unfunded"))
+        }
+    }
+
     @Test fun firstFilmCanGetAnUnderwrittenLoanWhenEveryRupeeIsCommitted() {
         val plan = FilmPlan("Premiere", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250)
         val save = newStudioSave(42).copy(

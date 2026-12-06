@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 internal val EmpireMint = Color(0xFF7FE0C0)
 internal val EmpireCoral = Color(0xFFFFA19E)
 internal val EmpireLilac = Color(0xFFC5B5F5)
+internal val LocalEmpireReducedMotion = compositionLocalOf { false }
 
 @Composable
 internal fun EmpirePanel(
@@ -77,9 +78,11 @@ internal fun EmpireMetric(label: String, value: String, accent: Color, modifier:
 internal fun EmpireActionButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale = animateFloatAsState(if (pressed) .975f else 1f, label = "Primary action press")
+    val scale = if (LocalEmpireReducedMotion.current) null else {
+        animateFloatAsState(if (pressed) .975f else 1f, label = "Primary action press")
+    }
     Button(onClick = onClick, interactionSource = interaction,
-        modifier = modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }) {
+        modifier = modifier.graphicsLayer { scaleX = scale?.value ?: 1f; scaleY = scaleX }) {
         Text(label)
     }
 }

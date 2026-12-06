@@ -2,6 +2,12 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -17,6 +23,7 @@ internal fun EmpireStudioOverview(
     onMarket: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val reducedMotion = LocalEmpireReducedMotion.current
     val active = save.pending
     val payment = save.streamingPayments.minByOrNull { it.dueDay }
     val next = deadlines.minByOrNull { it.expiresDay }
@@ -41,7 +48,10 @@ internal fun EmpireStudioOverview(
                 TextButton(onClick = onMarket) { Text("Market") }
                 TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Less" else "Details") }
             }
-            AnimatedVisibility(expanded) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            AnimatedVisibility(expanded,
+                enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
+                exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
+            ) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Staff · ${save.managers.size} managers · ${save.craftStaff.specialists.size} permanent specialists")
                 Text("Facilities · $leased of ${assets.size} rented out · ${save.theaters.count { it.operating(save.gameDay) }} open theaters")
                 save.career.rivals.minByOrNull { StudioEvents.targetDay(it, save.gameDay) }?.let {

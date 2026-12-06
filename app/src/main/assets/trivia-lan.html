@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cinema Trivia · LAN</title><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#54243e,#11121b 70%);color:#fff2e6;font:17px system-ui}main{max-width:850px;margin:auto;padding:18px}h1{color:#ffd18c}.panel{background:#282134;border:1px solid #85617b;border-radius:16px;padding:20px;margin:16px 0}.hidden{display:none!important}input,button{font:inherit;padding:12px;border-radius:9px}input{width:100%;background:#181722;color:white;border:1px solid #927b88}button{background:#f5c37b;color:#201422;border:0;font-weight:800;cursor:pointer;margin:5px}button:disabled{opacity:.45}a{color:#ffd18c}.answers{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.answers button{background:#43334c;color:white;border:2px solid #8e7194;min-height:70px}.answers button.chosen{border-color:#ffd18c;background:#65435b}.answers button.correct{background:#276847;border-color:#a6edc3}.answers button.wrong{background:#853747}.scores{display:flex;flex-wrap:wrap;gap:10px}.score{background:#382c43;padding:12px;border-radius:10px}.muted{color:#cfc3d4}.status{color:#ffd18c}@media(max-width:420px){.answers{grid-template-columns:1fr}}
-</style><link rel="stylesheet" href="cinema-ui.css"></head><body><main><a href="party-modes.html">← TV Party Play</a><h1>🧠 Cinema Trivia · Wi-Fi Party</h1><p class="muted">Host on an Android phone. Players answer privately on their phones. Open the TV display on the same Wi-Fi.</p><section id="setup" class="panel"><label>Film industry<select id="industry" style="font:inherit;padding:10px;background:#181722;color:white"><option value="all">Mix & Match</option><option value="tollywood">Tollywood</option><option value="bollywood">Bollywood</option><option value="hollywood">Hollywood</option><option value="kollywood">Kollywood</option><option value="mollywood">Mollywood</option><option value="sandalwood">Sandalwood</option></select></label><label>Difficulty <select id="difficulty" style="font:inherit;padding:10px;background:#181722;color:white"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard" selected>Hard</option><option value="expert">Expert</option></select></label><label>Question timer<select id="seconds" style="font:inherit;padding:10px;background:#181722;color:white"><option>15</option><option selected>30</option><option>45</option><option>60</option></select> seconds</label><p class="muted">Small question pools use nearby difficulty levels. Correct answers earn 100 points.</p><div data-feedback-settings></div><button id="host">🎬 Host Trivia</button><h2>Join a room</h2><label>Room code<input id="code" maxlength="6" inputmode="numeric" placeholder="6-digit code"></label><label>Your name<input id="name" maxlength="24" placeholder="Player name"></label><button id="join">Join Trivia</button></section><p id="status" class="status" role="status"></p><section id="game" class="hidden"><div class="panel"><h2>Room <span id="room"></span></h2><p id="tvLink" class="muted"></p><img id="qr" class="hidden" width="190" alt="Scan to join Trivia" style="background:white;padding:8px"><p id="progress"></p><h2 id="countdown"></h2><div id="hostControls" class="hidden"><button id="next">Start / Next Question</button><button id="reveal">Reveal Answers</button></div></div><section class="panel"><div id="visualClue" class="hidden" style="font-size:clamp(38px,8vw,80px);text-align:center;padding:20px;background:#171420;border-radius:14px;letter-spacing:.1em" aria-label="Illustrated scene clue"></div><h2 id="question">Waiting for host…</h2><div id="answers" class="answers"></div><p id="feedback" role="status"></p></section><section class="panel"><h2>Leaderboard</h2><div id="scores" class="scores"></div></section></section></main><script src="cinema-feedback.js"></script>
+</style><link rel="stylesheet" href="cinema-ui.css"></head><body><main><a href="party-modes.html">← TV Party Play</a><h1>🧠 Cinema Trivia · Wi-Fi Party</h1><p class="muted">Host on an Android phone. Players answer privately on their phones. Open the TV display on the same Wi-Fi.</p><section id="setup" class="panel"><label>Film industry<select id="industry" style="font:inherit;padding:10px;background:#181722;color:white"><option value="all">Mix & Match</option><option value="tollywood">Tollywood</option><option value="bollywood">Bollywood</option><option value="hollywood">Hollywood</option><option value="kollywood">Kollywood</option><option value="mollywood">Mollywood</option><option value="sandalwood">Sandalwood</option></select></label><label>Difficulty <select id="difficulty" style="font:inherit;padding:10px;background:#181722;color:white"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard" selected>Hard</option><option value="expert">Expert</option></select></label><label>Question timer<select id="seconds" style="font:inherit;padding:10px;background:#181722;color:white"><option>15</option><option selected>30</option><option>45</option><option>60</option></select> seconds</label><p class="muted">Small question pools use nearby difficulty levels. Correct answers earn 100 points.</p><div data-feedback-settings></div><button id="host">🎬 Host Trivia</button><h2>Join a room</h2><label>Room code<input id="code" maxlength="6" inputmode="numeric" placeholder="6-digit code"></label><label>Your name<input id="name" maxlength="24" placeholder="Player name"></label><button id="join">Join Trivia</button></section><p id="status" class="status" role="status"></p><section id="game" class="hidden"><div class="panel"><h2>Room <span id="room"></span></h2><p id="tvLink" class="muted"></p><img id="qr" class="hidden" width="190" alt="Scan to join Trivia" style="background:white;padding:8px"><p id="progress"></p><h2 id="countdown"></h2><div id="hostControls" class="hidden"><button id="next">Start / Next Question</button><button id="reveal">Reveal Answers</button></div></div><section class="panel"><div id="visualClue" class="hidden" style="font-size:clamp(38px,8vw,80px);text-align:center;padding:20px;background:#171420;border-radius:14px;letter-spacing:.1em" aria-label="Illustrated scene clue"></div><h2 id="question">Waiting for host…</h2><div id="answers" class="answers"></div><p id="feedback" role="status"></p></section><section class="panel"><h2>Leaderboard</h2><div id="scores" class="scores"></div></section><button type="button" id="leave">Leave room</button></section></main><script src="cinema-feedback.js"></script>
 <script>
 (() => {
   'use strict';
@@ -20,6 +20,20 @@
     return true;
   }
 
+  function leaveRoom(message) {
+    clearTimeout(reconnectTimer);
+    const previous = socket;
+    socket = null;
+    previous?.close();
+    state = null;
+    deadline = 0;
+    pendingAnswer = false;
+    $('setup').classList.remove('hidden');
+    $('game').classList.add('hidden');
+    $('join').focus();
+    status(message);
+  }
+
   function connect(address, first) {
     clearTimeout(reconnectTimer);
     if (socket) {
@@ -28,6 +42,7 @@
     }
     const current = new WebSocket('ws://' + address + ':3000/ws');
     socket = current;
+    let accepted = false;
     current.onopen = () => { if (socket === current) send(first); };
     current.onerror = () => {
       if (socket === current) status('Connection failed. Confirm both devices are on the same Wi-Fi.');
@@ -41,20 +56,23 @@
         status('Connection lost. Reconnecting…');
         reconnectTimer = setTimeout(() => connect(address, joinRequest()), delay);
       } else {
-        status(host ? 'Host disconnected. Start a new room when ready.' : 'Disconnected. Check Wi-Fi and rejoin.');
-        $('setup').classList.remove('hidden');
-        $('game').classList.add('hidden');
+        leaveRoom(host ? 'Host disconnected. Start a new room when ready.' : 'Disconnected. Check Wi-Fi and rejoin.');
       }
     };
     current.onmessage = event => {
       if (socket !== current) return;
       let message;
       try { message = JSON.parse(event.data); } catch (_) { return; }
+      if (message.type === 'room_ended' || (message.type === 'error' && !accepted)) {
+        leaveRoom(message.message);
+        return;
+      }
       if (message.type === 'error') {
         pendingAnswer = false;
         if (state) render();
         status(message.message);
       } else if (message.type === 'trivia_created') {
+        accepted = true;
         roomCode = message.code;
         const link = 'http://' + ip + ':8080/trivia-lan.html?code=' + encodeURIComponent(roomCode);
         $('tvLink').textContent = 'TV: http://' + ip + ':8080/tv.html?mode=trivia&code=' + roomCode + ' · Players: ' + link;
@@ -64,6 +82,7 @@
           $('qr').classList.remove('hidden');
         }
       } else if (message.type === 'trivia_joined') {
+        accepted = true;
         retry = 0;
         if (message.token) sessionStorage.setItem('trivia-token-' + roomCode, message.token);
         status('Joined the room.');
@@ -82,7 +101,8 @@
     $('setup').classList.add('hidden');
     $('game').classList.remove('hidden');
     render();
-    status('Connected');
+    if (previous?.code !== state.code || $('status').textContent !== 'Connected') status('Connected');
+    $('leave').textContent = host ? 'End room' : 'Leave room';
     if (previous?.code !== state.code) return;
     if (state.finished && !previous.finished) {
       window.CinemaFeedback?.show($('scores'), 'victory');
@@ -170,6 +190,7 @@
     host = false;state = null;roomCode = code;playerName = name;retry = 0;
     connect(address, joinRequest());
   };
+  $('leave').onclick = () => leaveRoom(host ? 'Room ended.' : 'You left the room.');
   $('next').onclick = () => send({type:'trivia_next'});
   $('reveal').onclick = () => send({type:'trivia_reveal'});
   if (params.has('code')) $('code').value = params.get('code');

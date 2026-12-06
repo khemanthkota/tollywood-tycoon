@@ -341,6 +341,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 "/", "/join", "/multiplayer.html" -> "multiplayer.html"
                 "/codewords", "/codewords-lan.html" -> "codewords-lan.html"
                 "/tv.html" -> "tv.html"
+                "/party-modes.html" -> "party-modes.html"
                 "/trivia-lan.html" -> "trivia-lan.html"
                 "/cinema-ui.css" -> "cinema-ui.css"
                 "/cinema-feedback.js" -> "cinema-feedback.js"
@@ -393,12 +394,24 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private val socket = object: WebSocketServer(InetSocketAddress("0.0.0.0",3000)) {
         override fun onOpen(conn:WebSocket, handshake:ClientHandshake) {}
         override fun onClose(conn:WebSocket, code:Int, reason:String, remote:Boolean) = synchronized(this@LocalPartyServer) {
-            if(conn==triviaHost){triviaReset();return@synchronized}
+            if (conn == triviaHost) {
+                val ended = JSONObject().put("type", "room_ended").put("message", "The host closed the Trivia room.")
+                triviaPlayers.keys.forEach { send(it, ended) }
+                triviaScreens.forEach { send(it, ended) }
+                triviaReset()
+                return@synchronized
+            }
             if(triviaScreens.remove(conn))return@synchronized
             if(triviaPlayers.containsKey(conn)){return@synchronized}
             if(codeScreens.remove(conn))return@synchronized
             if(bidScreens.remove(conn))return@synchronized
-            if(conn==codeHost){codeReset();return@synchronized}
+            if (conn == codeHost) {
+                val ended = JSONObject().put("type", "room_ended").put("message", "The host closed the Codewords room.")
+                codeGuests.keys.forEach { send(it, ended) }
+                codeScreens.forEach { send(it, ended) }
+                codeReset()
+                return@synchronized
+            }
             codeConnections.remove(conn)
             if(codeGuests.remove(conn)!=null){codeBroadcast();return@synchronized}
             val id=sessions.remove(conn)

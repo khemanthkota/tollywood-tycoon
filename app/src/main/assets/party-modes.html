@@ -20,7 +20,7 @@
 </head>
 <body>
 <main>
-  <a href="index.html">← Back to Cinema Auction</a>
+  <a id="partyBack" href="tv.html">Open TV display</a>
   <h1>TV Party Play</h1>
   <p>Connect the host phone, other players and the TV to the same Wi-Fi.</p>
   <section aria-label="Choose a game">
@@ -38,5 +38,12 @@
     <p>Use phones to play. The Auction host can also enable TV controls. If a connection drops, return to the same room on the same device.</p>
   </section>
 </main>
+<script>
+  if (location.protocol === 'file:') {
+    const back = document.getElementById('partyBack');
+    back.href = 'index.html';
+    back.textContent = '← Back to Cinema Auction';
+  }
+</script>
 </body>
 </html>

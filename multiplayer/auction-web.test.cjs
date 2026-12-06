@@ -11,19 +11,24 @@ function loadPage(name) {
   const intervals = new Set();
   let socket;
   let now = 100000;
+  let wallClockOffset = 0;
 
   function element(id) {
     if (elements.has(id)) return elements.get(id);
     const classes = new Set();
     const node = {
-      dataset: {}, value: '', textContent: '', selections: [],
+      dataset: {}, value: '', textContent: '', selections: [], children: [],
       classList: {
         add(name) { classes.add(name); },
         remove(name) { classes.delete(name); },
         toggle(name, on) { if (on) classes.add(name); else classes.delete(name); },
         contains(name) { return classes.has(name); },
       },
-      addEventListener() {}, focus() {}, replaceChildren() {}, appendChild() {}, setAttribute() {},
+      addEventListener() {}, focus() {}, setAttribute() {},
+      replaceChildren() { node.children = []; },
+      appendChild(child) { node.children.push(child); },
+      append(...children) { node.children.push(...children); },
+      contains(child) { return node.children.includes(child); },
     };
     Object.defineProperty(node, 'innerHTML', {
       get() { return node.html || ''; },
@@ -34,6 +39,7 @@ function loadPage(name) {
   }
 
   class FakeSocket {
+    static OPEN = 1;
     constructor() { socket = this; this.readyState = 1; this.sent = []; }
     send(message) { this.sent.push(JSON.parse(message)); }
     close() { this.readyState = 3; }
@@ -44,12 +50,14 @@ function loadPage(name) {
       getElementById: element,
       createElement: () => element(Symbol()),
       querySelector: () => null,
+      activeElement: {dataset: {}},
+      body: element('body'),
     },
     window: {}, WebSocket: FakeSocket,
     INDUSTRY_ROSTERS: {}, TELUGU_D: [], TELUGU_H: [], TELUGU_F: [],
     location: {href: 'http://host.local:8080/' + name + '.html', protocol: 'http:', hostname: 'host.local', search: ''},
     sessionStorage: {getItem() {}, setItem() {}},
-    URL, URLSearchParams, Date: {now: () => now},
+    URL, URLSearchParams, Date: {now: () => now + wallClockOffset}, performance: {now: () => now},
     setInterval(callback) { intervals.add(callback); return callback; },
     clearInterval(callback) { intervals.delete(callback); },
     clearTimeout() {},
@@ -59,7 +67,14 @@ function loadPage(name) {
     element,
     connectPlayer() { element('code').value = '123456'; element('joinConfirm').onclick(); },
     connectTv() { element('room').value = '123456'; element('join').onclick(); },
+    joinParty() {
+      element('code').value = '123456';
+      element('name').value = 'Player';
+      element('playerName').value = 'Player';
+      element('join').onclick();
+    },
     receive(message) { socket.onmessage({data: JSON.stringify(message)}); },
+    adjustWallClock(milliseconds) { wallClockOffset += milliseconds; },
     advance(milliseconds) { now += milliseconds; intervals.forEach(callback => callback()); },
     sent() { return socket.sent; },
   };
@@ -110,6 +125,7 @@ test('TV uses a local join QR and updates the auction timer without new packets'
 
   const state = auctionState('auction', {lot: {kind: 'director', name: 'Director'}, remaining: 5, remainingMillis: 5000});
   page.receive({type: 'state', state});
+  page.adjustWallClock(3_600_000);
   page.advance(2000);
   assert.match(page.element('clock').textContent, /\b3 seconds\b/);
 
@@ -118,3 +134,23 @@ test('TV uses a local join QR and updates the auction timer without new packets'
   page.advance(4000);
   assert.equal(page.element('clock').textContent, 'Waiting for host to reconnect');
 });
+
+for (const [name, prefix, hideClass, state] of [
+  ['trivia-lan', 'trivia', 'hidden', {index: 0, total: 10, players: [], options: [], question: 'Question', deadline: 0}],
+  ['codewords-lan', 'code', 'hide', {cards: [], members: [], turn: 'red', revealSeq: 0}],
+]) {
+  test(name + ' returns to setup after the host closes the room and ignores stale state', () => {
+    const page = loadPage(name);
+    page.joinParty();
+    page.receive({type: prefix + '_joined', token: 'private-token', role: 'player'});
+    page.receive({type: prefix + '_state', code: '123456', ...state});
+    assert.equal(page.element('setup').classList.contains(hideClass), true);
+    page.receive({type: 'room_ended', message: 'The host closed the room.'});
+    assert.equal(page.element('game').classList.contains(hideClass), true);
+    assert.equal(page.element('setup').classList.contains(hideClass), false);
+    assert.equal(page.element('status').textContent, 'The host closed the room.');
+
+    page.receive({type: prefix + '_state', code: '123456', ...state});
+    assert.equal(page.element('game').classList.contains(hideClass), true);
+  });
+}

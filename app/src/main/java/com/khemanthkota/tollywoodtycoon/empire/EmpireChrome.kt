@@ -1,7 +1,11 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
@@ -10,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -81,22 +86,24 @@ internal fun EmpireToolbar(
 @Composable
 internal fun EmpireBottomNavigation(current: String, onSelect: (String) -> Unit) {
     val destinations = listOf("Studio" to "⌂", "Produce" to "▷", "Market" to "↗", "Assets" to "▣", "Career" to "★")
+    val reducedMotion = LocalEmpireReducedMotion.current
     Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = .96f)) {
         Row(Modifier.fillMaxWidth().selectableGroup()) {
             destinations.forEach { (name, symbol) ->
                 val selected = current == name
-                val color by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "Tab text"
-                )
-                val highlight by animateColorAsState(
-                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .15f) else androidx.compose.ui.graphics.Color.Transparent,
-                    label = "Tab highlight"
-                )
+                val interaction = remember { MutableInteractionSource() }
+                val focused by interaction.collectIsFocusedAsState()
+                val targetColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val targetHighlight = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = .15f) else Color.Transparent
+                val color = if (reducedMotion) targetColor else animateColorAsState(targetColor, label = "Tab text").value
+                val highlight = if (reducedMotion) targetHighlight else animateColorAsState(targetHighlight, label = "Tab highlight").value
                 Column(
+                    // Use the same focus and click source so only the active D-pad target is outlined.
                     Modifier.weight(1f).heightIn(min = 52.dp).selectable(
-                        selected = selected, role = Role.Tab, onClick = { onSelect(name) }
-                    ).padding(vertical = 4.dp),
+                        selected = selected, role = Role.Tab, interactionSource = interaction,
+                        indication = LocalIndication.current, onClick = { onSelect(name) }
+                    ).border(2.dp, if (focused) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        RoundedCornerShape(8.dp)).padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {

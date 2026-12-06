@@ -21,7 +21,7 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
         shortfall: Long,
         filmCommitments: Long,
         guaranteedReceivables: Long,
-        businessArrears: Long,
+        otherLiabilities: Long,
         credibility: Int,
         difficulty: EconomicDifficulty,
     ): FinanceLedger? {
@@ -30,7 +30,7 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
         // Underwrite a limited share of the slate, with additional capacity against signed receivables.
         val productionCredit = minOf(filmCommitments / 4, 250L) * credibility / 100
         val existingDebt = loans.sumOf { it.outstanding.toLong() }
-        val capacity = productionCredit + guaranteedReceivables / 2 - existingDebt - businessArrears
+        val capacity = productionCredit + guaranteedReceivables / 2 - existingDebt - otherLiabilities
         val amount = minOf(shortfall, capacity, Int.MAX_VALUE.toLong() - cash, Int.MAX_VALUE.toLong())
         if (amount <= 0) return null
         val rate = difficulty.loanRateBps(credibility) + 400

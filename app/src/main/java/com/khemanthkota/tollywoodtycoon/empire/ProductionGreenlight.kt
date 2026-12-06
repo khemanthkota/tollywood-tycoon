@@ -20,9 +20,10 @@ internal fun Save.bridgeLoan(id: String, additionalCost: Long = 0): FinanceLedge
     val commitments = activeCommitment() + parkedCommitments()
     val receivables = streamingPayments.sumOf { it.amount.toLong() } +
         (ottDeal?.guaranteedLakh ?: 0) + slots.movies.sumOf { it.ottDeal?.guaranteedLakh?.toLong() ?: 0L }
+    val mortgages = owned.filter { it.owner == "player" }.sumOf { it.debt.toLong() }
     return FinanceLedger(career.cash, loans, overdue).productionBridge(
         id, premiereFundingGap(career.cash, commitments + additionalCost, 0), commitments,
-        receivables, accounts.arrears, career.credibility, career.difficulty
+        receivables, accounts.arrears + mortgages, career.credibility, career.difficulty
     )
 }
 
