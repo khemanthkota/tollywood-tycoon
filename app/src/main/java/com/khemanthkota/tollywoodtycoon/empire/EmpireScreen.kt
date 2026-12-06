@@ -496,6 +496,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val before = save
             if (store.writeFinancialTransition(before, daily.save, daily.cashMovements)) {
                 save = daily.save
+                val rentalIncome = daily.cashMovements.filter { it.first == "Automatic asset rentals" }.sumOf { it.second }
+                if (rentalIncome > 0) android.widget.Toast.makeText(context, "Studio rental income: +₹${rentalIncome}L", android.widget.Toast.LENGTH_SHORT).show()
                 val completedRuns = before.history.indices.mapNotNull { index ->
                     save.history[index].takeIf {
                         before.history[index].exhibition?.complete == false && it.exhibition?.complete == true
