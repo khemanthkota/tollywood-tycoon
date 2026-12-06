@@ -4,7 +4,7 @@ internal val contractedTalentCrafts = setOf(FilmCraft.ACTING, FilmCraft.DIRECTIO
 
 internal fun releaseCrewCost(crafts: Map<FilmCraft, CraftInvestment>, fees: Map<FilmCraft, Int>): Int =
     crafts.entries.sumOf { (role, source) ->
-        if (role.stage == CraftStage.RELEASE) fees[role] ?: source.cost else 0
+        if (role.stage == CraftStage.RELEASE) source.payableFee(fees[role]) else 0
     }
 
 internal fun Production.craftQuality(crafts: Map<FilmCraft, CraftInvestment>, assessment: CraftAssessment): Int {
@@ -32,7 +32,7 @@ internal fun Production.costInvoice(crafts: Map<FilmCraft, CraftInvestment>, res
         put("Screen test", plan.chemistryTestCost)
         put("Core production operations", 60)
         crafts.forEach { (role, source) ->
-            val fee = craftFees[role] ?: source.cost
+            val fee = source.payableFee(craftFees[role])
             if (fee > 0) {
                 val label = role.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
                 val provider = craftSuppliers[role] ?: source.sourceLabel

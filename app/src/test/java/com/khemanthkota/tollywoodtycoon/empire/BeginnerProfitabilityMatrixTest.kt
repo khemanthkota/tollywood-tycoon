@@ -16,27 +16,41 @@ class BeginnerProfitabilityMatrixTest {
     )
 
     @Test fun repeatableFirstFilmMatrixSeparatesCastingSpendingAndReleaseStrategy() {
-        val outcomes = buildList {
-            for (difficulty in EconomicDifficulty.entries) {
-                for (genre in Genre.entries) {
-                    for (seed in 1..32) {
-                        for (strategy in Strategy.entries) {
-                            add(makeFilm(difficulty, genre, seed, strategy))
-                        }
+        val cases = EconomicDifficulty.entries.flatMap { difficulty ->
+            Genre.entries.flatMap { genre -> Strategy.entries.map { Triple(difficulty, genre, it) } }
+        }
+        val runs = 10_000
+        val outcomes = ArrayList<Outcome>(runs)
+        val failures = mutableMapOf<String, Int>()
+        var firstFailure: String? = null
+        cases.forEachIndexed { index, (difficulty, genre, strategy) ->
+            val extraSeed = (index + 1) * (runs % cases.size) / cases.size -
+                index * (runs % cases.size) / cases.size
+            for (seed in 1..(runs / cases.size + extraSeed)) {
+                runCatching { makeFilm(difficulty, genre, seed, strategy) }
+                    .onSuccess(outcomes::add)
+                    .onFailure { error ->
+                        if (error is VirtualMachineError || error is LinkageError) throw error
+                        val type = error.javaClass.simpleName
+                        failures[type] = failures.getOrDefault(type, 0) + 1
+                        if (firstFailure == null) firstFailure = "$difficulty/$genre/$strategy seed $seed: $error"
                     }
-                }
             }
         }
-        assertEquals(1_920, outcomes.size)
+        assertEquals("Failures $failures. First failure: $firstFailure", runs, outcomes.size)
         val byStrategy = outcomes.groupBy { it.difficulty to it.strategy }
         for ((key, films) in byStrategy) {
             val profitable = films.count { it.film.profit > 0 }
             assertTrue("$key must retain losses and profits", profitable in 1 until films.size)
-            val median = films.map { it.film.profit }.sorted()[films.size / 2]
-            println("$key · $profitable/${films.size} profitable · median profit ₹${median}L")
+            val profits = films.map { it.film.profit }.sorted()
+            val percentile = listOf(10, 50, 90).map { profits[profits.lastIndex * it / 100] }
+            println("$key · $profitable/${films.size} profitable · profit P10/P50/P90 ${percentile.joinToString("/")} lakh")
         }
         for (difficulty in EconomicDifficulty.entries) {
-            fun successful(strategy: Strategy) = byStrategy.getValue(difficulty to strategy).count { it.film.profit > 0 }
+            fun successful(strategy: Strategy): Double {
+                val films = byStrategy.getValue(difficulty to strategy)
+                return films.count { it.film.profit > 0 }.toDouble() / films.size
+            }
             assertTrue(successful(Strategy.GUIDED) > successful(Strategy.LEAN))
             assertTrue(successful(Strategy.GUIDED) > successful(Strategy.PREMIUM))
         }

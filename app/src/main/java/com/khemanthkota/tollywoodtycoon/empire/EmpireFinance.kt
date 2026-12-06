@@ -16,6 +16,27 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
         require(amount>0 && amount<=limit && cash.toLong()+amount<=Int.MAX_VALUE)
         return copy(cash=cash+amount,loans=loans+StudioLoan(id,amount,amount,difficulty.loanRateBps(credibility),months))
     }
+    internal fun productionBridge(
+        id: String,
+        shortfall: Long,
+        filmCommitments: Long,
+        guaranteedReceivables: Long,
+        businessArrears: Long,
+        credibility: Int,
+        difficulty: EconomicDifficulty,
+    ): FinanceLedger? {
+        if (shortfall <= 0 || filmCommitments <= 0 || credibility !in 40..100 ||
+            overdue > 0 || id in loans.map { it.id }) return null
+        // Underwrite a limited share of the slate, with additional capacity against signed receivables.
+        val productionCredit = minOf(filmCommitments / 4, 250L) * credibility / 100
+        val existingDebt = loans.sumOf { it.outstanding.toLong() }
+        val capacity = productionCredit + guaranteedReceivables / 2 - existingDebt - businessArrears
+        val amount = minOf(shortfall, capacity, Int.MAX_VALUE.toLong() - cash, Int.MAX_VALUE.toLong())
+        if (amount <= 0) return null
+        val rate = difficulty.loanRateBps(credibility) + 400
+        return copy(cash = cash + amount.toInt(), loans = loans + StudioLoan(id, amount.toInt(), amount.toInt(), rate, 12))
+    }
+
     fun month():FinanceLedger {
         val overduePayment = minOf(overdue.coerceAtLeast(0), cash.coerceAtLeast(0))
         var balance = cash - overduePayment

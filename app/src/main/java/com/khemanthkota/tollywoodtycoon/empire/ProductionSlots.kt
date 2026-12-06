@@ -12,10 +12,7 @@ internal data class ProductionSlot(
     val ottOffers: List<RightsNegotiation> = emptyList()
 ) {
     init { require(stageReadyDay >= 0 && id.isNotBlank() && stage in 0..3 && (releaseDay == null || releaseDay >= 0)) }
-    fun commitment(): ProductionCommitment = ProductionCommitment(
-        id, production.plan.chargeableBase, EmpireProductionCrafts.assess(crafts, production.craftFees).extraCost + production.eventLedger.totalCost,
-        production.crisisReserve(response)
-    )
+    fun commitment(): ProductionCommitment = production.commitment(id, crafts, response)
 }
 
 internal data class ProductionSlots(

@@ -30,16 +30,12 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
     val pastDue = save.accounts.arrears + save.overdue
     val liabilities = loanPrincipal + facilityDebt + pastDue
     val assets = save.craftAssets.liquidationValue + save.owned.sumOf { it.value.toLong() } + save.theaters.sumOf { StudioEvents.resale(it).toLong() }
-    val production = save.slots.movies.sumOf { it.commitment().total } +
-        (save.pending?.let { movie ->
-            movie.plan.chargeableBase.toLong() + movie.eventLedger.totalCost +
-                EmpireProductionCrafts.assess(save.crafts, movie.craftFees).extraCost + movie.crisisReserve(save.response)
-        } ?: 0)
+    val production = save.activeCommitment() + save.parkedCommitments()
     val nextMonth = (save.gameDay + 1..save.gameDay + 32).first(BusinessCalendar::monthBoundary)
     val nextLoanPayment = save.career.cash.toLong() -
         FinanceLedger(save.career.cash, save.loans, save.overdue).month().cash
     val studioCosts = save.monthlyOperatingCosts(nextMonth)
-    val nextTheaterBills = save.theaters.filter { it.operating(nextMonth) }.sumOf { it.acquisition.monthly }
+    val nextTheaterBills = save.monthlyTheaterBills(nextMonth)
     var report by remember { mutableStateOf("Balance") }
     val lastCompletedMonth = CashJournal.month(nextMonth) - 1
     val month = CashJournal.month(save.gameDay + 1)

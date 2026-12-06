@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,6 +19,43 @@ class ManualTestingFinanceStoreTest {
         assertTrue(CraftQuotePersistence.decode(null).isEmpty())
         assertEquals(fees, CraftQuotePersistence.decode(
             JSONObject().put("DIRECTION", 17).put("WRITING", -1).put("UNKNOWN", 5)))
+    }
+
+    @Test fun olderPendingSaveKeepsIncludedCraftFreeAndDoesNotOfferTheSameBridgeTwice() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val slot = "finance-reload-regression"
+        val prefs = empireCareerPreferences(context, slot)
+        try {
+            val plan = FilmPlan("Release", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250,
+                otherLead = Talent.SRAVYA_GUMMADI, itemizedBudget = true)
+            val movie = Production(plan, false, 42, craftFees = mapOf(FilmCraft.EDITING to 17))
+            val store = CareerStore(context, slot)
+            assertTrue(store.write(Save(
+                career = Career(cash = plan.chargeableBase - 20, credibility = 50, seed = 42),
+                pending = movie, stage = 3, gameDay = 31, releaseDay = 31,
+                crafts = mapOf(FilmCraft.EDITING to CraftInvestment.IN_HOUSE),
+            )))
+            val older = JSONObject(prefs.getString("career", null)!!)
+            listOf("cashJournal", "loans", "overdue", "businessArrears", "craftStaff").forEach { older.remove(it) }
+            assertTrue(prefs.edit().putString("career", older.toString()).commit())
+
+            val reloadedStore = CareerStore(context, slot)
+            val reloaded = reloadedStore.load()
+            assertEquals(20L, reloaded.productionFundingGap())
+            assertEquals(plan.chargeableBase.toLong(), reloaded.activeCommitment())
+            val loan = requireNotNull(reloaded.bridgeLoan("bridge"))
+            assertTrue(reloadedStore.write(reloaded.copy(career = reloaded.career.copy(cash = loan.cash),
+                loans = loan.loans), reason = "Production bridge loan"))
+
+            val reopenedStore = CareerStore(context, slot)
+            val funded = reopenedStore.load()
+            assertEquals(0L, funded.productionFundingGap())
+            assertEquals(20, funded.loans.single().outstanding)
+            assertEquals(20L, reopenedStore.journal.movements.sumOf { it.amount })
+            assertNull(funded.bridgeLoan("another loan"))
+        } finally {
+            prefs.edit().remove("career").commit()
+        }
     }
 
     @Test fun journalAndReleaseMetricsRoundTripWithCareer() {

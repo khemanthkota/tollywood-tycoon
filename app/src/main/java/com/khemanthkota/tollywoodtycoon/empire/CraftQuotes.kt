@@ -113,7 +113,7 @@ internal data class CraftSourcingPlan(
     val cost: Int get() = EmpireProductionCrafts.assess(assignments, fees).extraCost
 
     fun quote(role: FilmCraft, source: CraftInvestment, market: CraftQuoteMarket): CraftQuote? =
-        if (assignments[role] == source) CraftQuote(fees[role] ?: source.cost, suppliers[role]) else market.quote(role, source)
+        if (assignments[role] == source) CraftQuote(source.payableFee(fees[role]), suppliers[role]?.takeIf { source.cost > 0 }) else market.quote(role, source)
 
     fun assign(
         stage: CraftStage,

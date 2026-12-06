@@ -43,6 +43,8 @@ enum class CraftInvestment(val cost: Int, val quality: Int, val sourceLabel: Str
     EXEMPT(0, 0, "Skip for this story"),
     CONTRACTED_TALENT(0, 70, "Included in cast or director contract");
 
+    internal fun payableFee(quotedFee: Int?): Int = if (cost == 0) 0 else quotedFee ?: cost
+
     companion object {
         internal val sourceOptions = listOf(IN_HOUSE, FREELANCE, OUTSOURCED)
     }
@@ -91,6 +93,6 @@ object EmpireProductionCrafts {
         }
         val totalWeight = assessedCrafts.sumOf { it.weight }
         val score = assessedCrafts.sumOf { it.weight * (choices[it] ?: CraftInvestment.STANDARD).quality }
-        return CraftAssessment(choices.entries.sumOf { (role, source) -> quotedFees[role] ?: source.cost }, score / totalWeight.coerceAtLeast(1))
+        return CraftAssessment(choices.entries.sumOf { (role, source) -> source.payableFee(quotedFees[role]) }, score / totalWeight.coerceAtLeast(1))
     }
 }

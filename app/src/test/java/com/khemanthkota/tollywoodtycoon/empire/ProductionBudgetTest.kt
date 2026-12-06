@@ -10,7 +10,7 @@ class ProductionBudgetTest {
     @Test fun payrollCannotBeSpentOnCraft() {
         assertEquals(-10L, productionFundsAvailable(300, 200, 40, 40, 30))
     }
-    @Test fun equipmentResponseMustRespectPayroll() {
+    @Test fun discretionarySpendingForecastIncludesPayroll() {
         assertEquals(-20L, productionFundsAvailable(300, 200, 40, 30, 50))
     }
     @Test fun greenlightReservesPayrollAndContingency() {
@@ -76,6 +76,73 @@ class ProductionBudgetTest {
         assertEquals(before.operating, after.operating)
         assertEquals(before.cash - 500, after.cash)
         assertEquals(500L, after.requiredAfterSettlement - before.requiredAfterSettlement)
+    }
+
+    @Test fun monthlyTheaterBillsAndPayrollProtectBothFilmsWithoutBlockingPremiere() {
+        val plan = FilmPlan("Premiere", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250)
+        val active = Production(plan, false, 42)
+        val parked = ProductionSlot("parked", active.copy(plan = plan.copy(title = "Next film")))
+        val save = newStudioSave(42).copy(
+            pending = active, slots = ProductionSlots(listOf(parked)), stage = 3, gameDay = 30,
+            career = Career(cash = 515, seed = 42),
+            managers = listOf(StudioManager("floor", Department.PRODUCTION, 75, 85, 20)),
+            theaters = listOf(StudioTheater("lease", TheaterAcquisition.LEASE, 1)),
+        )
+        val commitment = save.activeCommitment() + save.parkedCommitments()
+        val bills = save.monthlyTheaterBills(31)
+        assertEquals(18L, bills)
+        val forecast = save.copy(streamingPayments = listOf(
+            StreamingPayment("Earlier film", "Buyer A", 31, 18),
+            StreamingPayment("Another film", "Buyer B", 32, 40),
+        ))
+        assertEquals(-9L, forecast.projectedCashAtPremiere(31, save.activeCommitment()))
+        assertEquals(31L, forecast.projectedCashAtPremiere(32, save.activeCommitment()))
+        val closed = BusinessCalendar.closeDay(31, save.career.cash, save.accounts, 20, commitment, bills)
+        val updated = save.copy(career = save.career.copy(cash = closed.cash), gameDay = 31, accounts = closed.accounts)
+
+        assertEquals(500, closed.cash)
+        assertEquals(26L, closed.accounts.arrears)
+        assertTrue(updated.productionReserves().cash - updated.productionReserves().payroll < active.plan.chargeableBase)
+        assertEquals(0L, updated.productionFundingGap())
+        assertEquals(1L, updated.copy(career = updated.career.copy(cash = 499)).productionFundingGap())
+    }
+
+    @Test fun firstFilmCanGetAnUnderwrittenLoanWhenEveryRupeeIsCommitted() {
+        val plan = FilmPlan("Premiere", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250)
+        val save = newStudioSave(42).copy(
+            pending = Production(plan, false, 42), stage = 3,
+            career = Career(cash = 230, completed = 0, credibility = 50, seed = 42),
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            FinanceLedger(0).borrow("cash-backed", 20, 12, 50)
+        }
+        val funded = requireNotNull(save.bridgeLoan("bridge"))
+        assertEquals(250, funded.cash)
+        assertEquals(20, funded.loans.single().outstanding)
+        val updated = save.copy(career = save.career.copy(cash = funded.cash), loans = funded.loans)
+        assertEquals(0L, updated.productionFundingGap())
+        assertNull(updated.bridgeLoan("second"))
+        assertNull(save.copy(overdue = 1).bridgeLoan("delinquent"))
+        assertNull(save.copy(career = save.career.copy(credibility = 39)).bridgeLoan("low credibility"))
+        assertNull(updated.copy(career = save.career).bridgeLoan("bridge"))
+    }
+
+    @Test fun includedCrewCannotSettleStaleSupplierFeesForAnyCraft() {
+        val plan = FilmPlan("No repeat charges", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250,
+            otherLead = Talent.SRAVYA_GUMMADI, itemizedBudget = true)
+        val production = Production(plan, false, 42, craftFees = FilmCraft.entries.associateWith { 12 })
+        val assignments = FilmCraft.entries.associateWith { role ->
+            if (role in contractedTalentCrafts) CraftInvestment.CONTRACTED_TALENT
+            else if (role == FilmCraft.EDITING) CraftInvestment.FREELANCE
+            else CraftInvestment.IN_HOUSE
+        }
+        assertEquals(12, EmpireProductionCrafts.assess(assignments, production.craftFees).extraCost)
+        assertEquals(0, releaseCrewCost(assignments, production.craftFees))
+        val (_, film) = EmpireEngine.finish(Career(), production, crafts = assignments)
+        val invoice = requireNotNull(film.performance).costItems
+        assertEquals(listOf("Crew · Editing · Freelance"), invoice.keys.filter { it.startsWith("Crew · ") })
+        assertEquals(plan.chargeableBase + 12, film.cost)
+        assertEquals(film.cost, invoice.values.sum())
     }
 
     @Test fun supplierLoyaltyChangesOnlyNewQuotesAndSettledInvoiceNamesActualCrew() {

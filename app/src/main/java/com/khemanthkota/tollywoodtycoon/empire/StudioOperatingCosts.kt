@@ -29,5 +29,10 @@ internal fun Save.monthlyOperatingCosts(day: Int): StudioOperatingCosts {
     )
 }
 
+internal fun Save.monthlyTheaterBills(day: Int): Long =
+    if (BusinessCalendar.monthBoundary(day)) {
+        theaters.filter { it.operating(day) }.sumOf { it.acquisition.monthly.toLong() }
+    } else 0L
+
 internal fun Save.nextStudioOperatingCosts(): StudioOperatingCosts =
     monthlyOperatingCosts((gameDay + 1..gameDay + 32).first(BusinessCalendar::monthBoundary))

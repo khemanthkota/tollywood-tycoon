@@ -1,5 +1,15 @@
 # Cinema Empire development status
 
+## Issue #41 — P0 finance checkpoint
+
+- Base: `cinema-bid-production-budget` at `324b8fd6edbd6093d900c820bf2a2afe13649fdf`, the latest integrated 1.2.1 candidate source at inspection. Compared with its ancestor `cinema-empire-release-preparation` at `63aca28619ac070222b7d23ad376267719e3b8cb`. The tracker contains earlier APK and LoveStory evidence. The tester's exact installed APK and original career save are still needed to reconcile that report.
+- Deterministic fixtures cover a month-end premiere blocked despite sufficient film cash, protection for a second film, a first-film financing shortfall, and nonzero stale fees attached to already-covered craft selections. The older LoveStory figures remain open for transaction-level reconciliation.
+- Month-end theater bills and negative theater operations respect committed film cash. Premiere protects other films without requiring an extra month of studio expenses at settlement. Funding forecasts show estimated cash after commitments, dated receipts and scheduled bills. New purchases and discretionary incident spending still account for upcoming bills.
+- A 12-month production bridge caps borrowing by film commitments, credibility, signed receipts and existing liabilities. Financing is available from blocked production decisions or Studio recovery. Facility sales and mortgages are available in a shortfall, along with date changes and the existing confirmed studio restart. Loans post cash and matching debt.
+- Sourcing, commitments, invoices and release totals use the same fee rule for included craft assignments. The save schema and historical invoices have no migration.
+- The standalone Kotlin/JUnit run passed 207 tests. The expanded first-film matrix completed 10,000 deterministic runs with no invariant failures. Profitability ranged from 9% to 92% across the difficulty and strategy combinations. Cash and invoice assertions run on every film. The matrix models first films and does not simulate entire careers or Android gameplay.
+- Coverage pending includes the tester save, on-device reload and repeat-settlement checks, 1/5/10/25-year end-to-end careers and the four-game tester triage. Empire-named bundled image files total 3,683,126 bytes across 103 resources. The asset cap automation and poster simplification remain open.
+
 ## Completed
 
 - APK source checkpoint `c082b03` includes the available-cash header, finance dashboard, story-aware supporting cast, supplier quotes, and Learning Center.

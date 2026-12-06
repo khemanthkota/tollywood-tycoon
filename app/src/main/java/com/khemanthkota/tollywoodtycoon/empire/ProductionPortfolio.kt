@@ -13,6 +13,16 @@ internal data class ProductionCommitment(
     val total: Long get() = budget.toLong() + craft + contingency
 }
 
+internal fun Production.commitment(id: String, crafts: Map<FilmCraft, CraftInvestment>, response: Response?) =
+    ProductionCommitment(
+        id, plan.chargeableBase,
+        EmpireProductionCrafts.assess(crafts, craftFees).extraCost + eventLedger.totalCost,
+        crisisReserve(response)
+    )
+
+internal fun premiereFundingGap(cash: Int, filmCost: Long, parkedCosts: Long): Long =
+    (filmCost + parkedCosts - cash).coerceAtLeast(0)
+
 internal data class ProductionPortfolio(
     val cash: Int,
     val payroll: Int,
