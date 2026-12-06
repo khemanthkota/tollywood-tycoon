@@ -1,7 +1,7 @@
 name: Cinema Empire Android CI
 on:
   push:
-    branches: [cinema-empire, cinema-empire-ci]
+    branches: [cinema-empire, cinema-empire-ci, qa/trivia-next-action]
   pull_request:
     branches: [cinema-empire]
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Compile and test
-        run: bash gradlew --no-daemon assembleDebug testDebugUnitTest
+        run: bash gradlew --no-daemon testDebugUnitTest lintDebug
       - uses: actions/upload-artifact@v4
         if: always()
         with:
