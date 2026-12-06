@@ -1509,6 +1509,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }
             }
             val greenlightBlock = when {
+                save.rentalBlockedUntil() != null -> "Studio assets are rented until ${empireCalendarDate(save.rentalBlockedUntil()!!)}. Prepare your movie now and start after the booking ends."
                 title.isBlank() -> "Give your movie a name."
                 script == null && premise == null -> "Pick a story or write one sentence about your movie."
                 cast !in castRoster || leadActress !in castRoster ->
