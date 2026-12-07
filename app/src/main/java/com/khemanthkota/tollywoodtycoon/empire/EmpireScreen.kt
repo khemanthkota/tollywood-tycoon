@@ -2014,6 +2014,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 firstFilmReserve = save.firstFilmReserve,
                 onLearnCrafts = { showCraftStaff = false; showCraftLessons = true },
                 rentalOffer = save::craftRentalOffer,
+                onAutoRental = { role, kind, enabled ->
+                    val updated = save.copy(craftAssets = save.craftAssets.withAutoRental(role, kind, enabled))
+                    if (!store.write(updated, reason = "Craft rental preference")) false
+                    else { save = updated; true }
+                },
                 onRent = { role, kind ->
                     val updated = save.rentCraftAsset(role, kind)
                     if (updated == null || !store.write(updated, reason = "${kind.label} rental · ${role.name}")) false
