@@ -54,8 +54,14 @@ internal fun <T : Enum<T>> EmpireCastingCards(
     quoteFor: (T) -> Int? = { null },
     onProfile: (CelebrityProfile) -> Unit
 ) {
+    var affordableFirst by remember { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = !affordableFirst, onClick = { affordableFirst = false }, label = { Text("Roster order") })
+        FilterChip(selected = affordableFirst, onClick = { affordableFirst = true }, label = { Text("Lowest fee first") })
+    }
+    val orderedRoster = if (affordableFirst) roster.sortedBy { quoteFor(it) ?: profileFor(it).fee } else roster
     LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(roster, key = { it.name }) { person ->
+        items(orderedRoster, key = { it.name }) { person ->
             val profile = profileFor(person)
             val selected = person == selection
             val assigned = booking(person)
