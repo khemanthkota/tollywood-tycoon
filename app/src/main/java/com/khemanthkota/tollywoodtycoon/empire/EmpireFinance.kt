@@ -60,6 +60,14 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
     private fun StudioLoan.interestDue(): Long =
         (outstanding.toLong() * annualRateBps + 119999) / 120000
 
+    // Forecast only: monthly settlement remains the sole cash charge until
+    // daily accrual is persisted and reconciled with the repayment ledger.
+    internal fun dailyInterestLakh(): Double =
+        loans.sumOf { it.outstanding.toDouble() * it.annualRateBps / 3_650_000.0 }
+
+    internal fun projectedDelayInterestLakh(days: Int): Double =
+        dailyInterestLakh() * days.coerceAtLeast(0)
+
     fun month():FinanceLedger {
         val overduePayment = minOf(overdue.coerceAtLeast(0), cash.coerceAtLeast(0))
         var balance = cash - overduePayment
