@@ -32,6 +32,7 @@ internal fun StudioCraftStaffDialog(
     onSell: (FilmCraft, CraftAssetKind) -> Boolean,
     rentalOffer: (FilmCraft, CraftAssetKind) -> CraftRental?,
     onRent: (FilmCraft, CraftAssetKind) -> Boolean,
+    onAutoRental: (FilmCraft, CraftAssetKind, Boolean) -> Boolean,
     gameDay: Int,
     firstFilmReserve: Int,
     onLearnCrafts: () -> Unit,
@@ -96,6 +97,13 @@ internal fun StudioCraftStaffDialog(
                             )
                         }
                         if (level != null) {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                androidx.compose.material3.Switch(
+                                    checked = assets.autoRentalEnabled(role.craft, kind),
+                                    onCheckedChange = { saveError = !onAutoRental(role.craft, kind, it) })
+                                Text("Auto-rent ${kind.label.lowercase()}")
+                            }
                             EmpireGameplayAction(
                                 "Sell ${kind.label.lowercase()} · ₹${assets.resale(role.craft, kind)}L",
                                 "Gives you cash and removes this asset’s upkeep and craft quality bonus. Your employees keep their jobs.",
