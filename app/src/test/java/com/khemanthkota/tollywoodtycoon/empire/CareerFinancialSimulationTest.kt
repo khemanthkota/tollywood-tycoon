@@ -26,6 +26,14 @@ class CareerFinancialSimulationTest {
                     println("$difficulty year ${studio.gameDay / 365}: $premiered releases, " +
                         "${completedRuns.count { it.profit > 0 }} profitable, median ₹${profits[profits.size / 2]}L, " +
                         "cash ₹${studio.career.cash}L, $fundingWaits funding waits, $positiveCashFlow cash-positive premieres")
+                    val roi = completedRuns.map { 100.0 * it.profit / it.cost.coerceAtLeast(1) }
+                    var streak = 0
+                    var longestLossStreak = 0
+                    for (film in completedRuns) {
+                        streak = if (film.profit < 0) streak + 1 else 0
+                        longestLossStreak = maxOf(longestLossStreak, streak)
+                    }
+                    println("Career audit $difficulty year=${studio.gameDay / 365} meanROI=${roi.average()} longestLossStreak=$longestLossStreak severeLosses=${roi.count { it <= -30 }} cashChange=${studio.career.cash.toLong() - openingBalance} outstandingDebt=${studio.loans.sumOf { it.outstanding.toLong() }} arrears=${studio.accounts.arrears}")
                     assertEquals(openingBalance + netLedger, studio.career.cash.toLong())
                     releaseCountAtLastCheckpoint = premiered
                 }
