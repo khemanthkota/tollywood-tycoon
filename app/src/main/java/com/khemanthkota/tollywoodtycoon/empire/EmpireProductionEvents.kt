@@ -98,7 +98,7 @@ internal object ProductionEventSchedule {
         val duration = plannedStageDuration(stage, production.plan.creativeControl)
         val dueDay = readyDay - duration * remaining(eventStage, production) / (target + 1)
         if (day < dueDay) return null
-        return EmpireEventCatalog.next(eventStage, production.eventLedger, production.seed, day)
+        return EmpireEventCatalog.next(eventStage, production.eventLedger, production.seed, day)?.forGenre(production.plan.genre)
     }
 
     private fun remaining(stage: EventStage, production: Production): Int =
@@ -129,7 +129,7 @@ internal fun ProductionEvent.managerChoice(managers: List<StudioManager>, availa
 
 internal fun Save.resolveProductionEvent(event: ProductionEvent, choice: EventChoice, available: Int): Save {
     val movie = requireNotNull(pending)
-    val ledger = movie.eventLedger.resolve(event, choice.id, gameDay, available)
+    val ledger = movie.eventLedger.resolve(event.forGenre(movie.plan.genre), choice.id, gameDay, available)
     val decision = ledger.decisions.last()
     val offers = if (ottDeal != null) ottOffers else ottOffers.map { deal ->
         if (deal.basis != null || !deal.isOpenOn(gameDay)) deal else deal.copy(offer = deal.offer.copy(
@@ -143,4 +143,36 @@ internal fun Save.resolveProductionEvent(event: ProductionEvent, choice: EventCh
         stageReadyDay = if (decision.delay == 0) stageReadyDay else maxOf(stageReadyDay, gameDay) + decision.delay,
         releaseDay = releaseDay?.let { if (decision.delay == 0) it else maxOf(it, gameDay) + decision.delay }
     ))
+}
+
+// Initial genre defaults; scene-specific requirements will override these in a later step.
+internal fun ProductionEvent.forGenre(genre: Genre): ProductionEvent {
+    val importance = when (id) {
+        "post_6", "post_15" -> when (genre) {
+            Genre.ACTION -> 4
+            Genre.THRILLER -> 3
+            else -> 1
+        }
+        "shoot_4", "shoot_18" -> when (genre) {
+            Genre.ACTION -> 5
+            Genre.THRILLER -> 3
+            else -> 1
+        }
+        "shoot_21" -> when (genre) {
+            Genre.ROMANCE -> 4
+            Genre.COMEDY -> 3
+            Genre.THRILLER -> 1
+            else -> 2
+        }
+        else -> return this
+    }
+    return copy(choices = choices.map { choice ->
+        when {
+            importance == 1 && id == "post_6" && choice.id == "continue" ->
+                choice.copy(label = "Remove optional background effects", quality = 0, delay = 0)
+            importance == 1 -> choice.copy(quality = if (choice.quality > 0) 1 else 0)
+            importance >= 4 && id == "post_15" && choice.id == "continue" -> choice.copy(quality = -5)
+            else -> choice
+        }
+    })
 }
