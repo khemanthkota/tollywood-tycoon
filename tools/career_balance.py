@@ -12,12 +12,14 @@ def box_office(market_gross, quality, demand, star_draw, competition, marketing_
     if difficulty not in ("easy", "normal", "expert"):
         raise ValueError("Unknown difficulty")
     # Difficulty changes information and guidance, never the underlying market.
-    volatility = .22
+    volatility = .48
     rng = random.Random(seed)
-    reception = .25 + 1.5*(quality/100)**2
+    reception = .12 + 3.6*(quality/100)**3
     reach = .35 + .35*star_draw + .30*marketing_reach
     uncertainty = math.exp(rng.gauss(-volatility**2/2, volatility))
-    return market_gross * reception * reach * (.4+.6*demand) * (1-.5*competition) * uncertainty
+    breakout_probability = .18 * (quality/100)**2 * demand
+    breakout = rng.uniform(1.8, 3.5) if rng.random() < breakout_probability else 1.0
+    return market_gross * reception * reach * (.4+.6*demand) * (1-.5*competition) * uncertainty * breakout
 
 def next_salary(current, recent_roi, popularity):
     if current < 0 or not 0 <= popularity <= 1:
