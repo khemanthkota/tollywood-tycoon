@@ -42,7 +42,7 @@ internal fun Production.costInvoice(crafts: Map<FilmCraft, CraftInvestment>, res
             put("${member.role.label} · ${member.talent.displayName}", member.feeLakh)
         }
         put("Screen test", plan.chemistryTestCost)
-        put("Core production operations", 60)
+        put("Core production operations", plan.coreOperationsCost)
         crafts.forEach { (role, source) ->
             val fee = payableCraftFee(role, source)
             if (fee > 0) {
