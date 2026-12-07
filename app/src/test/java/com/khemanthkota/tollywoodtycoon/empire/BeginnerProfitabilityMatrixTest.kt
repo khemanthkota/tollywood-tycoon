@@ -17,6 +17,7 @@ class BeginnerProfitabilityMatrixTest {
         val profit: Int,
         val cost: Int,
         val quality: Int,
+        val genre: Genre,
     )
 
     @Test fun repeatableFirstFilmMatrixSeparatesCastingSpendingAndReleaseStrategy() {
@@ -53,6 +54,10 @@ class BeginnerProfitabilityMatrixTest {
             val roiPercentiles = listOf(10, 50, 90).map { roi[roi.lastIndex * it / 100] }
             println("$key ROI mean=${roi.average()} P10/P50/P90=$roiPercentiles; losses=${roi.count { it < 0 }}; severe losses=${roi.count { it <= -30 }}; high quality losses=${films.count { it.quality >= 75 && it.profit < 0 }}")
 
+        }
+        for ((key, films) in outcomes.groupBy { Triple(it.difficulty, it.genre, it.strategy) }) {
+            val roi = films.map { 100.0 * it.profit / it.cost.coerceAtLeast(1) }.sorted()
+            println("Genre matrix $key n=${films.size} meanROI=${roi.average()} medianROI=${roi[roi.size / 2]} profitable=${films.count { it.profit > 0 }} severeLoss=${roi.count { it <= -30 }}")
         }
         for (difficulty in EconomicDifficulty.entries) {
             fun successful(strategy: Strategy): Double {
@@ -118,7 +123,7 @@ class BeginnerProfitabilityMatrixTest {
     private data class PreparedFilm(val save: Save, val forecast: ReleaseForecast)
 
     private fun makeFilm(difficulty: EconomicDifficulty, genre: Genre, seed: Int, strategy: Strategy): Outcome =
-        projectFilm(prepare(difficulty, genre, seed, strategy)).let { Outcome(difficulty, strategy, it.profit, it.cost, it.quality) }
+        projectFilm(prepare(difficulty, genre, seed, strategy)).let { Outcome(difficulty, strategy, it.profit, it.cost, it.quality, genre) }
 
     private fun prepare(
         difficulty: EconomicDifficulty,
