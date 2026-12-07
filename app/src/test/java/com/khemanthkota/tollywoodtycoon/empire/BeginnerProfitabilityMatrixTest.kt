@@ -21,7 +21,7 @@ class BeginnerProfitabilityMatrixTest {
         val cases = EconomicDifficulty.entries.flatMap { difficulty ->
             Genre.entries.flatMap { genre -> Strategy.entries.map { Triple(difficulty, genre, it) } }
         }
-        val runs = 10_000
+        val runs = 100_000
         val outcomes = ArrayList<Outcome>(runs)
         val failures = mutableMapOf<String, Int>()
         var firstFailure: String? = null
@@ -47,6 +47,10 @@ class BeginnerProfitabilityMatrixTest {
             val profits = films.map { it.film.profit }.sorted()
             val percentile = listOf(10, 50, 90).map { profits[profits.lastIndex * it / 100] }
             println("$key · $profitable/${films.size} profitable · profit P10/P50/P90 ${percentile.joinToString("/")} lakh")
+            val roi = films.map { 100.0 * it.film.profit / it.film.cost.coerceAtLeast(1) }.sorted()
+            val roiPercentiles = listOf(10, 50, 90).map { roi[roi.lastIndex * it / 100] }
+            println("$key ROI mean=${roi.average()} P10/P50/P90=$roiPercentiles; losses=${roi.count { it < 0 }}; severe losses=${roi.count { it <= -30 }}; high quality losses=${films.count { it.film.quality >= 75 && it.film.profit < 0 }}")
+
         }
         for (difficulty in EconomicDifficulty.entries) {
             fun successful(strategy: Strategy): Double {
