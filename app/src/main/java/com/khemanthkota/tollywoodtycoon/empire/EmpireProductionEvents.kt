@@ -98,7 +98,7 @@ internal object ProductionEventSchedule {
         val duration = plannedStageDuration(stage, production.plan.creativeControl)
         val dueDay = readyDay - duration * remaining(eventStage, production) / (target + 1)
         if (day < dueDay) return null
-        return EmpireEventCatalog.next(eventStage, production.eventLedger, production.seed, day)?.forGenre(production.plan.genre)
+        return EmpireEventCatalog.next(eventStage, production.eventLedger, production.seed, day)?.forGenre(production.plan.genre, production.script)
     }
 
     private fun remaining(stage: EventStage, production: Production): Int =
@@ -129,7 +129,7 @@ internal fun ProductionEvent.managerChoice(managers: List<StudioManager>, availa
 
 internal fun Save.resolveProductionEvent(event: ProductionEvent, choice: EventChoice, available: Int): Save {
     val movie = requireNotNull(pending)
-    val ledger = movie.eventLedger.resolve(event.forGenre(movie.plan.genre), choice.id, gameDay, available)
+    val ledger = movie.eventLedger.resolve(event.forGenre(movie.plan.genre, movie.script), choice.id, gameDay, available)
     val decision = ledger.decisions.last()
     val offers = if (ottDeal != null) ottOffers else ottOffers.map { deal ->
         if (deal.basis != null || !deal.isOpenOn(gameDay)) deal else deal.copy(offer = deal.offer.copy(
@@ -146,7 +146,7 @@ internal fun Save.resolveProductionEvent(event: ProductionEvent, choice: EventCh
 }
 
 // Initial genre defaults; scene-specific requirements will override these in a later step.
-internal fun ProductionEvent.forGenre(genre: Genre): ProductionEvent {
+internal fun ProductionEvent.forGenre(genre: Genre, script: StoryScript? = null): ProductionEvent {
     val importance = when (id) {
         "post_6", "post_15" -> when (genre) {
             Genre.ACTION -> 4
@@ -166,12 +166,18 @@ internal fun ProductionEvent.forGenre(genre: Genre): ProductionEvent {
         }
         else -> return this
     }
+    val craft = when (id) {
+        "post_6", "post_15" -> FilmCraft.VISUAL_EFFECTS
+        "shoot_4", "shoot_18" -> FilmCraft.STUNTS
+        else -> FilmCraft.CHOREOGRAPHY
+    }
+    val storyImportance = script?.craftImportance(craft)?.let { (it + 10) / 20 }?.coerceIn(1, 5) ?: importance
     return copy(choices = choices.map { choice ->
         when {
-            importance == 1 && id == "post_6" && choice.id == "continue" ->
+            storyImportance == 1 && id == "post_6" && choice.id == "continue" ->
                 choice.copy(label = "Remove optional background effects", quality = 0, delay = 0)
-            importance == 1 -> choice.copy(quality = if (choice.quality > 0) 1 else 0)
-            importance >= 4 && id == "post_15" && choice.id == "continue" -> choice.copy(quality = -5)
+            storyImportance == 1 -> choice.copy(quality = if (choice.quality > 0) 1 else 0)
+            storyImportance >= 4 && id == "post_15" && choice.id == "continue" -> choice.copy(quality = -5)
             else -> choice
         }
     })
