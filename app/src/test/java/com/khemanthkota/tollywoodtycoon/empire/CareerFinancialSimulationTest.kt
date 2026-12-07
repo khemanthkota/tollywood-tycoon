@@ -7,9 +7,17 @@ import org.junit.Test
 
 class CareerFinancialSimulationTest {
     @Test fun advanceAndPremiereUseOneLedgerAcrossTwentyFiveYears() {
+        auditCareer(1463)
+    }
+
+    @Test fun independentCareerSeedPilot() {
+        for (seed in 1464..1467) auditCareer(seed)
+    }
+
+    private fun auditCareer(seed: Int) {
         val years = setOf(1, 5, 10, 25)
         for (difficulty in EconomicDifficulty.entries) {
-            var studio = newStudioSave(seed = 1463, difficulty = difficulty)
+            var studio = newStudioSave(seed = seed, difficulty = difficulty)
             var nextProduction = 0
             var fundingWaits = 0
             var premiered = 0
@@ -33,7 +41,7 @@ class CareerFinancialSimulationTest {
                         streak = if (film.profit < 0) streak + 1 else 0
                         longestLossStreak = maxOf(longestLossStreak, streak)
                     }
-                    println("Career audit $difficulty year=${studio.gameDay / 365} meanROI=${roi.average()} longestLossStreak=$longestLossStreak severeLosses=${roi.count { it <= -30 }} cashChange=${studio.career.cash.toLong() - openingBalance} outstandingDebt=${studio.loans.sumOf { it.outstanding.toLong() }} arrears=${studio.accounts.arrears}")
+                    println("Career audit seed=$seed $difficulty year=${studio.gameDay / 365} meanROI=${roi.average()} longestLossStreak=$longestLossStreak severeLosses=${roi.count { it <= -30 }} cashChange=${studio.career.cash.toLong() - openingBalance} outstandingDebt=${studio.loans.sumOf { it.outstanding.toLong() }} arrears=${studio.accounts.arrears}")
                     assertEquals(openingBalance + netLedger, studio.career.cash.toLong())
                     releaseCountAtLastCheckpoint = premiered
                 }
