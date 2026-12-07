@@ -14,7 +14,9 @@ class BeginnerProfitabilityMatrixTest {
     private data class Outcome(
         val difficulty: EconomicDifficulty,
         val strategy: Strategy,
-        val film: FilmResult,
+        val profit: Int,
+        val cost: Int,
+        val quality: Int,
     )
 
     @Test fun repeatableFirstFilmMatrixSeparatesCastingSpendingAndReleaseStrategy() {
@@ -42,20 +44,20 @@ class BeginnerProfitabilityMatrixTest {
         assertEquals("Failures $failures. First failure: $firstFailure", runs, outcomes.size)
         val byStrategy = outcomes.groupBy { it.difficulty to it.strategy }
         for ((key, films) in byStrategy) {
-            val profitable = films.count { it.film.profit > 0 }
+            val profitable = films.count { it.profit > 0 }
             assertTrue("$key must retain losses and profits", profitable in 1 until films.size)
-            val profits = films.map { it.film.profit }.sorted()
+            val profits = films.map { it.profit }.sorted()
             val percentile = listOf(10, 50, 90).map { profits[profits.lastIndex * it / 100] }
             println("$key · $profitable/${films.size} profitable · profit P10/P50/P90 ${percentile.joinToString("/")} lakh")
-            val roi = films.map { 100.0 * it.film.profit / it.film.cost.coerceAtLeast(1) }.sorted()
+            val roi = films.map { 100.0 * it.profit / it.cost.coerceAtLeast(1) }.sorted()
             val roiPercentiles = listOf(10, 50, 90).map { roi[roi.lastIndex * it / 100] }
-            println("$key ROI mean=${roi.average()} P10/P50/P90=$roiPercentiles; losses=${roi.count { it < 0 }}; severe losses=${roi.count { it <= -30 }}; high quality losses=${films.count { it.film.quality >= 75 && it.film.profit < 0 }}")
+            println("$key ROI mean=${roi.average()} P10/P50/P90=$roiPercentiles; losses=${roi.count { it < 0 }}; severe losses=${roi.count { it <= -30 }}; high quality losses=${films.count { it.quality >= 75 && it.profit < 0 }}")
 
         }
         for (difficulty in EconomicDifficulty.entries) {
             fun successful(strategy: Strategy): Double {
                 val films = byStrategy.getValue(difficulty to strategy)
-                return films.count { it.film.profit > 0 }.toDouble() / films.size
+                return films.count { it.profit > 0 }.toDouble() / films.size
             }
             assertTrue(successful(Strategy.GUIDED) > successful(Strategy.LEAN))
             assertTrue(successful(Strategy.GUIDED) > successful(Strategy.PREMIUM))
@@ -116,7 +118,7 @@ class BeginnerProfitabilityMatrixTest {
     private data class PreparedFilm(val save: Save, val forecast: ReleaseForecast)
 
     private fun makeFilm(difficulty: EconomicDifficulty, genre: Genre, seed: Int, strategy: Strategy): Outcome =
-        Outcome(difficulty, strategy, projectFilm(prepare(difficulty, genre, seed, strategy)))
+        projectFilm(prepare(difficulty, genre, seed, strategy)).let { Outcome(difficulty, strategy, it.profit, it.cost, it.quality) }
 
     private fun prepare(
         difficulty: EconomicDifficulty,
