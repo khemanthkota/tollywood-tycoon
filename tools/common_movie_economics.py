@@ -21,9 +21,10 @@ def movie_result(crafts, story_quality, market, demand, competition, other_reven
     reception=math.exp(rng.gauss(-.125,.5))
     breakout=rng.random()<.12*quality*demand
     if breakout: reception*=rng.uniform(1.5,3)
-    revenue=market*demand*(1-.5*competition)*quality**2*reception+other_revenue
+    reach=quality**2 * (0.35 + 0.65/(1+math.exp(-12*(quality-.72))))
+    revenue=market*demand*(1-.5*competition)*reach*reception+other_revenue
     roi=(revenue-cost)/cost
-    return dict(quality=quality,revenue=revenue,cost=cost,profit=revenue-cost,roi=roi,
+    return dict(quality=quality,audience_reach=reach,revenue=revenue,cost=cost,profit=revenue-cost,roi=roi,
                 outcome="flop" if roi<0 else "average" if roi<.25 else "hit" if roi<1 else "blockbuster")
 
 class Tests(unittest.TestCase):
