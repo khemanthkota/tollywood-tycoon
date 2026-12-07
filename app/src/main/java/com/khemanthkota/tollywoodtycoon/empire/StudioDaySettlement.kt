@@ -69,8 +69,12 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
             releasedAssets.associate { it.id to (day + 10) })
     } else rentalBase
     val assets = rentalResult.assets
-    val rentalReceipts = rentalResult.balances.getValue("player").toLong() - career.cash
-    val fundedRivals = career.rivals.map { it.copy(cash = rentalResult.balances[it.name] ?: it.cash) }
+    val technologyCash = rentalResult.balances.getValue("player")
+    val craftRentalState = copy(gameDay = day, career = career.copy(cash = technologyCash,
+        rivals = career.rivals.map { it.copy(cash = rentalResult.balances[it.name] ?: it.cash) }))
+        .autoRentCraftAssets()
+    val rentalReceipts = craftRentalState.career.cash.toLong() - career.cash
+    val fundedRivals = craftRentalState.career.rivals
     val operatingCosts = monthlyOperatingCosts(day)
     val bonusCash = Math.toIntExact(earnedBonuses.filter { it.dueDay <= day }.sumOf { it.amount.toLong() })
     val queuedBonuses = earnedBonuses.filter { it.dueDay > day }
@@ -98,6 +102,7 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
     }
     val updated = copy(
         history = films, relationships = relations, owned = assets, gameDay = day,
+        craftAssets = craftRentalState.craftAssets,
         streamingPayments = settlement.remaining + queuedBonuses, accounts = business.accounts,
         loans = monthly.loans, overdue = monthly.overdue, rivalFilmCredits = rivalFilmCredits + rivalReleases,
         career = career.copy(cash = monthly.cash, credibility = credibility, genreHits = genreHits, rivals = rivals),
