@@ -25,6 +25,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
+internal enum class ProductionScale(val label: String, val target: Int, val guidance: String) {
+    MICRO("Micro-budget", 50, "₹30–75L · Newcomers, real locations, compact crew"),
+    INDEPENDENT("Independent", 150, "₹75–200L · Emerging talent and selective outsourcing"),
+    COMMERCIAL("Commercial", 500, "₹200–1000L · Larger crew and wider release"),
+    LARGE("Large-scale", 1500, "₹1000L+ · Major talent and complex production");
+
+    companion object {
+        fun forBudget(lakh: Int) = when {
+            lakh < 75 -> MICRO
+            lakh < 200 -> INDEPENDENT
+            lakh < 1000 -> COMMERCIAL
+            else -> LARGE
+        }
+    }
+}
+
 @Composable
 internal fun EmpireBudgetPlanner(
     estimate: MovieBudgetEstimate,
@@ -56,7 +72,7 @@ internal fun EmpireBudgetPlanner(
             Text("Movie budget", style = MaterialTheme.typography.titleMedium)
             Text("₹${estimate.total}L estimated total", style = MaterialTheme.typography.headlineSmall)
             Text("₹${estimate.remaining}L still to fund · ₹${estimate.paidRights}L paid")
-            Text("₹${film.budget}L target", style = MaterialTheme.typography.labelLarge)
+            Text("₹${film.budget}L target · ${ProductionScale.forBudget(film.budget).label}", style = MaterialTheme.typography.labelLarge)
             if (film.originalBudget != film.budget) Text("Original target · ₹${film.originalBudget}L")
             Text("Studio cash available after other commitments · ₹${(financingRoom + estimate.remaining).coerceAtLeast(0)}L")
             Text("Break-even · ₹${estimate.total}L in studio revenue")
@@ -81,6 +97,13 @@ internal fun EmpireBudgetPlanner(
                 Text("Studio cash falls short by ₹${-financingRoom}L after other commitments.", color = colors.error)
             }
             if (draftBudget != null && onBudget != null) {
+                Text("Choose a starting budget or enter your own.")
+                ProductionScale.entries.forEach { scale ->
+                    TextButton(onClick = { onBudget(scale.target.toString()) }) {
+                        Text("${scale.label} · ₹${scale.target}L")
+                    }
+                    Text(scale.guidance, style = MaterialTheme.typography.bodySmall)
+                }
                 OutlinedTextField(draftBudget, { onBudget(it.filter(Char::isDigit).take(8)) },
                     label = { Text("Total budget (lakh)") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
