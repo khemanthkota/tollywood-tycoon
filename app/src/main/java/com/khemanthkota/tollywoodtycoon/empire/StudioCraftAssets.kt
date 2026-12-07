@@ -197,8 +197,11 @@ internal fun Save.sellCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
 internal fun Save.craftRentalOffer(role: FilmCraft, kind: CraftAssetKind): CraftRental? {
     if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay) != null) return null
     if (craftAssets.level(role, kind) == null) return null
-    val fee = (craftAssets.resale(role, kind) / 6).coerceAtLeast(1)
-    val rival = career.rivals.filter { it.cash >= fee + 100 }.maxByOrNull { it.cash } ?: return null
+    // Stable weekly demand: reopening the rental desk cannot reroll the price.
+    val demand = kotlin.random.Random(career.seed xor (gameDay / 7) xor role.ordinal * 31 xor kind.ordinal).nextInt(75, 126)
+    val fee = (craftAssets.resale(role, kind).toLong() * demand / 600).coerceAtLeast(1).toInt()
+    val rival = career.rivals.filter { it.cash.toLong() >= fee + 100L }
+        .maxByOrNull { it.cash } ?: return null
     return CraftRental(rival.name, gameDay + 30, fee)
 }
 
