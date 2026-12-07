@@ -523,7 +523,26 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     val productionDecisionCash = (c.cash.toLong() - save.activeCommitment() - otherMovieReserve)
         .coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 
-    val incidentCost = queuedEvent?.choices?.minOf { it.cost } ?: 0
+    val directorChoice = queuedEvent?.takeIf {
+        save.pending?.plan?.creativeControl == DirectorCreativeControl.DIRECTOR &&
+            it.stage in setOf(EventStage.PREPRODUCTION, EventStage.SHOOTING, EventStage.POSTPRODUCTION)
+    }?.choices?.sortedWith(compareByDescending<EventChoice> { it.quality }
+        .thenBy { it.cost }.thenBy { it.delay })?.firstOrNull()
+    val incidentCost = directorChoice?.cost ?: queuedEvent?.choices?.minOf { it.cost } ?: 0
+    LaunchedEffect(queuedEvent, directorChoice, productionDecisionCash) {
+        val event = queuedEvent ?: return@LaunchedEffect
+        val choice = directorChoice ?: return@LaunchedEffect
+        if (choice.cost > productionDecisionCash || save.pending?.eventLedger?.pendingId != event.id) return@LaunchedEffect
+        val updated = save.resolveProductionEvent(event, choice, productionDecisionCash)
+        if (store.write(updated)) {
+            save = updated
+            pending = updated.pending
+            error = ""
+        } else {
+            clockSpeed = 0
+            error = "Director decision save failed."
+        }
+    }
     val blockedIncident = incidentCost > productionDecisionCash
     val fundingRecovery = save.productionFundingGap() > 0 || blockedIncident
     val productionBooked = save.pending != null || save.slots.movies.isNotEmpty()
@@ -570,13 +589,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     }
                     EmpireProductionEventBrief(movie, queuedEvent)
                     Text("Clock paused · ₹${available}L available")
+                    if (directorChoice != null) Text("Director selected this creative solution. Producer funding is required.")
                     if (blockedIncident) {
                         ProductionBridge(incidentCost.toLong())
                         TextButton(onClick = { tab = "Studio" }) { Text("Open studio recovery options") }
                     }
                     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
-                    queuedEvent.choices.forEach { choice ->
-                        val enabled = choice.cost <= available
+                    (directorChoice?.let { listOf(it) } ?: queuedEvent.choices).forEach { choice ->
+                        val enabled = directorChoice == null && choice.cost <= available
                         val content: @Composable RowScope.() -> Unit = {
                             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                                 Text(choice.label)
