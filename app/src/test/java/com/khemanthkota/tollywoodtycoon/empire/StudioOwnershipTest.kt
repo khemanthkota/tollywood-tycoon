@@ -57,7 +57,14 @@ class StudioOwnershipTest {
         assertEquals(21, original.resale(role, equipment))
         assertEquals(105, original.resale(role, facility))
         assertEquals(126L, original.liquidationValue)
-        assertEquals(3, studio.craftRentalOffer(role, equipment)?.fee)
+        val quote = requireNotNull(studio.craftRentalOffer(role, equipment))
+        assertTrue(quote.fee in 2..4)
+        assertEquals(quote, studio.craftRentalOffer(role, equipment))
+        val rented = requireNotNull(studio.rentCraftAsset(role, equipment))
+        assertEquals(studio.career.cash + quote.fee, rented.career.cash)
+        assertEquals(studio.career.rivals.first { it.name == quote.renter }.cash - quote.fee,
+            rented.career.rivals.first { it.name == quote.renter }.cash)
+        assertNull(rented.craftRentalOffer(role, equipment))
 
         val upgraded = requireNotNull(studio.investInCraft(role, equipment))
         assertEquals(studio.career.cash - 16, upgraded.career.cash)
