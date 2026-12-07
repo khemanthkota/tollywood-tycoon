@@ -72,7 +72,13 @@ internal data class CraftAssets(
     val levels: Map<FilmCraft, Map<CraftAssetKind, CraftCapability>> = emptyMap(),
     val rentals: Map<FilmCraft, Map<CraftAssetKind, CraftRental>> = emptyMap(),
     private val investmentBasis: Map<FilmCraft, Map<CraftAssetKind, Int>> = emptyMap(),
+    private val autoRentalDisabled: Set<String> = emptySet(),
 ) {
+    private fun rentalKey(role: FilmCraft, kind: CraftAssetKind) = role.name + ":" + kind.name
+    fun autoRentalEnabled(role: FilmCraft, kind: CraftAssetKind) = rentalKey(role, kind) !in autoRentalDisabled
+    fun withAutoRental(role: FilmCraft, kind: CraftAssetKind, enabled: Boolean): CraftAssets =
+        copy(autoRentalDisabled = if (enabled) autoRentalDisabled - rentalKey(role, kind) else autoRentalDisabled + rentalKey(role, kind))
+
     fun rental(role: FilmCraft, kind: CraftAssetKind, day: Int): CraftRental? =
         rentals[role]?.get(kind)?.takeIf { day < it.untilDay }
 
@@ -111,6 +117,7 @@ internal data class CraftAssets(
         val remainingRentals = rentals[role].orEmpty() - kind
         val remainingInvestment = investmentBasis[role].orEmpty() - kind
         return copy(
+            autoRentalDisabled = autoRentalDisabled - rentalKey(role, kind),
             levels = if (remaining.isEmpty()) levels - role else levels + (role to remaining),
             rentals = if (remainingRentals.isEmpty()) rentals - role else rentals + (role to remainingRentals),
             investmentBasis = if (remainingInvestment.isEmpty()) investmentBasis - role else investmentBasis + (role to remainingInvestment),
@@ -118,6 +125,7 @@ internal data class CraftAssets(
     }
 
     fun encode() = JSONObject().apply {
+        put("autoRentalDisabled", org.json.JSONArray(autoRentalDisabled.sorted()))
         put("rentals", JSONObject().apply {
             rentals.forEach { (role, kinds) ->
                 put(role.name, JSONObject().apply {
@@ -154,7 +162,9 @@ internal data class CraftAssets(
             role to CraftAssetKind.entries.mapNotNull { kind ->
                 row.optInt(kind.name, -1).takeIf { it > 0 }?.let { kind to it }
             }.toMap()
-        }.toMap())
+        }.toMap(), json?.optJSONArray("autoRentalDisabled")?.let { array ->
+            (0 until array.length()).map { array.optString(it) }.toSet()
+        } ?: emptySet())
     }
 }
 
@@ -222,7 +232,7 @@ internal fun Save.autoRentCraftAssets(): Save {
     var result = this
     for (role in FilmCraft.entries) {
         for (kind in CraftAssetKind.entries) {
-            if (result.craftAssets.level(role, kind) == null) continue
+            if (result.craftAssets.level(role, kind) == null || !result.craftAssets.autoRentalEnabled(role, kind)) continue
             val demand = kotlin.random.Random(career.seed xor gameDay xor (role.ordinal * 31 + kind.ordinal)).nextInt(100)
             if (demand >= 40) continue
             result = result.rentCraftAsset(role, kind) ?: result
