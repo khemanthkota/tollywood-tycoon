@@ -215,3 +215,18 @@ internal fun Save.rentCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
         accounts = accounts.record(offer.fee.toLong()),
     )
 }
+
+/** Weekly automatic rental pass; each accepted offer uses the updated rival balances. */
+internal fun Save.autoRentCraftAssets(): Save {
+    if (gameDay <= 0 || gameDay % 7 != 0 || pending != null || slots.movies.isNotEmpty()) return this
+    var result = this
+    for (role in FilmCraft.entries) {
+        for (kind in CraftAssetKind.entries) {
+            if (result.craftAssets.level(role, kind) == null) continue
+            val demand = kotlin.random.Random(career.seed xor gameDay xor (role.ordinal * 31 + kind.ordinal)).nextInt(100)
+            if (demand >= 40) continue
+            result = result.rentCraftAsset(role, kind) ?: result
+        }
+    }
+    return result
+}
