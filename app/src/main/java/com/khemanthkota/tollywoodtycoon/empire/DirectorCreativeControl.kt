@@ -7,7 +7,7 @@ enum class DirectorCreativeControl(
 ) {
     PRODUCER("Producer approval", 80, -2),
     SHARED("Shared approval", 100, 0),
-    DIRECTOR("Director's cut", 120, 3);
+    DIRECTOR("Director creative control", 120, 3);
 
     fun directorFee(director: Director): Int = director.fee * directorFeePercent / 100
 
@@ -19,7 +19,7 @@ enum class DirectorCreativeControl(
 
     fun approach(director: Director, genre: Genre): String = when (this) {
         PRODUCER -> if (director.favors(genre)) "May limit the director's strengths" else "Tighter oversight for an unfamiliar genre"
-        SHARED -> "Joint approval on creative changes"
+        SHARED -> "Joint approval on creative changes; additional funding remains with the producer"
         DIRECTOR -> if (director.favors(genre)) "Room to build on the director's strengths" else "Extra creative risk in an unfamiliar genre"
     }
 
