@@ -20,6 +20,7 @@ internal data class CraftQuoteMarket(
     val itemized: Boolean = false,
     val supplierRelationships: StudioRelationships = StudioRelationships(),
     val allowPartialSavings: Boolean = false,
+    val compactBudget: Int? = null,
 ) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
@@ -28,6 +29,12 @@ internal data class CraftQuoteMarket(
         val durationPremium = ((plannedDays.toLong() - 80) / 10).coerceIn(-2L, 8L).toInt()
         val complexityPremium = storyComplexity.coerceIn(0, 4) *
             if (source == CraftInvestment.OUTSOURCED) 2 else 1
+        if (itemized && compactBudget != null && compactBudget < 200) {
+            // Compact shared crews: each craft retains an allocated fee for transparent invoices.
+            val base = if (compactBudget < 75) 1 else 2
+            return base + (if (source == CraftInvestment.OUTSOURCED) 2 else 0) +
+                (if (role in genreNeeds) 1 else 0) + storyComplexity.coerceIn(0, 2)
+        }
         if (itemized) {
             val experiencedCrew = quoteQuality(role, source) >= 80
             val equipment = if (role in genreNeeds) 2 else 0
@@ -48,10 +55,10 @@ internal data class CraftQuoteMarket(
         val rng = Random((day / 7) xor (role.ordinal * 0x26CB) xor (source.ordinal * 0x2D47))
         if (rng.nextInt(9) == 0 && (!requiresOwnedCrew || source == CraftInvestment.FREELANCE)) return null
         val names = if (source == CraftInvestment.OUTSOURCED) options.second else options.first
-        val name = names[rng.nextInt(names.size)]
+        val name = if (itemized && compactBudget != null && compactBudget < 200) names.first() else names[rng.nextInt(names.size)]
         val standard = fee(role, source)
         val loyalty = if (itemized) (supplierRelationships.score(name) - 50).coerceIn(0, 50) / 3 else 0
-        return CraftQuote((standard.toLong() * (100 - loyalty) / 100).toInt().coerceAtLeast(2), name)
+        return CraftQuote((standard.toLong() * (100 - loyalty) / 100).toInt().coerceAtLeast(if (itemized && compactBudget != null && compactBudget < 200) 1 else 2), name)
     }
 
     fun qualitySignal(role: FilmCraft, source: CraftInvestment): Int =
@@ -94,7 +101,7 @@ internal data class CraftQuoteMarket(
             val storyScope = production.script?.scope?.quoteWeight
                 ?: if (plan.genre == Genre.ACTION || plan.genre == Genre.THRILLER) 1 else 0
             return CraftQuoteMarket(day, plan.hybrid?.scale ?: ProductionScale.INDEPENDENT, plannedDays, blendedGenres + storyScope,
-                itemized = plan.itemizedBudget)
+                itemized = plan.itemizedBudget, compactBudget = plan.originalBudget.takeIf { plan.itemizedBudget })
         }
 
         private val suppliers = mapOf(
