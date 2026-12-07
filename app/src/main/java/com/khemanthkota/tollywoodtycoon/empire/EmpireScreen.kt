@@ -526,8 +526,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     val directorChoice = queuedEvent?.takeIf {
         save.pending?.plan?.creativeControl == DirectorCreativeControl.DIRECTOR &&
             it.stage in setOf(EventStage.PREPRODUCTION, EventStage.SHOOTING, EventStage.POSTPRODUCTION)
-    }?.choices?.sortedWith(compareByDescending<EventChoice> { it.quality }
-        .thenBy { it.cost }.thenBy { it.delay })?.firstOrNull()
+    }?.choices?.sortedWith(compareByDescending<EventChoice> { it.quality * 5 - it.cost - it.delay * 2 }
+        .thenByDescending { it.quality }.thenBy { it.cost }.thenBy { it.delay })?.firstOrNull()
     val incidentCost = directorChoice?.cost ?: queuedEvent?.choices?.minOf { it.cost } ?: 0
     LaunchedEffect(queuedEvent, directorChoice, productionDecisionCash) {
         val event = queuedEvent ?: return@LaunchedEffect
