@@ -475,7 +475,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
     }
 
-    val queuedEvent = save.pending?.eventLedger?.pendingId?.let(EmpireEventCatalog::find)
+    val queuedEvent = save.pending?.let { movie ->
+        movie.eventLedger.pendingId?.let(EmpireEventCatalog::find)?.forGenre(movie.plan.genre, movie.script)
+    }
     LaunchedEffect(save.pending, save.stage, save.gameDay, save.stageReadyDay, save.releaseDay) {
         val movie = save.pending ?: return@LaunchedEffect
         val event = ProductionEventSchedule.due(save.stage, movie, save.gameDay, save.stageReadyDay, save.releaseDay)
