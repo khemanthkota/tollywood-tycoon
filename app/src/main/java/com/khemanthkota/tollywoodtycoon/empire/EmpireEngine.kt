@@ -38,7 +38,13 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val directorFee get() = creativeControl.directorFee(director)
     val chemistryTestCost get() = if (chemistryTest) CHEMISTRY_TEST_COST else 0
     val remuneration get() = primaryLeadFee + otherLeadFee + supportingFees + directorFee
-    val minimumCost get() = remuneration + chemistryTestCost + 60
+    val coreOperationsCost get() = if (!itemizedBudget) 60 else when (originalBudget) {
+        in 0..74 -> 8
+        in 75..199 -> 20
+        in 200..999 -> 60
+        else -> 120
+    }
+    val minimumCost get() = remuneration + chemistryTestCost + coreOperationsCost
     val chargeableBase get() = if (itemizedBudget) minimumCost else budget
 }
 enum class EconomicDifficulty(
@@ -123,7 +129,7 @@ object EmpireEngine {
         val cost = p.chargeableBase + (choice?.cost ?: 0) + production.crewCost(crafts) + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
-        val craft = ((p.chargeableBase - p.remuneration - p.chemistryTestCost) / 12).coerceIn(0, 20)
+        val craft = if (p.itemizedBudget) 5 else ((p.chargeableBase - p.remuneration - p.chemistryTestCost) / 12).coerceIn(0, 20)
         val leadSkill = p.otherLead?.let { p.cast.skill * .65 + it.skill * .35 } ?: p.cast.skill.toDouble()
         val baseQuality = (leadSkill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
         val adjustedQuality = (baseQuality + (production.craftQuality(crafts, assessment) - 70) * .5).roundToInt().coerceIn(0,100)
