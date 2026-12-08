@@ -19,6 +19,19 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 import org.json.JSONArray
 
+internal fun artisticCredibility(history: List<FilmResult>): Int {
+    val recent = history.takeLast(10)
+    return ((recent.sumOf { it.quality.coerceIn(0,100) } + 250.0) / (recent.size + 5)).toInt().coerceIn(0,100)
+}
+
+internal fun commercialCredibility(history: List<FilmResult>): Int {
+    val recent = history.takeLast(10)
+    val scores = recent.map { film ->
+        if (film.cost <= 0) 50.0 else (50.0 + 50.0 * film.profit.toDouble() / film.cost).coerceIn(0.0,100.0)
+    }
+    return ((scores.sum() + 250.0) / (scores.size + 5)).toInt().coerceIn(0,100)
+}
+
 internal fun productionFundsAvailable(cash: Int, budget: Int, payroll: Int, craft: Int = 0, contingency: Int = 0): Long =
     cash.toLong() - budget - payroll - craft - contingency
 
@@ -1731,6 +1744,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
         }
         val financeScore = financialCredibility(c.cash, save.loans.sumOf { it.outstanding.toLong() }, save.overdue, save.history.takeLast(10).map { it.profit })
+        Text("Studio reputation", style = MaterialTheme.typography.titleLarge)
+        Text("Artistic credibility: ${artisticCredibility(save.history)}/100")
+        Text("Commercial credibility: ${commercialCredibility(save.history)}/100")
         Text("Studio financing",style=MaterialTheme.typography.titleLarge)
         Text("Financial credibility: $financeScore/100 • New loan APR: ${c.difficulty.loanRateBps(financeScore)/100.0}%")
         Text("Outstanding: ₹${save.loans.sumOf { it.outstanding }} lakh • Unpaid interest: ₹${save.overdue} lakh")
