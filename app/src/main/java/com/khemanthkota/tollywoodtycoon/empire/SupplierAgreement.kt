@@ -40,3 +40,24 @@ data class SupplierAgreement(
         return copy(cancelled = true) to cancellationFee(day)
     }
 }
+
+object SupplierNegotiation {
+    fun discountBps(term: SupplierTerm, relationship: Int, negotiation: Double): Int {
+        require(relationship in 0..100 && negotiation in 0.0..1.0)
+        return (term.maxDiscountBps * relationship / 100.0 * negotiation).toInt()
+    }
+
+    fun priority(agreement: SupplierAgreement?, day: Int, relationship: Int): Int {
+        require(relationship in 0..100)
+        return relationship + if (agreement?.active(day) == true) 25 else 0
+    }
+
+    fun renewal(previous: SupplierAgreement, id: String, day: Int, term: SupplierTerm,
+                relationship: Int, negotiation: Double, minimumSpend: Int): SupplierAgreement {
+        require(!previous.cancelled && id != previous.id)
+        require(day >= (previous.expiryDay - 30).coerceAtLeast(previous.startDay))
+        require(previous.remainingCommitment == 0)
+        return SupplierAgreement(id, previous.supplier, maxOf(day, previous.expiryDay),
+            term, discountBps(term, relationship, negotiation), minimumSpend)
+    }
+}
