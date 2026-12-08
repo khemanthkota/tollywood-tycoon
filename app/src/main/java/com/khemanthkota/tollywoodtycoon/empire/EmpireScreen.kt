@@ -1730,13 +1730,15 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }) { Text("Dismiss") }
             }
         }
+        val financeScore = financialCredibility(c.cash, save.loans.sumOf { it.outstanding.toLong() }, save.overdue, save.history.takeLast(10).map { it.profit })
         Text("Studio financing",style=MaterialTheme.typography.titleLarge)
+        Text("Financial credibility: $financeScore/100 • New loan APR: ${c.difficulty.loanRateBps(financeScore)/100.0}%")
         Text("Outstanding: ₹${save.loans.sumOf { it.outstanding }} lakh • Unpaid interest: ₹${save.overdue} lakh")
         save.loans.forEach { loan -> Text("₹${loan.outstanding} lakh • ${loan.annualRateBps/100.0}% APR • ${loan.monthsRemaining} months") }
         if(c.completed>=3) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             listOf(50,100,250).forEach { amount ->
-                Button(enabled=pending==null && c.credibility>=40 && amount<=c.cash.toLong()*c.credibility/100-save.loans.sumOf { it.outstanding.toLong() },onClick={
-                    val ledger=FinanceLedger(c.cash,save.loans,save.overdue).borrow(java.util.UUID.randomUUID().toString(),amount,12,c.credibility,c.difficulty)
+                Button(enabled=pending==null && financeScore>=40 && amount<=c.cash.toLong()*financeScore/100-save.loans.sumOf { it.outstanding.toLong() },onClick={
+                    val ledger=FinanceLedger(c.cash,save.loans,save.overdue).borrow(java.util.UUID.randomUUID().toString(),amount,12,financeScore,c.difficulty)
                     val updated=save.copy(career=c.copy(cash=ledger.cash),loans=ledger.loans)
                     if(store.write(updated)) save=updated else error="Save failed."
                 }) { Text("₹$amount L") }
