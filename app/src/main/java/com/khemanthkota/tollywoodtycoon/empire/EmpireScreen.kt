@@ -43,7 +43,8 @@ private fun decodeProduction(p: JSONObject): Production =
             chemistryTest = p.optBoolean("chemistryTest"),
             leadPremiumLakh = p.optInt("leadPremiumLakh"),
             otherLead = Talent.entries.firstOrNull { it.name == p.optString("otherLead") },
-            otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh")
+            otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh"),
+            directorAdjustmentLakh = p.optInt("directorAdjustmentLakh")
         ),
         event = p.getBoolean("event"),
         seed = p.getInt("seed"),
@@ -62,7 +63,7 @@ private fun encodeProduction(p: Production): JSONObject = JSONObject().put("titl
             .put("creativeControl", p.plan.creativeControl.name)
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
             .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
-            .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh)
+            .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh).put("directorAdjustmentLakh", p.plan.directorAdjustmentLakh)
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("tertiary",p.plan.hybrid?.tertiary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
             .put("storyScript", p.script?.name ?: "").put("originalPremise", p.originalPremise ?: "")
             .put("craftFees", CraftQuotePersistence.encode(p.craftFees))
@@ -1244,7 +1245,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val leadFee = relationshipQuote(cast, maxOf(cast.fee, rivalBid))
             val actressBid = StudioEvents.rivalBid(c.rivals, leadActress, save.gameDay, c.seed)
             val actressFee = relationshipQuote(leadActress, maxOf(leadActress.fee, actressBid))
-            val directorFee = creativeControl.directorFee(director)
+            val baseDirectorFee = creativeControl.directorFee(director)
+            val directorScore = save.relationships.score("director:" + director.name).toDouble().coerceIn(0.0, 100.0)
+            val directorFee = kotlin.math.round(com.khemanthkota.tollywoodtycoon.ProducerEconomics.talentFee(baseDirectorFee.toDouble(), directorScore, 1.0)).toInt()
             if (script != null || premise != null) {
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
                 EmpireSupportingCastPicker(
@@ -1301,7 +1304,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val hybrid = genrePlan(StoryGenre.valueOf(genre.name), secondaryGenres, c.completed, scale)
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
                 supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee, otherLead = leadActress,
-                otherLeadPremiumLakh = actressFee - leadActress.fee)
+                otherLeadPremiumLakh = actressFee - leadActress.fee, directorAdjustmentLakh = directorFee - baseDirectorFee)
             val sourcingBudget = productionFundsAvailable(productionCash, baseBudget, payrollReserve, contingency = contingency)
             val draftMarket = save.resourceMarket(Production(draft, false, c.seed, script = script))
             var sourcing by remember(draft, draftMarket) { mutableStateOf(CraftSourcingPlan(emptyMap())) }
@@ -1468,6 +1471,15 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val updated=save.copy(relationships=save.relationships.gift(talent.name,5),career=c.copy(cash=c.cash-5))
                 if(store.write(updated)) save=updated else error="Save failed."
             }) { Text("Gift ${talent.displayName} • ₹5L • Relationship ${com.khemanthkota.tollywoodtycoon.ProducerEconomics.grade(save.relationships.score(talent.name).toDouble().coerceIn(0.0,100.0)).label}") }
+        }
+        Text("Director relationships", style = MaterialTheme.typography.titleLarge)
+        Director.entries.filter { it.requiredFilms <= c.completed }.forEach { director ->
+            val key = "director:" + director.name
+            val grade = com.khemanthkota.tollywoodtycoon.ProducerEconomics.grade(save.relationships.score(key).toDouble().coerceIn(0.0,100.0))
+            OutlinedButton(enabled = studioSpendingCash >= 5, onClick = {
+                val updated = save.copy(relationships = save.relationships.gift(key,5), career = c.copy(cash = c.cash - 5))
+                if (store.write(updated)) save = updated else error = "Save failed."
+            }) { Text("${director.name} • ${grade.label} • Gift ₹5L") }
         }
         Text("Asset marketplace", style = MaterialTheme.typography.titleLarge)
         val year = empireCalendarYear(save.gameDay)
