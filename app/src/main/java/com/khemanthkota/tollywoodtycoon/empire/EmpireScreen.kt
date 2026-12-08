@@ -1457,7 +1457,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             OutlinedButton(enabled=studioSpendingCash>=5,onClick={
                 val updated=save.copy(relationships=save.relationships.gift(talent.name,5),career=c.copy(cash=c.cash-5))
                 if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("Gift ${talent.displayName} • ₹5L • Trust ${save.relationships.score(talent.name)}") }
+            }) { Text("Gift ${talent.displayName} • ₹5L • Relationship ${com.khemanthkota.tollywoodtycoon.ProducerEconomics.grade(save.relationships.score(talent.name).toDouble().coerceIn(0.0,100.0)).label}") }
         }
         Text("Asset marketplace", style = MaterialTheme.typography.titleLarge)
         val year = empireCalendarYear(save.gameDay)
