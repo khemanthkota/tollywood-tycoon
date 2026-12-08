@@ -1280,7 +1280,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 )
             }
             DirectorCreativeControlPicker(creativeControl, director, genre) { creativeControl = it }
-            val supportingCast = activeSupporting.map { (role, talent) -> quoteSupportingCast(role, talent, c, save.gameDay) }
+            val supportingCast = activeSupporting.map { (role, talent) ->
+                val bid = StudioEvents.rivalBid(c.rivals, talent, save.gameDay, c.seed)
+                SupportingCastMember(role, talent, role.feeFor(relationshipQuote(talent, maxOf(talent.fee, bid))))
+            }
             val remuneration = leadFee + actressFee + supportingCast.sumOf { it.feeLakh } + directorFee
             val minimum = remuneration + testCost + 60
             val payrollReserve = monthlyPayroll
