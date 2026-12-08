@@ -11,7 +11,7 @@ enum class SupportingRole(val label: String, private val feePercent: Int, privat
 }
 
 data class SupportingCastMember(val role: SupportingRole, val talent: Talent, val feeLakh: Int) {
-    init { require(feeLakh in role.feeFor(talent.fee)..role.feeFor(talent.fee * 2)) }
+    init { require(feeLakh in (role.feeFor(talent.fee) * 85 / 100)..role.feeFor(talent.fee * 2)) }
 }
 
 internal data class SupportingCharacter(val description: String, val specialty: Genre) {
