@@ -12,7 +12,8 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val chemistryTest: Boolean = false,
     val leadPremiumLakh: Int = 0,
     val otherLead: Talent? = null,
-    val otherLeadPremiumLakh: Int = 0
+    val otherLeadPremiumLakh: Int = 0,
+    val directorAdjustmentLakh: Int = 0
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
@@ -20,6 +21,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
         require(leadPremiumLakh in -cast.fee..cast.fee)
         require(otherLead?.role != cast.role) { "Choose one lead actor and one lead actress." }
         require(otherLeadPremiumLakh in -(otherLead?.fee ?: 0)..(otherLead?.fee ?: 0))
+        require(directorAdjustmentLakh in -creativeControl.directorFee(director)..creativeControl.directorFee(director))
         require(!chemistryTest || screenTestPartner != null)
     }
 
@@ -32,7 +34,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val screenTestPartner get() = otherLead ?: supportingCast.firstOrNull { it.role == SupportingRole.CO_LEAD }?.talent
     val supportingFees get() = supportingCast.sumOf { it.feeLakh }
     val castAppeal get() = (cast.appeal + (otherLead?.appeal ?: 0) / 4 + supportingCast.sumOf { it.role.audienceAppeal(it.talent) }).coerceAtMost(100)
-    val directorFee get() = creativeControl.directorFee(director)
+    val directorFee get() = creativeControl.directorFee(director) + directorAdjustmentLakh
     val chemistryTestCost get() = if (chemistryTest) CHEMISTRY_TEST_COST else 0
     val remuneration get() = primaryLeadFee + otherLeadFee + supportingFees + directorFee
     val minimumCost get() = remuneration + chemistryTestCost + 60
