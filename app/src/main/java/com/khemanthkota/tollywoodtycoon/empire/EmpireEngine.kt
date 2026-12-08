@@ -17,9 +17,9 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
         require(castMembers.toSet().size == castMembers.size) { "A performer can only fill one role." }
-        require(leadPremiumLakh in 0..cast.fee)
+        require(leadPremiumLakh in -cast.fee..cast.fee)
         require(otherLead?.role != cast.role) { "Choose one lead actor and one lead actress." }
-        require(otherLeadPremiumLakh in 0..(otherLead?.fee ?: 0))
+        require(otherLeadPremiumLakh in -(otherLead?.fee ?: 0)..(otherLead?.fee ?: 0))
         require(!chemistryTest || screenTestPartner != null)
     }
 
