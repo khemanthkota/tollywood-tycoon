@@ -1235,11 +1235,18 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             var chemistryTest by remember(cast, leadActress, genre, script) { mutableStateOf(false) }
             val testCost = if (chemistryTest) CHEMISTRY_TEST_COST else 0
             val rivalBid = StudioEvents.rivalBid(c.rivals, cast, save.gameDay, c.seed)
+            var negotiation by remember { mutableStateOf(0f) }
+            Text("Remuneration negotiation · ${(negotiation * 100).toInt()}% of eligible discount")
+            Slider(value = negotiation, onValueChange = { negotiation = it }, valueRange = 0f..1f, steps = 3)
+            fun refusesTalent(talent: Talent): Boolean {
+                if (save.contracts.any { it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }) return false
+                return save.relationships.score(talent.name) < 20 && negotiation > 0f
+            }
             fun relationshipQuote(talent: Talent, marketFee: Int): Int {
                 val contracted = save.contracts.any { it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
                 if (contracted) return marketFee
                 val score = save.relationships.score(talent.name).toDouble().coerceIn(0.0, 100.0)
-                val quote = com.khemanthkota.tollywoodtycoon.ProducerEconomics.talentFee(marketFee.toDouble(), score, 1.0)
+                val quote = com.khemanthkota.tollywoodtycoon.ProducerEconomics.talentFee(marketFee.toDouble(), score, negotiation.toDouble())
                 return kotlin.math.round(quote).toInt().coerceIn(0, talent.fee * 2)
             }
             val leadFee = relationshipQuote(cast, maxOf(cast.fee, rivalBid))
@@ -1247,7 +1254,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val actressFee = relationshipQuote(leadActress, maxOf(leadActress.fee, actressBid))
             val baseDirectorFee = creativeControl.directorFee(director)
             val directorScore = save.relationships.score("director:" + director.name).toDouble().coerceIn(0.0, 100.0)
-            val directorFee = kotlin.math.round(com.khemanthkota.tollywoodtycoon.ProducerEconomics.talentFee(baseDirectorFee.toDouble(), directorScore, 1.0)).toInt()
+            val directorFee = kotlin.math.round(com.khemanthkota.tollywoodtycoon.ProducerEconomics.talentFee(baseDirectorFee.toDouble(), directorScore, negotiation.toDouble())).toInt()
             if (script != null || premise != null) {
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
                 EmpireSupportingCastPicker(
@@ -1338,6 +1345,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 cast !in castRoster || leadActress !in castRoster || activeSupporting.values.any { it !in castRoster } ->
                     "Choose actors who can work with your studio."
                 director !in directorRoster -> "Choose a director who can work with your studio."
+                (listOf(cast, leadActress) + activeSupporting.values).any { refusesTalent(it) } || (directorScore < 20 && negotiation > 0f) ->
+                    "A poor relationship prevents negotiation. Offer the standard fee or improve trust."
                 castConflicts.isNotEmpty() || directorConflict != null ->
                     "Choose people who aren’t booked on another movie."
                 baseBudget < minimum -> "Set your movie budget to at least ₹${minimum}L, or pick a less expensive cast."
