@@ -32,6 +32,9 @@ internal fun commercialCredibility(history: List<FilmResult>): Int {
     return ((scores.sum() + 250.0) / (scores.size + 5)).toInt().coerceIn(0,100)
 }
 
+internal fun streamingCredibility(history: List<FilmResult>): Int =
+    (artisticCredibility(history) * 4 + commercialCredibility(history) * 6) / 10
+
 internal fun productionFundsAvailable(cash: Int, budget: Int, payroll: Int, craft: Int = 0, contingency: Int = 0): Long =
     cash.toLong() - budget - payroll - craft - contingency
 
@@ -1084,7 +1087,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                         persistOffers(offers.mapIndexed { i, old ->
                                             if (i == index) old.counter(
                                                 (old.offer.guaranteedLakh.toLong() * 120 / 100).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                                                c.credibility,
+                                                streamingCredibility(save.history),
                                             ) else old
                                         })
                                     },
@@ -1650,7 +1653,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             ) { index, film ->
                 val openRound = PostReleaseStreaming.openRound(film, save.gameDay)
                 if (openRound != null) {
-                    val market = PostReleaseStreaming.offers(film, film.actualReleaseDay, save.gameDay, false, save.relationships, save.career.credibility)
+                    val market = PostReleaseStreaming.offers(film, film.actualReleaseDay, save.gameDay, false, save.relationships, streamingCredibility(save.history))
                     val round = openRound
                     val offers = if(market.isEmpty()) emptyList() else if(film.ottRound==round && film.ottNegotiationJson.isNotEmpty()) decodeNegotiations(JSONArray(film.ottNegotiationJson)) else market.map { RightsNegotiation(it) }
                     fun canUseOffer(): Boolean = save.history.getOrNull(index) == film &&
@@ -1665,7 +1668,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     if (openOffers.isEmpty()) Text("No open offers in the current negotiation round.")
                     openOffers.forEach { negotiation ->
                         val offer = negotiation.offer
-                        OutlinedButton(onClick={ reviseOffer(PostReleaseStreaming.counter(negotiation,film,save.career.credibility,offers.count { it.status==DealStatus.OPEN }-1,save.gameDay-film.actualReleaseDay)) }) { Text("Counter +20%: ${offer.buyer}") }
+                        OutlinedButton(onClick={ reviseOffer(PostReleaseStreaming.counter(negotiation,film,streamingCredibility(save.history),offers.count { it.status==DealStatus.OPEN }-1,save.gameDay-film.actualReleaseDay)) }) { Text("Counter +20%: ${offer.buyer}") }
                         OutlinedButton(onClick={ reviseOffer(negotiation.copy(status=DealStatus.WALKED_AWAY)) }) { Text("Reject: ${offer.buyer}") }
                         OutlinedButton(onClick = {
                             if (canUseOffer()) save.acceptPostReleaseOtt(index, film, offer)?.let { updated ->
