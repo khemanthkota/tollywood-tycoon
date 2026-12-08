@@ -1234,9 +1234,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             var chemistryTest by remember(cast, leadActress, genre, script) { mutableStateOf(false) }
             val testCost = if (chemistryTest) CHEMISTRY_TEST_COST else 0
             val rivalBid = StudioEvents.rivalBid(c.rivals, cast, save.gameDay, c.seed)
-            val leadFee = maxOf(cast.fee, rivalBid)
+            fun relationshipQuote(talent: Talent, marketFee: Int): Int {
+                val contracted = save.contracts.any { it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
+                if (contracted) return marketFee
+                val score = save.relationships.score(talent.name).toDouble().coerceIn(0.0, 100.0)
+                val quote = com.khemanthkota.tollywoodtycoon.ProducerEconomics.talentFee(marketFee.toDouble(), score, 1.0)
+                return kotlin.math.round(quote).toInt().coerceIn(0, talent.fee * 2)
+            }
+            val leadFee = relationshipQuote(cast, maxOf(cast.fee, rivalBid))
             val actressBid = StudioEvents.rivalBid(c.rivals, leadActress, save.gameDay, c.seed)
-            val actressFee = maxOf(leadActress.fee, actressBid)
+            val actressFee = relationshipQuote(leadActress, maxOf(leadActress.fee, actressBid))
             val directorFee = creativeControl.directorFee(director)
             if (script != null || premise != null) {
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
