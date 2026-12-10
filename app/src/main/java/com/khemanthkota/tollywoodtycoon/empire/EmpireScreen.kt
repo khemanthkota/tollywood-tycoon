@@ -619,7 +619,18 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val finance = FinanceLedger(next.cash,save.loans,save.overdue)
             val reserved = save.slots.movies.sumOf { it.commitment().total + payroll.toLong() + loanReserve }
             require(finance.cash.toLong() >= reserved) { "Settlement would consume funds reserved for other productions." }
-            val updated = save.copy(relationships = save.ottDeal?.let { save.relationships.change(it.buyer,3) } ?: save.relationships, accounts = save.accounts.record(film.profit.toLong()), career = next.copy(cash=finance.cash), loans=finance.loans, overdue=finance.overdue, history = save.history + film, craftStaff = save.craftStaff.completeFilm(save.crafts), streamingPayments = save.streamingPayments + listOfNotNull(payment), contracts = updatedContracts, pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
+            val supplierPayments = p.craftSuppliers.entries.filter { (role, _) ->
+                save.crafts[role] in setOf(CraftInvestment.FREELANCE, CraftInvestment.OUTSOURCED)
+            }.groupBy { it.value }.mapValues { (_, entries) ->
+                entries.sumOf { (role, _) -> p.craftFees[role] ?: 0 }
+            }.filterValues { it > 0 }
+            var settledRelationships = save.ottDeal?.let { save.relationships.change(it.buyer,3) } ?: save.relationships
+            supplierPayments.keys.forEach { name -> settledRelationships = settledRelationships.change("supplier:" + name, 2) }
+            val settledAgreements = save.supplierAgreements.map { agreement ->
+                val paid = supplierPayments[agreement.supplier] ?: 0
+                if (paid > 0 && agreement.active(save.gameDay)) agreement.recordBooking(paid, save.gameDay) else agreement
+            }
+            val updated = save.copy(supplierAgreements = settledAgreements, relationships = settledRelationships, accounts = save.accounts.record(film.profit.toLong()), career = next.copy(cash=finance.cash), loans=finance.loans, overdue=finance.overdue, history = save.history + film, craftStaff = save.craftStaff.completeFilm(save.crafts), streamingPayments = save.streamingPayments + listOfNotNull(payment), contracts = updatedContracts, pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
             if (!store.write(updated, reason = "${film.title} release settlement", known = listOf(
                     "Producer receipts · ${film.title}" to (film.revenue.toLong() - (payment?.amount ?: 0)),
                     "Production expenses · ${film.title}" to -film.cost.toLong(),
