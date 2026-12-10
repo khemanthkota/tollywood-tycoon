@@ -1,5 +1,9 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -31,14 +35,14 @@ class TalentScoutingGameplayTest {
         try {
             assertTrue(store.write(Save(career = Career(seed = seed))))
             compose.setContent { EmpireScreen(onBack = {}) }
-            compose.onNodeWithText("Market").performClick()
+            compose.onNode(hasText("Market") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
             compose.onNodeWithText("Scout ${prospect.displayName} • ₹12L").performScrollTo().performClick()
             compose.waitForIdle()
             assertEquals(setOf(prospect), store.load().talentRoster.discovered)
             assertEquals(988, store.load().career.cash)
             assertEquals(-12L, store.load().accounts.taxableProfit)
 
-            compose.onNodeWithText("Produce").performClick()
+            compose.onNode(hasText("Produce") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Scouted debut")
             compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("350")
             val castIndex = store.load().let { it.talentRoster.available(it.career.completed).filter { candidate ->
