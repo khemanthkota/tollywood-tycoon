@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -83,6 +84,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                         val unlocked = item.requiredFilms <= completedFilms
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)
+                                .testTag("roster-select-${item.person.name}")
                                 .clickable(enabled = unlocked && item.bookedTitle == null) { onSelect(item.person) }
                                 .padding(vertical = 9.dp)) {
                                 Text(item.profile.name, style = MaterialTheme.typography.titleSmall)
