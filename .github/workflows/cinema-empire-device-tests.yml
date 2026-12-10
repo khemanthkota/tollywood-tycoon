@@ -35,6 +35,20 @@ jobs:
           target: google_apis
           disable-animations: true
           script: bash gradlew :app:connectedDebugAndroidTest --stacktrace
+      - name: Print failing Android test details
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          for p in pathlib.Path('app/build/outputs/androidTest-results').rglob('*.xml'):
+              try:
+                  root = ET.parse(p).getroot()
+              except ET.ParseError:
+                  continue
+              for case in root.iter('testcase'):
+                  for failure in list(case.findall('failure')) + list(case.findall('error')):
+                      print(case.get('classname'), case.get('name'), failure.get('message'), failure.text)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
