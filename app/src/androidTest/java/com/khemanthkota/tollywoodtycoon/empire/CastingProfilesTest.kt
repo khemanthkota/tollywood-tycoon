@@ -5,10 +5,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -25,11 +28,14 @@ class CastingProfilesTest {
         try {
             val trust = StudioRelationships().change(Talent.NEWCOMER.name, 12)
             assertTrue(CareerStore(context).write(Save(career = Career(seed = 42), relationships = trust)))
+            assertEquals("Trust must survive save/load", 62, CareerStore(context).load().relationships.score(Talent.NEWCOMER.name))
             compose.setContent { MaterialTheme { EmpireScreen(onBack = {}) } }
 
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Profile for ${Talent.NEWCOMER.displayName}")
                 .performScrollTo().performClick()
+            compose.waitForIdle()
+            compose.onRoot(useUnmergedTree = true).printToLog("CastingTrustTrace")
             compose.onNodeWithText("Studio trust 62/100").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(Talent.NEWCOMER.profile().biography).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Close").performClick()
