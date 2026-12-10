@@ -586,6 +586,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         if (store.write(updated)) { save = updated; audio.event("clapper"); error = "" } else error = "Save failed."
     }
     fun finish(p: Production, response: Response? = null) {
+        if (save.pending != p) return
         try {
             require(productionFundsAvailable(productionCash, p.plan.budget, monthlyPayroll, EmpireProductionCrafts.assess(save.crafts, p.craftFees).extraCost + p.eventLedger.totalCost, response?.cost ?: 0) >= 0) { "Insufficient reserved funds for production and payroll." }
             val forecast = save.releaseDay?.let {
@@ -594,7 +595,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     .forecast(day, "Telugu", p.releaseAppeal(), 100, studioScreensOnDay(day), p.plan.genre)
             }
             val rights = save.ottDeal?.let { RightsBook().accept(it) } ?: RightsBook()
-            val (rawNext, rawFilm) = EmpireEngine.finishWithRights(c, p, response, save.crafts, rights, forecast, staff = save.craftStaff, craftAssets = save.craftAssets)
+            val (rawNext, rawFilm) = EmpireEngine.finishWithRights(save.career, p, response, save.crafts, rights, forecast, staff = save.craftStaff, craftAssets = save.craftAssets)
             val agreements = p.plan.leads.mapNotNull { talent ->
                 save.contracts.firstOrNull {
                     it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay
@@ -609,7 +610,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             )
             val film = ExhibitionRun.open(projectedFilm, forecast)
             val payment = save.ottDeal?.let { StreamingPayment.from(p.plan.title,it,save.gameDay,projectedFilm.gross) }?.takeIf { it.dueDay > save.gameDay }
-            val next = rawNext.copy(cash=c.cash+film.profit-(payment?.amount ?: 0),
+            val next = rawNext.copy(cash=save.career.cash+film.profit-(payment?.amount ?: 0),
                 credibility = if (film.exhibition != null) c.credibility else rawNext.credibility, genreHits = if (film.exhibition?.distribution == null && EmpireMastery.isHit(film)) c.genreHits + (p.plan.genre to ((c.genreHits[p.plan.genre] ?: 0) + 1)) else c.genreHits)
             val agreementIds = agreements.map { it.second.id }.toSet()
             val updatedContracts = save.contracts.map {
@@ -617,7 +618,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             val payroll = monthlyPayroll
             val finance = FinanceLedger(next.cash,save.loans,save.overdue)
-            val reserved = save.slots.movies.sumOf { it.commitment().total + payroll.toLong() + loanReserve }
+            val reserved = save.slots.movies.sumOf { it.commitment().total } + payroll.toLong() + loanReserve + save.nextStudioOperatingCosts().total
             require(finance.cash.toLong() >= reserved) { "Settlement would consume funds reserved for other productions." }
             val supplierPayments = p.craftSuppliers.entries.filter { (role, _) ->
                 save.crafts[role] in setOf(CraftInvestment.FREELANCE, CraftInvestment.OUTSOURCED)
