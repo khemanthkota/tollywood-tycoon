@@ -17,6 +17,7 @@ internal data class CraftQuoteMarket(
     val requiresOwnedCrew: Boolean = false,
     val craftAssets: CraftAssets = CraftAssets(),
     val exemptions: Set<FilmCraft> = emptySet(),
+    val supplierAgreements: List<SupplierAgreement> = emptyList(),
 ) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
@@ -38,7 +39,10 @@ internal data class CraftQuoteMarket(
         val rng = Random((day / 7) xor (role.ordinal * 0x26CB) xor (source.ordinal * 0x2D47))
         if (rng.nextInt(9) == 0 && (!requiresOwnedCrew || source == CraftInvestment.FREELANCE)) return null
         val names = if (source == CraftInvestment.OUTSOURCED) options.second else options.first
-        return CraftQuote(fee(role, source), names[rng.nextInt(names.size)])
+        val selected = names[rng.nextInt(names.size)]
+        val agreement = supplierAgreements.filter { it.supplier == selected && it.active(day) }.maxByOrNull { it.discountBps }
+        val base = fee(role, source)
+        return CraftQuote(agreement?.quote(base, day) ?: base, selected)
     }
 
     fun qualitySignal(role: FilmCraft, source: CraftInvestment): Int =
@@ -76,6 +80,8 @@ internal data class CraftQuoteMarket(
             }
             return CraftQuoteMarket(day, plan.hybrid?.scale ?: ProductionScale.INDEPENDENT, plannedDays, blendedGenres + storyScope)
         }
+
+        fun supplierNames(): List<String> = suppliers.values.flatMap { it.first + it.second }.distinct().sorted()
 
         private val suppliers = mapOf(
             Department.CREATIVE to (listOf("Mitra Story Collective", "Nilaa Creative Desk") to listOf("Monsoon Script House", "Kitewing Creative")),
