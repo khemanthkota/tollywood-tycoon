@@ -48,6 +48,7 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
         stageStarts = starts,
         directorSkill = movie.plan.director.skill,
         genreNeeds = needs,
+        supplierAgreements = supplierAgreements,
     )
 }
 
