@@ -1771,6 +1771,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             Text("${agreement.supplier} • ${agreement.term.days} days • ${agreement.discountBps / 100.0}% discount")
             Text("Expires: ${empireCalendarDate(agreement.expiryDay)} • Remaining commitment: ₹${agreement.remainingCommitment}L")
             Text(if (agreement.cancelled) "Cancelled" else if (agreement.active(save.gameDay)) "Active" else if (save.gameDay < agreement.startDay) "Scheduled" else "Expired")
+            val canRenew = !agreement.cancelled && agreement.remainingCommitment == 0 &&
+                save.gameDay >= (agreement.expiryDay - 30).coerceAtLeast(agreement.startDay) &&
+                save.supplierAgreements.none { it.id != agreement.id && it.supplier == agreement.supplier && !it.cancelled && it.expiryDay > maxOf(save.gameDay, agreement.expiryDay) }
+            if (canRenew) OutlinedButton(onClick = {
+                val renewed = SupplierNegotiation.renewal(agreement, java.util.UUID.randomUUID().toString(),
+                    save.gameDay, agreement.term, save.relationships.score("supplier:" + agreement.supplier).coerceIn(0,100),
+                    1.0, agreement.minimumSpend)
+                val updated = save.copy(supplierAgreements = save.supplierAgreements + renewed)
+                if (store.write(updated, reason = "Supplier renewal")) save = updated else error = "Save failed."
+            }) { Text("Renew for ${agreement.term.days} days") }
             if (agreement.active(save.gameDay)) {
                 val penalty = agreement.cancellationFee(save.gameDay)
                 OutlinedButton(enabled = studioSpendingCash >= penalty, onClick = {
