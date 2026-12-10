@@ -2,6 +2,12 @@ name: Cinema Empire device tests
 on:
   pull_request:
     branches: ['cinema-empire*']
+  push:
+    branches: ['cinema-empire*']
+    paths:
+      - 'app/src/**'
+      - 'app/build.gradle.kts'
+      - '.github/workflows/cinema-empire-device-tests.yml'
   workflow_dispatch:
 permissions:
   contents: read
