@@ -29,7 +29,7 @@ internal object BusinessCalendar {
         val payrollPaid = minOf(payroll, paid - arrearsPaid)
         val facilityPaid = minOf(operatingExpense, paid - arrearsPaid - payrollPaid)
         return BusinessDay(Math.toIntExact(cash.toLong() - paid),
-            BusinessAccounts(if (annual) 0 else profit, due - paid, if (annual) tax else accounts.lastTax),
+            BusinessAccounts(if (annual) profit.coerceAtMost(0) else profit, due - paid, if (annual) tax else accounts.lastTax),
             arrearsPaid, payrollPaid, facilityPaid, paid - arrearsPaid - payrollPaid - facilityPaid)
 
     }
