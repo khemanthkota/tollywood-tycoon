@@ -168,8 +168,20 @@ internal class CareerStore(context: Context, slot: String = "legacy") {
 
     fun load(): Save {
         val raw = prefs.getString("career", null) ?: return newStudioSave(kotlin.random.Random.nextInt())
-        val decoded = decodeSave(raw)
-        return decoded
+        return try {
+            decodeSave(raw)
+        } catch (failure: Exception) {
+            val backup = prefs.getString("career_backup", null) ?: throw failure
+            // Never downgrade a save written by a newer version.
+            val version = try { JSONObject(raw).optInt("version", -1) } catch (_: Exception) { -1 }
+            if (version > 1) throw failure
+            val recovered = decodeSave(backup)
+            // Keep the damaged bytes for future recovery and restore atomically.
+            if (!prefs.edit().putString("career_damaged", raw)
+                    .putString("career", backup).commit()) throw failure
+            notice = "Career restored from the previous save. Recent progress may have been lost."
+            recovered
+        }
     }
 
     private fun decodeSave(raw: String): Save {
