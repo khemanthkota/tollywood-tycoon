@@ -189,7 +189,7 @@ private fun CelebrityRatingChart(profile: CelebrityProfile) {
 @Composable
 private fun ProfileBar(label: String, score: Int, color: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text("$label $score/100", style = MaterialTheme.typography.bodyMedium)
         LinearProgressIndicator(progress = { score.coerceIn(0, 100) / 100f },
             modifier = Modifier.fillMaxWidth().height(6.dp).semantics { contentDescription = label }, color = color)
     }
