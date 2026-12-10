@@ -5,7 +5,7 @@ internal data class ProductionReserves(val payroll: Int, val loans: Long, val pa
 internal fun Save.productionReserves(): ProductionReserves {
     val payroll = BusinessCalendar.employeeCost(managers.sumOf { it.salary } + craftStaff.salaries, false)
     val loan = (career.cash.toLong() - FinanceLedger(career.cash, loans, overdue).month().cash).coerceAtLeast(0)
-    val parked = slots.movies.sumOf { it.commitment().total + payroll.toLong() + loan }
+    val parked = slots.movies.sumOf { it.commitment().total }
     return ProductionReserves(payroll, loan, parked, (career.cash.toLong() - loan - parked - nextStudioOperatingCosts().total).coerceIn(0, Int.MAX_VALUE.toLong()).toInt())
 }
 
