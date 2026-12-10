@@ -34,7 +34,14 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash gradlew :app:connectedDebugAndroidTest --stacktrace
+          script: |
+            bash -c 'mkdir -p app/build/device-diagnostics; adb logcat -c || true; status=0; bash gradlew :app:connectedDebugAndroidTest --stacktrace || status=$?; adb logcat -d -v threadtime > app/build/device-diagnostics/logcat.txt || true; exit "$status"'
+      - name: Print casting diagnostic trace
+        if: always()
+        run: |
+          if [ -f app/build/device-diagnostics/logcat.txt ]; then
+            grep -F 'CastingTrustTrace' app/build/device-diagnostics/logcat.txt || true
+          fi
       - name: Print failing Android test details
         if: always()
         run: |
@@ -54,5 +61,6 @@ jobs:
         with:
           name: cinema-empire-device-test-results
           path: |
+            app/build/device-diagnostics/
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
