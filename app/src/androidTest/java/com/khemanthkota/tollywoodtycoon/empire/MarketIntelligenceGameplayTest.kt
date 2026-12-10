@@ -1,5 +1,9 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -25,11 +29,11 @@ class MarketIntelligenceGameplayTest {
             assertTrue(CareerStore(context).write(Save(career = career)))
             compose.setContent { EmpireScreen(onBack = {}) }
 
-            compose.onNodeWithText("Market").performClick()
+            compose.onNode(hasText("Market") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
             compose.onNodeWithText("Audience trends • 1 Jan 2026").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Rival studios").performScrollTo().assertIsDisplayed()
 
-            compose.onNodeWithText("Produce").performClick()
+            compose.onNode(hasText("Produce") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
             val signal = MarketIntelligence.genreSignals(0, ProductionEventSchedule.baseDuration, career.rivals)
                 .first { it.genre == Genre.DRAMA }
             compose.onNodeWithText("DRAMA · ${signal.demandAtPremiere}%")
