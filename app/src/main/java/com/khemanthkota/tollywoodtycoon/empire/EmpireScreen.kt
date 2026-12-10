@@ -1766,6 +1766,36 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         DeadlineAnchor(deadlineJump?.takeIf { it.destination == DeadlineDestination.CONTRACTS }) { deadlineJump = null }
         Text("Supplier agreements", style = MaterialTheme.typography.titleLarge)
+        var showSupplierSigning by remember { mutableStateOf(false) }
+        OutlinedButton(onClick = { showSupplierSigning = !showSupplierSigning }) { Text("Sign supplier agreement") }
+        if (showSupplierSigning) {
+            var supplier by remember { mutableStateOf(CraftQuoteMarket.supplierNames().first()) }
+            var term by remember { mutableStateOf(SupplierTerm.ONE_YEAR) }
+            var minimum by remember { mutableStateOf(100) }
+            Text("Supplier: $supplier")
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                CraftQuoteMarket.supplierNames().forEach { name ->
+                    TextButton(onClick = { supplier = name }) { Text(name) }
+                }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                SupplierTerm.entries.forEach { option ->
+                    TextButton(onClick = { term = option }) { Text("${option.days} days") }
+                }
+            }
+            Row {
+                listOf(50,100,250).forEach { amount ->
+                    TextButton(onClick = { minimum = amount }) { Text("₹${amount}L") }
+                }
+            }
+            val discount = SupplierNegotiation.discountBps(term, save.relationships.score("supplier:" + supplier).coerceIn(0,100), 1.0)
+            Text("${term.days} days • ${discount/100.0}% discount • ₹${minimum}L minimum commitment")
+            Button(enabled = save.supplierAgreements.none { it.supplier == supplier && !it.cancelled && it.expiryDay > save.gameDay }, onClick = {
+                val agreement = SupplierAgreement(java.util.UUID.randomUUID().toString(), supplier, save.gameDay, term, discount, minimum)
+                val updated = save.copy(supplierAgreements = save.supplierAgreements + agreement)
+                if (store.write(updated, reason = "Supplier agreement")) { save = updated; showSupplierSigning = false } else error = "Save failed."
+            }) { Text("Accept agreement") }
+        }
         if (save.supplierAgreements.isEmpty()) Text("No supplier agreements yet.")
         save.supplierAgreements.forEach { agreement ->
             Text("${agreement.supplier} • ${agreement.term.days} days • ${agreement.discountBps / 100.0}% discount")
