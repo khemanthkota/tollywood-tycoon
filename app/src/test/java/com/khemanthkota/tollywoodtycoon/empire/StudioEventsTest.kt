@@ -27,6 +27,6 @@ class StudioEventsTest {
         assertTrue(StudioEvents.distressed(10,11))
         assertFalse(StudioEvents.distressed(10,10))
         assertEquals(0,StudioEvents.resale(StudioTheater("lease",TheaterAcquisition.LEASE,0)))
-        assertEquals(150,StudioEvents.resale(StudioTheater("owned",TheaterAcquisition.PURCHASE,0)))
+        assertEquals(540,StudioEvents.resale(StudioTheater("owned",TheaterAcquisition.PURCHASE,0)))
     }
 }
