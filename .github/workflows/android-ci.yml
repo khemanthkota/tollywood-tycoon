@@ -1,12 +1,15 @@
 name: Cinema Empire Android CI
 on:
   push:
-    branches: [cinema-empire, cinema-empire-ci]
+    branches: ['cinema-empire*']
   pull_request:
-    branches: [cinema-empire]
+    branches: ['cinema-empire*']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -19,7 +22,25 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Compile and test
-        run: bash gradlew --no-daemon assembleDebug testDebugUnitTest
+        run: bash gradlew --no-daemon assembleDebug assembleDebugAndroidTest testDebugUnitTest --continue
+      - name: Summarise JVM test results
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = s = 0
+          failed = []
+          for path in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              suite = ET.parse(path).getroot()
+              t += int(suite.get('tests', 0)); f += int(suite.get('failures', 0))
+              e += int(suite.get('errors', 0)); s += int(suite.get('skipped', 0))
+              for case in suite.iter('testcase'):
+                  if case.find('failure') is not None or case.find('error') is not None:
+                      failed.append(f"{case.get('classname')}.{case.get('name')}")
+          print(f"### JVM tests: {t} run, {f} failed, {e} errors, {s} skipped" if t else "### No JVM test results found")
+          for name in failed:
+              print(f"- FAILED {name}")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
