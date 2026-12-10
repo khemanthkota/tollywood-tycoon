@@ -1162,11 +1162,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
                             Text("Choose a response to continue production.")
                             Response.values().forEach { response ->
-                                Button(enabled = productionFundsAvailable(productionCash, p.plan.budget, payrollReserve, extra, response.cost) >= 0,
+                                Button(enabled = response.cost == 0 || productionFundsAvailable(productionCash, p.plan.budget, payrollReserve, extra, response.cost) >= 0,
                                     onClick = { advanceStage(p, response) }) {
                                     Text("${response.name} • ₹${response.cost}L • Left ₹${productionFundsAvailable(productionCash,p.plan.budget,payrollReserve,extra,response.cost)}L")
                                 }
                             }
+                            Text("A no-cost response remains available even when your studio has a funding shortfall. You must still cover committed costs before release.")
                             Text("Your decision is saved and affects the final film.")
                         } }, confirmButton = {})
                 }
@@ -1800,9 +1801,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         Text("Financial credibility: $financeScore/100 • New loan APR: ${c.difficulty.loanRateBps(financeScore)/100.0}%")
         Text("Outstanding: ₹${save.loans.sumOf { it.outstanding }} lakh • Unpaid interest: ₹${save.overdue} lakh")
         save.loans.forEach { loan -> Text("₹${loan.outstanding} lakh • ${loan.annualRateBps/100.0}% APR • ${loan.monthsRemaining} months") }
+        if (pending != null) Text("Production financing is available within your existing credit limit.")
         if(c.completed>=3) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             listOf(50,100,250).forEach { amount ->
-                Button(enabled=pending==null && financeScore>=40 && amount<=c.cash.toLong()*financeScore/100-save.loans.sumOf { it.outstanding.toLong() },onClick={
+                Button(enabled=financeScore>=40 && amount<=c.cash.toLong()*financeScore/100-save.loans.sumOf { it.outstanding.toLong() },onClick={
                     val ledger=FinanceLedger(c.cash,save.loans,save.overdue).borrow(java.util.UUID.randomUUID().toString(),amount,12,financeScore,c.difficulty)
                     val updated=save.copy(career=c.copy(cash=ledger.cash),loans=ledger.loans)
                     if(store.write(updated)) save=updated else error="Save failed."
