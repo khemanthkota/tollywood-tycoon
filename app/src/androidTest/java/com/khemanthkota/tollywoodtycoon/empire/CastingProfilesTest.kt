@@ -37,7 +37,9 @@ class CastingProfilesTest {
             compose.onNodeWithContentDescription("Profile for ${Director.DEBUT.displayName}")
                 .performScrollTo().performClick()
             compose.onNodeWithText(Director.DEBUT.profile().biography).performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Booking fee ₹20L • Skill 68/100").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Booking fee ₹${Director.DEBUT.profile().fee}L").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Skills").performClick()
+            compose.onNodeWithText("Skill ratings").performScrollTo().assertIsDisplayed()
         } finally {
             val editor = prefs.edit()
             if (original == null) editor.remove("career") else editor.putString("career", original)
