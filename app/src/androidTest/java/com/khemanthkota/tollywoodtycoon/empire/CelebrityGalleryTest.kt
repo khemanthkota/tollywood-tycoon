@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -68,6 +69,7 @@ class CelebrityGalleryTest {
             compose.setContent { MaterialTheme { EmpireScreen(onBack = {}) } }
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
+            compose.onNodeWithText("Search by name").performTextReplacement(Talent.ESTABLISHED.displayName)
             compose.onNodeWithContentDescription("Open profile for ${Talent.ESTABLISHED.displayName}").performClick()
             compose.onNodeWithText("Photos").performClick()
         compose.onNodeWithContentDescription("Open Headshots album").performScrollTo().performClick()
