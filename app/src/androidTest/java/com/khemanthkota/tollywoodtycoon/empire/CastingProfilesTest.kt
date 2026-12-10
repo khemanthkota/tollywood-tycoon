@@ -30,14 +30,14 @@ class CastingProfilesTest {
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Profile for ${Talent.NEWCOMER.displayName}")
                 .performScrollTo().performClick()
-            compose.onNodeWithText("Studio trust 62/100").assertIsDisplayed()
-            compose.onNodeWithText(Talent.NEWCOMER.profile().biography).assertIsDisplayed()
+            compose.onNodeWithText("Studio trust 62/100").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(Talent.NEWCOMER.profile().biography).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Close").performClick()
 
             compose.onNodeWithContentDescription("Profile for ${Director.DEBUT.displayName}")
                 .performScrollTo().performClick()
-            compose.onNodeWithText(Director.DEBUT.profile().biography).assertIsDisplayed()
-            compose.onNodeWithText("Booking fee ₹20L • Skill 68/100").assertIsDisplayed()
+            compose.onNodeWithText(Director.DEBUT.profile().biography).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Booking fee ₹20L • Skill 68/100").performScrollTo().assertIsDisplayed()
         } finally {
             val editor = prefs.edit()
             if (original == null) editor.remove("career") else editor.putString("career", original)
