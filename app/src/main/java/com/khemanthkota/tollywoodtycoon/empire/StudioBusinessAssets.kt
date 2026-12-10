@@ -1,16 +1,30 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 internal enum class TheaterAcquisition(val upfront: Int, val monthly: Int, val buildDays: Int) {
-    PURCHASE(250, 8, 0), LEASE(40, 18, 0), BUILD(180, 8, 120)
+    PURCHASE(900, 2, 0), LEASE(40, 10, 0), BUILD(720, 2, 120)
+}
+internal enum class TheaterLocation(val label: String, val occupancyShift: Int, val fixedCostShift: Int) {
+    METRO("Metro", 6, 4), CITY("City", 0, 0), TOWN("Town", -6, -5);
+    companion object {
+        fun of(theaterId: String): TheaterLocation = entries[(theaterId.hashCode() and 0x7FFFFFFF) % entries.size]
+    }
 }
 internal data class StudioTheater(val id: String, val acquisition: TheaterAcquisition, val openingDay: Int) {
     fun operating(day: Int) = day >= openingDay
-    // Exhibitor share only; producer receipts are accounted for separately.
+    val location: TheaterLocation get() = TheaterLocation.of(id)
+    fun marginHundredths(day: Int, occupancy: Int): Int {
+        require(occupancy in 0..100)
+        val occupied = (occupancy + location.occupancyShift).coerceIn(0, 100)
+        val ticketShare = occupied * 75 / 100
+        val concessions = occupied * 40 / 100
+        val ageYears = ((day - openingDay).coerceAtLeast(0) / 365).coerceAtMost(10)
+        return ticketShare + concessions - (25 + location.fixedCostShift + ageYears)
+    }
     fun dailyMargin(day: Int, occupancy: Int, ownFilm: Boolean): Int {
         require(occupancy in 0..100)
         if (!operating(day)) return 0
-        val gross = occupancy * 12 / 100
-        return gross * 55 / 100 + occupancy * 2 / 100 - 2
+        val margin = marginHundredths(day, occupancy).toLong()
+        return Math.toIntExact(Math.floorDiv(margin * day, 100L) - Math.floorDiv(margin * (day - 1), 100L))
     }
 }
 internal object StudioExhibition {
