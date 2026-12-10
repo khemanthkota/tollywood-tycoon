@@ -61,3 +61,15 @@ object SupplierNegotiation {
             term, discountBps(term, relationship, negotiation), minimumSpend)
     }
 }
+
+data class SupplierBookingLedger(val bookings: Map<String, Int> = emptyMap()) {
+    fun record(bookingId: String, fee: Int): SupplierBookingLedger {
+        require(bookingId.isNotBlank() && fee >= 0)
+        if (bookingId in bookings) {
+            require(bookings[bookingId] == fee)
+            return this
+        }
+        return copy(bookings = bookings + (bookingId to fee))
+    }
+    val total: Long get() = bookings.values.sumOf { it.toLong() }
+}
