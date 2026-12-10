@@ -39,7 +39,9 @@ internal data class CraftQuoteMarket(
         val rng = Random((day / 7) xor (role.ordinal * 0x26CB) xor (source.ordinal * 0x2D47))
         if (rng.nextInt(9) == 0 && (!requiresOwnedCrew || source == CraftInvestment.FREELANCE)) return null
         val names = if (source == CraftInvestment.OUTSOURCED) options.second else options.first
-        val selected = names[rng.nextInt(names.size)]
+        val contracted = names.filter { name -> supplierAgreements.any { it.supplier == name && it.active(day) } }
+        val selected = if (contracted.isNotEmpty() && rng.nextInt(100) < 75)
+            contracted[rng.nextInt(contracted.size)] else names[rng.nextInt(names.size)]
         val agreement = supplierAgreements.filter { it.supplier == selected && it.active(day) }.maxByOrNull { it.discountBps }
         val base = fee(role, source)
         return CraftQuote(agreement?.quote(base, day) ?: base, selected)
