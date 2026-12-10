@@ -19,7 +19,15 @@ import kotlin.random.Random
 internal fun empireCareerPreferences(context: Context, slot: String) =
     context.getSharedPreferences(if (slot == "legacy") "cinema_empire_v1" else "cinema_empire_career_$slot", Context.MODE_PRIVATE)
 
-internal data class CareerSlot(val id: String, val name: String, val tutorials: Boolean)
+internal data class CareerSlot(val id: String, val name: String, val tutorials: Boolean, val readable: Boolean = true)
+
+internal const val UNREADABLE_CAREER_NAME = "Unreadable career"
+
+internal fun readCareerSlot(id: String, tutorials: () -> Boolean, loadName: () -> String): CareerSlot {
+    val tutorialsOn = try { tutorials() } catch (_: Exception) { false }
+    return try { CareerSlot(id, loadName(), tutorialsOn) }
+    catch (_: Exception) { CareerSlot(id, UNREADABLE_CAREER_NAME, tutorialsOn, readable = false) }
+}
 
 internal class EmpireCareerSlots(private val context: Context) {
     private val index = context.getSharedPreferences("cinema_empire_slots", Context.MODE_PRIVATE)
@@ -28,8 +36,7 @@ internal class EmpireCareerSlots(private val context: Context) {
         .mapNotNull { id ->
             val prefs = empireCareerPreferences(context, id)
             if (!prefs.contains("career")) return@mapNotNull null
-            val save = CareerStore(context, id).load()
-            CareerSlot(id, save.studioIdentity.name, prefs.getBoolean("tutorials", false))
+            readCareerSlot(id, { prefs.getBoolean("tutorials", false) }) { CareerStore(context, id).load().studioIdentity.name }
         }
 
     fun create(identity: StudioIdentity, difficulty: EconomicDifficulty, tutorials: Boolean): CareerSlot? {
@@ -47,7 +54,7 @@ internal class EmpireCareerSlots(private val context: Context) {
     fun restart(id: String): Boolean {
         if (!empireCareerPreferences(context, id).contains("career")) return false
         val store = CareerStore(context, id)
-        val old = store.load()
+        val old = try { store.load() } catch (_: Exception) { return false }
         return store.write(newStudioSave(Random.nextInt(), old.career.difficulty).copy(studioIdentity = old.studioIdentity), "New studio")
     }
 
@@ -88,8 +95,12 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
         slots.forEach { slot ->
             EmpirePanel {
                 Text(slot.name, style = MaterialTheme.typography.titleMedium)
-                Button(onClick = { open(slot) }) { Text("Continue career") }
-                TextButton(onClick = { confirmation = CareerConfirmation(slot, true) }) { Text("Restart career") }
+                if (slot.readable) {
+                    Button(onClick = { open(slot) }) { Text("Continue career") }
+                    TextButton(onClick = { confirmation = CareerConfirmation(slot, true) }) { Text("Restart career") }
+                } else {
+                    Text("This career's save could not be read. Its data has been left untouched.", color = MaterialTheme.colorScheme.error)
+                }
                 TextButton(onClick = { confirmation = CareerConfirmation(slot, false) }) { Text("Delete career") }
             }
         }
