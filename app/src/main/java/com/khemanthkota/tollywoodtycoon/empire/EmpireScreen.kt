@@ -1765,6 +1765,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
         }
         DeadlineAnchor(deadlineJump?.takeIf { it.destination == DeadlineDestination.CONTRACTS }) { deadlineJump = null }
+        Text("Supplier agreements", style = MaterialTheme.typography.titleLarge)
+        if (save.supplierAgreements.isEmpty()) Text("No supplier agreements yet.")
+        save.supplierAgreements.forEach { agreement ->
+            Text("${agreement.supplier} • ${agreement.term.days} days • ${agreement.discountBps / 100.0}% discount")
+            Text("Expires: ${empireCalendarDate(agreement.expiryDay)} • Remaining commitment: ₹${agreement.remainingCommitment}L")
+            Text(if (agreement.cancelled) "Cancelled" else if (agreement.active(save.gameDay)) "Active" else if (save.gameDay < agreement.startDay) "Scheduled" else "Expired")
+            if (agreement.active(save.gameDay)) {
+                val penalty = agreement.cancellationFee(save.gameDay)
+                OutlinedButton(enabled = studioSpendingCash >= penalty, onClick = {
+                    val (cancelled, fee) = agreement.cancel(save.gameDay)
+                    val updated = save.copy(career = save.career.copy(cash = save.career.cash - fee),
+                        supplierAgreements = save.supplierAgreements.map { if (it.id == agreement.id) cancelled else it })
+                    if (store.write(updated, reason = "Supplier cancellation")) save = updated else error = "Save failed."
+                }) { Text("Cancel contract • ₹${penalty}L penalty") }
+            }
+        }
         Text("Talent agreements", style = MaterialTheme.typography.titleLarge)
         if (c.completed < 5) Text("Multi-film agreements unlock after five films.")
         else {
