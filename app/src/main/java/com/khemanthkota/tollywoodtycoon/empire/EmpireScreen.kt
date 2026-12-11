@@ -1770,7 +1770,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 onDismiss = { showCraftStaff = false }
             )
         }
-        if (tab == "Career" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing studio finances or staff.") }
+        if (tab == "Career" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing studio staff or supplier agreements. Financing remains available.") }
         if (tab == "Career" && pending == null && save.slots.movies.isEmpty()) {
         Text("Department managers",style=MaterialTheme.typography.titleLarge)
         if(c.completed<5) Text("Managers unlock after five films.")
@@ -1793,6 +1793,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }) { Text("Dismiss") }
             }
         }
+        }
+        if (tab == "Career") {
         val financeScore = financialCredibility(c.cash, save.loans.sumOf { it.outstanding.toLong() }, save.overdue, save.history.takeLast(10).map { it.profit })
         Text("Studio reputation", style = MaterialTheme.typography.titleLarge)
         Text("Artistic credibility: ${artisticCredibility(save.history)}/100")
@@ -1811,6 +1813,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }) { Text("₹$amount L") }
             }
         }
+        }
+        if (tab == "Career" && pending == null && save.slots.movies.isEmpty()) {
         DeadlineAnchor(deadlineJump?.takeIf { it.destination == DeadlineDestination.CONTRACTS }) { deadlineJump = null }
         Text("Supplier agreements", style = MaterialTheme.typography.titleLarge)
         var showSupplierSigning by remember { mutableStateOf(false) }
