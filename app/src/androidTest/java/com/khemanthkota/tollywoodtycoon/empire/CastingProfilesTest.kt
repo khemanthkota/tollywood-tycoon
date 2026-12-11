@@ -5,8 +5,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.printToLog
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,8 +35,11 @@ class CastingProfilesTest {
             compose.onNodeWithContentDescription("Profile for ${Talent.NEWCOMER.displayName}")
                 .performScrollTo().performClick()
             compose.waitForIdle()
-            compose.onRoot(useUnmergedTree = true).printToLog("CastingTrustTrace")
-            compose.onNodeWithText("Studio trust 62/100").performScrollTo().assertIsDisplayed()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("About").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("About").assertIsDisplayed()
+            compose.onNodeWithText("Studio trust 62/100", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(Talent.NEWCOMER.profile().biography).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Close").performClick()
 
