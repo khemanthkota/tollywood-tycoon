@@ -81,7 +81,15 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
         setup = fresh && slot.tutorials
         active = slot.id
     }
-    active?.let { id ->
+    val activeReadable = active?.let { id -> slots.any { it.id == id && it.readable } } ?: false
+    LaunchedEffect(active, activeReadable) {
+        if (active != null && !activeReadable) {
+            active = null
+            setup = false
+            error = "The saved career could not be reopened. Its data has been left untouched."
+        }
+    }
+    active?.takeIf { activeReadable }?.let { id ->
         key(id) {
             EmpireCareerGame(onBack = { active = null; slots = storage.list() }, modifier, id, setup)
         }
