@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -32,7 +34,7 @@ class CastingProfilesTest {
 
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Profile for ${Talent.NEWCOMER.displayName}")
-                .performScrollTo().performClick()
+                .performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { action -> check(action()) }
             compose.waitForIdle()
             compose.waitUntil(timeoutMillis = 5_000) {
                 compose.onAllNodesWithText("About").fetchSemanticsNodes().isNotEmpty()
@@ -43,7 +45,7 @@ class CastingProfilesTest {
             compose.onNodeWithText("Close").performClick()
 
             compose.onNodeWithContentDescription("Profile for ${Director.DEBUT.displayName}")
-                .performScrollTo().performClick()
+                .performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { action -> check(action()) }
             compose.onNodeWithText(Director.DEBUT.profile().biography).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Booking fee ₹${Director.DEBUT.profile().fee}L").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Skills").performClick()
