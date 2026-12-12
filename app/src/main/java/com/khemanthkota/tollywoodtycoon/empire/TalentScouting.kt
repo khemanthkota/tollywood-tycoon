@@ -5,6 +5,8 @@ import kotlin.random.Random
 internal data class TalentRoster(
     val discovered: Set<Talent> = emptySet(),
     val nextScoutingDay: Int = 0,
+    val newcomers: Map<Talent, NewcomerCareer> = emptyMap(),
+    val nextIntakeDay: Int = NewcomerIntake.INTERVAL_DAYS,
 ) {
     fun available(completedFilms: Int): List<Talent> = Talent.entries.filter { isAvailable(it, completedFilms) }
 
@@ -28,8 +30,23 @@ internal data class TalentRoster(
 
     fun discover(candidate: Talent, seed: Int, day: Int, availableCash: Long, completedFilms: Int = 0): TalentRoster? {
         if (day < nextScoutingDay || availableCash < SCOUT_COST || prospect(seed, day, completedFilms) != candidate) return null
-        return TalentRoster(discovered + candidate, day + SCOUT_INTERVAL)
+        return copy(discovered = discovered + candidate, nextScoutingDay = day + SCOUT_INTERVAL)
     }
+
+    fun intake(day: Int, completedFilms: Int): TalentRoster {
+        if (day < nextIntakeDay) return this
+        val candidates = NewcomerIntake.candidates(this, completedFilms, newcomers.keys)
+        return copy(
+            discovered = discovered + candidates,
+            newcomers = newcomers + candidates.associateWith { NewcomerCareer(it, day) },
+            nextIntakeDay = day + NewcomerIntake.INTERVAL_DAYS
+        )
+    }
+
+    fun afterRelease(leads: Collection<Talent>, performance: Int, audienceResponse: Int): TalentRoster =
+        copy(newcomers = newcomers.mapValues { (talent, career) ->
+            if (talent in leads) career.afterRelease(performance, audienceResponse) else career
+        })
 
     companion object {
         const val SCOUT_COST = 12
