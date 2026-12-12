@@ -38,6 +38,12 @@ jobs:
                   if case.find('failure') is not None or case.find('error') is not None:
                       failed.append(f"{case.get('classname')}.{case.get('name')}")
           print(f"### JVM tests: {t} run, {f} failed, {e} errors, {s} skipped" if t else "### No JVM test results found")
+          for path in glob.glob('app/build/test-results/testDebugUnitTest/*CareerFinancialSimulationTest*.xml'):
+              suite = ET.parse(path).getroot()
+              for output in suite.iter('system-out'):
+                  for line in (output.text or '').splitlines():
+                      if 'seed=' in line:
+                          print(line)
           for name in failed:
               print(f"- FAILED {name}")
           PY
