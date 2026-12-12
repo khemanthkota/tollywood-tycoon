@@ -548,7 +548,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val paid = FinanceLedger(available,save.loans,save.overdue).month()
                 FinanceLedger(Math.addExact(business.cash-available,paid.cash),paid.loans,paid.overdue)
             } else finance
-            val updated = save.copy(history = films, relationships=relations, owned = facilities.assets, gameDay = day, streamingPayments = settlement.remaining, accounts = business.accounts, loans = monthly.loans, overdue = monthly.overdue, career = save.career.copy(cash = monthly.cash, credibility = credibility, genreHits = genreHits, rivals = if(BusinessCalendar.monthBoundary(day)) StudioEvents.rivalMonth(save.career.rivals,day,save.career.seed) else save.career.rivals))
+            val updated = save.copy(talentRoster = save.talentRoster.intake(day, save.career.completed), history = films, relationships=relations, owned = facilities.assets, gameDay = day, streamingPayments = settlement.remaining, accounts = business.accounts, loans = monthly.loans, overdue = monthly.overdue, career = save.career.copy(cash = monthly.cash, credibility = credibility, genreHits = genreHits, rivals = if(BusinessCalendar.monthBoundary(day)) StudioEvents.rivalMonth(save.career.rivals,day,save.career.seed) else save.career.rivals))
             val cashMovements = listOf(
                 "Streaming payments collected" to settlement.received.toLong(),
                 "Theatrical receipts" to filmReceipts.toLong(),
@@ -682,7 +682,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val paid = supplierPayments[agreement.supplier] ?: 0
                 if (paid > 0 && agreement.active(save.gameDay)) agreement.recordBooking(paid, save.gameDay) else agreement
             }
-            val updated = save.copy(supplierAgreements = settledAgreements, relationships = settledRelationships, accounts = save.accounts.record(film.profit.toLong()), career = next.copy(cash=finance.cash), loans=finance.loans, overdue=finance.overdue, history = save.history + film, craftStaff = save.craftStaff.completeFilm(save.crafts), streamingPayments = save.streamingPayments + listOfNotNull(payment), contracts = updatedContracts, pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
+            val updated = save.copy(talentRoster = save.talentRoster.afterRelease(p.plan.leads, projectedFilm.quality, projectedFilm.performance?.occupancyPercent ?: projectedFilm.quality), supplierAgreements = settledAgreements, relationships = settledRelationships, accounts = save.accounts.record(film.profit.toLong()), career = next.copy(cash=finance.cash), loans=finance.loans, overdue=finance.overdue, history = save.history + film, craftStaff = save.craftStaff.completeFilm(save.crafts), streamingPayments = save.streamingPayments + listOfNotNull(payment), contracts = updatedContracts, pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
             if (!store.write(updated, reason = "${film.title} release settlement", known = listOf(
                     "Producer receipts · ${film.title}" to (film.revenue.toLong() - (payment?.amount ?: 0)),
                     "Production expenses · ${film.title}" to -film.cost.toLong(),
