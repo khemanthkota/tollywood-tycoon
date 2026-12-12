@@ -2,8 +2,6 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertRangeInfoEquals
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -32,8 +30,7 @@ class CastingProfilesTest {
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Profile for ${Talent.NEWCOMER.displayName}")
                 .performScrollTo().performClick()
-            compose.onNodeWithContentDescription("Studio trust").performScrollTo()
-                .assertRangeInfoEquals(ProgressBarRangeInfo(0.62f, 0f..1f))
+            compose.onNodeWithText("Studio trust 62/100", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText(Talent.NEWCOMER.profile().biography).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Close").performClick()
 
