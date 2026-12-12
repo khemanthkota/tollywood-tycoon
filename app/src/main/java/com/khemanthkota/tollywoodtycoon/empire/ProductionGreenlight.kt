@@ -99,7 +99,7 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
     } else CraftSourcingPlan(emptyMap())
     return copy(pending = movie.copy(craftFees = approved.fees, craftSuppliers = approved.suppliers),
         stage = 0, response = null, crafts = approved.assignments, releaseDay = null,
-        stageReadyDay = gameDay + ProductionEventSchedule.plannedStageDuration(0, plan.creativeControl),
+        stageReadyDay = gameDay + movie.duration(0),
         ottDeal = null, ottOffers = emptyList()).reserveStageCrew()
 }
 

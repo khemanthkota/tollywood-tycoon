@@ -95,7 +95,7 @@ internal data class CraftQuoteMarket(
         fun forProduction(day: Int, production: Production): CraftQuoteMarket {
             val plan = production.plan
             val plannedDays = CraftStage.entries.sumOf {
-                ProductionEventSchedule.plannedStageDuration(it.ordinal, plan.creativeControl)
+                production.duration(it.ordinal)
             } + production.eventLedger.delayDays
             val blendedGenres = (plan.hybrid?.genres?.size ?: 1) - 1
             val storyScope = production.script?.scope?.quoteWeight

@@ -39,7 +39,7 @@ object EmpireEventCatalog {
         EmpireMarketingEvents.catalog + EmpireDistributionEvents.catalog
     private val byId = all.associateBy { it.id }
     init { require(byId.size == all.size) }
-    fun find(id: String): ProductionEvent? = byId[id]
+    fun find(id: String): ProductionEvent? = byId[id] ?: StoryData.find(id)
     fun next(stage: EventStage, ledger: EventLedger, seed: Int, day: Int): ProductionEvent? {
         if (ledger.pendingId != null) return null
         val resolved = ledger.decisions.map { it.eventId }.toSet()
@@ -94,15 +94,20 @@ internal object ProductionEventSchedule {
     fun due(stage: Int, production: Production, day: Int, readyDay: Int, releaseDay: Int? = null): ProductionEvent? {
         val eventStage = stages(stage).firstOrNull { remaining(it, production) > 0 } ?: return null
         if (eventStage == EventStage.DISTRIBUTION && (releaseDay == null || day < releaseDay)) return null
-        val target = EmpireEventFrequency.target(eventStage, production.plan.budget, production.seed)
-        val duration = plannedStageDuration(stage, production.plan.creativeControl)
+        val specific = production.script?.detail?.selected(eventStage, production.seed).orEmpty()
+        val target = maxOf(specific.size, EmpireEventFrequency.target(eventStage, production.plan.budget, production.seed))
+        val duration = production.duration(stage)
         val dueDay = readyDay - duration * remaining(eventStage, production) / (target + 1)
         if (day < dueDay) return null
+        specific.firstOrNull { event -> production.eventLedger.decisions.none { it.eventId == event.id } }?.let { return it }
         return EmpireEventCatalog.next(eventStage, production.eventLedger, production.seed, day)
     }
 
     private fun remaining(stage: EventStage, production: Production): Int =
-        EmpireEventFrequency.remaining(stage, production.eventLedger, production.plan.budget, production.seed)
+        maxOf(EmpireEventFrequency.remaining(stage, production.eventLedger, production.plan.budget, production.seed),
+            production.script?.detail?.selected(stage, production.seed)?.count { event ->
+                production.eventLedger.decisions.none { it.eventId == event.id }
+            } ?: 0)
 }
 
 internal fun EventLedger.ottQualityFactor(): Int = (100L + balancedQualityDelta * 2L).coerceIn(50, 150).toInt()

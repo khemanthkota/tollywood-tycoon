@@ -14,7 +14,7 @@ internal fun Save.completeProductionStage(movie: Production, response: Response?
     if (pending != movie || !productionStageReady(movie) || stage >= 3) return null
     if (stage == 1 && movie.event && response == null) return null
     val next = stage + 1
-    val ready = gameDay + ProductionEventSchedule.plannedStageDuration(next, movie.plan.creativeControl)
+    val ready = gameDay + movie.duration(next)
     return OttValuation.reprice(copy(stage = next, response = response, stageReadyDay = ready).reserveStageCrew())
 }
 

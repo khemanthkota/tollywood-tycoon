@@ -1,7 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 internal val StoryScript.scriptQuality: Int
-    get() = when (this) {
+    get() = detail?.quality ?: when (this) {
         StoryScript.LAST_CONVOY -> 78
         StoryScript.THIRD_FLOOR -> 82
         StoryScript.RETURN_TICKET -> 84

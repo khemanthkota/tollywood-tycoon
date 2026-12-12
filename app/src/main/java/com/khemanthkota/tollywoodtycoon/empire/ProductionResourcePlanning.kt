@@ -3,11 +3,11 @@ package com.khemanthkota.tollywoodtycoon.empire
 internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
     val starts = mutableMapOf<CraftStage, Int>()
     if (pending == null) starts[CraftStage.PRE_PRODUCTION] = gameDay
-    var next = if (pending == null) gameDay + ProductionEventSchedule.plannedStageDuration(0, movie.plan.creativeControl)
+    var next = if (pending == null) gameDay + movie.duration(0)
         else maxOf(gameDay, stageReadyDay)
     for (index in stage + 1..CraftStage.entries.lastIndex) {
         starts[CraftStage.entries[index]] = next
-        next += ProductionEventSchedule.plannedStageDuration(index, movie.plan.creativeControl)
+        next += movie.duration(index)
     }
     val needs = productionCraftNeeds(movie)
     val genres = movie.plan.hybrid?.genres.orEmpty().toSet() + StoryGenre.valueOf(movie.plan.genre.name)
@@ -27,7 +27,7 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
     val stageEnds = CraftStage.entries.drop(stage).associateWith { phase ->
         val start = starts[phase]
         if (start == null) maxOf(gameDay + 1, stageReadyDay)
-        else start + ProductionEventSchedule.plannedStageDuration(phase.ordinal, movie.plan.creativeControl)
+        else start + movie.duration(phase.ordinal)
     }
     return CraftQuoteMarket.forProduction(gameDay, movie).copy(
         parkedBookings = bookings + craftAssets.busyRoles(gameDay),
@@ -61,7 +61,7 @@ internal fun Save.reserveStageCrew(): Save {
     return copy(crafts = planned.assignments, pending = movie.copy(craftFees = planned.fees, craftSuppliers = planned.suppliers))
 }
 
-internal fun productionCraftNeeds(movie: Production): Set<FilmCraft> = when (movie.plan.genre) {
+internal fun productionCraftNeeds(movie: Production): Set<FilmCraft> = movie.script?.detail?.needs.orEmpty() + when (movie.plan.genre) {
         Genre.ACTION -> setOf(FilmCraft.STUNTS, FilmCraft.PRACTICAL_EFFECTS, FilmCraft.CINEMATOGRAPHY)
         Genre.COMEDY -> setOf(FilmCraft.WRITING, FilmCraft.ACTING, FilmCraft.EDITING)
         Genre.ROMANCE -> setOf(FilmCraft.MUSIC, FilmCraft.CHOREOGRAPHY, FilmCraft.COSTUME)

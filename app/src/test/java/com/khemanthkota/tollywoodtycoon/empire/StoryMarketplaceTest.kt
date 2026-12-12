@@ -8,25 +8,26 @@ import org.junit.Test
 
 class StoryMarketplaceTest {
     @Test fun balancedCatalogRotatesOnTheCalendarAndIncludesEveryStory() {
-        val rotations = (0 until 50).map { StoryMarketplace.slate(it * StoryMarketplace.ROTATION_DAYS) }
+        val rotations = (0 until 100).map { StoryMarketplace.slate(it * StoryMarketplace.ROTATION_DAYS) }
         val first = rotations.first()
-        assertEquals(500, StoryScript.entries.size)
-        assertEquals(30, first.size)
+        assertEquals(1500, StoryScript.entries.size)
+        assertEquals(60, first.size)
+        assertEquals(first.take(30), StoryMarketplace.slate(700).take(30))
         assertEquals(first, StoryMarketplace.slate(13))
         assertEquals(14, StoryMarketplace.nextRotation(13))
         assertEquals(28, StoryMarketplace.nextRotation(14))
-        assertEquals(500, rotations.flatten().distinct().size)
+        assertEquals(1500, rotations.flatten().distinct().size)
         rotations.forEach { slice ->
-            assertTrue(Genre.entries.all { genre -> slice.count { it.genre == genre } == 6 })
+            assertTrue(Genre.entries.all { genre -> slice.count { it.genre == genre } == 12 })
         }
         assertEquals(StoryScript.entries.toSet(), rotations.flatten().toSet())
         rotations.zipWithNext().forEach { (earlier, later) ->
             Genre.entries.forEach { genre ->
-                assertEquals(2, (later - earlier.toSet()).count { it.genre == genre })
+                assertEquals(4, (later - earlier.toSet()).count { it.genre == genre })
             }
         }
-        assertEquals(first, StoryMarketplace.slate(700))
-        assertTrue(Genre.entries.all { genre -> StoryScript.entries.count { it.genre == genre } == 100 })
+        assertEquals(first, StoryMarketplace.slate(1400))
+        assertTrue(Genre.entries.all { genre -> StoryScript.entries.count { it.genre == genre } == 300 })
         val expansion = StoryScript.entries.slice(50 until 100)
         assertEquals(50, expansion.map { it.premise }.distinct().size)
         assertEquals(15, expansion.map { it.writer }.distinct().size)
@@ -71,7 +72,9 @@ class StoryMarketplaceTest {
         assertEquals(listOf(StoryScript.NIGHT_FERRY), StoryMarketplace.matching(
             catalog, Genre.ACTION, StoryProductionScope.STANDARD, "  decommissioned bridge  "
         ))
-        assertTrue(StoryMarketplace.matching(catalog, Genre.ROMANCE, StoryProductionScope.AMBITIOUS, "").isEmpty())
+        val ambitious = StoryMarketplace.matching(catalog, Genre.ROMANCE, StoryProductionScope.AMBITIOUS, "")
+        assertTrue(ambitious.isNotEmpty())
+        assertTrue(ambitious.all { it.detail != null && it.genre == Genre.ROMANCE && it.scope == StoryProductionScope.AMBITIOUS })
         val lean = StoryMarketplace.matching(catalog, null, StoryProductionScope.LEAN, "")
         assertTrue(lean.all { it.scope == StoryProductionScope.LEAN })
         assertEquals(lean.sortedBy { it.fee }, lean)

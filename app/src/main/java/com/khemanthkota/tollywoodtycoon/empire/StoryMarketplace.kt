@@ -8,15 +8,14 @@ internal object StoryMarketplace {
     const val ROTATION_DAYS = 14
     private const val availablePerGenre = 6
     private const val replacedPerGenre = 2
-    private val catalogue = StoryScript.entries.groupBy { it.genre }
+    private val catalogue = StoryScript.entries.groupBy { it.genre to (it.detail != null) }
 
     private fun openingIndex(cycle: Long, size: Int): Int = (cycle * replacedPerGenre % size).toInt()
 
     fun slate(day: Int): List<StoryScript> {
         require(day >= 0)
         val cycle = (day / ROTATION_DAYS).toLong()
-        return Genre.entries.flatMap { genre ->
-            val stories = catalogue.getValue(genre)
+        return catalogue.values.flatMap { stories ->
             val first = openingIndex(cycle, stories.size)
             List(availablePerGenre.coerceAtMost(stories.size)) { stories[(first + it) % stories.size] }
         }
@@ -29,7 +28,7 @@ internal object StoryMarketplace {
 
     fun nextOfferDay(script: StoryScript, day: Int): Int? {
         require(day >= 0)
-        val stories = catalogue.getValue(script.genre)
+        val stories = catalogue.getValue(script.genre to (script.detail != null))
         val index = stories.indexOf(script)
         val cycleNow = day.toLong() / ROTATION_DAYS
         for (cycle in cycleNow..cycleNow + stories.size) {

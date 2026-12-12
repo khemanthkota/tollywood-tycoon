@@ -29,7 +29,14 @@ internal data class SupportingCharacter(val description: String, val specialty: 
 }
 
 internal fun supportingCharacter(role: SupportingRole, genre: Genre, script: StoryScript?): SupportingCharacter? =
-    when (script) {
+    script?.detail?.let { story ->
+        val index = when (role) {
+            SupportingRole.ANTAGONIST -> 0
+            SupportingRole.CO_LEAD -> 1
+            SupportingRole.SUPPORTING -> 2
+        }
+        SupportingCharacter(story.roles[index], genre)
+    } ?: when (script) {
         StoryScript.LAST_CONVOY -> when (role) {
             SupportingRole.CO_LEAD -> SupportingCharacter("A field medic trying to keep the convoy together", Genre.DRAMA)
             SupportingRole.SUPPORTING -> SupportingCharacter("A scout who knows the flooded roads", Genre.ACTION)

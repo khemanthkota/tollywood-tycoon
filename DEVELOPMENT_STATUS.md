@@ -1,5 +1,13 @@
 # Cinema Empire development status
 
+## Story marketplace integration (2026-12-12)
+
+- Based on QA 454f98f. Rebuild the offline resource with Python 3.12 and tools/build_story_resource.py, passing data/stories/cinema_empire_stories.json from the story archive 7b36751. The generator enforces the source SHA-256.
+- 500 legacy stories and 1,000 imports use independent offer rotations. Existing IDs, rights postings and contract prices remain intact. Three shared premise pairs use distinct synopses. Stage schedules, critical crafts, location needs, optional cast slots and seeded incidents feed native gameplay.
+- Offline testDebugUnitTest passed 255 tests. mergeDebugJavaResource included the 392,606-byte catalog. For the economic sweep, set CE_STORY_AUDIT to an unused absolute CSV path outside the repository and rerun ImportedStoryTest with --rerun-tasks.
+- Across 3,000 first offers, 1,902 released and 21.24% of releases profited. No strict ₹50L bid qualified in 582 attempts. Of 600 ten-film starts, 33 completed. The harness stops on rejected proposals, not just insolvency.
+- Pending: test Android upgrades and archived player saves, confirm casting assumptions, model conditional savings only against verified paid invoices, and calibrate low-budget quotes. Unnamed roles are planning counts. Negative incident prices never create automatic credits.
+
 ## Issue #41 — P0 finance checkpoint
 
 - Base: `cinema-bid-production-budget` at `324b8fd6edbd6093d900c820bf2a2afe13649fdf`, the latest integrated 1.2.1 candidate source at inspection. Compared with its ancestor `cinema-empire-release-preparation` at `63aca28619ac070222b7d23ad376267719e3b8cb`. The tracker contains earlier APK and LoveStory evidence. The tester's exact installed APK and original career save are still needed to reconcile that report.
@@ -11,6 +19,14 @@
 - The expanded first-film matrix completed 10,000 seeded scenarios with no cash or invoice reconciliation failures. 5,315 films were profitable, with profitability ranging from 9% to 92% across difficulty and strategy combinations. The marketplace tests verified 500 rotating stories and 100 per genre.
 - Coverage pending includes the tester save, on-device reload and repeat-settlement checks, 1/5/10/25-year end-to-end careers and the four-game tester triage. Empire-named bundled image files total 3,683,126 bytes across 103 resources. The asset cap automation and poster simplification remain open.
 
+## Story marketplace integration (2026-12-12)
+
+- Based on QA 454f98f. Rebuild the offline resource with Python 3.12 and tools/build_story_resource.py, passing data/stories/cinema_empire_stories.json from the story archive 7b36751. The generator enforces the source SHA-256.
+- 500 legacy stories and 1,000 imports use independent offer rotations. Existing IDs, rights postings and contract prices remain intact. Three shared premise pairs use distinct synopses. Stage schedules, critical crafts, location needs, optional cast slots and seeded incidents feed native gameplay.
+- Offline testDebugUnitTest passed 255 tests. mergeDebugJavaResource included the 392,606-byte catalog. For the economic sweep, set CE_STORY_AUDIT to an unused absolute CSV path outside the repository and rerun ImportedStoryTest with --rerun-tasks.
+- Across 3,000 first offers, 1,902 released and 21.24% of releases profited. No strict ₹50L bid qualified in 582 attempts. Of 600 ten-film starts, 33 completed. The harness stops on rejected proposals, not just insolvency.
+- Pending: test Android upgrades and archived player saves, confirm casting assumptions, model conditional savings only against verified paid invoices, and calibrate low-budget quotes. Unnamed roles are planning counts. Negative incident prices never create automatic credits.
+
 ## Issue #41 — Financial validation and career checkpoints
 
 - The game clock and premiere use the same settlement functions as the simulator. Successful transitions save the game and its cash journal together. The persistence guard rejects replay from a stale snapshot, and the production model rejects a repeat close for a posted date or a second settlement for a released film.
@@ -21,6 +37,14 @@
 ### Tester build trace
 
 The owner identified the Play tester version as 1.2.0. The integrated repository has several version-code-12 source checkpoints, including the closed-testing build source at `c3bfb26` and the branded rebuild at `4e33d4b`. Both use the approved budget as base cost, add craft and event charges at release, require cash for future payroll at premiere, and gate regular loans behind three completed films. The newer code-12 branch also includes itemized costing before the later 1.2.1 bump. The version name alone therefore cannot select the exact uploaded revision. GitHub listed no release assets or Actions package from the integrated code-12 branches. A build link or fingerprint and the original career save would resolve the remaining LoveStory discrepancies.
+
+## Story marketplace integration (2026-12-12)
+
+- Based on QA 454f98f. Rebuild the offline resource with Python 3.12 and tools/build_story_resource.py, passing data/stories/cinema_empire_stories.json from the story archive 7b36751. The generator enforces the source SHA-256.
+- 500 legacy stories and 1,000 imports use independent offer rotations. Existing IDs, rights postings and contract prices remain intact. Three shared premise pairs use distinct synopses. Stage schedules, critical crafts, location needs, optional cast slots and seeded incidents feed native gameplay.
+- Offline testDebugUnitTest passed 255 tests. mergeDebugJavaResource included the 392,606-byte catalog. For the economic sweep, set CE_STORY_AUDIT to an unused absolute CSV path outside the repository and rerun ImportedStoryTest with --rerun-tasks.
+- Across 3,000 first offers, 1,902 released and 21.24% of releases profited. No strict ₹50L bid qualified in 582 attempts. Of 600 ten-film starts, 33 completed. The harness stops on rejected proposals, not just insolvency.
+- Pending: test Android upgrades and archived player saves, confirm casting assumptions, model conditional savings only against verified paid invoices, and calibrate low-budget quotes. Unnamed roles are planning counts. Negative incident prices never create automatic credits.
 
 ## Issue #41 — Four-game usability audit
 
@@ -525,6 +549,14 @@ This update supersedes the fixed-size rule after opening day. New cohorts may ov
 - `71d34f9` adds an accelerated funded-production test and checks that the Android save test covers paid lead fees. The first test run exposed an incomplete test fixture that omitted the required crisis response. The replacement exercises production incidents, release selection and modeled rights.
 - The final source passed 203 JVM tests and compiled Android instrumentation. Roster checks maintained the eight, twelve and six ungated minimums at yearly checkpoints over 120 years across three seeds. A separate one-seed test funded and settled 13 films with incidents, modeled OTT deals and cash reconciliation. It skips intervening time, recurring studio costs and live exhibition settlement. End-to-end Android gameplay, financial sustainability across strategies and on-device save compatibility remain open.
 
+## Story marketplace integration (2026-12-12)
+
+- Based on QA 454f98f. Rebuild the offline resource with Python 3.12 and tools/build_story_resource.py, passing data/stories/cinema_empire_stories.json from the story archive 7b36751. The generator enforces the source SHA-256.
+- 500 legacy stories and 1,000 imports use independent offer rotations. Existing IDs, rights postings and contract prices remain intact. Three shared premise pairs use distinct synopses. Stage schedules, critical crafts, location needs, optional cast slots and seeded incidents feed native gameplay.
+- Offline testDebugUnitTest passed 255 tests. mergeDebugJavaResource included the 392,606-byte catalog. For the economic sweep, set CE_STORY_AUDIT to an unused absolute CSV path outside the repository and rerun ImportedStoryTest with --rerun-tasks.
+- Across 3,000 first offers, 1,902 released and 21.24% of releases profited. No strict ₹50L bid qualified in 582 attempts. Of 600 ten-film starts, 33 completed. The harness stops on rejected proposals, not just insolvency.
+- Pending: test Android upgrades and archived player saves, confirm casting assumptions, model conditional savings only against verified paid invoices, and calibrate low-budget quotes. Unnamed roles are planning counts. Negative incident prices never create automatic credits.
+
 ## Issue #41 — Follow-up interaction audit and physical QA package
 
 Reviewed selector and return navigation, game setup and practice, Auction manual/surprise bidding through studio and result reveal, Trivia round/review/replay, Codewords setup/captain/board/replay, LAN host/client and TV views, and Empire career setup, production stages, profiles/market, assets, financing, premiere, and library. The [manual test checklist](docs/ISSUE-41-MANUAL-TESTING.md) maps those surfaces and their release gates to reproducible cases and expected results.
@@ -554,7 +586,15 @@ Debug lint found two errors in the deprecated legacy Back override. The follow-u
 - All 227 JVM tests passed. The 29 Node tests and the responsive browser checks passed on the same web assets. Browser coverage included all 21 solo Trivia configurations, Auction practice and winner reveal, Codewords clue and replay flows, and scripted LAN interactions.
 - Android instrumentation packaged successfully. The software emulator remained offline after launch, so the on-device runner did not execute. The 26-case manual checklist records the phone, TV, QR, career-save and transaction checks that still need devices.
 
-### Issue #41 Closed Testing preparation
+### Story marketplace integration (2026-12-12)
+
+- Based on QA 454f98f. Rebuild the offline resource with Python 3.12 and tools/build_story_resource.py, passing data/stories/cinema_empire_stories.json from the story archive 7b36751. The generator enforces the source SHA-256.
+- 500 legacy stories and 1,000 imports use independent offer rotations. Existing IDs, rights postings and contract prices remain intact. Three shared premise pairs use distinct synopses. Stage schedules, critical crafts, location needs, optional cast slots and seeded incidents feed native gameplay.
+- Offline testDebugUnitTest passed 255 tests. mergeDebugJavaResource included the 392,606-byte catalog. For the economic sweep, set CE_STORY_AUDIT to an unused absolute CSV path outside the repository and rerun ImportedStoryTest with --rerun-tasks.
+- Across 3,000 first offers, 1,902 released and 21.24% of releases profited. No strict ₹50L bid qualified in 582 attempts. Of 600 ten-film starts, 33 completed. The harness stops on rejected proposals, not just insolvency.
+- Pending: test Android upgrades and archived player saves, confirm casting assumptions, model conditional savings only against verified paid invoices, and calibrate low-budget quotes. Unnamed roles are planning counts. Negative incident prices never create automatic credits.
+
+## Issue #41 Closed Testing preparation
 
 - Pushed the release checkpoint on `issue-41-empire-finances`. The bundle metadata records `dc75174`. It keeps `com.cinematycoonbid.game` and proposes 1.2.1 code 13 over the owner's reported Alpha 1.2.0 code 12. The separate `.qa` APK can coexist with Play without sharing its files. The release bundle is unsigned for the owner to sign locally with the registered upload key after confirming the highest uploaded code.
 - Validated 229 JVM tests, 31 Node tests, phone and TV browser layouts, and a live embedded-server QR and reconnect loopback. The 10,000-film matrix and 1-, 5-, 10- and 25-year checkpoints passed. Bundletool, archive integrity, native alignment and the 1,911,206-byte Empire picture budget passed. Release lint reported zero errors and 39 warnings. Debug lint reported zero errors and 48 warnings, down from 67. All 35 hosted API 35 device cases have a passing result across two runs of identical app source. The bundle run passed the edge-to-edge shell, legacy-save finance and full premiere checks. The corrected casting picker test passed in isolation.

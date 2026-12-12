@@ -948,7 +948,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         val p = pending
         if (p != null) {
             val stage = save.stage.coerceIn(0,3)
-            val plannedDays = (0..3).map { ProductionEventSchedule.plannedStageDuration(it, p.plan.creativeControl) }
+            val plannedDays = (0..3).map { p.duration(it) }
             val earliestRelease = maxOf(save.gameDay, save.stageReadyDay) + plannedDays.drop(stage + 1).sum()
             val forecastRelease = maxOf(earliestRelease, save.releaseDay ?: earliestRelease)
             val baseDuration = plannedDays[stage]
@@ -1032,6 +1032,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 if (p.plan.chemistryTest) Text("Screen test and rehearsal included · ₹${p.plan.chemistryTestCost}L")
                 Text("${p.plan.creativeControl.label} · Director fee ₹${p.plan.directorFee} lakh")
             } }
+            p.script?.detail?.let { Text(it.brief) }
             p.script?.let { Text("Story · ${it.title}") }
             p.originalPremise?.let { Text("Original story · $it") }
             val payrollReserve = monthlyPayroll
@@ -1263,7 +1264,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val ownedScripts = save.storyLibrary.owned
             val script = selectedScript?.takeIf { it in ownedScripts && it.genre == genre }
             val premise = originalPremise.trim().takeIf { originalSelected && it.isNotEmpty() }
-            val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration + creativeControl.preproductionDaysAdjustment
+            val estimateDay = save.gameDay + (script?.detail?.days?.sum() ?: ProductionEventSchedule.baseDuration) + creativeControl.preproductionDaysAdjustment
             var searchCast by remember { mutableStateOf(false) }
             var searchedRole by remember { mutableStateOf<LeadRole?>(null) }
             val activeSupporting = supportingSelection.filterKeys { supportingCharacter(it, genre, script) != null }
@@ -1447,6 +1448,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }
             }
             if (script != null || premise != null) {
+                script?.detail?.let { Text(it.brief) }
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
                 EmpireSupportingCastPicker(
                     activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, generation, save.slots, c,

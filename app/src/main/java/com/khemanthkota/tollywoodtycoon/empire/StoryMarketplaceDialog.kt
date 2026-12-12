@@ -115,6 +115,7 @@ internal fun StoryMarketplaceDialog(
                                 style = MaterialTheme.typography.labelMedium)
                             Text("Written by ${script.writer}", style = MaterialTheme.typography.labelMedium)
                             Text(script.premise)
+                            script.detail?.let { Text(it.brief, style = MaterialTheme.typography.bodySmall) }
                             difficulty.planningRating(script.scriptQuality)?.let {
                                 Text("Script · $it", style = MaterialTheme.typography.bodySmall)
                             }
