@@ -6,6 +6,37 @@ import org.junit.Test
 // Component-level pilot: projected film profits and actual calendar accounting.
 // Not a full Save lifecycle or deferred receipts simulation.
 class CareerFinancialSimulationTest {
+    @Test fun distressedStudioAssetAuctionPreservesSecuredDebtAccounting() {
+        val asset = StudioAsset("camera", "digital4k", "studio", 40)
+        val initial = AssetEconomy(listOf(asset), mapOf("studio" to 0, "buyer" to 100))
+        val financed = initial.mortgage("camera", "studio", 20)
+        assertEquals(20, financed.balances.getValue("studio"))
+        val distressed = financed.copy(balances = financed.balances + ("studio" to 0))
+        val auction = distressed.repossess("camera")
+        assertTrue(auction.assets.single().auction)
+        val eligibility = AssetEligibility(0, emptySet())
+        val industry = IndustryTechnology(2026, setOf("digital4k"))
+        val settled = auction.settleAuction("camera", "buyer", 30, eligibility, industry)
+        assertEquals(10, settled.balances.getValue("studio"))
+        assertEquals(70, settled.balances.getValue("buyer"))
+        assertEquals(0, settled.assets.single().debt)
+        assertEquals("buyer", settled.assets.single().owner)
+        assertFalse(settled.assets.single().auction)
+        assertEquals(20, auction.balances.values.sum() - settled.balances.values.sum())
+        assertTrue(runCatching { settled.settleAuction("camera", "buyer", 30, eligibility, industry) }.isFailure)
+    }
+
+    @Test fun distressedLoanCanResumePaymentWithoutErasingPrincipal() {
+        val loan = StudioLoan("distress", 120, 120, 1200, 12)
+        val missed = FinanceLedger(0, listOf(loan)).month()
+        assertEquals(120, missed.loans.single().outstanding)
+        assertTrue(missed.overdue > 0)
+        val resumed = missed.copy(cash = 100).month()
+        assertTrue(resumed.loans.single().outstanding < 120)
+        assertTrue(resumed.cash in 0..99)
+        assertTrue(resumed.overdue >= missed.overdue)
+    }
+
     @Test fun independentCareerAccountingPilot() {
         for (difficulty in EconomicDifficulty.entries) for (seed in 1463..1467) {
             var career = Career.newStudio(seed, difficulty)
