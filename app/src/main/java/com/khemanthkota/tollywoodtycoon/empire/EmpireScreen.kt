@@ -61,7 +61,9 @@ private fun decodeProduction(p: JSONObject): Production =
             otherLead = Talent.entries.firstOrNull { it.name == p.optString("otherLead") },
             otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh"),
             directorAdjustmentLakh = p.optInt("directorAdjustmentLakh"),
-            newcomerPromotionLakh = p.optInt("newcomerPromotionLakh").coerceAtLeast(0)
+            newcomerPromotionLakh = p.optInt("newcomerPromotionLakh").coerceAtLeast(0),
+            newcomerAppealDelta = p.optInt("newcomerAppealDelta").coerceIn(-100, 100),
+            newcomerSkillDelta = p.optInt("newcomerSkillDelta").coerceIn(-100, 100)
         ),
         event = p.getBoolean("event"),
         seed = p.getInt("seed"),
@@ -80,7 +82,7 @@ private fun encodeProduction(p: Production): JSONObject = JSONObject().put("titl
             .put("creativeControl", p.plan.creativeControl.name)
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
             .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
-            .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh).put("directorAdjustmentLakh", p.plan.directorAdjustmentLakh).put("newcomerPromotionLakh", p.plan.newcomerPromotionLakh)
+            .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh).put("directorAdjustmentLakh", p.plan.directorAdjustmentLakh).put("newcomerPromotionLakh", p.plan.newcomerPromotionLakh).put("newcomerAppealDelta", p.plan.newcomerAppealDelta).put("newcomerSkillDelta", p.plan.newcomerSkillDelta)
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("tertiary",p.plan.hybrid?.tertiary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
             .put("storyScript", p.script?.name ?: "").put("originalPremise", p.originalPremise ?: "")
             .put("craftFees", CraftQuotePersistence.encode(p.craftFees))
@@ -1395,9 +1397,18 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             directorConflict?.let { Text("${director.displayName} is assigned to ${it.production.plan.title}.") }
             val baseBudget = budget.toIntOrNull() ?: 0
             val hybrid = genrePlan(StoryGenre.valueOf(genre.name), secondaryGenres, c.completed, scale)
+            fun newcomerAppeal(talent: Talent): Int {
+                val career = save.talentRoster.newcomers[talent] ?: return 0
+                val fit = talent.specialty == genre || talent.secondarySpecialty == genre
+                val discoveryBonus = if (fit && genre == Genre.ROMANCE) 12 else if (fit) 6 else 0
+                return career.popularity + discoveryBonus - talent.appeal
+            }
+            val newcomerAppealDelta = newcomerAppeal(cast) + newcomerAppeal(leadActress) / 4
+            val newcomerSkillDelta = ((save.talentRoster.newcomers[cast]?.let { it.acting - cast.skill } ?: 0) * .65 +
+                (save.talentRoster.newcomers[leadActress]?.let { it.acting - leadActress.skill } ?: 0) * .35).toInt()
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
                 supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee, otherLead = leadActress,
-                otherLeadPremiumLakh = actressFee - leadActress.fee, directorAdjustmentLakh = directorFee - baseDirectorFee, newcomerPromotionLakh = newcomerPromotion)
+                otherLeadPremiumLakh = actressFee - leadActress.fee, directorAdjustmentLakh = directorFee - baseDirectorFee, newcomerPromotionLakh = newcomerPromotion, newcomerAppealDelta = newcomerAppealDelta.coerceIn(-100, 100), newcomerSkillDelta = newcomerSkillDelta)
             val sourcingBudget = productionFundsAvailable(productionCash, baseBudget, payrollReserve, contingency = contingency)
             val draftMarket = save.resourceMarket(Production(draft, false, c.seed, script = script))
             var sourcing by remember(draft, draftMarket) { mutableStateOf(CraftSourcingPlan(emptyMap())) }
