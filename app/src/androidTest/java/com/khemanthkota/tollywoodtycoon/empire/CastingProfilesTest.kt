@@ -2,6 +2,9 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -25,12 +28,19 @@ class CastingProfilesTest {
         try {
             val trust = StudioRelationships().change(Talent.NEWCOMER.name, 12)
             assertTrue(CareerStore(context).write(Save(career = Career(seed = 42), relationships = trust)))
+            assertEquals("Saved trust round trip", 62, CareerStore(context).load().relationships.score(Talent.NEWCOMER.name))
             compose.setContent { MaterialTheme { EmpireScreen(onBack = {}) } }
 
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Profile for ${Talent.NEWCOMER.displayName}")
                 .performScrollTo().performClick()
-            compose.onNodeWithText("Studio trust 62/100", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+            try {
+                compose.onNodeWithText("Studio trust 62/100", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+            } catch (failure: AssertionError) {
+                throw AssertionError("Trust profile diagnostics: saved trust=" +
+                    CareerStore(context).load().relationships.score(Talent.NEWCOMER.name) +
+                    "\nUI tree:\n" + compose.onRoot(useUnmergedTree = true).printToString(), failure)
+            }
             compose.onNodeWithText(Talent.NEWCOMER.profile().biography).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Close").performClick()
 
