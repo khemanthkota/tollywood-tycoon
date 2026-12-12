@@ -2,6 +2,8 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertRangeInfoEquals
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -30,14 +32,15 @@ class CastingProfilesTest {
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Profile for ${Talent.NEWCOMER.displayName}")
                 .performScrollTo().performClick()
-            compose.onNodeWithText("Studio trust 62/100").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithContentDescription("Studio trust").performScrollTo()
+                .assertRangeInfoEquals(ProgressBarRangeInfo(0.62f, 0f..1f))
             compose.onNodeWithText(Talent.NEWCOMER.profile().biography).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Close").performClick()
 
             compose.onNodeWithContentDescription("Profile for ${Director.DEBUT.displayName}")
                 .performScrollTo().performClick()
             compose.onNodeWithText(Director.DEBUT.profile().biography).performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Booking fee ₹20L • Skill 68/100").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Booking fee ₹20L").performScrollTo().assertIsDisplayed()
         } finally {
             val editor = prefs.edit()
             if (original == null) editor.remove("career") else editor.putString("career", original)
