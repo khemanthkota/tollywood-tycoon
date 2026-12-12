@@ -73,12 +73,20 @@ class CareerFinancialSimulationTest {
                 }
                 if (day % 90 == 0) {
                     val genre = Genre.entries[(day / 90) % Genre.entries.size]
-                    val plan = FilmPlan("Pilot $day", genre, Talent.NEWCOMER, Director.DEBUT, 240,
-                        otherLead = Talent.SRAVYA_GUMMADI)
+                    val actors = Talent.entries.filter { it.role == LeadRole.ACTOR && it.requiredFilms <= career.completed }
+                    val actresses = Talent.entries.filter { it.role == LeadRole.ACTRESS && it.requiredFilms <= career.completed }
+                    val directors = Director.entries.filter { it.requiredFilms <= career.completed }
+                    val plan = actors.flatMap { actor ->
+                        actresses.flatMap { actress ->
+                            directors.map { director -> FilmPlan("Pilot $day", genre, actor, director, 240, otherLead = actress) }
+                        }
+                    }.filter { it.minimumCost <= it.budget }
+                        .maxByOrNull { it.cast.skill + (it.otherLead?.skill ?: 0) + 2 * it.director.skill - it.remuneration / 2 }
+                        ?: FilmPlan("Pilot $day", genre, Talent.NEWCOMER, Director.DEBUT, 240, otherLead = Talent.SRAVYA_GUMMADI)
                     if (career.cash >= plan.budget + 100 && plan.budget >= plan.minimumCost) {
                         val film = EmpireEngine.start(career, plan, originalPremise = "A crew reopens a cinema.")
                         val (next, result) = EmpireEngine.finishWithRights(career, film,
-                            Response.COMPROMISE.takeIf { film.event }, emptyMap(), RightsBook())
+                            Response.entries.filter { it.cost <= career.cash - plan.budget }.maxByOrNull { it.quality * 4 - it.cost }.takeIf { film.event }, emptyMap(), RightsBook())
                         assertEquals(result.revenue - result.cost, result.profit)
                         assertEquals(career.cash.toLong() + result.profit, next.cash.toLong())
                         ledger += result.profit
