@@ -68,7 +68,7 @@ class CelebrityGalleryTest {
             assertTrue(store.write(Save(career = Career(seed = 42))))
             compose.setContent { MaterialTheme { EmpireScreen(onBack = {}) } }
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
-            compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
+            compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.ESTABLISHED.displayName)
             compose.onNodeWithContentDescription("Open profile for ${Talent.ESTABLISHED.displayName}").performClick()
             compose.onNodeWithText("Photos").performClick()
