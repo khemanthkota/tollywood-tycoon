@@ -13,7 +13,8 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val leadPremiumLakh: Int = 0,
     val otherLead: Talent? = null,
     val otherLeadPremiumLakh: Int = 0,
-    val directorAdjustmentLakh: Int = 0
+    val directorAdjustmentLakh: Int = 0,
+    val newcomerPromotionLakh: Int = 0
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
@@ -23,6 +24,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
         require(otherLeadPremiumLakh in -(otherLead?.fee ?: 0)..(otherLead?.fee ?: 0))
         require(directorAdjustmentLakh in -creativeControl.directorFee(director)..creativeControl.directorFee(director))
         require(!chemistryTest || screenTestPartner != null)
+        require(newcomerPromotionLakh >= 0)
     }
 
     val leads get() = listOfNotNull(cast, otherLead)
@@ -37,7 +39,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val directorFee get() = creativeControl.directorFee(director) + directorAdjustmentLakh
     val chemistryTestCost get() = if (chemistryTest) CHEMISTRY_TEST_COST else 0
     val remuneration get() = primaryLeadFee + otherLeadFee + supportingFees + directorFee
-    val minimumCost get() = remuneration + chemistryTestCost + 60
+    val minimumCost get() = remuneration + chemistryTestCost + newcomerPromotionLakh + 60
 }
 enum class EconomicDifficulty(
     val label: String,
