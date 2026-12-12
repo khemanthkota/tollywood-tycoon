@@ -310,3 +310,10 @@ Mandatory before release. This extends the existing help, craft, learning, and f
 - Legacy checkpoint `9a745a7` fixes a syntax error in the alternate Node WebSocket server. Two localhost clients created a room, joined, started an auction, bid and settled a contract. Android embedded LAN, cross-device play and TV remain unverified. The legacy trivia validation reported 231 review flags, including mislabeled difficulty. Trivia editorial review is still open.
 - Release identity is `com.cinematycoonbid.game`. The latest inspected legacy source is configured for version code 8 (1.0.7). The highest uploaded code across Play tracks and approved upload signing configuration are unverified. Select the next code only after confirming Play, then verify an in-place upgrade with existing WebView data before building or signing a release candidate.
 - Combined launcher, four-game phone/TV/LAN/offline regression, signed AAB and approval remain open. Independent beginner playability and the prior development gates remain required. Draft release notes are in [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
+## Original story catalog (2026-12-12)
+
+- Stored the supplied JSON at `data/stories/cinema_empire_stories.json` outside Android assets. Gameplay and the native catalog are unchanged.
+- SHA-256 `21d42366c0285c3c6022bb0de05197ab940f05cf2dab6dcaac2aa46335bdb5cf`.
+- Both `tools/validate_cinema_empire_dataset.py` and `tools/story_dataset_adapter.py` passed for all 1,000 stories. Each of five genres has 200 stories. Incident records total 5,606.
+- Before runtime integration, reconcile external IDs with the native catalog and confirm how to cast unnamed roles. Supporting headcounts exceed the named lists by 1 to 7 in every story.
