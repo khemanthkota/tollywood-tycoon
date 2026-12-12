@@ -140,12 +140,30 @@ private fun decodeTalentRoster(json: JSONObject?): TalentRoster {
     val discovered = (0 until items.length()).mapNotNull { index ->
         Talent.entries.firstOrNull { it.requiresScouting && it.name == items.optString(index) }
     }.toSet()
-    return TalentRoster(discovered, json.optInt("nextScoutingDay").coerceAtLeast(0))
+    val newcomers = json.optJSONArray("newcomers")?.let { entries ->
+        (0 until entries.length()).mapNotNull { index ->
+            val entry = entries.optJSONObject(index) ?: return@mapNotNull null
+            val talent = discovered.firstOrNull { it.name == entry.optString("talent") } ?: return@mapNotNull null
+            talent to NewcomerCareer(talent, entry.optInt("debutDay").coerceAtLeast(0),
+                entry.optInt("popularity", 10).coerceIn(0, 100),
+                entry.optInt("films").coerceAtLeast(0),
+                entry.optInt("acting", talent.skill).coerceIn(0, 100))
+        }.toMap()
+    } ?: emptyMap()
+    return TalentRoster(discovered, json.optInt("nextScoutingDay").coerceAtLeast(0),
+        newcomers, json.optInt("nextIntakeDay", NewcomerIntake.INTERVAL_DAYS).coerceAtLeast(0))
 }
 
 private fun encodeTalentRoster(roster: TalentRoster) = JSONObject()
     .put("discovered", JSONArray(roster.discovered.map { it.name }))
     .put("nextScoutingDay", roster.nextScoutingDay)
+    .put("nextIntakeDay", roster.nextIntakeDay)
+    .put("newcomers", JSONArray().apply {
+        roster.newcomers.values.forEach { career ->
+            put(JSONObject().put("talent", career.talent.name).put("debutDay", career.debutDay)
+                .put("popularity", career.popularity).put("films", career.films).put("acting", career.acting))
+        }
+    })
 
 private data class PremiereResult(
     val film: FilmResult,
