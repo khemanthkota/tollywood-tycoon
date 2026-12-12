@@ -652,7 +652,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay
                 }?.let { talent to it }
             }
-            val discount = agreements.sumOf { (talent, agreement) -> (talent.fee - agreement.fee).coerceAtLeast(0) }
+            val discount = agreements.sumOf { (talent, agreement) -> ((if (talent == p.plan.cast) p.plan.primaryLeadFee else p.plan.otherLeadFee) - agreement.fee).coerceAtLeast(0) }
             val projectedFilm = rawFilm.copy(
                 cost = rawFilm.cost - discount,
                 actualReleaseDay = save.gameDay,
@@ -1330,9 +1330,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val quote = com.khemanthkota.tollywoodtycoon.ProducerEconomics.talentFee(marketFee.toDouble(), score, negotiation.toDouble())
                 return kotlin.math.round(quote).toInt().coerceIn(0, talent.fee * 2)
             }
-            val leadFee = relationshipQuote(cast, maxOf(cast.fee, rivalBid))
+            val leadFee = relationshipQuote(cast, save.talentRoster.newcomers[cast]?.feeLakh ?: maxOf(cast.fee, rivalBid))
             val actressBid = StudioEvents.rivalBid(c.rivals, leadActress, save.gameDay, c.seed)
-            val actressFee = relationshipQuote(leadActress, maxOf(leadActress.fee, actressBid))
+            val actressFee = relationshipQuote(leadActress, save.talentRoster.newcomers[leadActress]?.feeLakh ?: maxOf(leadActress.fee, actressBid))
             val baseDirectorFee = creativeControl.directorFee(director)
             val directorScore = save.relationships.score("director:" + director.name).toDouble().coerceIn(0.0, 100.0)
             val directorFee = kotlin.math.round(com.khemanthkota.tollywoodtycoon.ProducerEconomics.talentFee(baseDirectorFee.toDouble(), directorScore, negotiation.toDouble())).toInt()
