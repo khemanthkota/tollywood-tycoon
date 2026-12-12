@@ -1,7 +1,7 @@
 name: Cinema Empire Android CI
 on:
   push:
-    branches: ['cinema-empire*']
+    branches: ['cinema-empire*', 'qa/economic-framework-port']
   pull_request:
     branches: ['cinema-empire*']
   workflow_dispatch:
