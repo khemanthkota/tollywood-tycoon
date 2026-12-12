@@ -9,6 +9,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -33,7 +35,7 @@ class CastingProfilesTest {
 
             compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
             compose.onNodeWithContentDescription("Profile for ${Talent.NEWCOMER.displayName}")
-                .performScrollTo().performClick()
+                .performSemanticsAction(SemanticsActions.OnClick)
             try {
                 compose.onNodeWithText("Studio trust 62/100", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
             } catch (failure: AssertionError) {
@@ -45,7 +47,7 @@ class CastingProfilesTest {
             compose.onNodeWithText("Close").performClick()
 
             compose.onNodeWithContentDescription("Profile for ${Director.DEBUT.displayName}")
-                .performScrollTo().performClick()
+                .performSemanticsAction(SemanticsActions.OnClick)
             compose.onNodeWithText(Director.DEBUT.profile().biography).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Booking fee ₹20L").performScrollTo().assertIsDisplayed()
         } finally {
