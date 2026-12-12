@@ -1,5 +1,12 @@
 # Cinema Empire development status
 
+## Story economics review (2026-12-12)
+
+- Development branch only, based on development/story-gameplay-1000 at 866a286. New UI studios use newMarketStudio. Existing studios retain their original economy and signed prices.
+- Added 90 newcomer profiles, workload and equipment quotes for the integrated catalog, practical incident suggestions, indexed costs, daily admissions with simultaneous release allocation and adjustable release terms. Keep the original OTT and accounting flows.
+- The first combined build failed four legacy checks. Separating new-studio rules restored 257/257 unit checks. The first strict pilot rejected 582/582 bids. Validate the single-unit kit and crew-day overhead revision before release.
+- Run testDebugUnitTest and opt into MatchedEconomyTest with CE_MATCHED pointing to a fresh CSV outside the repo and CE_SEEDS per difficulty. Android smoke test is StoryEconomyDeviceTest. Pending final balance, physical device profiling, archive migration and mixed distribution stress testing. No main or QA integration approved.
+
 ## Story marketplace integration (2026-12-12)
 
 - Based on QA 454f98f. Rebuild the offline resource with Python 3.12 and tools/build_story_resource.py, passing data/stories/cinema_empire_stories.json from the story archive 7b36751. The generator enforces the source SHA-256.

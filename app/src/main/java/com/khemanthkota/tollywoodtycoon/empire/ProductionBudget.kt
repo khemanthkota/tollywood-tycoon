@@ -27,7 +27,7 @@ internal fun Production.craftQuality(crafts: Map<FilmCraft, CraftInvestment>, as
     val roles = FilmCraft.entries.filter {
         crafts[it] != CraftInvestment.EXEMPT && (!it.requiresAssignment || it in crafts)
     }
-    return roles.sumOf { role -> role.weight * signals.quoteQuality(role, crafts[role] ?: CraftInvestment.STANDARD) } /
+    return roles.sumOf { role -> role.weight * (supplierSkill(role) ?: signals.quoteQuality(role, crafts[role] ?: CraftInvestment.STANDARD)) } /
         roles.sumOf { it.weight }.coerceAtLeast(1)
 }
 
@@ -58,6 +58,6 @@ internal fun Production.costInvoice(crafts: Map<FilmCraft, CraftInvestment>, res
                 put("Decision ${index + 1} · $name", decision.cost)
             }
         }
-        if (event) response?.let { put("Emergency response · ${it.name.lowercase()}", it.cost) }
+        if (event) response?.let { put("Emergency response · ${it.name.lowercase()}", plan.lock(it.cost)) }
     }
 }

@@ -87,7 +87,16 @@ private class RecruitmentMarket<T : Enum<T>>(
     }
 }
 
-internal fun Save.generationalRoster(): GenerationalRoster = GenerationalRoster.onDay(gameDay, rosterSeed)
+internal fun Save.generationalRoster(): GenerationalRoster = GenerationalRoster.onDay(gameDay, rosterSeed).let { native ->
+    if (!marketEconomy) return@let native
+    val year = careerYear(gameDay)
+    val day = empireCalendarDayOfYear(gameDay)
+    val cast = Talent.entries.filter { it.name.startsWith("CE_NT_") &&
+        !retiredAt(it.ageInCareerYear(year), retirementAge(it, rosterSeed), day, it.name, rosterSeed) }
+    val directors = Director.entries.filter { it.name.startsWith("CE_NT_") &&
+        !retiredAt(it.ageInCareerYear(year), retirementAge(it, rosterSeed), day, it.name, rosterSeed) }
+    native.copy(performers = (native.performers + cast).distinct(), directors = (native.directors + directors).distinct())
+}
 
 internal fun careerYear(day: Int): Int = (empireCalendarYear(day) - 2026).coerceAtLeast(0)
 private fun retiredAt(age: Int, retirementAge: Int, dayOfYear: Int, name: String, seed: Int): Boolean =

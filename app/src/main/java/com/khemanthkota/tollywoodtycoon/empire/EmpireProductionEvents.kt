@@ -115,7 +115,7 @@ internal fun EventLedger.ottQualityFactor(): Int = (100L + balancedQualityDelta 
 internal fun Production.releaseAppeal(): Int = (plan.castAppeal + eventLedger.balancedQualityDelta).coerceIn(0, 100)
 
 internal fun Production.crisisReserve(response: Response?): Int =
-    response?.cost ?: if (event) Response.values().minOf { it.cost } else 0
+    plan.lock(response?.cost ?: if (event) Response.values().minOf { it.cost } else 0)
 
 internal fun ProductionEvent.managerChoice(managers: List<StudioManager>, available: Int): EventChoice? {
     val departments = when (stage) {
@@ -148,4 +148,13 @@ internal fun Save.resolveProductionEvent(event: ProductionEvent, choice: EventCh
         stageReadyDay = if (decision.delay == 0) stageReadyDay else maxOf(stageReadyDay, gameDay) + decision.delay,
         releaseDay = releaseDay?.let { if (decision.delay == 0) it else maxOf(it, gameDay) + decision.delay }
     ))
+}
+
+internal fun ProductionEvent.practicalResponse(cash: Int, invest: Boolean = false): EventChoice? {
+    val options = choices.filter { it.cost <= cash }
+    val practical = options.filter { it.delay <= 3 && it.cost <= if (invest) 18 else 7 }
+    if (invest) practical.firstOrNull { it.id == "invest" }?.let { return it }
+    return practical.firstOrNull { it.id == "adapt" }
+        ?: practical.minByOrNull { it.cost + it.delay - it.quality }
+        ?: options.minByOrNull { it.cost }
 }

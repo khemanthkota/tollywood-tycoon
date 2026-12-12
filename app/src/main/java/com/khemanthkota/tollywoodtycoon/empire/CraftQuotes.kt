@@ -21,9 +21,11 @@ internal data class CraftQuoteMarket(
     val supplierRelationships: StudioRelationships = StudioRelationships(),
     val allowPartialSavings: Boolean = false,
     val compactBudget: Int? = null,
+    val packages: StoryPackages? = null,
 ) {
     fun fee(role: FilmCraft, source: CraftInvestment): Int {
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return source.cost
+        packages?.lookup(role,source)?.let { return it.fee }
         val weeklyPressure = Random((day / 7) xor (role.ordinal * 0x3511)).nextInt(-2, 3)
         val scalePremium = scale.ordinal * if (source == CraftInvestment.OUTSOURCED) 3 else 1
         val durationPremium = ((plannedDays.toLong() - 80) / 10).coerceIn(-2L, 8L).toInt()
@@ -51,6 +53,7 @@ internal data class CraftQuoteMarket(
             return if (role in parkedBookings || (requiresOwnedCrew && role !in specialists)) null else CraftQuote(0, "Studio crew")
         }
         if (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED) return CraftQuote(source.cost, null)
+        if (packages != null) return packages.lookup(role,source)
         val options = suppliers.getValue(EmpireManagers.department(role))
         val rng = Random((day / 7) xor (role.ordinal * 0x26CB) xor (source.ordinal * 0x2D47))
         if (rng.nextInt(9) == 0 && (!requiresOwnedCrew || source == CraftInvestment.FREELANCE)) return null
@@ -69,6 +72,7 @@ internal data class CraftQuoteMarket(
 
     fun quoteQuality(role: FilmCraft, source: CraftInvestment): Int {
         if (!itemized || source !in listOf(CraftInvestment.FREELANCE, CraftInvestment.OUTSOURCED)) return source.quality
+        vendors[packages?.lookup(role,source)?.supplier]?.let { return it.skill }
         val startingQuality = if (source == CraftInvestment.FREELANCE) 74 else 80
         val specialty = Random(role.ordinal * 127 + source.ordinal * 71).nextInt(-8, 9)
         return startingQuality + specialty + if (role in genreNeeds) 2 else 0

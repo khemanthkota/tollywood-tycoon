@@ -18,7 +18,8 @@ internal fun Save.completeProductionStage(movie: Production, response: Response?
     return OttValuation.reprice(copy(stage = next, response = response, stageReadyDay = ready).reserveStageCrew())
 }
 
-internal fun Save.settlePremiere(p: Production, response: Response? = this.response): PremiereSettlement? {
+internal fun Save.settlePremiere(p: Production, response: Response? = this.response): PremiereSettlement? = premiereAt(p,response,null)
+internal fun Save.premiereAt(p:Production,response:Response?,strategy:Rollout?):PremiereSettlement? {
     if (pending != p || stage != 3 || !productionStageReady(p) || releaseDay?.let { it <= gameDay } != true) return null
     val parkedReserve = parkedCommitments()
     val gap = premiereFundingGap(career.cash, p.commitment("active", crafts, response).total, parkedReserve)
@@ -59,7 +60,7 @@ internal fun Save.settlePremiere(p: Production, response: Response? = this.respo
         ottSold = ottDeal != null,
         studioIdentity = studioIdentity
     )
-    val opening = ExhibitionRun.open(projectedFilm, forecast, conditionalBonus).recognizeTheatricalOttBonus()
+    val opening = startShow(projectedFilm, forecast, conditionalBonus,strategy).recognizeTheatricalOttBonus()
     val film = opening.film
     val guaranteePayment = currentRights?.let {
         StreamingPayment.from(p.plan.title, it, gameDay, film.gross)

@@ -29,11 +29,16 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
         if (start == null) maxOf(gameDay + 1, stageReadyDay)
         else start + movie.duration(phase.ordinal)
     }
+    val packages = movie.script?.detail?.takeIf { movie.plan.pricing>0 }?.let {
+        StoryPackages(movie,it,gameDay,craftAssets,bookings + craftAssets.busyRoles(gameDay),
+            slots.movies.flatMap { slot -> slot.production.craftSuppliers.values }.toSet())
+    }
     return CraftQuoteMarket.forProduction(gameDay, movie).copy(
         parkedBookings = bookings + craftAssets.busyRoles(gameDay),
         requiresOwnedCrew = requiresOwnedCrew,
         craftAssets = craftAssets,
-        exemptions = exemptions,
+        packages = packages,
+        exemptions = packages?.optional?.toSet() ?: exemptions,
         specialists = craftStaff.availableFor(stageEnds),
         stageStarts = starts,
         directorSkill = movie.plan.director.skill,

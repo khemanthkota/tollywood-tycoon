@@ -178,7 +178,7 @@ private fun Save.affordableCraftUpgrade(role: FilmCraft, kind: CraftAssetKind): 
     if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay) != null) return null
     val next = CraftCapability.entries.getOrNull((craftAssets.level(role, kind)?.ordinal ?: -1) + 1) ?: return null
     val upgraded = craftAssets.upgrade(role, kind, next)
-    val cost = kind.investment(role, next)
+    val cost = marketCost(kind.investment(role, next),gameDay)
     val reserves = copy(craftAssets = upgraded).productionReserves()
     val requiredCash = reserves.operating + reserves.payroll + reserves.loans + firstFilmReserve
     if (career.cash.toLong() - cost < requiredCash) return null
@@ -196,7 +196,7 @@ internal fun Save.investInCraft(role: FilmCraft, kind: CraftAssetKind): Save? {
 internal fun Save.sellCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
     if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay) != null) return null
     if (craftAssets.level(role, kind) == null) return null
-    val proceeds = craftAssets.resale(role, kind)
+    val proceeds = marketCost(craftAssets.resale(role, kind),gameDay)
     if (career.cash > Int.MAX_VALUE - proceeds) return null
     return copy(
         craftAssets = craftAssets.remove(role, kind),
@@ -209,7 +209,7 @@ internal fun Save.craftRentalOffer(role: FilmCraft, kind: CraftAssetKind): Craft
     if (craftAssets.level(role, kind) == null) return null
     // Stable weekly demand: reopening the rental desk cannot reroll the price.
     val demand = kotlin.random.Random(career.seed xor (gameDay / 7) xor role.ordinal * 31 xor kind.ordinal).nextInt(75, 126)
-    val fee = (craftAssets.resale(role, kind).toLong() * demand / 600).coerceAtLeast(1).toInt()
+    val fee = (marketCost(craftAssets.resale(role, kind),gameDay).toLong() * demand / 600).coerceAtLeast(1).toInt()
     val rival = career.rivals.filter { it.cash.toLong() >= fee + 100L }
         .maxByOrNull { it.cash } ?: return null
     return CraftRental(rival.name, gameDay + 30, fee)

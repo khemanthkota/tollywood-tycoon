@@ -22,16 +22,17 @@ internal fun Save.monthlyOperatingCosts(day: Int): StudioOperatingCosts {
     val annualInsurance = assets.sumOf { it.value.toLong() } / 100
     val period = (day.toLong() * 12 / 365 - 1) % 12 + 1
     fun monthlyShare(annual: Long): Long = annual * period / 12 - annual * (period - 1) / 12
-    return StudioOperatingCosts(
+    val real = StudioOperatingCosts(
         maintenance = craftAssets.upkeep.toLong() + if (internalCrew && assets.isEmpty()) 1 else monthlyShare(annualMaintenance),
         utilities = if (operating) 1 else 0,
         insurance = if (internalCrew && assets.isEmpty()) 1 else monthlyShare(annualInsurance),
     )
+    return StudioOperatingCosts(marketCost(real.maintenance.toInt(),day).toLong(),marketCost(real.utilities.toInt(),day).toLong(),marketCost(real.insurance.toInt(),day).toLong())
 }
 
 internal fun Save.monthlyTheaterBills(day: Int): Long =
     if (BusinessCalendar.monthBoundary(day)) {
-        theaters.filter { it.operating(day) }.sumOf { it.acquisition.monthly.toLong() }
+        theaters.filter { it.operating(day) }.sumOf { marketCost(it.acquisition.monthly,day).toLong() }
     } else 0L
 
 internal fun Save.nextStudioOperatingCosts(): StudioOperatingCosts =

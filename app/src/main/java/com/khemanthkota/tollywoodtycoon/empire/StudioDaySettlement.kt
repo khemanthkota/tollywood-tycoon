@@ -12,11 +12,12 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
     val forecast = ReleaseSeasonPlanner.year(day / 365, "Telugu", 0).forecast(day, "Telugu", 60, 100)
     val screenAllocations = LiveDistribution.screensFor(history, day, forecast.availableScreens,
         theaters.count { it.operating(day) })
+    val served=if(history.any{it.exhibition?.track!=null && it.exhibition?.complete==false})dailyShows(day,forecast)else emptyMap()
     val films = history.mapIndexed { index, previous ->
         val run = previous.exhibition
         if (run == null || run.complete) previous
         else {
-            val theatrical = run.collect(previous, day, screenAllocations[index])
+            val theatrical = served[index]?.let{previous.post(run.track!!,it)}?:run.collect(previous, day, screenAllocations[index])
             filmReceipts = Math.addExact(filmReceipts, theatrical.revenue - previous.revenue)
             val recognition = theatrical.recognizeTheatricalOttBonus()
             recognition.payment?.let(earnedBonuses::add)
@@ -50,7 +51,15 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
             }
         }
     }
-    val theaterNet = theaters.sumOf { it.dailyMargin(day, occupancy, ownFilm) }
+    val theaterNet = if(films.none{it.exhibition?.track!=null && day-it.actualReleaseDay in 1..28}) theaters.sumOf { it.dailyMargin(day, occupancy, ownFilm) } else if(theaters.none{it.operating(day)})0 else films.sumOf{f->
+ val l=f.exhibition?.ledger
+ val k=day-f.actualReleaseDay-1
+ if(l==null||k !in 0..27)0 else {
+ val rate=if(f.exhibition?.track!=null)100 else (100-(f.performance?.studioSharePercent?:50)-10).coerceAtLeast(0)
+ fun earned(n:Int)=(l.hire.take(n).sum()*rate/10000000L).toInt()
+ earned(k+1)-earned(k)
+ }
+}
     val theaterReceipts = theaterNet.coerceAtLeast(0)
     val theaterBills = monthlyTheaterBills(day) + (-theaterNet.toLong()).coerceAtLeast(0)
     val releasedAssets = closeStudioFacilities(owned, day).assets
@@ -83,7 +92,7 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
         day = day,
         cash = Math.toIntExact(career.cash.toLong() + streamingCash + filmReceipts + theaterReceipts + rentalReceipts - gifts),
         accounts = accounts.record(theaterReceipts.toLong() + rentalReceipts + filmReceipts + earnedBonuses.sumOf { it.amount.toLong() }),
-        salaries = managers.sumOf { it.salary } + craftStaff.salaries,
+        salaries = marketCost(managers.sumOf { it.salary } + craftStaff.salaries,day),
         reserved = reserved,
         operatingExpense = operatingCosts.total + theaterBills,
     )

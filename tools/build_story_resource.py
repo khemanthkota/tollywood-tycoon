@@ -57,7 +57,11 @@ for s in stories:
         events.append([e['incident_id'],stage,e['description'],e['probability'],choices])
     rows.append(dict(id=sid,title=s['title'],genre=s['primary_genre'].upper(),fee=f['story_acquisition_price'],
         writer=s['writer']['name'], lead=s['lead_actor']['role'],partner=s['lead_actress']['role'],premise=premise,
-        quality=s['quality_scores']['overall_story_quality'],needs=sorted(needs),locations=p['number_of_locations'],
+        quality=s['quality_scores']['overall_story_quality'],needs=sorted(needs),runtime=s['estimated_runtime_minutes'],
+        workload=[p[k] for k in ('major_sets','action_sequences','stunt_sequences','vfx_shots','songs',
+            'dance_sequences','crowd_scenes','approximate_crew_size','outdoor_shooting_pct')],
+        importance={c['key'].upper():c['importance'] for c in s['craft_importance']},
+        locations=p['number_of_locations'],
         days=[p['pre_production_days'],p['shooting_days'],p['post_production_days']],
         minimum=f['minimum_viable_budget'],recommended=f['recommended_budget'],premium=f['premium_budget'],
         scale=f['production_scale'],roles=[c['role'] for c in cast],support=p['supporting_characters'],events=events))

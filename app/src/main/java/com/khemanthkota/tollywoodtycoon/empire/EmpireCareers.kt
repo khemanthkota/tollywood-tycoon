@@ -50,7 +50,7 @@ internal class EmpireCareerSlots(private val context: Context) {
     fun create(identity: StudioIdentity, difficulty: EconomicDifficulty, tutorials: Boolean): CareerSlot? {
         val id = UUID.randomUUID().toString()
         val prefs = empireCareerPreferences(context, id)
-        if (!CareerStore(context, id).write(newStudioSave(Random.nextInt(), difficulty).copy(studioIdentity = identity), "New studio")) return null
+        if (!CareerStore(context, id).write(newMarketStudio(Random.nextInt(), difficulty).copy(studioIdentity = identity), "New studio")) return null
         if (!prefs.edit().putBoolean("tutorials", tutorials).commit() ||
             !index.edit().putStringSet("ids", index.getStringSet("ids", emptySet()).orEmpty() + id).commit()) {
             prefs.edit().clear().commit()
@@ -63,7 +63,7 @@ internal class EmpireCareerSlots(private val context: Context) {
         if (!empireCareerPreferences(context, id).contains("career")) return false
         val store = CareerStore(context, id)
         val old = store.load()
-        return store.write(newStudioSave(Random.nextInt(), old.career.difficulty).copy(studioIdentity = old.studioIdentity), "New studio")
+        return store.write(newMarketStudio(Random.nextInt(), old.career.difficulty).copy(studioIdentity = old.studioIdentity), "New studio")
     }
 
     fun delete(id: String): Boolean {

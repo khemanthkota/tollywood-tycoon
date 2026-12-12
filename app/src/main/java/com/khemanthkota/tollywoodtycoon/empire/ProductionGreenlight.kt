@@ -35,7 +35,7 @@ internal fun Save.projectedCashAtPremiere(day: Int, filmCommitment: Long): Long 
     val salaries = managers.sumOf { it.salary } + craftStaff.salaries
     for (date in gameDay + 1..day) {
         if (!BusinessCalendar.monthBoundary(date)) continue
-        val charges = BusinessCalendar.charges(date, business, salaries,
+        val charges = BusinessCalendar.charges(date, business, marketCost(salaries,date),
             monthlyOperatingCosts(date).total + monthlyTheaterBills(date))
         cash -= charges.total + debt.nextPaymentDue()
         business = business.copy(taxableProfit = if (date % 365 == 0) 0 else charges.taxableResult)
@@ -45,7 +45,7 @@ internal fun Save.projectedCashAtPremiere(day: Int, filmCommitment: Long): Long 
 }
 
 internal fun Save.upcomingBusinessCharges(day: Int): BusinessCharges =
-    BusinessCalendar.charges(day, accounts, managers.sumOf { it.salary } + craftStaff.salaries,
+    BusinessCalendar.charges(day, accounts, marketCost(managers.sumOf { it.salary } + craftStaff.salaries,day),
         monthlyOperatingCosts(day).total + monthlyTheaterBills(day))
 
 internal fun Save.productionReserves(): ProductionReserves {

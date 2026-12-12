@@ -11,6 +11,8 @@ data class ExhibitionRun(
     val distribution: LiveDistribution? = null,
     val ottBonus: TheatricalOttBonus? = null,
     val recordedDailyGross: List<Int> = emptyList(),
+    val track: Track? = null,
+    val ledger: Sales? = null,
 ) {
     init {
         require(targetGross >= 0 && targetStudioShare in 0..targetGross && daysCollected in 0..DURATION)
@@ -20,7 +22,7 @@ data class ExhibitionRun(
 
     internal fun encode() = JSONObject().put("gross", targetGross)
         .put("share", targetStudioShare).put("days", daysCollected).put("distribution", distribution?.encode())
-        .put("ottBonus", ottBonus?.encode()).put("recordedDailyGross", org.json.JSONArray(recordedDailyGross))
+        .put("route",track?.encode()).put("admissionsV1",ledger?.saveSales()).put("ottBonus", ottBonus?.encode()).put("recordedDailyGross", org.json.JSONArray(recordedDailyGross))
 
     internal fun collect(film: FilmResult, day: Int, allocatedScreens: Int? = null): FilmResult {
         val elapsed = (day.toLong() - film.actualReleaseDay + 1).coerceIn(0L, DURATION.toLong()).toInt()
@@ -77,7 +79,7 @@ data class ExhibitionRun(
                 TheatricalOttBonus.decode(it.optJSONObject("ottBonus")),
                 it.optJSONArray("recordedDailyGross")?.let { days ->
                     (0 until days.length().coerceAtMost(DURATION)).map { index -> days.getInt(index) }
-                }.orEmpty())
+                }.orEmpty(),it.optJSONObject("route")?.let(Track::decode),it.optJSONObject("admissionsV1")?.restoreSales())
         }
 
         internal fun open(projected: FilmResult, forecast: ReleaseForecast? = null, ottBonus: TheatricalOttBonus? = null): FilmResult {
@@ -89,4 +91,26 @@ data class ExhibitionRun(
             return run.collect(projected.copy(gross = 0, revenue = projected.rights, exhibition = run), projected.actualReleaseDay)
         }
     }
+}
+
+internal fun Sales.saveSales()=JSONObject().apply{
+ for((key,arr) in listOf("sold" to sold,"cap" to cap,"screens" to screens,"adv" to adv,"shows" to shows))put(key,org.json.JSONArray(arr.toList()))
+ put("cash",org.json.JSONArray(cash.toList()))
+ put("hire",org.json.JSONArray(hire.toList()))
+ put("fees",fees)
+}
+internal fun JSONObject.restoreSales():Sales{
+ val o=Sales()
+ for((key,arr) in listOf("sold" to o.sold,"cap" to o.cap,"screens" to o.screens,"adv" to o.adv,"shows" to o.shows)){
+ val a=getJSONArray(key);require(a.length()==28)
+ for(i in arr.indices)arr[i]=a.getInt(i)
+ }
+ for(i in 0..27){
+ o.cash[i]=getJSONArray("cash").getLong(i)
+ o.hire[i]=getJSONArray("hire").getLong(i)
+ require(o.adv[i] in 0..o.sold[i] && o.sold[i]<=o.cap[i] && o.hire[i] in 0..o.cash[i])
+ }
+ o.dates=o.cap.count{it>0}
+ o.fees=getLong("fees");require(o.fees>=0)
+ return o
 }

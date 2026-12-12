@@ -16,6 +16,9 @@ internal class CatalogStory(row: JSONObject) {
     val partner = row.getString("partner")
     val premise = row.getString("premise")
     val quality = row.getDouble("quality").roundToInt()
+    val runtime = row.getInt("runtime")
+    val work = List(9) { row.getJSONArray("workload").getInt(it) }
+    val importance = FilmCraft.entries.associateWith { row.getJSONObject("importance").getInt(it.name) }
     val locations = row.getInt("locations")
     val days = List(3) { row.getJSONArray("days").getInt(it) }
     val minimum = row.getDouble("minimum")
