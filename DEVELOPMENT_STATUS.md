@@ -4,7 +4,8 @@
 
 - Development branch only, based on development/story-gameplay-1000 at 866a286. New UI studios use newMarketStudio. Existing studios retain their original economy and signed prices.
 - Added 90 newcomer profiles, workload and equipment quotes for the integrated catalog, practical incident suggestions, indexed costs, daily admissions with simultaneous release allocation and adjustable release terms. Keep the original OTT and accounting flows.
-- The first combined build failed four legacy checks. Separating new-studio rules restored 257/257 unit checks. The first strict pilot rejected 582/582 bids. Validate the single-unit kit and crew-day overhead revision before release.
+- The first combined build failed four legacy checks. Separating new-studio rules restored 257/257 unit checks. The first strict pilot rejected 582/582 bids. The scoped revision built CE-0978 for 48 lakh on all difficulties, with three theatrical losses. One later 47 lakh release profited with OTT.
+- d3c680f passed 257 JVM checks, then two additional package and simultaneous release tests passed separately. One API 35 emulator instrumentation test passed (catalog and people 655 ms, 100 auto-plans 541 ms). The 30 matched seeds across seven policies and three levels yielded 6,115 releases, 45.66% profitable. 561 of 630 finished ten films. All 69 stops were rejected slates, not confirmed bankruptcies.
 - Run testDebugUnitTest and opt into MatchedEconomyTest with CE_MATCHED pointing to a fresh CSV outside the repo and CE_SEEDS per difficulty. Android smoke test is StoryEconomyDeviceTest. Pending final balance, physical device profiling, archive migration and mixed distribution stress testing. No main or QA integration approved.
 
 ## Story marketplace integration (2026-12-12)
