@@ -60,7 +60,8 @@ private fun decodeProduction(p: JSONObject): Production =
             leadPremiumLakh = p.optInt("leadPremiumLakh"),
             otherLead = Talent.entries.firstOrNull { it.name == p.optString("otherLead") },
             otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh"),
-            directorAdjustmentLakh = p.optInt("directorAdjustmentLakh")
+            directorAdjustmentLakh = p.optInt("directorAdjustmentLakh"),
+            newcomerPromotionLakh = p.optInt("newcomerPromotionLakh").coerceAtLeast(0)
         ),
         event = p.getBoolean("event"),
         seed = p.getInt("seed"),
@@ -79,7 +80,7 @@ private fun encodeProduction(p: Production): JSONObject = JSONObject().put("titl
             .put("creativeControl", p.plan.creativeControl.name)
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
             .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
-            .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh).put("directorAdjustmentLakh", p.plan.directorAdjustmentLakh)
+            .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh).put("directorAdjustmentLakh", p.plan.directorAdjustmentLakh).put("newcomerPromotionLakh", p.plan.newcomerPromotionLakh)
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("tertiary",p.plan.hybrid?.tertiary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
             .put("storyScript", p.script?.name ?: "").put("originalPremise", p.originalPremise ?: "")
             .put("craftFees", CraftQuotePersistence.encode(p.craftFees))
@@ -1336,8 +1337,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val baseDirectorFee = creativeControl.directorFee(director)
             val directorScore = save.relationships.score("director:" + director.name).toDouble().coerceIn(0.0, 100.0)
             val directorFee = kotlin.math.round(com.khemanthkota.tollywoodtycoon.ProducerEconomics.talentFee(baseDirectorFee.toDouble(), directorScore, negotiation.toDouble())).toInt()
+            val newcomerPromotion = listOf(cast, leadActress).sumOf { talent ->
+                save.talentRoster.newcomers[talent]?.let { ((50 - it.popularity).coerceAtLeast(0) + 1) / 2 } ?: 0
+            }
+            if (newcomerPromotion > 0) Text("Newcomer promotion reserve: ₹${newcomerPromotion}L (included in movie budget)")
             if (script != null || premise != null) {
-                val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
+                val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - newcomerPromotion - 60
                 EmpireSupportingCastPicker(
                     activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, save.slots, c, save.gameDay,
                     director, supportingFeePool
@@ -1376,7 +1381,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 SupportingCastMember(role, talent, role.feeFor(relationshipQuote(talent, maxOf(talent.fee, bid))))
             }
             val remuneration = leadFee + actressFee + supportingCast.sumOf { it.feeLakh } + directorFee
-            val minimum = remuneration + testCost + 60
+            val minimum = remuneration + testCost + newcomerPromotion + 60
             val payrollReserve = monthlyPayroll
             val contingency = Response.values().minOf { it.cost }
             EmpireBudgetPlanner(budget, { budget = it }, minimum, remuneration,
@@ -1392,7 +1397,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val hybrid = genrePlan(StoryGenre.valueOf(genre.name), secondaryGenres, c.completed, scale)
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
                 supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee, otherLead = leadActress,
-                otherLeadPremiumLakh = actressFee - leadActress.fee, directorAdjustmentLakh = directorFee - baseDirectorFee)
+                otherLeadPremiumLakh = actressFee - leadActress.fee, directorAdjustmentLakh = directorFee - baseDirectorFee, newcomerPromotionLakh = newcomerPromotion)
             val sourcingBudget = productionFundsAvailable(productionCash, baseBudget, payrollReserve, contingency = contingency)
             val draftMarket = save.resourceMarket(Production(draft, false, c.seed, script = script))
             var sourcing by remember(draft, draftMarket) { mutableStateOf(CraftSourcingPlan(emptyMap())) }
