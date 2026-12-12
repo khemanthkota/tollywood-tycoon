@@ -14,7 +14,9 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val otherLead: Talent? = null,
     val otherLeadPremiumLakh: Int = 0,
     val directorAdjustmentLakh: Int = 0,
-    val newcomerPromotionLakh: Int = 0
+    val newcomerPromotionLakh: Int = 0,
+    val newcomerAppealDelta: Int = 0,
+    val newcomerSkillDelta: Int = 0
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
@@ -25,6 +27,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
         require(directorAdjustmentLakh in -creativeControl.directorFee(director)..creativeControl.directorFee(director))
         require(!chemistryTest || screenTestPartner != null)
         require(newcomerPromotionLakh >= 0)
+        require(newcomerAppealDelta in -100..100 && newcomerSkillDelta in -100..100)
     }
 
     val leads get() = listOfNotNull(cast, otherLead)
@@ -35,7 +38,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val otherLeadFee get() = (otherLead?.fee ?: 0) + otherLeadPremiumLakh
     val screenTestPartner get() = otherLead ?: supportingCast.firstOrNull { it.role == SupportingRole.CO_LEAD }?.talent
     val supportingFees get() = supportingCast.sumOf { it.feeLakh }
-    val castAppeal get() = (cast.appeal + (otherLead?.appeal ?: 0) / 4 + supportingCast.sumOf { it.role.audienceAppeal(it.talent) }).coerceAtMost(100)
+    val castAppeal get() = (cast.appeal + (otherLead?.appeal ?: 0) / 4 + supportingCast.sumOf { it.role.audienceAppeal(it.talent) } + newcomerAppealDelta).coerceIn(0, 100)
     val directorFee get() = creativeControl.directorFee(director) + directorAdjustmentLakh
     val chemistryTestCost get() = if (chemistryTest) CHEMISTRY_TEST_COST else 0
     val remuneration get() = primaryLeadFee + otherLeadFee + supportingFees + directorFee
@@ -122,9 +125,9 @@ object EmpireEngine {
         val cost = p.budget + (choice?.cost ?: 0) + assessment.extraCost + production.eventLedger.totalCost
         require(cost <= career.cash)
         val rng = Random(production.seed)
-        val craft = ((p.budget - p.remuneration - p.chemistryTestCost) / 12).coerceIn(0, 20)
+        val craft = ((p.budget - p.remuneration - p.chemistryTestCost - p.newcomerPromotionLakh) / 12).coerceIn(0, 20)
         val leadSkill = p.otherLead?.let { p.cast.skill * .65 + it.skill * .35 } ?: p.cast.skill.toDouble()
-        val baseQuality = (leadSkill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
+        val baseQuality = ((leadSkill + p.newcomerSkillDelta).coerceIn(0.0, 100.0) * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
         val adjustedQuality = (baseQuality + (assessment.quality-70)*.5).roundToInt().coerceIn(0,100)
         val underlyingQuality = production.capability?.let {
             (adjustedQuality * .65 + it.qualityPotential * .35).roundToInt().coerceIn(0,100)
