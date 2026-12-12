@@ -43,3 +43,24 @@ object NewcomerFactory {
         )
     }
 }
+
+/** Reconstructible intake schedule; callers retain existing profiles and career progress. */
+object NewcomerIntake {
+    const val INTERVAL_DAYS = 180
+    fun due(seed: Int, gameDay: Int, existing: List<NewcomerProfile>,
+            nameFor: (Int, LeadRole) -> String): List<NewcomerProfile> {
+        require(gameDay >= 0)
+        val known = existing.map { it.id }.toHashSet()
+        val additions = mutableListOf<NewcomerProfile>()
+        for (wave in 1..(gameDay / INTERVAL_DAYS)) {
+            for ((index, role) in listOf(LeadRole.ACTOR, LeadRole.ACTRESS).withIndex()) {
+                val sequence = (wave - 1) * 2 + index
+                if ("newcomer-$seed-$sequence" !in known) {
+                    additions.add(NewcomerFactory.create(seed, sequence,
+                        wave * INTERVAL_DAYS, role, nameFor(sequence, role)))
+                }
+            }
+        }
+        return additions
+    }
+}
