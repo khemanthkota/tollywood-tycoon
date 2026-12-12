@@ -3,6 +3,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 import android.util.Log
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -43,17 +44,17 @@ class ExpandedRosterGameplayTest {
             Log.i("CinemaCastingTest", "Searching actors")
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.VIHAN_RAYAPUDI.displayName)
-            compose.onNode(hasText(Talent.VIHAN_RAYAPUDI.displayName) and hasClickAction()).performClick()
+            compose.onNode(hasText(Talent.VIHAN_RAYAPUDI.displayName) and hasClickAction() and !hasSetTextAction()).performClick()
 
             Log.i("CinemaCastingTest", "Searching actresses")
             compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.KAVYA_PEDDANA.displayName)
-            compose.onNode(hasText(Talent.KAVYA_PEDDANA.displayName) and hasClickAction()).performClick()
+            compose.onNode(hasText(Talent.KAVYA_PEDDANA.displayName) and hasClickAction() and !hasSetTextAction()).performClick()
 
             Log.i("CinemaCastingTest", "Searching directors")
             compose.onNodeWithText("Find a director").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Director.SUMAN_PATURI.displayName)
-            compose.onNode(hasText(Director.SUMAN_PATURI.displayName) and hasClickAction()).performClick()
+            compose.onNode(hasText(Director.SUMAN_PATURI.displayName) and hasClickAction() and !hasSetTextAction()).performClick()
             Log.i("CinemaCastingTest", "Greenlighting with all three selections")
             compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("300")
             compose.onNodeWithText("Greenlight movie").performScrollTo().performClick()
