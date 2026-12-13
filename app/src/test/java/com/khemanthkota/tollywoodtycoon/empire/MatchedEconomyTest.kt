@@ -26,7 +26,15 @@ class MatchedEconomyTest {
         run(EconomicDifficulty.STANDARD,60000,1,null,4,false)
     }
 
-    private fun run(level: EconomicDifficulty, seed: Int, count: Int, out: java.io.PrintWriter?, policy: Int, assets:Boolean) {
+    @Test fun bridgeReplay() {
+        val file=System.getenv("CE_BRIDGE") ?: return
+        File(file).printWriter().use { out ->
+            run(EconomicDifficulty.EXPERT,81000,Int.MAX_VALUE,out,5,false,true)
+            run(EconomicDifficulty.EXPERT,81000,Int.MAX_VALUE,out,5,false,true,true)
+        }
+    }
+
+    private fun run(level: EconomicDifficulty, seed: Int, count: Int, out: java.io.PrintWriter?, policy: Int, assets:Boolean, recovery:Boolean=false, cushion:Boolean=false) {
         var s = newMarketStudio(seed, level)
         var cash = s.career.cash.toLong()
         val initial = cash
@@ -50,6 +58,15 @@ class MatchedEconomyTest {
         }
         val seen = mutableSetOf<StoryScript>()
         var status = "complete"
+        fun bridge(cost:Int):Boolean {
+            if (!recovery) return false
+            val ledger=s.bridgeLoan("bridge-${s.gameDay}-${s.loans.size}",cost.toLong()) ?: return false
+            val principal=ledger.cash-s.career.cash
+            out?.println("loan,${s.gameDay},$principal,$cost,${s.activeCommitment()},$cash")
+            cash+=principal
+            s=s.copy(career=s.career.copy(cash=ledger.cash), loans=ledger.loans)
+            return true
+        }
         fun tick() {
             if (s.gameDay>=horizon) throw Horizon()
             val next = checkNotNull(s.settleStudioDay(s.gameDay + 1))
@@ -110,7 +127,7 @@ class MatchedEconomyTest {
                         }
                         bid=p.chargeableBase+crew.cost+story.fee
                         budget=if(attempt==0) minOf(limit,maxOf(bid,1)) else bid
-                        val reserve=when(policy){6->maxOf(30,s.career.cash/4);3->0;else->10}
+                        val reserve=if(cushion) p.bufferFor(0) else when(policy){6->maxOf(30,s.career.cash/4);3->0;else->10}
                         val bought=s.acquireStory(story,s.career.cash.toLong())
                         val green=if(bid>budget || bid+reserve>s.career.cash || !crew.completeWithin(Long.MAX_VALUE)) null
                             else bought?.greenlight(p.copy(budget=budget),story,null,s.gameDay+(0..2).sumOf(movie::duration),crew)
@@ -163,7 +180,13 @@ class MatchedEconomyTest {
                         3 -> ok.maxByOrNull{it.quality}
                         else -> ok.maxByOrNull{it.quality*4-it.cost-it.delay*2}
                     }
-                    if (choice == null) { status = "incident"; break@outer }
+                    if (choice == null) {
+                        val minimum = event.choices.minOf { it.cost }
+                        if (recovery) out?.println("event,${s.gameDay},${event.id},$minimum,$room,${s.activeCommitment()},$cash,${s.career.credibility},${s.overdue},${s.accounts.arrears}")
+                        if(minimum<=30 && bridge(minimum)) continue
+                        status="incident"
+                        break@outer
+                    }
                     s = s.copy(pending = f.copy(eventLedger=f.eventLedger.queue(event))).resolveProductionEvent(event,choice,room)
                     continue
                 }
@@ -175,7 +198,7 @@ class MatchedEconomyTest {
                         .filterNot { it.directStreaming }.maxByOrNull { it.guaranteedLakh })
                     continue
                 }
-                if (s.productionFundingGap()>0) { status="funding";break@outer }
+                if (s.productionFundingGap()>0) { if(bridge(0)) continue else { status="funding";break@outer } }
                 if (!s.productionStageReady(f) || (s.releaseDay ?: 0)>s.gameDay) { tick();continue }
                 if (s.stage<3) {
                     s=checkNotNull(s.completeProductionStage(f,if(s.stage==1 && f.event) Response.COMPROMISE else s.response))
