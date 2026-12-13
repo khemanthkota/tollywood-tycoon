@@ -33,9 +33,10 @@ internal class CatalogStory(row: JSONObject) {
         List(a.length()) { FilmCraft.valueOf(a.getString(it)) }.toSet()
     }
     val roles = row.getJSONArray("roles").let { a -> List(a.length(), a::getString) }
+    val major = List(roles.size) { row.getJSONArray("major").getBoolean(it) }
     val background = row.getInt("support") - roles.size
     val brief get() = "${days[0]} days prep · ${days[1]} shooting · ${days[2]} post · $locations locations\n" +
-        "${roles.size} named supporting · $background unnamed (planning only)\n" +
+        "${roles.size} named supporting · $background background performers\n" +
         "Budget guide in ₹L · $minimum minimum · $recommended recommended · $premium premium"
 
     // Do not pay rebates against an unknown or already-discounted invoice.

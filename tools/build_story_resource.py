@@ -64,7 +64,7 @@ for s in stories:
         locations=p['number_of_locations'],
         days=[p['pre_production_days'],p['shooting_days'],p['post_production_days']],
         minimum=f['minimum_viable_budget'],recommended=f['recommended_budget'],premium=f['premium_budget'],
-        scale=f['production_scale'],roles=[c['role'] for c in cast],support=p['supporting_characters'],events=events))
+        scale=f['production_scale'],roles=[c['role'] for c in cast],major=[c['importance']=='major' for c in cast],support=p['supporting_characters'],events=events))
 assert len(ids)==1000
 dest = root/'app/src/main/resources/cinema/stories.jsonl.gz'
 dest.parent.mkdir(parents=True,exist_ok=True)

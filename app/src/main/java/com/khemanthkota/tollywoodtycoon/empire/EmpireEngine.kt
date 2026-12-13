@@ -17,6 +17,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val originalBudget: Int = budget,
     val pricing:Int=0,
     val operationsQuote:Int?=null,
+    val ensemble: EnsembleQuote? = null,
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
@@ -41,9 +42,9 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val chemistryTestCost get() = if (chemistryTest) lock(CHEMISTRY_TEST_COST) else 0
     val remuneration get() = primaryLeadFee + otherLeadFee + supportingFees + directorFee
     val coreOperationsCost get() = if (!itemizedBudget) 60 else if(pricing==0) when(originalBudget){in 0..74->8;in 75..199->20;in 200..999->60;else->120} else lock(
-        (operationsQuote ?: 12) + 4 * ((hybrid?.scale?.target ?: 1) - 1) + supportingCast.size * 2 +
+        (operationsQuote ?: 12) + 4 * ((hybrid?.scale?.target ?: 1) - 1) + (if (ensemble == null) supportingCast.size * 2 else 0) +
         2 * ((hybrid?.genres?.size ?: 1) - 1) + (if (genre == Genre.ACTION || genre == Genre.THRILLER) 3 else 0))
-    val minimumCost get() = remuneration + chemistryTestCost + coreOperationsCost
+    val minimumCost get() = remuneration + chemistryTestCost + coreOperationsCost + (ensemble?.fee ?: 0)
     val chargeableBase get() = if (itemizedBudget) minimumCost else budget
 }
 enum class EconomicDifficulty(

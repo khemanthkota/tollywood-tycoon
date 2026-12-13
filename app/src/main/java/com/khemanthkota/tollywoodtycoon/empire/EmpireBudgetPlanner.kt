@@ -26,7 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 internal enum class BudgetProductionScale(val label: String, val target: Int, val guidance: String) {
-    MICRO("Micro-budget", 50, "₹30–75L · Newcomers, real locations, compact crew"),
+    MICRO("Micro-budget", 0, "Use the story quote and available crew"),
     INDEPENDENT("Independent", 150, "₹75–200L · Emerging talent and selective outsourcing"),
     COMMERCIAL("Commercial", 500, "₹200–1000L · Larger crew and wider release"),
     LARGE("Large-scale", 1500, "₹1000L+ · Major talent and complex production");
@@ -53,31 +53,38 @@ internal fun EmpireBudgetPlanner(
     onAdoptEstimate: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     forecast: MovieRevenueForecast? = null,
+    completeQuote: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val difference = film.budget.toLong() - estimate.total
     val colors = MaterialTheme.colorScheme
     val rows = listOf(
-        Triple("Cast, director and rehearsals", (film.remuneration + film.chemistryTestCost).coerceAtMost(estimate.base), colors.primary),
+        Triple("Cast, director and rehearsals", (film.remuneration + film.chemistryTestCost + (film.ensemble?.fee ?: 0)).coerceAtMost(estimate.base), colors.primary),
         Triple(if (film.itemizedBudget) "Core operations" else "Other costs in original budget",
-            (estimate.base - film.remuneration - film.chemistryTestCost).coerceAtLeast(0), colors.secondary),
+            (estimate.base - film.remuneration - film.chemistryTestCost - (film.ensemble?.fee ?: 0)).coerceAtLeast(0), colors.secondary),
         Triple("Crew bookings", estimate.crew - releaseServices, colors.tertiary),
         Triple("Marketing and release", releaseServices, colors.tertiaryContainer),
         Triple("Production decisions", estimate.decisions, colors.error),
-        Triple("Crisis reserve", estimate.reserve, colors.onSurfaceVariant),
+        Triple("Emergency commitment", estimate.reserve, colors.onSurfaceVariant),
+        Triple("Optional contingency", estimate.buffer, colors.onSurfaceVariant),
         Triple("Paid story rights", estimate.paidRights, colors.outline),
     ).filter { it.second > 0 }
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Movie budget", style = MaterialTheme.typography.titleMedium)
-            Text("₹${estimate.total}L estimated total", style = MaterialTheme.typography.headlineSmall)
+            Text(if (completeQuote) "₹${estimate.total}L estimated total" else "₹${estimate.total}L partial estimate · crew unconfirmed", style = MaterialTheme.typography.headlineSmall)
+            film.ensemble?.let { q ->
+                Text("Ensemble included · ${q.named} supporting + ${q.background} background · ₹${q.fee}L")
+                if(estimate.buffer>0) Text("Optional cushion ₹${estimate.buffer}L · no charge until spent")
+            }
             Text("₹${estimate.remaining}L still to fund · ₹${estimate.paidRights}L paid")
             Text("₹${film.budget}L target · ${BudgetProductionScale.forBudget(film.budget).label}", style = MaterialTheme.typography.labelLarge)
             if (film.originalBudget != film.budget) Text("Original target · ₹${film.originalBudget}L")
             Text("Studio cash available after other commitments · ₹${(financingRoom + estimate.remaining).coerceAtLeast(0)}L")
-            Text("Break-even · ₹${estimate.total}L in studio revenue")
+            if (completeQuote) Text("Break-even · ₹${estimate.committed}L in studio revenue")
+            else Text("Review missing crews or wait for availability before setting the budget.")
             forecast?.let { range ->
-                val profit = range.profitRange(estimate.total)
+                val profit = range.profitRange(estimate.committed)
                 Text("Theater revenue estimate (studio share) · ₹${range.low}L to ₹${range.high}L")
                 Text("Possible result before streaming · ₹${profit.first}L to ₹${profit.last}L")
             }
@@ -98,7 +105,7 @@ internal fun EmpireBudgetPlanner(
             }
             if (draftBudget != null && onBudget != null) {
                 Text("Choose a starting budget or enter your own.")
-                BudgetProductionScale.entries.forEach { scale ->
+                BudgetProductionScale.entries.filter { it.target>0 }.forEach { scale ->
                     TextButton(onClick = { onBudget(scale.target.toString()) }) {
                         Text("${scale.label} · ₹${scale.target}L")
                     }
@@ -109,7 +116,7 @@ internal fun EmpireBudgetPlanner(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth())
             }
-            if (difference < 0 && onAdoptEstimate != null && financingRoom >= 0) {
+            if (completeQuote && difference < 0 && onAdoptEstimate != null && financingRoom >= 0) {
                 TextButton(onClick = onAdoptEstimate) { Text("Set target to ₹${estimate.total}L") }
             }
             if (onOptimize != null) TextButton(onClick = onOptimize) { Text("Review crew savings") }

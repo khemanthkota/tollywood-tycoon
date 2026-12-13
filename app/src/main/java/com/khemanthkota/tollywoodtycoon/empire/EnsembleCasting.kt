@@ -30,11 +30,7 @@ internal data class SupportingCharacter(val description: String, val specialty: 
 
 internal fun supportingCharacter(role: SupportingRole, genre: Genre, script: StoryScript?): SupportingCharacter? =
     script?.detail?.let { story ->
-        val index = when (role) {
-            SupportingRole.ANTAGONIST -> 0
-            SupportingRole.CO_LEAD -> 1
-            SupportingRole.SUPPORTING -> 2
-        }
+        val index = role.storyIndex
         SupportingCharacter(story.roles[index], genre)
     } ?: when (script) {
         StoryScript.LAST_CONVOY -> when (role) {
@@ -125,7 +121,12 @@ internal fun supportingRemuneration(role: SupportingRole, talent: Talent, quote:
 
 internal fun Save.quoteSupportingCast(role: SupportingRole, talent: Talent): SupportingCastMember {
     val form = talentCareerForm(talent)
-    return supportingRemuneration(role, talent, leadRemuneration(talent, form), form, lastPaidLeadFee(talent))
+    val quote = supportingRemuneration(role, talent, leadRemuneration(talent, form), form, lastPaidLeadFee(talent))
+    if (!marketEconomy) return quote
+    // The legacy one-third ceiling rounds a positive fee below ₹3L down to zero.
+    // Apply the quote-year index once, respecting the saved contract's existing price range.
+    val fee = marketCost(quote.feeLakh.coerceAtLeast(1), gameDay).coerceAtMost(talent.fee * 2)
+    return quote.copy(feeLakh=fee)
 }
 
 internal const val CHEMISTRY_TEST_COST = 6

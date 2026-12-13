@@ -5,52 +5,74 @@ import org.junit.Test
 import kotlin.math.roundToInt
 
 class MatchedEconomyTest {
-    private val imported = StoryScript.entries.filter { it.detail != null }
+    private class Horizon : RuntimeException()
 
 
     @Test fun matchedCareers() {
         val path = System.getenv("CE_MATCHED") ?: return
         File(path).printWriter().use { out ->
-            out.println("policy,type,difficulty,seed,index,id,genre,price,rights,bid,cost,revenue,ott,gross,quality,delay,events,custom,cash,day,status")
+            out.println("assets,policy,type,difficulty,seed,index,id,genre,price,rights,bid,cost,revenue,ott,gross,quality,delay,events,custom,cash,day,status,tax,repayment,theater,arrearsDays,rejected,lastRelease,purchase,sold,arrears,owed,active")
             for (level in EconomicDifficulty.entries) {
-                val seeds = System.getenv("CE_SEEDS")?.toInt() ?: 30
-                for (seed in 60000 until 60000+seeds) {
-                    for (policy in 0..6) run(level,seed,10,null,out,policy)
+                val seeds = System.getenv("CE_SEEDS")?.toInt() ?: 2
+                for (seed in 81000 until 81000+seeds) {
+                    for (policy in 0..6) for(assets in listOf(false,true)) run(level,seed,Int.MAX_VALUE,out,policy,assets)
                     out.flush()
-                }
-                imported.forEachIndexed { index,story ->
-                    if(story.detail!!.minimum<=50) run(level,40000+index,1,story,out,7)
                 }
             }
         }
     }
 
     @Test fun combinedSmoke() {
-        run(EconomicDifficulty.STANDARD,60000,1,null,null,4)
+        run(EconomicDifficulty.STANDARD,60000,1,null,4,false)
     }
 
-    private fun run(level: EconomicDifficulty, seed: Int, count: Int, one: StoryScript?, out: java.io.PrintWriter?, policy: Int) {
-        val start = if (one == null) 0 else StoryMarketplace.nextOfferDay(one, 0)!!
-        var s = newMarketStudio(seed, level).copy(gameDay = start)
+    private fun run(level: EconomicDifficulty, seed: Int, count: Int, out: java.io.PrintWriter?, policy: Int, assets:Boolean) {
+        var s = newMarketStudio(seed, level)
         var cash = s.career.cash.toLong()
         val initial = cash
+        val horizon = 7305 // 2026-01-01 through 2045-12-31
+        var tax=0L
+        var repayments=0L
+        var venue=0L
+        var arrearsDays=0
+        var rejected=0
+        var lastRelease=0
+        var purchase=0L
+        var sold=false
+        if(assets) {
+            val finance=FinanceLedger(s.career.cash).borrow("opening",120,24,s.career.credibility,level)
+            val price=TheaterAcquisition.PURCHASE.upfront
+            s=s.copy(career=s.career.copy(cash=finance.cash-price),loans=finance.loans,
+                theaters=listOf(StudioTheater("Home",TheaterAcquisition.PURCHASE,0)))
+            s=checkNotNull(s.investInCraft(FilmCraft.CINEMATOGRAPHY,CraftAssetKind.EQUIPMENT))
+            purchase=cash+120-s.career.cash
+            cash+=120-purchase
+        }
         val seen = mutableSetOf<StoryScript>()
         var status = "complete"
         fun tick() {
+            if (s.gameDay>=horizon) throw Horizon()
             val next = checkNotNull(s.settleStudioDay(s.gameDay + 1))
             cash += next.cashMovements.sumOf { it.second }
             s = next.save
+            for ((reason,amount) in next.cashMovements) when(reason) {
+                "Annual tax paid" -> tax-=amount
+                "Loan repayment" -> repayments-=amount
+                "Theater operations" -> venue+=amount
+            }
+            if(s.overdue>0 || s.accounts.arrears>0) arrearsDays++
             check(cash == s.career.cash.toLong())
         }
+        try {
         outer@ for (i in 0 until count) {
 
-            val economy = policy==0 || policy==7
+            val economy = policy==0
             var chosen: StoryScript? = null
             var bid = 0
             var budget = 0
             for (round in 0..1) {
                 val slate = StoryMarketplace.slate(s.gameDay).filter { it.detail != null && it !in seen }
-                val options = if(one!=null) listOf(one) else slate.shuffled(kotlin.random.Random(seed+i)).take(5)
+                val options = slate.shuffled(kotlin.random.Random(seed+i)).take(5)
                 for(story in options) {
                     val d=story.detail!!
                     val g=s.generationalRoster()
@@ -71,7 +93,7 @@ class MatchedEconomyTest {
                             else candidates.maxBy{rank(it.name,story.genre,style)}
                         }
                         val director=dirs.maxBy{rank(it.name,story.genre,style)}
-                        val limit=if(one!=null)50 else Prices.at(d.recommended.roundToInt(),s.gameDay)
+                        val limit=Prices.at(d.recommended.roundToInt(),s.gameDay)
                         val p=FilmPlan("Project $i",story.genre,pick(LeadRole.ACTOR),director,limit,
                             otherLead=pick(LeadRole.ACTRESS),itemizedBudget=true,pricing=Prices.basis(s.gameDay)).scoped(story)
                         val movie=Production(p,false,seed,script=story)
@@ -87,20 +109,13 @@ class MatchedEconomyTest {
                             }
                         }
                         bid=p.chargeableBase+crew.cost+story.fee
-                        budget=if(one!=null) limit else if(attempt==0) minOf(limit,maxOf(bid,1)) else bid
+                        budget=if(attempt==0) minOf(limit,maxOf(bid,1)) else bid
                         val reserve=when(policy){6->maxOf(30,s.career.cash/4);3->0;else->10}
                         val bought=s.acquireStory(story,s.career.cash.toLong())
                         val green=if(bid>budget || bid+reserve>s.career.cash || !crew.completeWithin(Long.MAX_VALUE)) null
                             else bought?.greenlight(p.copy(budget=budget),story,null,s.gameDay+(0..2).sumOf(movie::duration),crew)
-                        if(one!=null) {
-                            val legacy=s.resourceMarket(movie.copy(plan=p.copy(pricing=0)))
-                            val oldCrew=CraftSourcingPlan(emptyMap()).autoPlan(phase,Long.MAX_VALUE,limit,legacy)
-                            val oldBid=if(oldCrew.completeWithin(Long.MAX_VALUE)) p.copy(pricing=0).chargeableBase+oldCrew.cost+story.fee else -1
-                            out?.println("$policy,pair,$level,$seed,$i,${d.id},${story.genre},${d.recommended},${story.fee},$bid,$oldBid,${crew.cost},${p.remuneration},${d.days[1]},${d.locations},${d.minimum},,,${s.career.cash},${s.gameDay},${crew.completeWithin(Long.MAX_VALUE)}")
-                        }
                         if(green==null) {
-                            out?.println("$policy,blocked,$level,$seed,$i,${d.id},${story.genre},$limit,${story.fee},$bid,,,,,,,,,${s.career.cash},${s.gameDay},$attempt")
-                            if(one!=null) break
+                            out?.println("$assets,$policy,blocked,$level,$seed,$i,${d.id},${story.genre},$limit,${story.fee},$bid,,,,,,,,,${s.career.cash},${s.gameDay},$attempt")
                             continue
                         }
                         s=green
@@ -109,10 +124,27 @@ class MatchedEconomyTest {
                     }
                     if(chosen!=null) break
                 }
-                if(chosen!=null || one!=null || round==1) break
+                if(chosen!=null || round==1) break
                 repeat(14){tick()}
             }
-            if(chosen==null){status="rejected";break}
+            if(chosen==null) {
+                rejected++
+                if(s.career.cash<=0 && s.streamingPayments.isEmpty() && s.theaters.isEmpty()
+                    && (s.accounts.arrears>0 || s.overdue>0)) {
+                    status="closed"
+                    break
+                }
+                if(assets && !sold && s.career.cash<Prices.at(100,s.gameDay)) {
+                    val extra=s.marketCost(StudioEvents.resale(s.theaters.single()),s.gameDay)
+                    s=s.copy(theaters=emptyList(),career=s.career.copy(cash=s.career.cash+extra))
+                    cash+=extra
+                    val sale=s.sellCraftAsset(FilmCraft.CINEMATOGRAPHY,CraftAssetKind.EQUIPMENT)
+                    if(sale!=null){cash+=sale.career.cash-s.career.cash;s=sale}
+                    sold=true
+                }
+                repeat(30){tick()}
+                continue
+            }
             val story=chosen
             val detail=story.detail!!
             cash -= story.fee
@@ -127,7 +159,7 @@ class MatchedEconomyTest {
                     val ok=event.choices.filter { it.cost<=room }
                     val choice=when(policy){
                         4,6 -> event.practicalResponse(room,policy==6 && cash>2L*bid)
-                        0,7 -> ok.minByOrNull{it.cost}
+                        0 -> ok.minByOrNull{it.cost}
                         3 -> ok.maxByOrNull{it.quality}
                         else -> ok.maxByOrNull{it.quality*4-it.cost-it.delay*2}
                     }
@@ -163,12 +195,14 @@ class MatchedEconomyTest {
                 val run=checkNotNull(h.exhibition)
                 check(run.ledger!!.sold.indices.all { run.ledger.sold[it]<=run.ledger.cap[it] })
                 check(run.track!!.paid==run.ledger.total)
+                lastRelease=h.actualReleaseDay
                 val events=f.eventLedger.decisions
-                out?.println(listOf(policy,"film",level,seed,i,detail.id,story.genre,budget,story.fee,bid,h.cost+story.fee,h.revenue,h.rights,h.gross,h.quality,h.delay,events.size,events.count { it.eventId.startsWith("CE-") },s.career.cash,s.gameDay,"released").joinToString(","))
+                out?.println(listOf(assets,policy,"film",level,seed,i,detail.id,story.genre,budget,story.fee,bid,h.cost+story.fee,h.revenue,h.rights,h.gross,h.quality,h.delay,events.size,events.count { it.eventId.startsWith("CE-") },s.career.cash,s.gameDay,"released").joinToString(","))
                 break
             }
         }
+        } catch (_: Horizon) { status="horizon" }
         if (out==null) check(s.history.size==count)
-        out?.println("$policy,end,$level,$seed,${s.history.size},,,${initial},,,,,,,,,,,${s.career.cash},${s.gameDay},$status")
+        out?.println("$assets,$policy,end,$level,$seed,${s.history.size},,,${initial},,,,,,,,,,,${s.career.cash},${s.gameDay},$status,$tax,$repayments,$venue,$arrearsDays,$rejected,$lastRelease,$purchase,$sold,${s.accounts.arrears+s.overdue},${s.loans.sumOf{it.outstanding}},${s.pending!=null}")
     }
 }

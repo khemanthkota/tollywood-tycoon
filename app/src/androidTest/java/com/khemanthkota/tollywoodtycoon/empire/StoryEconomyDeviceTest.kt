@@ -5,6 +5,31 @@ import org.junit.Test
 import android.os.SystemClock
 
 class StoryEconomyDeviceTest {
+    @Test fun priorBuildAndEnsembleRoundTrip() {
+        val instrument = InstrumentationRegistry.getInstrumentation()
+        val ctx = instrument.targetContext
+        val raw = instrument.context.assets.open("review-ecba678.json").bufferedReader().use { it.readText() }
+        val prefs = empireCareerPreferences(ctx,"review_migration")
+        try {
+            check(prefs.edit().putString("career",raw).commit())
+            val store = CareerStore(ctx,"review_migration")
+            val old = store.load()
+            val movie = checkNotNull(old.pending)
+            check(old.gameDay==800 && old.marketEconomy && old.theaters.single().id=="One")
+            check(movie.script==StoryScript.CE_0978 && movie.plan.ensemble==null)
+            check(movie.plan.operationsQuote==4 && movie.plan.pricing==1081600)
+            check(store.write(old))
+            val restored = CareerStore(ctx,"review_migration").load()
+            check(restored.pending?.plan==movie.plan && restored.career.cash==old.career.cash)
+            val next = movie.plan.copy(operationsQuote=null).scoped(movie.script)
+            check(next.ensemble!=null)
+            val current = CareerStore(ctx,"review_migration")
+            val updated = current.load().copy(pending=movie.copy(plan=next))
+            check(current.write(updated))
+            check(CareerStore(ctx,"review_migration").load().pending?.plan==next)
+        } finally { prefs.edit().clear().commit() }
+    }
+
     @Test fun catalogQuotesAndSavedContracts() {
         val start = SystemClock.elapsedRealtime()
         val stories = StoryScript.entries.filter { it.detail != null }

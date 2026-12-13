@@ -24,7 +24,7 @@ internal class StoryPackages(movie: Production, d: CatalogStory, day: Int, asset
     private val cast = d.roles.size + 2
     private val sites = d.locations
     private val units = listOf(
-        pages/3, 0, d.background/5, (shoot+2)/3 + sites, sites + w[0]*2, cast, sites,
+        pages/3, 0, (d.roles.size-movie.plan.supportingCast.size+d.background+4)/5, (shoot+2)/3 + sites, sites + w[0]*2, cast, sites,
         shoot, if(small) sites else shoot, 0, if(small) cast else shoot, w[2]*2+w[1], w[5]*2,
         shoot, w[0]*4, w[0]+sites/2, maxOf(pages,d.days[2]/4), (w[3]+2)/3, 2+w[4]*2,
         pages, cast/2, pages/2, 4+w[6], 3+sites/2, if(small) 0 else shoot,
@@ -82,5 +82,5 @@ internal fun FilmPlan.scoped(script: StoryScript?): FilmPlan {
     val d = script?.detail ?: return this
     if(pricing==0 || operationsQuote!=null) return this
     val crewDays = d.work[7].toLong()*d.days[1]
-    return copy(operationsQuote=2+((crewDays*400+99999)/100000).toInt())
+    return copy(ensemble=ensembleQuote(d), operationsQuote=2+((crewDays*400+99999)/100000).toInt())
 }

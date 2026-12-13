@@ -41,6 +41,7 @@ internal fun Production.costInvoice(crafts: Map<FilmCraft, CraftInvestment>, res
         plan.supportingCast.forEach { member ->
             put("${member.role.label} · ${member.talent.displayName}", member.feeLakh)
         }
+        plan.ensemble?.let { put("Ensemble and background work", it.fee) }
         put("Screen test", plan.chemistryTestCost)
         put("Core production operations", plan.coreOperationsCost)
         crafts.forEach { (role, source) ->

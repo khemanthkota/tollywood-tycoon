@@ -51,15 +51,7 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
             }
         }
     }
-    val theaterNet = if(films.none{it.exhibition?.track!=null && day-it.actualReleaseDay in 1..28}) theaters.sumOf { it.dailyMargin(day, occupancy, ownFilm) } else if(theaters.none{it.operating(day)})0 else films.sumOf{f->
- val l=f.exhibition?.ledger
- val k=day-f.actualReleaseDay-1
- if(l==null||k !in 0..27)0 else {
- val rate=if(f.exhibition?.track!=null)100 else (100-(f.performance?.studioSharePercent?:50)-10).coerceAtLeast(0)
- fun earned(n:Int)=(l.hire.take(n).sum()*rate/10000000L).toInt()
- earned(k+1)-earned(k)
- }
-}
+    val theaterNet = theaterMargin(films, day, occupancy, ownFilm)
     val theaterReceipts = theaterNet.coerceAtLeast(0)
     val theaterBills = monthlyTheaterBills(day) + (-theaterNet.toLong()).coerceAtLeast(0)
     val releasedAssets = closeStudioFacilities(owned, day).assets

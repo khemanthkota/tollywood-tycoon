@@ -1,5 +1,12 @@
 # Cinema Empire development status
 
+## Studio continuity and production estimates (2026-12-12)
+
+- Continued from ecba678 on development/story-economy-review only. No fixed debut target. Named roles, separately signed supporting performers and background calls reconcile in a persisted pooled invoice. The draft shows an advisory buffer and flags incomplete crew quotes.
+- Single-round ticket indexing and theater purchase/resale indexing for market studios. A booked local screen replaces one house program, retains running expense and leaves other theaters operating. Existing distribution splits, audience behavior, tax and profitability rules remain in place.
+- 1,000 invoice cases checked, 975 complete opening-day quotes. A second production waits for a transport supplier in the overlap test. The five new focused checks and four related tests passed after correcting ticket rounding and testing the booking conflict. Full rerun, device migration and 20-year review tracked in the dated report.
+- Reproduce with CE_MATCHED pointing to a fresh CSV and CE_SEEDS=2 for the 20-year paired simulation. CE_QUOTES captures the catalog from StudioContinuityTest. Use the ecba678 synthetic instrumentation fixture for compatibility testing. Real archived player saves, idle theater economics and non-indexed legacy prices remain review items.
+
 ## Story economics review (2026-12-12)
 
 - Development branch only, based on development/story-gameplay-1000 at 866a286. New UI studios use newMarketStudio. Existing studios retain their original economy and signed prices.

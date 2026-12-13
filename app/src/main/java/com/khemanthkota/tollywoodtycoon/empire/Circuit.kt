@@ -11,7 +11,7 @@ data class Rollout(val opening:Price,val later:Price,val window:Int,val reach:Re
 internal object IndexBook{
  fun index(day:Int,rate:Double=.04)=(1+rate).pow(day/365)
  fun money(real:Double,day:Int,rate:Double=.04)=(real*index(day,rate)*100).roundToLong()/100.0
- fun ticket(real:Int,day:Int,rate:Double=.04)=money(real.toDouble(),day,rate).roundToInt()
+ fun ticket(real:Int,day:Int,rate:Double=Prices.rate) = if (rate == Prices.rate) Prices.at(real,day) else (real*index(day,rate)).roundToInt()
 }
 data class Picture(val fame:Int,val director:Int,val q:Int,val ads:Int,val runtime:Int,val share:Int=45,val review:Int=q,val overseas:Boolean=false){
  val recognition=(.75*fame+.25*director).coerceIn(0.0,100.0)

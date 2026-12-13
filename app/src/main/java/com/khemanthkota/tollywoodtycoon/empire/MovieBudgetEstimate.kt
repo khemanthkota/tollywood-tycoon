@@ -6,10 +6,12 @@ internal data class MovieBudgetEstimate(
     val decisions: Int,
     val reserve: Int,
     val paidRights: Int,
+    val buffer: Int = 0,
 ) {
     val remaining: Long get() = base.toLong() + crew + decisions + reserve
-    val total: Long get() = remaining + paidRights
+    val committed: Long get() = remaining + paidRights
+    val total: Long get() = committed + buffer
 
     fun crewLimit(target: Int, availableForCrew: Long): Long =
-        minOf(availableForCrew, target.toLong() - (total - crew))
+        minOf(availableForCrew, target.toLong() - (committed - crew))
 }

@@ -51,7 +51,7 @@ private fun decodeProduction(p: JSONObject): Production =
             leadPremiumLakh = p.optInt("leadPremiumLakh"),
             otherLead = Talent.entries.firstOrNull { it.name == p.optString("otherLead") },
             otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh"),
-            itemizedBudget = p.optBoolean("itemizedBudget"), pricing = p.optInt("priceBasis"), operationsQuote = p.optInt("operationsQuote").takeIf { it>0 },
+            itemizedBudget = p.optBoolean("itemizedBudget"), pricing = p.optInt("priceBasis"), ensemble = p.optJSONObject("ensemble")?.readEnsemble(), operationsQuote = p.optInt("operationsQuote").takeIf { it>0 },
             originalBudget = p.optInt("originalBudget", p.getInt("budget"))
         ),
         event = p.getBoolean("event"),
@@ -69,7 +69,7 @@ private fun decodeProduction(p: JSONObject): Production =
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
             .put("cast", p.plan.cast.name).put("director", p.plan.director.name).put("budget", p.plan.budget)
             .put("originalBudget", p.plan.originalBudget)
-            .put("creativeControl", p.plan.creativeControl.name).put("itemizedBudget", p.plan.itemizedBudget).put("priceBasis", p.plan.pricing).put("operationsQuote", p.plan.operationsQuote)
+            .put("creativeControl", p.plan.creativeControl.name).put("itemizedBudget", p.plan.itemizedBudget).put("priceBasis", p.plan.pricing).put("operationsQuote", p.plan.operationsQuote).put("ensemble", p.plan.ensemble?.encode())
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
             .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
             .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh)
@@ -1077,7 +1077,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
 
             val estimate = MovieBudgetEstimate(p.plan.chargeableBase, craftPlan.cost,
-                p.eventLedger.totalCost, responseReserve, save.unattributedStoryRights(p.script))
+                p.eventLedger.totalCost, responseReserve, save.unattributedStoryRights(p.script), if(save.response==null) p.plan.bufferFor(stage) else 0)
             val extra = estimate.crew + estimate.decisions
             val financingRoom = craftBudget - craftPlan.cost
             var showCraftSources by remember(p.seed, stage) { mutableStateOf(false) }
@@ -1308,9 +1308,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 otherLeadPremiumLakh = actressFee - leadActress.fee, itemizedBudget = true, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script)
             val sourcingBudget = productionFundsAvailable(productionCash, draft.chargeableBase, payrollReserve, contingency = contingency)
             val draftMarket = remember(save,draft,script) { save.resourceMarket(Production(draft, false, c.seed, script = script)) }
-            var sourcing by remember(draftMarket.copy(day = (draftMarket.day / 7) * 7, stageStarts = emptyMap())) { mutableStateOf(CraftSourcingPlan(emptyMap())) }
+            var sourcing by remember(draftMarket.copy(day = (draftMarket.day / 7) * 7, stageStarts = emptyMap())) { mutableStateOf(if (draft.ensemble!=null && save.requiresOwnedCrew)
+                CraftSourcingPlan(emptyMap()).autoPlan(CraftStage.PRE_PRODUCTION,Long.MAX_VALUE,baseBudget,draftMarket)
+                else CraftSourcingPlan(emptyMap())) }
             var showDraftSourcing by remember { mutableStateOf(false) }
-            val estimate = MovieBudgetEstimate(draft.chargeableBase, sourcing.cost, 0, contingency, save.unattributedStoryRights(script))
+            val estimate = MovieBudgetEstimate(draft.chargeableBase, sourcing.cost, 0, contingency, save.unattributedStoryRights(script), draft.bufferFor(0))
             val financingRoom = sourcingBudget - sourcing.cost
             val planningBudget = estimate.crewLimit(baseBudget, sourcingBudget)
             fun openDraftSourcing() {
@@ -1511,6 +1513,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             directorConflict?.let { Text("${director.displayName} is assigned to ${it.production.plan.title}.") }
             EmpireBudgetPlanner(estimate, draft, financingRoom, releaseCrewCost(sourcing.assignments, sourcing.fees),
                 onBudget = { budget = it }, draftBudget = budget,
+                completeQuote = !save.requiresOwnedCrew || missingCrew.isEmpty(),
                 onOptimize = if (save.requiresOwnedCrew && hasStory) ::openDraftSourcing else null,
                 onAdoptEstimate = if (estimate.total <= Int.MAX_VALUE) { { budget = estimate.total.toString() } } else null,
                 modifier = Modifier.bringIntoViewRequester(budgetAnchor),
@@ -1726,16 +1729,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         save.theaters.forEach { t ->
             Text("${t.id} • ${t.acquisition.name} • ${if(t.operating(save.gameDay)) "Open" else "Opens ${empireCalendarDate(t.openingDay)}"}")
             OutlinedButton(onClick={
-                val updated=save.copy(theaters=save.theaters.filterNot { it.id==t.id },career=c.copy(cash=Math.addExact(c.cash,StudioEvents.resale(t))))
+                val updated=save.copy(theaters=save.theaters.filterNot { it.id==t.id },career=c.copy(cash=Math.addExact(c.cash,save.marketCost(StudioEvents.resale(t),save.gameDay))))
                 if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("Sell / exit • ₹${StudioEvents.resale(t)}L") }
+            }) { Text("Sell / exit • ₹${save.marketCost(StudioEvents.resale(t),save.gameDay)}L") }
         }
         TheaterAcquisition.values().forEach { mode ->
-            OutlinedButton(enabled = !productionBooked && studioSpendingCash >= mode.upfront,onClick={
+            OutlinedButton(enabled = !productionBooked && studioSpendingCash >= save.marketCost(mode.upfront,save.gameDay),onClick={
                 val theater=StudioTheater("Cinema ${java.util.UUID.randomUUID().toString().take(8)}",mode,save.gameDay+mode.buildDays)
-                val updated=save.copy(theaters=save.theaters+theater,career=c.copy(cash=c.cash-mode.upfront))
+                val updated=save.copy(theaters=save.theaters+theater,career=c.copy(cash=c.cash-save.marketCost(mode.upfront,save.gameDay)))
                 if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("${mode.name} theater • ₹${mode.upfront}L") }
+            }) { Text("${mode.name} theater • ₹${save.marketCost(mode.upfront,save.gameDay)}L") }
         }
         Text("Celebrity relationships", style = MaterialTheme.typography.titleLarge)
         EmpireRosterPages(castRoster) { talent ->
