@@ -3635,9 +3635,9 @@ internal data class StoryLibrary(
     val owned: Set<StoryScript> = emptySet(),
     val unallocatedRights: Map<StoryScript, Int> = emptyMap(),
 ) {
-    fun acquire(script: StoryScript, spendableCash: Long): StoryLibrary? =
-        if (script in owned || spendableCash < script.fee) null
-        else copy(owned = owned + script, unallocatedRights = unallocatedRights + (script to script.fee))
+    fun acquire(script: StoryScript, spendableCash: Long, price: Int = script.fee): StoryLibrary? =
+        if (script in owned || price <= 0 || spendableCash < price) null
+        else copy(owned = owned + script, unallocatedRights = unallocatedRights + (script to price))
 }
 
 internal fun Save.unattributedStoryRights(script: StoryScript?): Int =
@@ -3645,10 +3645,11 @@ internal fun Save.unattributedStoryRights(script: StoryScript?): Int =
 
 internal fun Save.acquireStory(script: StoryScript, spendableCash: Long): Save? {
     if (!StoryMarketplace.isOffered(script, gameDay)) return null
-    val updatedLibrary = storyLibrary.acquire(script, minOf(spendableCash, career.cash.toLong())) ?: return null
+    val price = marketCost(script.fee, gameDay)
+    val updatedLibrary = storyLibrary.acquire(script, minOf(spendableCash, career.cash.toLong()), price) ?: return null
     return copy(
-        career = career.copy(cash = career.cash - script.fee),
-        accounts = accounts.record(-script.fee.toLong()),
+        career = career.copy(cash = career.cash - price),
+        accounts = accounts.record(-price.toLong()),
         storyLibrary = updatedLibrary,
     )
 }

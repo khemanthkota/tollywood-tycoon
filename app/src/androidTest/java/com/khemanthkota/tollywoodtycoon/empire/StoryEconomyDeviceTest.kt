@@ -5,6 +5,42 @@ import org.junit.Test
 import android.os.SystemClock
 
 class StoryEconomyDeviceTest {
+    @Test fun longHistoryIndexedContractsAndPendingIncidents() {
+        val ctx=InstrumentationRegistry.getInstrumentation().targetContext
+        val slot="market_coverage"
+        val prefs=empireCareerPreferences(ctx,slot)
+        try {
+            val save=newMarketStudio(42).copy(gameDay=7305)
+            val cast=save.quoteSupportingCast(SupportingRole.CO_LEAD,Talent.STAR)
+            val story=StoryScript.CE_0978
+            val plan=FilmPlan("Final",story.genre,Talent.CE_NT_A002,Director.CE_NT_D001,600,
+                otherLead=Talent.CE_NT_F002,supportingCast=listOf(cast),leadPremiumLakh=2,
+                itemizedBudget=true,pricing=Prices.basis(save.gameDay),indexTerms=true).scoped(story)
+            val event=EmpireEventCatalog.all.first { e -> e.choices.any { it.cost>0 } }
+            val movie=Production(plan,false,456,script=story,eventLedger=EventLedger().queue(event))
+            val credits=FilmCredits(plan.cast,plan.otherLead,plan.director,plan.primaryLeadFee,plan.otherLeadFee,plan.pricing)
+            val history=List(50) { i ->
+                val track=Track(Rollout(Price.Standard,Price.Affordable,3,Reach.Wide),128,age=28,pid="track$i",batch=true)
+                FilmResult("Archive $i",65,0,0,0,120,0,i*130,credits=credits,supportingCast=listOf(cast),
+                    exhibition=ExhibitionRun(250,100,28,track=track,ledger=Sales()))
+            }
+            val prepared=save.copy(history=history,pending=movie,career=save.career.copy(completed=50),
+                theaters=listOf(StudioTheater("Hall",TheaterAcquisition.PURCHASE,1)))
+            val signed=OttValuation.openOffers(prepared).first().offer
+            val store=CareerStore(ctx,slot)
+            val start=SystemClock.elapsedRealtime()
+            check(store.write(prepared.copy(ottDeal=signed)))
+            val written=SystemClock.elapsedRealtime()
+            val loaded=CareerStore(ctx,slot).load()
+            val end=SystemClock.elapsedRealtime()
+            check(loaded.history.size==50 && loaded.history.all { it.credits==credits && it.supportingCast==listOf(cast) })
+            check(loaded.history.last().exhibition?.track?.pid=="track49")
+            check(loaded.ottDeal==signed && loaded.pending?.plan==plan && loaded.pending?.eventLedger==movie.eventLedger)
+            check(loaded.theaters==prepared.theaters && loaded.career.cash==save.career.cash)
+            android.util.Log.i("CinemaBench","write50="+(written-start)+" read50="+(end-written)+" bytes="+prefs.getString("career","")!!.toByteArray().size)
+        } finally { prefs.edit().clear().commit() }
+    }
+
     @Test fun priorBuildAndEnsembleRoundTrip() {
         val instrument = InstrumentationRegistry.getInstrumentation()
         val ctx = instrument.targetContext

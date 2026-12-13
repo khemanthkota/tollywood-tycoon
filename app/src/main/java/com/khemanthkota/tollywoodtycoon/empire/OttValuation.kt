@@ -14,9 +14,10 @@ internal object OttValuation {
             val valuation = value(save, movie, offer.buyer)
             val guarantee = (offer.guaranteedLakh.toLong() * valuation / 150).coerceIn(1L, Int.MAX_VALUE.toLong()).toInt()
             RightsNegotiation(
-                offer.copy(guaranteedLakh = guarantee),
+                offer.copy(guaranteedLakh = save.marketCost(guarantee, save.gameDay),
+                    bonusLakh = save.marketCost(offer.bonusLakh, save.gameDay)),
                 expiresDay = Math.addExact(save.gameDay, 14),
-                basis = OttQuoteBasis(guarantee, valuation),
+                basis = OttQuoteBasis(save.marketCost(guarantee, save.gameDay), valuation),
             )
         }
     }

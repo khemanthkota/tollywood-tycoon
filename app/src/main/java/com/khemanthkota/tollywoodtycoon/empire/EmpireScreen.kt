@@ -51,7 +51,7 @@ private fun decodeProduction(p: JSONObject): Production =
             leadPremiumLakh = p.optInt("leadPremiumLakh"),
             otherLead = Talent.entries.firstOrNull { it.name == p.optString("otherLead") },
             otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh"),
-            itemizedBudget = p.optBoolean("itemizedBudget"), pricing = p.optInt("priceBasis"), ensemble = p.optJSONObject("ensemble")?.readEnsemble(), operationsQuote = p.optInt("operationsQuote").takeIf { it>0 },
+            itemizedBudget = p.optBoolean("itemizedBudget"), pricing = p.optInt("priceBasis"), indexTerms = p.optBoolean("indexTerms"), ensemble = p.optJSONObject("ensemble")?.readEnsemble(), operationsQuote = p.optInt("operationsQuote").takeIf { it>0 },
             originalBudget = p.optInt("originalBudget", p.getInt("budget"))
         ),
         event = p.getBoolean("event"),
@@ -69,7 +69,7 @@ private fun decodeProduction(p: JSONObject): Production =
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
             .put("cast", p.plan.cast.name).put("director", p.plan.director.name).put("budget", p.plan.budget)
             .put("originalBudget", p.plan.originalBudget)
-            .put("creativeControl", p.plan.creativeControl.name).put("itemizedBudget", p.plan.itemizedBudget).put("priceBasis", p.plan.pricing).put("operationsQuote", p.plan.operationsQuote).put("ensemble", p.plan.ensemble?.encode())
+            .put("creativeControl", p.plan.creativeControl.name).put("itemizedBudget", p.plan.itemizedBudget).put("priceBasis", p.plan.pricing).put("indexTerms", p.plan.indexTerms).put("operationsQuote", p.plan.operationsQuote).put("ensemble", p.plan.ensemble?.encode())
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
             .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
             .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh)
@@ -475,7 +475,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
     }
 
-    val queuedEvent = save.pending?.eventLedger?.pendingId?.let(EmpireEventCatalog::find)
+    val queuedEvent = save.pending?.let { movie -> movie.eventLedger.pendingId?.let(EmpireEventCatalog::find)?.quotedFor(movie.plan) }
     LaunchedEffect(save.pending, save.stage, save.gameDay, save.stageReadyDay, save.releaseDay) {
         val movie = save.pending ?: return@LaunchedEffect
         val event = ProductionEventSchedule.due(save.stage, movie, save.gameDay, save.stageReadyDay, save.releaseDay)
@@ -731,7 +731,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val roleFees = if (talent == null) emptyList() else buildList {
                 if (talent in generation.performers) {
                     val quote = save.leadRemuneration(talent)
-                    add("${if (quote.comeback) "Comeback lead" else "Lead"} estimate · ₹${quote.total}L")
+                    add("${if (quote.comeback) "Comeback lead" else "Lead"} estimate · ₹${save.marketCost(quote.total,save.gameDay)}L")
                 }
                 if (talent in generation.supportingPerformers) {
                     val quote = save.quoteSupportingCast(SupportingRole.SUPPORTING, talent)
@@ -1287,12 +1287,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             var searchedRole by remember { mutableStateOf<LeadRole?>(null) }
             val activeSupporting = supportingSelection.filterKeys { supportingCharacter(it, genre, script) != null }
             var chemistryTest by remember(cast, leadActress, genre, script) { mutableStateOf(false) }
-            val testCost = if (chemistryTest) CHEMISTRY_TEST_COST else 0
+            val testCost = if (chemistryTest) save.marketCost(CHEMISTRY_TEST_COST,save.gameDay) else 0
             val leadQuote = save.leadRemuneration(cast)
             val actressQuote = save.leadRemuneration(leadActress)
-            val leadFee = leadQuote.total
-            val actressFee = actressQuote.total
-            val directorFee = creativeControl.directorFee(director)
+            val leadFee = save.marketCost(leadQuote.total, save.gameDay)
+            val actressFee = save.marketCost(actressQuote.total, save.gameDay)
+            val directorFee = save.marketCost(creativeControl.directorFee(director), save.gameDay)
             var searchDirectors by remember { mutableStateOf(false) }
             val supportingCast = activeSupporting.map { (role, talent) -> save.quoteSupportingCast(role, talent) }
             val payrollReserve = monthlyPayroll
@@ -1304,8 +1304,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val baseBudget = budget.toIntOrNull() ?: 0
             val hybrid = genrePlan(StoryGenre.valueOf(genre.name), secondaryGenres, c.completed, scale)
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
-                supportingCast, chemistryTest, leadPremiumLakh = leadFee - cast.fee, otherLead = leadActress,
-                otherLeadPremiumLakh = actressFee - leadActress.fee, itemizedBudget = true, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script)
+                supportingCast, chemistryTest, leadPremiumLakh = leadQuote.total - cast.fee, otherLead = leadActress,
+                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script)
             val sourcingBudget = productionFundsAvailable(productionCash, draft.chargeableBase, payrollReserve, contingency = contingency)
             val draftMarket = remember(save,draft,script) { save.resourceMarket(Production(draft, false, c.seed, script = script)) }
             var sourcing by remember(draftMarket.copy(day = (draftMarket.day / 7) * 7, stageStarts = emptyMap())) { mutableStateOf(if (draft.ensemble!=null && save.requiresOwnedCrew)
@@ -1428,7 +1428,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     ProductionScale.values().forEach { s -> FilterChip(scale == s,{ scale = s },{ Text(s.name) }) }
                 }
             }
-            val leadQuoteFor: (Talent) -> Int = { save.leadRemuneration(it).total }
+            val leadQuoteFor: (Talent) -> Int = { save.marketCost(save.leadRemuneration(it).total,save.gameDay) }
             Text("Lead actor")
             EmpireCastingCards(castRoster.filter { it.role == LeadRole.ACTOR }, cast, Talent::profile, ::selectLead,
                 Modifier.testTag("lead-cast-roster"), save.slots::bookedProduction, save.gameDay, leadQuoteFor) { selectedCelebrity = it }
@@ -1606,7 +1606,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         }
             if (showScripts) StoryMarketplaceDialog(
-                day = save.gameDay,
+                day = save.gameDay, marketEconomy = save.marketEconomy,
                 difficulty = c.difficulty,
                 library = save.storyLibrary,
                 activeAdaptation = save::activeAdaptation,

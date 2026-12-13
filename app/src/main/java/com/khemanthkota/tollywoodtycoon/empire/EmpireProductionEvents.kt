@@ -99,8 +99,8 @@ internal object ProductionEventSchedule {
         val duration = production.duration(stage)
         val dueDay = readyDay - duration * remaining(eventStage, production) / (target + 1)
         if (day < dueDay) return null
-        specific.firstOrNull { event -> production.eventLedger.decisions.none { it.eventId == event.id } }?.let { return it }
-        return EmpireEventCatalog.next(eventStage, production.eventLedger, production.seed, day)
+        specific.firstOrNull { event -> production.eventLedger.decisions.none { it.eventId == event.id } }?.let { return it.quotedFor(production.plan) }
+        return EmpireEventCatalog.next(eventStage, production.eventLedger, production.seed, day)?.quotedFor(production.plan)
     }
 
     private fun remaining(stage: EventStage, production: Production): Int =
@@ -149,6 +149,10 @@ internal fun Save.resolveProductionEvent(event: ProductionEvent, choice: EventCh
         releaseDay = releaseDay?.let { if (decision.delay == 0) it else maxOf(it, gameDay) + decision.delay }
     ))
 }
+
+// Catalog values are in starting-year lakh. Use the film's locked terms even after a reload.
+internal fun ProductionEvent.quotedFor(plan: FilmPlan): ProductionEvent =
+    if (!plan.indexTerms) this else copy(choices=choices.map { it.copy(cost=plan.lock(it.cost)) })
 
 internal fun ProductionEvent.practicalResponse(cash: Int, invest: Boolean = false): EventChoice? {
     val options = choices.filter { it.cost <= cash }

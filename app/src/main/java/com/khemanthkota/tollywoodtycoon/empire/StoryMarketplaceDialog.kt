@@ -43,7 +43,9 @@ internal fun StoryMarketplaceDialog(
     onSell: (StoryScript) -> Unit,
     onUse: ((StoryScript) -> Unit)?,
     onDismiss: () -> Unit,
+    marketEconomy: Boolean = false,
 ) {
+    fun rightsPrice(story: StoryScript) = if (marketEconomy) Prices.at(story.fee, day) else story.fee
     var view by remember { mutableStateOf(StoryMarketView.LIVE) }
     var genre by remember { mutableStateOf<Genre?>(null) }
     var scope by remember { mutableStateOf<StoryProductionScope?>(null) }
@@ -61,7 +63,7 @@ internal fun StoryMarketplaceDialog(
         StoryMarketplace.matching(catalogue, genre, scope, search, order)
     }
     val scripts = if (affordableOnly && view == StoryMarketView.LIVE) {
-        matching.filter { it in library.owned || it.fee <= spendableCash }
+        matching.filter { it in library.owned || rightsPrice(it) <= spendableCash }
     } else matching
 
     AlertDialog(
@@ -129,21 +131,21 @@ internal fun StoryMarketplaceDialog(
                                 if (current == null) {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         if (onUse != null) TextButton(onClick = { onUse(script) }) { Text("Use ${script.title}") }
-                                        TextButton(onClick = { sale = script }) { Text("Sell rights · ₹${script.resalePrice}L") }
+                                        TextButton(onClick = { sale = script }) { Text("Sell rights · ₹${rightsPrice(script)/2}L") }
                                     }
                                 }
                             } else if (script in live) {
-                                OutlinedButton(enabled = spendableCash >= script.fee, onClick = { onBuy(script) }) {
-                                    Text("Buy rights · ₹${script.fee}L")
+                                OutlinedButton(enabled = spendableCash >= rightsPrice(script), onClick = { onBuy(script) }) {
+                                    Text("Buy rights · ₹${rightsPrice(script)}L")
                                 }
-                                if (spendableCash < script.fee) {
-                                    Text("Requires ₹${script.fee - spendableCash.coerceAtLeast(0)}L more available cash.",
+                                if (spendableCash < rightsPrice(script)) {
+                                    Text("Requires ₹${rightsPrice(script) - spendableCash.coerceAtLeast(0)}L more available cash.",
                                         style = MaterialTheme.typography.bodySmall)
                                 }
                             } else {
                                 val offer = remember(script, day) { StoryMarketplace.nextOfferDay(script, day) }
-                                Text(offer?.let { "Returns ${empireCalendarDate(it)} · Rights ₹${script.fee}L" }
-                                    ?: "Unavailable for purchase · Rights ₹${script.fee}L",
+                                Text(offer?.let { "Returns ${empireCalendarDate(it)} · Rights ₹${rightsPrice(script)}L" }
+                                    ?: "Unavailable for purchase · Rights ₹${rightsPrice(script)}L",
                                     style = MaterialTheme.typography.bodySmall)
                             }
                             HorizontalDivider()
@@ -158,7 +160,7 @@ internal fun StoryMarketplaceDialog(
         AlertDialog(
             onDismissRequest = { sale = null },
             title = { Text("Sell rights to ${script.title}?") },
-            text = { Text("Your studio receives ₹${script.resalePrice}L. Buy the rights again before starting another movie based on this story.") },
+            text = { Text("Your studio receives ₹${rightsPrice(script)/2}L. Buy the rights again before starting another movie based on this story.") },
             confirmButton = { TextButton(onClick = { sale = null; onSell(script) }) { Text("Sell rights") } },
             dismissButton = { TextButton(onClick = { sale = null }) { Text("Keep story") } },
         )

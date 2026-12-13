@@ -1,5 +1,11 @@
 # Cinema Empire development status
 
+## Matched theater economics review (2026-12-12)
+
+- Continues 218c739 on development/story-economy-review only. Index new rights and resale, whole lead quotes, supporting roles, incidents and new streaming offers. Post-release pricing already uses nominal receipts and cost. Keep historic prices and signed terms. Movie success formulas and the two existing theater revenue methods are unchanged.
+- CE_MATCHED writes a matched panel, default CE_SEEDS=63, each seed paired across four ownership states and OTT off/on. Opening acquisitions use cash to isolate asset effects. MarketCoverageTest with CE_VENUE writes the ticket split controls. Four focused checks passed. Full validation details in the dated economic report.
+- Ordinary programming uses occupancy proxies without a ticket ledger or distinct payroll and maintenance. Evaluate separately before integration. Review slow-device performance and real player saves when available.
+
 ## Studio continuity and production estimates (2026-12-12)
 
 - Continued from ecba678 on development/story-economy-review only. No fixed debut target. Named roles, separately signed supporting performers and background calls reconcile in a persisted pooled invoice. The draft shows an advisory buffer and flags incomplete crew quotes.

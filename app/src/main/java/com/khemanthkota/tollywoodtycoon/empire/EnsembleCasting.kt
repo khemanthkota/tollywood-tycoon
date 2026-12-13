@@ -10,8 +10,8 @@ enum class SupportingRole(val label: String, private val feePercent: Int, privat
     fun audienceAppeal(talent: Talent): Int = talent.appeal / appealDivisor
 }
 
-data class SupportingCastMember(val role: SupportingRole, val talent: Talent, val feeLakh: Int) {
-    init { require(feeLakh in 0..(talent.fee * 2)) }
+data class SupportingCastMember(val role: SupportingRole, val talent: Talent, val feeLakh: Int, val priceBasis: Int = 0) {
+    init { require(priceBasis >= 0 && feeLakh in 0..Prices.cash(talent.fee * 2,priceBasis)) }
 }
 
 internal data class SupportingCharacter(val description: String, val specialty: Genre) {
@@ -121,12 +121,12 @@ internal fun supportingRemuneration(role: SupportingRole, talent: Talent, quote:
 
 internal fun Save.quoteSupportingCast(role: SupportingRole, talent: Talent): SupportingCastMember {
     val form = talentCareerForm(talent)
-    val quote = supportingRemuneration(role, talent, leadRemuneration(talent, form), form, lastPaidLeadFee(talent))
+    val quote = supportingRemuneration(role, talent, leadRemuneration(talent, form), form, leadFeeInBaseYear(talent))
     if (!marketEconomy) return quote
     // The legacy one-third ceiling rounds a positive fee below ₹3L down to zero.
     // Apply the quote-year index once, respecting the saved contract's existing price range.
-    val fee = marketCost(quote.feeLakh.coerceAtLeast(1), gameDay).coerceAtMost(talent.fee * 2)
-    return quote.copy(feeLakh=fee)
+    val basis = Prices.basis(gameDay)
+    return quote.copy(feeLakh=Prices.cash(quote.feeLakh.coerceAtLeast(1),basis),priceBasis=basis)
 }
 
 internal const val CHEMISTRY_TEST_COST = 6

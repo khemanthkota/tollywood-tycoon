@@ -18,6 +18,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val pricing:Int=0,
     val operationsQuote:Int?=null,
     val ensemble: EnsembleQuote? = null,
+    val indexTerms: Boolean = false,
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
@@ -33,8 +34,8 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val castMembers get() = leads + supportingCast.map { it.talent }
     val leadActor get() = leads.firstOrNull { it.role == LeadRole.ACTOR }
     val leadActress get() = leads.firstOrNull { it.role == LeadRole.ACTRESS }
-    val primaryLeadFee get() = lock(cast.fee) + leadPremiumLakh
-    val otherLeadFee get() = lock(otherLead?.fee ?: 0) + otherLeadPremiumLakh
+    val primaryLeadFee get() = if (indexTerms) lock(cast.fee + leadPremiumLakh) else lock(cast.fee) + leadPremiumLakh
+    val otherLeadFee get() = if (indexTerms) lock((otherLead?.fee ?: 0) + otherLeadPremiumLakh) else lock(otherLead?.fee ?: 0) + otherLeadPremiumLakh
     val screenTestPartner get() = otherLead ?: supportingCast.firstOrNull { it.role == SupportingRole.CO_LEAD }?.talent
     val supportingFees get() = supportingCast.sumOf { it.feeLakh }
     val castAppeal get() = (cast.appeal + (otherLead?.appeal ?: 0) / 4 + supportingCast.sumOf { it.role.audienceAppeal(it.talent) }).coerceAtMost(100)
@@ -175,7 +176,7 @@ object EmpireEngine {
             supportingCast = p.supportingCast,
             credits = FilmCredits(p.leadActor, p.leadActress, p.director,
                 if (p.leadActor == p.cast) p.primaryLeadFee else p.leadActor?.let { p.otherLeadFee },
-                if (p.leadActress == p.cast) p.primaryLeadFee else p.leadActress?.let { p.otherLeadFee }),
+                if (p.leadActress == p.cast) p.primaryLeadFee else p.leadActress?.let { p.otherLeadFee },p.pricing),
             posterGenre = p.hybrid?.genres?.firstOrNull { it == StoryGenre.SCI_FI || it == StoryGenre.HISTORICAL },
             posterStory = production.script,
             posterPremise = production.originalPremise,
