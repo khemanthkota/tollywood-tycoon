@@ -3,7 +3,9 @@
 ## Matched theater economics review (2026-12-12)
 
 - Continues 218c739 on development/story-economy-review only. Index new rights and resale, whole lead quotes, supporting roles, incidents and new streaming offers. Post-release pricing already uses nominal receipts and cost. Keep historic prices and signed terms. Movie success formulas and the two existing theater revenue methods are unchanged.
-- CE_MATCHED writes a matched panel, default CE_SEEDS=63, each seed paired across four ownership states and OTT off/on. Opening acquisitions use cash to isolate asset effects. MarketCoverageTest with CE_VENUE writes the ticket split controls. Four focused checks passed. Full validation details in the dated economic report.
+- CE_MATCHED writes a matched panel, default CE_SEEDS=63, each seed paired across four ownership states and OTT off/on. Opening acquisitions use cash to isolate asset effects. MarketCoverageTest with CE_VENUE writes the ticket split controls. Application 732bd69 passed the four focused checks, 269 JVM tests in the full suite and three API 35 instrumentation checks. Cold medians were 773 ms for catalog access, 380 ms per 100 plans and 74/87 ms write/read for the synthetic 50-film snapshot.
+- 504 paths across 63 matched seed blocks, 12,442 settled films. Healthy 357, distressed 11, dormant 136 and no proxy closure. Seven incident stops. Film profitability 29.33% without pre-release OTT versus 63.03% with it. The optional reserve covered 27.24% of settled films. These are descriptive results without tuning. See Cinema_Empire_Ownership_and_Inflation_2026-12-12.pdf for definitions and limitations.
+- Basic kit upkeep alone requires 400 eligible shooting days per year at base rates, before rentals or resale. Ordinary theater returns change sharply at 50% occupancy. Review both costs before integration.
 - Ordinary programming uses occupancy proxies without a ticket ledger or distinct payroll and maintenance. Evaluate separately before integration. Review slow-device performance and real player saves when available.
 
 ## Studio continuity and production estimates (2026-12-12)
