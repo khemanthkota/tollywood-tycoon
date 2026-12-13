@@ -1,3 +1,10 @@
+# Cinema Tycoon Bid 1.2.2 (14) - Closed Testing Alpha candidate
+
+<en-US>
+Explore 1,000 stories in Cinema Empire. Review production estimates, choose your cast and plan ticket prices before release. Track movie receipts separately from studio bills.
+Please update in place and check that your saved studio, active projects and signed deals carry over. Report any missing progress or unexpected charges.
+</en-US>
+
 # Cinema Tycoon Bid 1.2.1 closed testing
 
 - Cinema Empire keeps movie costs separate from studio bills, protects money set aside for production and premiere, and offers recovery options when a film runs short of cash.

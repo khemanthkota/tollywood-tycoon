@@ -28,7 +28,7 @@ internal fun FilmResult.post(t:Track,b:DayBook):FilmResult{
 }
 internal fun Save.startShow(film:FilmResult,forecast:ReleaseForecast,bonus:TheatricalOttBonus?,strategy:Rollout?):FilmResult{
  if((pending?.plan?.pricing ?: 0)==0||film.credits==null||film.performance==null||film.performance!!.directStreaming)
- return ExhibitionRun.open(film,forecast,bonus)
+     return ExhibitionRun.open(film,forecast,bonus)
  val m=film.picture()
  val noise=kotlin.random.Random(rosterSeed xor film.title.hashCode() xor gameDay)
  val critic=(m.q + noise.nextInt(-20,21)+noise.nextInt(-20,21)).coerceIn(0,100)

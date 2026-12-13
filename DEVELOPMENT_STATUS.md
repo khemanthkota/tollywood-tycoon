@@ -1,3 +1,10 @@
+## 2026-12-12 | Closed Testing 1.2.2 (14)
+
+- Integrated 157a250 on release/closed-testing-1.2.2. Prior release source remains at cinema-bid-1.2.0-closed-testing (5ccc0d8). Keep the installed track until verified. For recovery ship a higher-code compatible fix, never uninstall or clear data.
+- 269 JVM tests passed. Release lint and bundle passed after whitespace-only correction in ReleaseOperations.kt. No new gameplay or save edits. Prior API 35 synthetic saves passed. Physical Play upgrade remains unverified.
+- Pending Play access, code check, local upload-key signing, certificate verification and Alpha upload. No Production changes. Use docs/ISSUE-41-CLOSED-TESTING.md with the new version.
+- Next week prioritize real saves, four-game phone/TV, LAN and offline checks, beginner feedback and lint warnings. Review theater occupancy discontinuity, equipment upkeep, OTT reliance and contingency coverage separately.
+
 # Cinema Empire development status
 
 ## Matched theater economics review (2026-12-12)
