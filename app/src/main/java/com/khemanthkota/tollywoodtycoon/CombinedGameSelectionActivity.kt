@@ -18,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -123,9 +125,9 @@ class CombinedGameSelectionActivity : ComponentActivity() {
 
 @Composable
 private fun RaisedAction(title: String, theme: FilmTheme, modifier: Modifier = Modifier, art: ImageBitmap? = null, open: () -> Unit) {
-    Card(onClick = open, modifier = modifier.border(2.dp, theme.trim, RoundedCornerShape(14.dp)),
+    Card(onClick = open, modifier = modifier.border(3.dp, Brush.verticalGradient(listOf(Color(0xFFFFF0BB), theme.trim, Color(0xFF8F581F))), RoundedCornerShape(14.dp)),
         shape = RoundedCornerShape(14.dp), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp, pressedElevation = 1.dp)) {
-        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(theme.panel, theme.dusk))).heightIn(min = 52.dp).padding(10.dp),
+        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(lerp(theme.panel, Color.White, .20f), theme.panel, theme.dusk))).heightIn(min = 52.dp).padding(10.dp),
             contentAlignment = Alignment.Center) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (art != null) Image(art, null, Modifier.size(42.dp), contentScale = ContentScale.Crop)
@@ -138,13 +140,13 @@ private fun RaisedAction(title: String, theme: FilmTheme, modifier: Modifier = M
 @Composable
 private fun GameTile(art: ImageBitmap, title: String, description: String, accent: Color, theme: FilmTheme, modifier: Modifier, open: () -> Unit) {
     val tint = if (theme == FilmTheme.FILM_CITY) accent else theme.panel
-    Card(onClick = open, modifier = modifier.fillMaxHeight().border(2.dp, theme.trim, RoundedCornerShape(18.dp)),
+    Card(onClick = open, modifier = modifier.fillMaxHeight().border(3.dp, Brush.verticalGradient(listOf(Color(0xFFFFF0BB), theme.trim, Color(0xFF8F581F))), RoundedCornerShape(18.dp)),
         shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 8.dp, pressedElevation = 1.dp)) {
-        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(tint, theme.dusk))).heightIn(min = 128.dp).fillMaxHeight().padding(6.dp),
+        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(lerp(tint, Color.White, .20f), tint, theme.dusk))).heightIn(min = 128.dp).fillMaxHeight().padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Image(art, null, Modifier.fillMaxWidth().height(66.dp), contentScale = ContentScale.Crop)
+            Image(art, null, Modifier.fillMaxWidth().height(66.dp).clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
             Text(title, color = Color.White, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleMedium)
+                style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 3.dp))
             Text(description, color = Color(0xFFFFF0CF), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
     }

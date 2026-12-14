@@ -11,6 +11,13 @@ DRAWABLES = ROOT / "app/src/main/res/drawable-nodpi"
 EXPECTED = {
     ASSETS / "film-city-auction-atlas.webp": (1440, 810),
     ASSETS / "film-city-quiz-atlas.webp": (1440, 810),
+    ASSETS / "film-city-industry-tollywood.webp": (320, 320),
+    ASSETS / "film-city-industry-bollywood.webp": (320, 320),
+    ASSETS / "film-city-industry-hollywood.webp": (320, 320),
+    ASSETS / "film-city-industry-kollywood.webp": (320, 320),
+    ASSETS / "film-city-industry-mollywood.webp": (320, 320),
+    ASSETS / "film-city-industry-sandalwood.webp": (320, 320),
+    ASSETS / "film-city-industry-mix.webp": (320, 320),
     DRAWABLES / "film_city_empire_campus.webp": (1280, 720),
     DRAWABLES / "film_city_launcher_atlas.webp": (1152, 768),
 }

@@ -55,3 +55,54 @@
  content:"";display:block;width:100%;aspect-ratio:5.33;border:1px solid var(--auction-gold);border-radius:10px;box-sizing:border-box;margin-bottom:9px;
  background:url("film-city-auction-atlas.webp") 50% 0% / 100% 300% no-repeat
 }
+
+/* Compact phone-first setup; the scene appears once, controls remain above the fold where possible. */
+body:has(#welcomeStep) header,body:has(#settingsPage) header{
+ padding:12px 16px!important;min-height:0!important;
+}
+body:has(#welcomeStep) header h1,body:has(#settingsPage) header h1{font-size:clamp(22px,5.5vw,28px);line-height:1.15;margin:4px 0}
+body:has(#welcomeStep) header .eyebrow{font-size:10px}
+body:has(#welcomeStep) header p{font-size:13px;margin:4px 0;line-height:1.3}
+body:has(#welcomeStep:not([hidden])) header{min-height:108px!important}
+body:has(#welcomeStep[hidden]) header p,body:has(#welcomeStep[hidden]) header .eyebrow{display:none}
+body:has(#welcomeStep) header .cinema-audio,body:has(#settingsPage) header .cinema-audio{margin:6px 0 0;padding:5px 10px}
+body:has(#welcomeStep) main{padding:10px 12px 18px}
+body:has(#welcomeStep) .welcome-settings{margin:0 0 6px}
+body:has(#welcomeStep) .welcome-settings>summary{padding:6px 10px}
+body:has(#welcomeStep) .onboard-panel{margin:6px auto 14px}
+body:has(#welcomeStep) .onboard-panel h2{font-size:clamp(22px,5.6vw,29px);margin:5px 0}
+body:has(#welcomeStep) .onboard-panel>p{margin:5px 0 10px;font-size:14px;line-height:1.35}
+#welcomeStep::before,#settingsPage::before,#namesPage::before{display:none}
+body:has(#welcomeStep) .onboard-how{margin:12px 0;gap:7px}
+body:has(#welcomeStep) .onboard-how>div{padding:8px 5px;background:linear-gradient(#41315c,#20172e);border-color:#e4b868}
+body:has(#welcomeStep) .tutorial-action{margin:8px 0;padding:9px}
+body:has(#welcomeStep) #welcomeNext{width:100%;min-height:46px}
+body:has(#welcomeStep) .player-label{margin:10px 0}
+body:has(#welcomeStep) .player-names{gap:7px}
+body:has(#welcomeStep) .player-label select,body:has(#welcomeStep) .player-names input{margin-top:4px;padding:9px;min-height:44px}
+body:has(#welcomeStep) .onboard-actions{align-items:center;margin-top:10px}
+body:has(#welcomeStep) .note{margin:12px 0;font-size:12px;line-height:1.35}
+body:has(#welcomeStep) .industry-grid{gap:8px}
+body:has(#welcomeStep) .industry-card{
+ min-height:108px;padding:0;position:relative;display:flex;justify-content:flex-end;align-items:stretch;text-align:center;
+ background:linear-gradient(180deg,#ffffff22,transparent),var(--shade2)!important;border:2px solid #eac477!important;
+ box-shadow:inset 0 1px #ffeabc,0 4px #6a4327,0 7px 12px #0005;border-radius:13px;overflow:hidden
+}
+body:has(#welcomeStep) .industry-card::before{
+ position:relative;inset:auto;display:block;flex:none;width:100%;height:68px;border:0;border-radius:0;box-shadow:none;z-index:0;
+ background-image:var(--industry-art);background-size:cover;background-position:center 45%
+}
+body:has(#welcomeStep) .industry-card::after{display:none}
+body:has(#welcomeStep) .industry-card h2{font-size:clamp(16px,4.2vw,20px);line-height:1.12;color:white;margin:5px 4px 2px}
+body:has(#welcomeStep) .industry-card p{font-size:11px;line-height:1.1;color:#ffe9c7;margin:0 4px 7px}
+body:has(#welcomeStep) .industry-card :is(.industry-icon,.industry-kicker,.industry-action){display:none!important}
+body:has(#welcomeStep) .industry-card.industry-mix{min-height:104px;grid-column:1/-1}
+body:has(#welcomeStep) .industry-card.industry-mix::before{height:58px;background-position:center 47%}
+body:has(#welcomeStep) .industry-card:active{transform:translateY(2px);box-shadow:inset 0 2px #0004,0 1px #6a4327}
+.industry-tollywood{--industry-art:url("film-city-industry-tollywood.webp")}
+.industry-bollywood{--industry-art:url("film-city-industry-bollywood.webp")}
+.industry-hollywood{--industry-art:url("film-city-industry-hollywood.webp")}
+.industry-kollywood{--industry-art:url("film-city-industry-kollywood.webp")}
+.industry-mollywood{--industry-art:url("film-city-industry-mollywood.webp")}
+.industry-sandalwood{--industry-art:url("film-city-industry-sandalwood.webp")}
+.industry-mix{--industry-art:url("film-city-industry-mix.webp")}

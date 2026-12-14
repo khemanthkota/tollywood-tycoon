@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 
 internal val EmpireMint = Color(0xFF7FE0C0)
 internal val EmpireCoral = Color(0xFFFFA19E)
@@ -82,16 +83,34 @@ internal fun EmpireMetric(label: String, value: String, accent: Color, modifier:
 
 @Composable
 internal fun EmpireActionButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    EmpireRaisedButton(label, onClick, modifier, green = label == "Start / resume production")
+}
+
+@Composable
+private fun EmpireRaisedButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    enabled: Boolean = true, green: Boolean = false) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale = if (LocalEmpireReducedMotion.current) null else {
+    val scale = if (LocalEmpireReducedMotion.current) null else
         animateFloatAsState(if (pressed) .975f else 1f, label = "Primary action press")
+    val colors = when {
+        !enabled -> listOf(Color(0xFF514D56), Color(0xFF35313B))
+        green -> listOf(Color(0xFF359A62), Color(0xFF17633F), Color(0xFF103D29))
+        else -> listOf(Color(0xFFFFE8AD), Color(0xFFF6CC77), Color(0xFFDDA552))
     }
-    Button(onClick = onClick, interactionSource = interaction,
+    val ink = if (!enabled || green) Color.White else Color(0xFF382207)
+    val shape = RoundedCornerShape(13.dp)
+    Button(onClick = onClick, enabled = enabled, interactionSource = interaction,
         modifier = modifier.heightIn(min = 50.dp).graphicsLayer { scaleX = scale?.value ?: 1f; scaleY = scaleX },
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp, pressedElevation = 1.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .8f))) {
-        Text(label)
+        shape = shape, contentPadding = PaddingValues(0.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent,
+            contentColor = ink, disabledContentColor = ink),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 7.dp, pressedElevation = 1.dp),
+        border = BorderStroke(2.dp, if (enabled) Color(0xFFFFD98E) else Color(0xFF817883))) {
+        Box(Modifier.weight(1f, fill = true).background(Brush.verticalGradient(colors), shape).padding(horizontal = 18.dp, vertical = 13.dp),
+            contentAlignment = Alignment.Center) {
+            Text(label, color = ink, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -105,10 +124,7 @@ internal fun EmpireGameplayAction(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f, fill = false)) {
-            if (emphasized) Button(onClick = onClick, enabled = enabled,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF17633F), contentColor = Color.White),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp, pressedElevation = 1.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .65f))) { Text(label) }
+            if (emphasized) EmpireRaisedButton(label, onClick, enabled = enabled, green = true)
             else OutlinedButton(onClick = onClick, enabled = enabled) { Text(label) }
         }
         EmpireHelpIcon(label, explanation)
