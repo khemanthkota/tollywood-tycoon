@@ -92,7 +92,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                     }
                                 }
                                 CampusScene(draft, Modifier.fillMaxWidth().height(92.dp))
-                                Text("Preview. This changes the main menu only in this development build.")
+                                Text("Preview. Theme applies to the main menu and supported bundled game pages. Cinema Empire and external TV devices are not yet themed.")
                             }
                         }, confirmButton = {
                             TextButton(onClick = { theme = draft; prefs.edit().putString("theme", draft.name).apply(); settings = false }) { Text("Apply theme") }
