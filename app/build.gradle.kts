@@ -18,6 +18,7 @@ android {
 
     defaultConfig {
         applicationId = "com.cinematycoonbid.game"
+        manifestPlaceholders["cinemaAppLabel"] = "@string/app_name"
         minSdk = 24
         // Keep LAN parties working on Android 17 while meeting Play's API 36 update requirement.
         targetSdk = 36
@@ -29,7 +30,10 @@ android {
 
     buildTypes {
         debug {
-            if (sideBySideDebug) applicationIdSuffix = ".qa"
+            if (sideBySideDebug) {
+                applicationIdSuffix = ".qa"
+                manifestPlaceholders["cinemaAppLabel"] = "Cinema Tycoon Bid QA"
+            }
         }
         release {
             optimization {
