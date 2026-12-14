@@ -4,7 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Canvas
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -15,11 +17,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +46,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
         val prefs = getSharedPreferences("cinema_visual_preferences", MODE_PRIVATE)
         setContent {
             CinemaBidTheme {
+                val art = rememberLauncherArt()
                 var theme by remember { mutableStateOf(FilmTheme.fromStored(prefs.getString("theme", null))) }
                 var settings by remember { mutableStateOf(false) }
                 var help by remember { mutableStateOf(false) }
@@ -59,18 +63,18 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                     ) {
                         Text("CINEMA TYCOON BID", color = Color(0xFFFFE3A0), style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-                        CampusScene(theme, Modifier.fillMaxWidth().height(126.dp))
+                        CampusScene(art[0], theme, Modifier.fillMaxWidth().height(126.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            GameTile("🔨", "Cinema Auction", "Bid for stars", Color(0xFFC66B16), theme, Modifier.weight(1f)) { legacy("index.html") }
-                            GameTile("🎬", "Cinema Empire", "Build your studio", Color(0xFF6B359B), theme, Modifier.weight(1f)) {
+                            GameTile(art[1], "Cinema Auction", "Bid for stars", Color(0xFFC66B16), theme, Modifier.weight(1f)) { legacy("index.html") }
+                            GameTile(art[2], "Cinema Empire", "Build your studio", Color(0xFF6B359B), theme, Modifier.weight(1f)) {
                                 startActivity(Intent(this@CombinedGameSelectionActivity, CombinedEmpireActivity::class.java))
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            GameTile("❓", "Trivia Break", "Test your movie IQ", Color(0xFF087F87), theme, Modifier.weight(1f)) { legacy("trivia.html") }
-                            GameTile("🎭", "Cinema Codewords", "Give clues. Guess words.", Color(0xFFAC465F), theme, Modifier.weight(1f)) { legacy("cinema-codewords.html") }
+                            GameTile(art[3], "Trivia Break", "Test your movie IQ", Color(0xFF087F87), theme, Modifier.weight(1f)) { legacy("trivia.html") }
+                            GameTile(art[4], "Cinema Codewords", "Give clues. Guess words.", Color(0xFFAC465F), theme, Modifier.weight(1f)) { legacy("cinema-codewords.html") }
                         }
-                        RaisedAction("📺  TV & LAN PARTY PLAY", theme, Modifier.fillMaxWidth()) { legacy("party-modes.html") }
+                        RaisedAction("TV & LAN PARTY PLAY", theme, Modifier.fillMaxWidth(), art[5]) { legacy("party-modes.html") }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RaisedAction("How to play", theme, Modifier.weight(1f)) { help = true }
                             RaisedAction("Settings", theme, Modifier.weight(1f)) { draft = theme; draftLighting = lighting; settings = true }
@@ -93,7 +97,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                         }
                                     }
                                 }
-                                CampusScene(draft, Modifier.fillMaxWidth().height(92.dp))
+                                CampusScene(art[0], draft, Modifier.fillMaxWidth().height(92.dp))
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Dynamic lighting", Modifier.weight(1f))
                                     Switch(checked = draftLighting, onCheckedChange = { draftLighting = it })
@@ -118,24 +122,27 @@ class CombinedGameSelectionActivity : ComponentActivity() {
 }
 
 @Composable
-private fun RaisedAction(title: String, theme: FilmTheme, modifier: Modifier = Modifier, open: () -> Unit) {
+private fun RaisedAction(title: String, theme: FilmTheme, modifier: Modifier = Modifier, art: ImageBitmap? = null, open: () -> Unit) {
     Card(onClick = open, modifier = modifier.border(2.dp, theme.trim, RoundedCornerShape(14.dp)),
         shape = RoundedCornerShape(14.dp), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp, pressedElevation = 1.dp)) {
         Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(theme.panel, theme.dusk))).heightIn(min = 52.dp).padding(10.dp),
             contentAlignment = Alignment.Center) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (art != null) Image(art, null, Modifier.size(42.dp), contentScale = ContentScale.Crop)
+                Text(title, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            }
         }
     }
 }
 
 @Composable
-private fun GameTile(icon: String, title: String, description: String, accent: Color, theme: FilmTheme, modifier: Modifier, open: () -> Unit) {
+private fun GameTile(art: ImageBitmap, title: String, description: String, accent: Color, theme: FilmTheme, modifier: Modifier, open: () -> Unit) {
     val tint = if (theme == FilmTheme.FILM_CITY) accent else theme.panel
     Card(onClick = open, modifier = modifier.border(2.dp, theme.trim, RoundedCornerShape(18.dp)),
         shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 8.dp, pressedElevation = 1.dp)) {
-        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(tint, theme.dusk))).heightIn(min = 126.dp).padding(9.dp),
+        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(tint, theme.dusk))).heightIn(min = 138.dp).padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(icon, style = MaterialTheme.typography.displaySmall)
+            Image(art, null, Modifier.fillMaxWidth().height(76.dp), contentScale = ContentScale.Crop)
             Text(title, color = Color.White, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium)
             Text(description, color = Color(0xFFFFF0CF), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
@@ -144,27 +151,24 @@ private fun GameTile(icon: String, title: String, description: String, accent: C
 }
 
 @Composable
-private fun CampusScene(theme: FilmTheme, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val w = size.width
-        val h = size.height
-        drawRect(Brush.verticalGradient(listOf(theme.sky, theme.dusk)))
-        drawCircle(theme.trim.copy(alpha = .65f), h * .15f, Offset(w * .82f, h * .20f))
-        drawRect(theme.dusk, Offset(0f, h * .78f), Size(w, h * .22f))
-        for (i in 0..4) {
-            val x = w * (.025f + i * .198f)
-            val y = h * (if (i == 2) .25f else .43f)
-            val bw = w * .17f
-            val bh = h * .76f - y
-            val front = if (i == 2) theme.trim else Color(0xFFDEB77D)
-            drawRect(front, Offset(x, y), Size(bw, bh))
-            val roof = Path().apply { moveTo(x, y); lineTo(x + bw * .5f, y - h * .12f); lineTo(x + bw, y); close() }
-            drawPath(roof, theme.panel)
-            drawRect(theme.panel, Offset(x + bw * .29f, y + bh * .45f), Size(bw * .42f, bh * .55f))
-            drawRect(Color(0xFFFFEED0), Offset(x + bw * .14f, y + bh * .17f), Size(bw * .20f, bh * .15f))
-            drawRect(Color(0xFFFFEED0), Offset(x + bw * .66f, y + bh * .17f), Size(bw * .20f, bh * .15f))
+private fun rememberLauncherArt(): List<ImageBitmap> {
+    val resources = LocalContext.current.resources
+    return remember(resources) {
+        val sheet = BitmapFactory.decodeResource(resources, R.drawable.film_city_launcher_atlas)
+        val tileWidth = sheet.width / 3
+        val tileHeight = sheet.height / 2
+        List(6) { i ->
+            Bitmap.createBitmap(sheet, (i % 3) * tileWidth, (i / 3) * tileHeight, tileWidth, tileHeight).asImageBitmap()
+        }.also { sheet.recycle() }
+    }
+}
+
+@Composable
+private fun CampusScene(art: ImageBitmap, theme: FilmTheme, modifier: Modifier = Modifier) {
+    Box(modifier.border(2.dp, theme.trim, RoundedCornerShape(14.dp))) {
+        Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (theme != FilmTheme.FILM_CITY) {
+            Box(Modifier.fillMaxSize().background(theme.panel.copy(alpha = .28f)))
         }
-        val road = Path().apply { moveTo(w*.43f,h*.78f); lineTo(w*.57f,h*.78f); lineTo(w*.72f,h); lineTo(w*.28f,h); close() }
-        drawPath(road, Color(0xFF76717D))
     }
 }
