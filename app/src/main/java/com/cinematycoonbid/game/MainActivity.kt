@@ -183,7 +183,8 @@ class MainActivity : ComponentActivity() {
                 val prefs = getSharedPreferences("cinema_visual_preferences", MODE_PRIVATE)
                 val selected = prefs.getString("theme", "FILM_CITY") ?: "FILM_CITY"
                 val theme = if (selected in setOf("FILM_CITY", "ROYAL", "RED_CARPET", "MODERN")) selected else "FILM_CITY"
-                view.evaluateJavascript("document.documentElement.dataset.cinemaTheme=" + JSONObject.quote(theme), null)
+                val lighting = prefs.getBoolean("dynamic_lighting", true)
+                view.evaluateJavascript("document.documentElement.dataset.cinemaTheme=" + JSONObject.quote(theme) + ";document.documentElement.dataset.cinemaLighting=" + JSONObject.quote(if (lighting) "on" else "off"), null)
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
