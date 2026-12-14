@@ -106,3 +106,30 @@ body:has(#welcomeStep) .industry-card:active{transform:translateY(2px);box-shado
 .industry-mollywood{--industry-art:url("film-city-industry-mollywood.webp")}
 .industry-sandalwood{--industry-art:url("film-city-industry-sandalwood.webp")}
 .industry-mix{--industry-art:url("film-city-industry-mix.webp")}
+
+/* Live stage: prioritize the portrait, price, timer and bidders. */
+:root[data-cinema-theme] body:has(#auctionPage:not([hidden])) header{
+ min-height:0!important;padding:7px 12px!important;
+ background:linear-gradient(90deg,#1a1229ec,#28192b95),url("film-city-auction-atlas.webp") 50% 0% / 100% 300% no-repeat!important;
+}
+body:has(#auctionPage:not([hidden])) header h1{font-size:19px;margin:0 0 4px;line-height:1.15}
+body:has(#auctionPage:not([hidden])) header .trivia-link{margin:2px 5px 2px 0;padding:5px 9px;font-size:12px}
+body:has(#auctionPage:not([hidden])) header .cinema-audio{padding:5px 10px;margin:4px 0 0}
+body:has(#auctionPage:not([hidden])) main{padding:6px 10px 40px}
+#auctionPage .auction-stage{padding:9px;background:linear-gradient(145deg,#271538,#17182b 55%,#2a163c)!important;border:2px solid var(--auction-gold)!important}
+#auctionPage .auction-heading{gap:7px;margin:0 0 4px}#auctionPage .auction-heading svg{width:30px;height:30px}#auctionPage .auction-heading h2{font-size:19px}
+#auctionPage .mode-badge{font-size:10px;padding:4px 7px}#auctionPage #manualSelectionPanel:has(#manualSelection[hidden]){display:none}
+#auctionPage #profileFeature .featured{margin:7px 0;padding:8px;display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center;border:2px solid var(--auction-gold);background:linear-gradient(90deg,#18162bcb,#301b42f0),url("film-city-auction-atlas.webp") 50% 0% / 100% 300% no-repeat;box-shadow:inset 0 1px #fff4,0 4px 10px #0006}
+#auctionPage #profileFeature .portrait{width:84px;height:110px;border:2px solid var(--auction-gold);border-radius:10px;box-shadow:0 2px 7px #0007}
+#auctionPage #profileFeature .profile-copy b{font-size:clamp(16px,4.9vw,23px);color:#fff1c3}#auctionPage #profileFeature .profile-copy p{font-size:12px;line-height:1.25;margin:4px 0}#auctionPage #profileFeature .profile-copy a{font-size:11px}
+#auctionPage #choosePhoto{min-height:32px;padding:4px 9px;margin:0 0 3px}
+#auctionPage #auctionIntro{margin:4px 0}#auctionPage #auctionIntro #introStart{min-height:42px;font-weight:800;background:linear-gradient(#267f53,#145034);border-color:var(--auction-gold);color:white}
+#auctionPage #auctionTimerPanel{padding:7px 9px!important;margin:6px 0!important}#auctionPage #auctionTimerPanel .toolbar{gap:6px}#auctionPage #auctionTimerPanel button{min-height:34px;padding:5px 8px;font-size:12px}#auctionPage #auctionTimerPanel .compact-tools{margin:3px 0}
+#auctionPage #highestBidder{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;margin:6px 0;padding:9px 11px;border:2px solid var(--auction-gold);background:linear-gradient(145deg,#69395c,#2e1937);box-shadow:inset 0 1px #fff5,0 4px #0006}
+#auctionPage #highestBidder .bid-status-kicker{font-size:12px;font-weight:700;color:#ffe0a0}#auctionPage #highestBidder strong{grid-column:2;grid-row:1/3;color:#fff1b9;font-size:clamp(19px,5vw,27px);text-align:right}#auctionPage #highestBidder span:last-child{font-size:13px;color:white;overflow-wrap:anywhere}
+#auctionPage #quickBidders .bid-player{border:2px solid #f3c477;box-shadow:inset 0 1px #fff6,0 4px #0009;min-height:76px;border-radius:12px}#auctionPage #quickBidders .bid-player strong{font-size:clamp(15px,4.1vw,19px)}
+#auctionPage .bid-instruction{margin:8px 0 5px}#auctionPage #surprisePanel{margin:10px 0 0;padding:6px 0;border-top:1px solid #b98a5266;border-bottom:0}#auctionPage #surprisePanel .page-nav button{min-height:42px}
+#auctionPage #auctionDetail{margin-top:8px;padding:8px;border:1px solid #8f6f8d;border-radius:10px;background:#211a2c}
+#auctionPage #closeAuction{background:linear-gradient(#bd801e,#7e3b10);border:2px solid var(--auction-gold);color:white;font-weight:800}
+#auctionPage #rosterDetails,#auctionPage .purchase-inspector{margin:8px 0}#auctionPage #mysteryCard{min-height:100px}
+@media(max-width:350px){#auctionPage #profileFeature .featured{grid-template-columns:70px minmax(0,1fr)}#auctionPage #profileFeature .portrait{width:70px;height:90px}}
