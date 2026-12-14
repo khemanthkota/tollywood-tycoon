@@ -1,0 +1,56 @@
+/* Shared LAN/TV visuals; never derives style from secret key or undisclosed answer. */
+:root{--lan-gold:#f4c778;--lan-sky:#176b9b;--lan-dusk:#211735}
+:root[data-cinema-theme="ROYAL"]{--lan-gold:#ecd18b;--lan-sky:#48392a;--lan-dusk:#100d18}
+:root[data-cinema-theme="RED_CARPET"]{--lan-gold:#ffc887;--lan-sky:#80263e;--lan-dusk:#280c22}
+:root[data-cinema-theme="MODERN"]{--lan-gold:#bcefff;--lan-sky:#216b80;--lan-dusk:#142b45}
+body[data-lan-visual]{background:radial-gradient(ellipse at top,var(--lan-sky),var(--lan-dusk) 70%) fixed;min-height:100vh}
+[data-lan-visual] button:not(:disabled){box-shadow:inset 0 1px #ffffff40,0 3px 0 #0007;transition:transform .13s,box-shadow .13s}
+[data-lan-visual] button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 4px #0005}
+[data-lan-visual] button:focus-visible,[data-lan-visual] a:focus-visible{outline:3px solid #ffe4a3;outline-offset:3px}
+[data-lan-visual="auction"] #setup::before,[data-lan-visual="menu"] main>section::before,[data-lan-visual="trivia"] #setup::before,[data-lan-visual="codewords"] #setup::before{
+ content:"";display:block;width:100%;aspect-ratio:5.33;margin-bottom:14px;border:1px solid var(--lan-gold);border-radius:12px;box-sizing:border-box;
+ background:url("film-city-auction-atlas.png") 50% 0% / 100% 300% no-repeat
+}
+[data-lan-visual="menu"] main>section::before{background-position:50% 50%}
+[data-lan-visual="trivia"] #setup::before,[data-lan-visual="codewords"] #setup::before{aspect-ratio:3.55;background-image:url("film-city-quiz-atlas.png");background-size:100% 200%}
+[data-lan-visual="codewords"] #setup::before{background-position:50% 100%}
+[data-lan-visual="menu"] .party-game,[data-lan-visual="auction"] .card,[data-lan-visual="trivia"] .panel,[data-lan-visual="codewords"] .panel{
+ border-color:var(--lan-gold);border-radius:16px;box-shadow:0 6px 14px #0004
+}
+[data-lan-visual="menu"] .party-game{background:linear-gradient(135deg,#302748,#171e36);padding:18px;box-shadow:inset 0 1px #fff3,0 4px #0005}
+[data-lan-visual="auction"] #bid,[data-lan-visual="trivia"] #next,[data-lan-visual="auction"] #startGame{
+ width:100%;min-height:55px;border:2px solid var(--lan-gold);background:linear-gradient(#d68b27,#a14313);color:white;font-size:1.1rem;font-weight:800
+}
+[data-lan-visual="auction"] #high{font-size:clamp(1.2rem,4vw,1.8rem);font-weight:800;color:#ffe1a0}
+[data-lan-visual="auction"] #clock,[data-lan-visual="trivia"] #countdown{font-variant-numeric:tabular-nums;font-weight:800;color:#ffe3aa}
+[data-lan-visual="trivia"] #answers button:not(.chosen):not(.correct):not(.wrong){background:linear-gradient(#247d8d,#173a50);border-color:var(--lan-gold);color:#fff}
+[data-lan-visual="codewords"] .tile{border-radius:8px;box-shadow:inset 0 1px #fff5,0 2px #0007}
+[data-lan-visual="codewords"] #end{background:linear-gradient(#a83b51,#661d30);border-color:var(--lan-gold);color:#fff;font-weight:800}
+[data-lan-visual="codewords"] #clueEntry{border:1px solid var(--lan-gold);border-radius:12px;padding:10px}
+[data-lan-visual="codewords"] #sendClue{background:linear-gradient(#26834a,#14552e);color:#fff;border-color:var(--lan-gold)}
+/* Landscape display: use the art as a dimmed backdrop, never displace QR or control targets. */
+[data-lan-visual="tv"] #tvLobby{
+ background:linear-gradient(100deg,#161125ed,#191d32d9),url("film-city-auction-atlas.png") 50% 50% / 100% 300% no-repeat;
+ border:2px solid var(--lan-gold)
+}
+[data-lan-visual="tv"] .bidhero{
+ background:linear-gradient(100deg,#151024dd,#211525bb),url("film-city-auction-atlas.png") 50% 0% / 100% 300% no-repeat;
+ border:2px solid var(--lan-gold)
+}
+[data-lan-visual="tv"] #bid{color:#ffe1a0;text-shadow:0 3px 4px #0009;font-variant-numeric:tabular-nums}
+[data-lan-visual="tv"] #clock{color:#fff2cc;font-weight:800;padding:10px 14px;border-radius:12px;background:#191428c9}
+[data-lan-visual="tv"] #clock.clockUrgent{color:#ffba96;border:1px solid #ffa876}
+[data-lan-visual="tv"] .bidhero:has(.clockUrgent){box-shadow:0 0 32px #ff9c4a80}
+[data-lan-visual="tv"] #triviaView{
+ background:linear-gradient(120deg,#171029df,#12283ddd),url("film-city-quiz-atlas.png") 50% 0% / 100% 200% no-repeat;
+ padding:clamp(12px,2vw,32px);border:2px solid var(--lan-gold);border-radius:20px
+}
+[data-lan-visual="tv"] .triviaoption:not(.correct){background:linear-gradient(150deg,#214d78,#251b43);border-color:var(--lan-gold)}
+[data-lan-visual="tv"] .board{
+ background:linear-gradient(120deg,#171126e6,#23344ae6),url("film-city-quiz-atlas.png") 50% 100% / 100% 200% no-repeat;
+ border-color:var(--lan-gold)
+}
+[data-lan-visual="tv"] .tile{box-shadow:inset 0 1px #fff5,0 2px #0007}
+[data-lan-visual="tv"] .player{border-color:var(--lan-gold);box-shadow:0 2px #0005}
+@media(prefers-reduced-motion:reduce){[data-lan-visual] button{transition:none!important}}
+:root[data-cinema-reduced-motion] [data-lan-visual] button{transition:none!important}
