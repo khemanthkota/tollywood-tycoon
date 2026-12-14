@@ -44,3 +44,14 @@
 :root[data-cinema-lighting="on"]:has(#auctionCelebration:not([hidden]):not(.unsold-celebration)) body::after{opacity:1}
 @media(prefers-reduced-motion:reduce){#auctionTimerPanel{transition:none}}
 :root[data-cinema-reduced-motion] #auctionTimerPanel{transition:none}
+
+/* Scene art remains visible during setup and live play, not just onboarding. */
+:root[data-cinema-theme] body:has(#settingsPage) header,
+:root[data-cinema-theme] body:has(#welcomeStep) header{
+ background:linear-gradient(100deg,#171025ef 5%,#17102566 100%),url("film-city-auction-atlas.webp") 50% 0% / 100% 300% no-repeat!important;
+ min-height:132px;border-bottom:2px solid var(--auction-gold)
+}
+#settingsPage::before,#namesPage::before{
+ content:"";display:block;width:100%;aspect-ratio:5.33;border:1px solid var(--auction-gold);border-radius:10px;box-sizing:border-box;margin-bottom:9px;
+ background:url("film-city-auction-atlas.webp") 50% 0% / 100% 300% no-repeat
+}
