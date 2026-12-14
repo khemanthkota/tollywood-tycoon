@@ -54,3 +54,8 @@ body[data-lan-visual]{background:radial-gradient(ellipse at top,var(--lan-sky),v
 [data-lan-visual="tv"] .player{border-color:var(--lan-gold);box-shadow:0 2px #0005}
 @media(prefers-reduced-motion:reduce){[data-lan-visual] button{transition:none!important}}
 :root[data-cinema-reduced-motion] [data-lan-visual] button{transition:none!important}
+
+[data-lan-visual="tv"] #setup{
+ background:linear-gradient(105deg,#19152bee,#19152bbb),url("film-city-auction-atlas.webp") 50% 50% / 100% 300% no-repeat;
+ border:2px solid var(--lan-gold);box-shadow:0 12px 40px #0007
+}
