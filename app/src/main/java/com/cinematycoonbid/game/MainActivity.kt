@@ -177,6 +177,15 @@ class MainActivity : ComponentActivity() {
                 lastGameUrl = bundledGameUrl(url) ?: lastGameUrl
             }
 
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                if (bundledGameUrl(url) == null) return
+                val prefs = getSharedPreferences("cinema_visual_preferences", MODE_PRIVATE)
+                val selected = prefs.getString("theme", "FILM_CITY") ?: "FILM_CITY"
+                val theme = if (selected in setOf("FILM_CITY", "ROYAL", "RED_CARPET", "MODERN")) selected else "FILM_CITY"
+                view.evaluateJavascript("document.documentElement.dataset.cinemaTheme=" + JSONObject.quote(theme), null)
+            }
+
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 rendererGone = true
                 (view.parent as? android.view.ViewGroup)?.removeView(view)
