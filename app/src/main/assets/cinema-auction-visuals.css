@@ -5,7 +5,7 @@
 :root[data-cinema-theme="MODERN"]{--auction-ink:#16304a;--auction-stage:#13768c;--auction-gold:#bcefff}
 .auction-art::before,#welcomeStep::before,#mysteryCard::before,#moviesPage>section:first-child::before,#resultsPage>section::before{
  content:"";display:block;width:100%;aspect-ratio:5.33;border:1px solid var(--auction-gold);border-radius:12px;box-sizing:border-box;margin:0 auto 12px;
- background-image:url("film-city-auction-atlas.png");background-size:100% 300%;background-repeat:no-repeat;background-position:50% 0%;box-shadow:0 4px 10px #0006;
+ background-image:url("film-city-auction-atlas.webp");background-size:100% 300%;background-repeat:no-repeat;background-position:50% 0%;box-shadow:0 4px 10px #0006;
 }
 #moviesPage>section:first-child::before{background-position:50% 50%}
 #resultsPage>section::before{background-position:50% 100%}

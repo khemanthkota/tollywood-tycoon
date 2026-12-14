@@ -5,7 +5,7 @@
 :root[data-cinema-theme="MODERN"]{--party-frame:#bcefff;--party-dark:#182a43;--party-teal:#1e7486;--party-purple:#285172}
 [data-party-visual="trivia"] #setup::before,[data-party-visual="trivia"] #finish::before,[data-party-visual="codewords"] #setup::before{
  content:"";display:block;width:100%;aspect-ratio:3.55;box-sizing:border-box;border:1px solid var(--party-frame);border-radius:14px;margin-bottom:14px;
- background:url("film-city-quiz-atlas.png") 50% 0% / 100% 200% no-repeat;box-shadow:0 4px 12px #0006
+ background:url("film-city-quiz-atlas.webp") 50% 0% / 100% 200% no-repeat;box-shadow:0 4px 12px #0006
 }
 [data-party-visual="codewords"] #setup::before{background-position:50% 100%}
 [data-party-visual] #setup,[data-party-visual] #play,[data-party-visual] #finish{
