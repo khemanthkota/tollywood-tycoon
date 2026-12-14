@@ -54,6 +54,8 @@ try:
         page.locator("#new").click()
         expect(page.locator("#board .tile")).to_have_count(25)
         expect(page.locator("#board .tile.red, #board .tile.blue, #board .tile.assassin")).to_have_count(0)
+        # A captain must explicitly confirm the screen is private; Playwright otherwise dismisses it.
+        page.once("dialog", lambda dialog: dialog.accept() if dialog.type == "confirm" and "hidden from guessers" in dialog.message else dialog.dismiss())
         page.locator("#captain").click()
         expect(page.locator("#keyNotice")).to_be_visible()
         expect(page.locator("#board .tile.assassin")).to_have_count(1)
