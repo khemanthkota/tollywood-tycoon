@@ -40,3 +40,15 @@
 :root[data-cinema-lighting="on"]:has([data-party-visual="codewords"] #play:not(.hide)[data-team="blue"]) body::after{background:radial-gradient(ellipse at top,#4195e999,transparent 70%);opacity:.8}
 @media(prefers-reduced-motion:reduce){[data-party-visual="trivia"] .meter>div{transition:none}}
 :root[data-cinema-reduced-motion] [data-party-visual="trivia"] .meter>div{transition:none!important}
+
+/* Keep the illustrated scenes present while the player answers or guesses. */
+:root[data-cinema-theme] body[data-party-visual="trivia"] header{
+ background:linear-gradient(100deg,#1a103ce8,#1b25424d),url("film-city-quiz-atlas.webp") 50% 0% / 100% 200% no-repeat!important;
+ min-height:134px;border-bottom:2px solid var(--party-frame)
+}
+[data-party-visual="codewords"] main>h1{
+ background:linear-gradient(100deg,#1c1636ed,#1c163666),url("film-city-quiz-atlas.webp") 50% 100% / 100% 200% no-repeat;
+ padding:16px 10px;border:1px solid var(--party-frame);border-radius:13px;margin:8px 0;min-height:76px
+}
+[data-party-visual="codewords"] .tile{overflow-wrap:anywhere;font-size:clamp(10px,2.9vw,17px)}
+[data-party-visual="trivia"] #play{background:linear-gradient(150deg,var(--party-dark),#171522)}
