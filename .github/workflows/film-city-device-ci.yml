@@ -9,6 +9,14 @@ jobs:
   device:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: launcher
+            test_class: com.khemanthkota.tollywoodtycoon.FilmCityLauncherTest
+          - suite: empire
+            test_class: com.khemanthkota.tollywoodtycoon.empire.EmpireGameplayTest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -29,7 +37,7 @@ jobs:
           target: google_apis
           disable-animations: true
           script: >-
-            bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.khemanthkota.tollywoodtycoon.FilmCityLauncherTest,com.khemanthkota.tollywoodtycoon.empire.EmpireGameplayTest --stacktrace;
+            bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=${{ matrix.test_class }} --stacktrace;
             result=$?;
             mkdir -p app/build/film-city-screenshots app/build/empire-screenshots;
             adb pull /data/local/tmp/film-city-screenshots/. app/build/film-city-screenshots/ || true;
@@ -38,7 +46,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: film-city-device-results
+          name: film-city-device-results-${{ matrix.suite }}
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/

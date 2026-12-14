@@ -58,21 +58,21 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                         Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
                             .background(Brush.verticalGradient(listOf(theme.sky, theme.dusk)))
                             .verticalScroll(rememberScrollState()).padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("CINEMA TYCOON BID", color = Color(0xFFFFE3A0), style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
-                        CampusScene(art[0], theme, Modifier.fillMaxWidth().height(126.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CampusScene(art[0], theme, Modifier.fillMaxWidth().height(100.dp))
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             GameTile(art[1], "Cinema Auction", "Bid for stars", Color(0xFFC66B16), theme, Modifier.weight(1f)) { legacy("index.html") }
                             GameTile(art[2], "Cinema Empire", "Build your studio", Color(0xFF6B359B), theme, Modifier.weight(1f)) {
                                 startActivity(Intent(this@CombinedGameSelectionActivity, CombinedEmpireActivity::class.java))
                             }
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             GameTile(art[3], "Trivia Break", "Test your movie IQ", Color(0xFF087F87), theme, Modifier.weight(1f)) { legacy("trivia.html") }
-                            GameTile(art[4], "Cinema Codewords", "Give clues. Guess words.", Color(0xFFAC465F), theme, Modifier.weight(1f)) { legacy("cinema-codewords.html") }
+                            GameTile(art[4], "Cinema Codewords", "Guess words", Color(0xFFAC465F), theme, Modifier.weight(1f)) { legacy("cinema-codewords.html") }
                         }
                         RaisedAction("TV & LAN PARTY PLAY", theme, Modifier.fillMaxWidth(), art[5]) { legacy("party-modes.html") }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -88,7 +88,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilmTheme.values().forEach { option ->
                                     Card(onClick = { draft = option }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                                        Row(Modifier.background(Brush.horizontalGradient(listOf(option.sky, option.dusk))).padding(12.dp),
+                                        Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(option.sky, option.dusk))).padding(12.dp),
                                             verticalAlignment = Alignment.CenterVertically) {
                                             RadioButton(selected = draft == option, onClick = { draft = option },
                                                 colors = RadioButtonDefaults.colors(selectedColor = option.trim, unselectedColor = Color.White))
@@ -138,11 +138,11 @@ private fun RaisedAction(title: String, theme: FilmTheme, modifier: Modifier = M
 @Composable
 private fun GameTile(art: ImageBitmap, title: String, description: String, accent: Color, theme: FilmTheme, modifier: Modifier, open: () -> Unit) {
     val tint = if (theme == FilmTheme.FILM_CITY) accent else theme.panel
-    Card(onClick = open, modifier = modifier.border(2.dp, theme.trim, RoundedCornerShape(18.dp)),
+    Card(onClick = open, modifier = modifier.fillMaxHeight().border(2.dp, theme.trim, RoundedCornerShape(18.dp)),
         shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 8.dp, pressedElevation = 1.dp)) {
-        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(tint, theme.dusk))).heightIn(min = 138.dp).padding(6.dp),
+        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(tint, theme.dusk))).heightIn(min = 128.dp).fillMaxHeight().padding(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Image(art, null, Modifier.fillMaxWidth().height(76.dp), contentScale = ContentScale.Crop)
+            Image(art, null, Modifier.fillMaxWidth().height(66.dp), contentScale = ContentScale.Crop)
             Text(title, color = Color.White, fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium)
             Text(description, color = Color(0xFFFFF0CF), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
