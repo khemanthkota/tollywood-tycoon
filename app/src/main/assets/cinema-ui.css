@@ -33,3 +33,10 @@ a[href="index.html"]{color:var(--cinema-gold)}
 :root[data-cinema-theme] button:focus-visible{outline-color:var(--cinema-trim);}
 @media(prefers-reduced-motion:reduce){:root[data-cinema-theme] button{transition:none!important;}}
 :root[data-cinema-reduced-motion] button{transition:none!important;}
+
+/* Event-driven ambient light; never changes answer/card/team colors or input handling. */
+:root[data-cinema-lighting="on"] body{isolation:isolate}
+:root[data-cinema-lighting="on"] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 15%,#ffb44c99,transparent 68%);transition:opacity .45s ease}
+:root[data-cinema-lighting="on"]:has([data-cinema-feedback="bid"],[data-cinema-feedback="reveal"],[data-cinema-feedback="correct"],[data-cinema-feedback="victory"]) body::after{opacity:1}
+@media(prefers-reduced-motion:reduce){:root[data-cinema-lighting="on"] body::after{transition:none}}
+:root[data-cinema-reduced-motion] body::after{transition:none!important}
