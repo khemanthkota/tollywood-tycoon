@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectable
@@ -97,21 +98,22 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
     BackHandler(onBack = onBack)
     Box(modifier.fillMaxSize().background(
-        CinemaPalette.BackgroundBrush,
+        Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surfaceVariant)),
     )) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            TextButton(onClick = onBack) { Text("‹  Games", color = CinemaPalette.Gold) }
-            Text("Cinema Empire", color = CinemaPalette.Gold, style = MaterialTheme.typography.headlineLarge)
-            Text("Choose a studio or build one of your own.", color = CinemaPalette.Text)
+            TextButton(onClick = onBack) { Text("‹  Games", color = MaterialTheme.colorScheme.primary) }
+            Text("Cinema Empire", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineLarge)
+            Text("Choose a studio or build one of your own.", color = MaterialTheme.colorScheme.onSurface)
+            EmpireCampusArt(Modifier.fillMaxWidth())
             EmpireActionButton("New career", { creating = true }, Modifier.fillMaxWidth())
-            if (slots.isEmpty()) Text("Your saved studios will appear here.", color = CinemaPalette.Muted)
+            if (slots.isEmpty()) Text("Your saved studios will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             slots.forEach { slot ->
                 EmpirePanel(modifier = Modifier.fillMaxWidth(), accent = EmpireMint) {
                     Text(slot.name, color = Color.White, style = MaterialTheme.typography.titleLarge)
-                    Text("${slot.difficulty.playerLabel} difficulty", color = CinemaPalette.Muted)
+                    Text("${slot.difficulty.playerLabel} difficulty", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     EmpireActionButton("Continue career", { open(slot) }, Modifier.fillMaxWidth())
                     TextButton(onClick = { confirmation = CareerConfirmation(slot, true) }) { Text("Restart career") }
                     TextButton(onClick = { confirmation = CareerConfirmation(slot, false) }) { Text("Delete career") }
@@ -127,8 +129,8 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
         val identity = StudioIdentity.fromEditor(name, "", StudioPalette.GOLD, StudioEmblem.REEL)
         val voiceText = "Name your studio. Easy gives you more money to get started. Normal gives you a balanced start. Expert gives you less money and tougher deals. The tutorial shows you how to start a movie."
         AlertDialog(onDismissRequest = { creating = false },
-            containerColor = CinemaPalette.Panel,
-            title = { Text("New Career", color = CinemaPalette.Gold) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("New Career", color = MaterialTheme.colorScheme.primary) },
             text = {
                 Column(
                     Modifier.verticalScroll(rememberScrollState()),
@@ -191,16 +193,16 @@ private fun CareerDifficultyCard(option: EconomicDifficulty, selected: Boolean, 
     val crore = if (cash % 100 == 0) "${cash / 100}" else "${cash / 100}.${(cash % 100) / 10}"
     Surface(
         modifier = Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onChoose),
-        color = if (selected) CinemaPalette.Raised else CinemaPalette.Background,
+        color = if (selected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.background,
         shape = RoundedCornerShape(13.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) CinemaPalette.Gold else CinemaPalette.Line),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
     ) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected, onClick = null, modifier = Modifier.padding(end = 10.dp))
             Column {
-                Text("$label · ₹$crore crore", color = CinemaPalette.Gold, style = MaterialTheme.typography.titleSmall)
+                Text("$label · ₹$crore crore", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
                 Text(explanation, color = CinemaPalette.Text, style = MaterialTheme.typography.bodySmall)
-                Text(option.informationSummary, color = CinemaPalette.Muted, style = MaterialTheme.typography.bodySmall)
+                Text(option.informationSummary, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

@@ -344,6 +344,9 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 "/party-modes.html" -> "party-modes.html"
                 "/trivia-lan.html" -> "trivia-lan.html"
                 "/cinema-ui.css" -> "cinema-ui.css"
+                "/cinema-lan-visuals.css" -> "cinema-lan-visuals.css"
+                "/film-city-auction-atlas.webp" -> "film-city-auction-atlas.webp"
+                "/film-city-quiz-atlas.webp" -> "film-city-quiz-atlas.webp"
                 "/cinema-feedback.js" -> "cinema-feedback.js"
                 "/cinema-rules.js" -> "cinema-rules.js"
                 "/organizer-dashboard.js" -> "organizer-dashboard.js"
@@ -355,12 +358,13 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             val mime = when {
                 filename.endsWith(".js") -> "text/javascript; charset=utf-8"
                 filename.endsWith(".css") -> "text/css; charset=utf-8"
+                filename.endsWith(".webp") -> "image/webp"
                 else -> "text/html; charset=utf-8"
             }
             return try {
                 val body=openAsset(filename).use { it.readBytes() }
                 newFixedLengthResponse(Response.Status.OK,mime,body.inputStream(),body.size.toLong()).apply {
-                    addHeader("Cache-Control","no-store")
+                    addHeader("Cache-Control",if(filename.endsWith(".webp")) "public, max-age=300" else "no-store")
                     addHeader("X-Content-Type-Options","nosniff")
                 }
             } catch (_:Exception) { newFixedLengthResponse(Response.Status.INTERNAL_ERROR,"text/plain","Page unavailable") }

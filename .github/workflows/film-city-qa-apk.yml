@@ -1,0 +1,44 @@
+name: Film City side-by-side test APK
+on:
+  push:
+    branches: [feature/film-city-graphics]
+    paths:
+      - 'app/src/**'
+      - 'app/build.gradle.kts'
+      - '.github/workflows/film-city-qa-apk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: film-city-qa-apk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qa-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build isolated debug APK
+        run: bash gradlew --no-daemon :app:assembleDebug -PsideBySideDebug=true
+      - name: Verify package and name
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n1)
+          test -n "$aapt"
+          "$aapt" dump badging "$apk" > qa-badging.txt
+          grep "^package: name='com.cinematycoonbid.game.qa'" qa-badging.txt
+          grep "^application-label:'Cinema Tycoon Bid QA'" qa-badging.txt
+          mkdir -p qa-apk
+          cp "$apk" qa-apk/Cinema-Tycoon-Bid-Film-City-QA.apk
+          sha256sum qa-apk/*.apk > qa-apk/SHA256SUMS.txt
+          cp qa-badging.txt qa-apk/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: film-city-side-by-side-qa-apk
+          path: qa-apk/
+          if-no-files-found: error

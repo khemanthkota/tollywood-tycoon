@@ -20,3 +20,23 @@ a[href="index.html"]{color:var(--cinema-gold)}
 
 [data-cinema-feedback="bid"],[data-cinema-feedback="reveal"]{--feedback-edge:#ffd080}
 :root[data-cinema-reduced-motion] :is(#auctionCelebration,#auctionCelebration *,#celebrityReveal,#celebrityReveal *,#victoryFx,#victoryFx *,#winnerRevealGate *,#winnerCountdown,.winnerFlash,.pulse,.clockUrgent,.cinema-reveal,.cinema-reveal *,.cinema-feedback-motion){animation:none!important;transition:none!important}
+
+/* Shared visual layer. Semantic answer, player, and board colors remain owned by each game. */
+:root[data-cinema-theme="FILM_CITY"]{--cinema-sky:#176b9b;--cinema-dusk:#211735;--cinema-trim:#f4c778;}
+:root[data-cinema-theme="ROYAL"]{--cinema-sky:#48392a;--cinema-dusk:#100d18;--cinema-trim:#ecd18b;}
+:root[data-cinema-theme="RED_CARPET"]{--cinema-sky:#80263e;--cinema-dusk:#280c22;--cinema-trim:#ffc887;}
+:root[data-cinema-theme="MODERN"]{--cinema-sky:#216b80;--cinema-dusk:#142b45;--cinema-trim:#bcefff;}
+:root[data-cinema-theme] body{background:linear-gradient(160deg,var(--cinema-sky),var(--cinema-dusk) 74%) fixed!important;}
+:root[data-cinema-theme] header{background:linear-gradient(135deg,var(--cinema-sky),var(--cinema-dusk))!important;}
+:root[data-cinema-theme] button:not(:disabled){box-shadow:inset 0 1px 0 #ffffff40,0 3px 0 #0007,0 5px 9px #0003;transition:transform .13s ease,box-shadow .13s ease;}
+:root[data-cinema-theme] button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 4px #0005,0 1px 0 #0005;}
+:root[data-cinema-theme] button:focus-visible{outline-color:var(--cinema-trim);}
+@media(prefers-reduced-motion:reduce){:root[data-cinema-theme] button{transition:none!important;}}
+:root[data-cinema-reduced-motion] button{transition:none!important;}
+
+/* Event-driven ambient light; never changes answer/card/team colors or input handling. */
+:root[data-cinema-lighting="on"] body{isolation:isolate}
+:root[data-cinema-lighting="on"] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 15%,#ffb44c99,transparent 68%);transition:opacity .45s ease}
+:root[data-cinema-lighting="on"]:has([data-cinema-feedback="bid"],[data-cinema-feedback="reveal"],[data-cinema-feedback="correct"],[data-cinema-feedback="victory"]) body::after{opacity:1}
+@media(prefers-reduced-motion:reduce){:root[data-cinema-lighting="on"] body::after{transition:none}}
+:root[data-cinema-reduced-motion] body::after{transition:none!important}
