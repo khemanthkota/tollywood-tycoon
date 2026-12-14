@@ -43,12 +43,21 @@ try:
 
         open_page("trivia.html")
         page.locator("#start").click()
-        expect(page.locator("#answers .answer")).to_have_count(4)
-        page.locator("#answers .answer").first.click()
-        expect(page.locator("#next")).to_be_visible()
-        page.locator("#next").click()
-        expect(page.locator("#number")).to_contain_text("Question 2")
-        page.screenshot(path=str(ARTIFACTS / "trivia.png"), full_page=True)
+        # Chronology comparisons have two choices, timeline questions three, other formats four.
+        # Exercise a complete round without constraining the random question format.
+        for question_number in range(1, 11):
+            expect(page.locator("#number")).to_contain_text(f"Question {question_number} of")
+            answers = page.locator("#answers .answer")
+            expect(answers.first).to_be_visible()
+            assert 2 <= answers.count() <= 4, f"Unexpected choice count: {answers.count()}"
+            if question_number == 2:
+                page.screenshot(path=str(ARTIFACTS / "trivia.png"), full_page=True)
+            answers.first.click()
+            expect(page.locator("#answers .answer.good")).to_have_count(1)
+            expect(page.locator("#next")).to_be_visible()
+            page.locator("#next").click()
+        expect(page.locator("#finish")).to_be_visible()
+        expect(page.locator("#result")).to_contain_text("/ 10")
 
         open_page("cinema-codewords.html")
         page.locator("#new").click()
