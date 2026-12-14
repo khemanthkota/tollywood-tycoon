@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Offline browser smoke tests for visual branch; uses real bundled pages and controls."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "app/src/main/assets"
+ARTIFACTS = ROOT / "build/film-city-browser"
+ARTIFACTS.mkdir(parents=True, exist_ok=True)
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(ASSETS)))
+Thread(target=server.serve_forever, daemon=True).start()
+url = f"http://127.0.0.1:{server.server_port}/"
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(viewport={"width": 360, "height": 800}, reduced_motion="reduce")
+        page = context.new_page()
+        page.set_default_timeout(10000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(url) else route.abort())
+
+        def open_page(name):
+            page.goto(url + name)
+            page.evaluate("document.documentElement.dataset.cinemaTheme='FILM_CITY';document.documentElement.dataset.cinemaLighting='on'")
+
+        open_page("index.html")
+        page.locator("#welcomeNext").click()
+        expect(page.locator("#playersStep")).to_be_visible()
+        page.locator("#playersNext").click()
+        expect(page.locator("#industryStep")).to_be_visible()
+        page.locator(".industry-card").first.click()
+        expect(page.locator("#settingsPage")).to_be_visible()
+        page.screenshot(path=str(ARTIFACTS / "auction-setup.png"), full_page=True)
+
+        open_page("trivia.html")
+        page.locator("#start").click()
+        expect(page.locator("#answers .answer")).to_have_count(4)
+        page.locator("#answers .answer").first.click()
+        expect(page.locator("#next")).to_be_visible()
+        page.locator("#next").click()
+        expect(page.locator("#number")).to_contain_text("Question 2")
+        page.screenshot(path=str(ARTIFACTS / "trivia.png"), full_page=True)
+
+        open_page("cinema-codewords.html")
+        page.locator("#new").click()
+        expect(page.locator("#board .tile")).to_have_count(25)
+        expect(page.locator("#board .tile.red, #board .tile.blue, #board .tile.assassin")).to_have_count(0)
+        page.locator("#captain").click()
+        expect(page.locator("#keyNotice")).to_be_visible()
+        expect(page.locator("#board .tile.assassin")).to_have_count(1)
+        page.locator("#captain").click()
+        expect(page.locator("#board .tile.assassin")).to_have_count(0)
+        before = page.locator("#turn").inner_text()
+        page.locator("#end").click()
+        assert page.locator("#turn").inner_text() != before
+        page.screenshot(path=str(ARTIFACTS / "codewords.png"), full_page=True)
+
+        for name in ("party-modes.html", "multiplayer.html", "trivia-lan.html", "codewords-lan.html"):
+            open_page(name)
+            expect(page.locator("main")).to_be_visible()
+        page.set_viewport_size({"width": 1280, "height": 720})
+        open_page("tv.html")
+        expect(page.locator("#setup")).to_be_visible()
+        page.screenshot(path=str(ARTIFACTS / "tv-setup.png"), full_page=True)
+        assert not errors, "; ".join(errors)
+        browser.close()
+        print("Auction setup, trivia navigation, codewords private view/end-turn, and LAN/TV setup smoke checks passed.")
+finally:
+    server.shutdown()
