@@ -37,6 +37,11 @@ try:
         expect(page.locator("#playersStep")).to_be_visible()
         page.locator("#playersNext").click()
         expect(page.locator("#industryStep")).to_be_visible()
+        expect(page.locator(".industry-card")).to_have_count(7)
+        assert page.locator(".industry-card").evaluate_all(
+            "(cards) => cards.every(card => getComputedStyle(card, '::before').backgroundImage.includes('film-city-industry-'))"
+        )
+        page.screenshot(path=str(ARTIFACTS / "auction-industries.png"), full_page=True)
         page.locator(".industry-card").first.click()
         expect(page.locator("#settingsPage")).to_be_visible()
         page.screenshot(path=str(ARTIFACTS / "auction-setup.png"), full_page=True)
