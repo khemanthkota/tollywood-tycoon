@@ -47,7 +47,7 @@ try:
         page.screenshot(path=str(ARTIFACTS / "auction-setup.png"), full_page=True)
         page.locator("#nextSetup").click()
         expect(page.locator("#auctionPage")).to_be_visible()
-        page.locator("#revealNext").click()
+        page.locator("#revealNextBottom").click()
         expect(page.locator("#profileFeature")).to_be_visible()
         page.locator("#introStart").click()
         expect(page.locator("#timerCall")).to_contain_text("Going once")
@@ -59,7 +59,7 @@ try:
         page.locator("#closeAuction").click()
         expect(page.locator("#highestBidder")).to_contain_text("Sold to Player 2")
         page.screenshot(path=str(ARTIFACTS / "auction-sold.png"), full_page=True)
-        page.locator("#revealNext").click()
+        page.locator("#revealNextBottom").click()
         expect(page.locator("#highestBidder")).to_contain_text("No bids yet")
 
         open_page("trivia.html")
