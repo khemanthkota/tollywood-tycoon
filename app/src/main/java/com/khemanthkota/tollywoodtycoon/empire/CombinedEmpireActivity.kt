@@ -17,8 +17,11 @@ class CombinedEmpireActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.useCinemaEdgeToEdge()
+        val visualPreferences = getSharedPreferences("cinema_visual_preferences", MODE_PRIVATE)
+        val visualTheme = visualPreferences.getString("theme", "FILM_CITY")
+        val dynamicLighting = visualPreferences.getBoolean("dynamic_lighting", true)
         setContent {
-            CinemaBidTheme {
+            CinemaBidTheme(visualTheme, dynamicLighting) {
                 Scaffold(modifier = Modifier.fillMaxSize(), contentWindowInsets = WindowInsets.safeDrawing) { padding ->
                     EmpireCareers(onBack = ::finish, modifier = Modifier.padding(padding).consumeWindowInsets(padding))
                 }

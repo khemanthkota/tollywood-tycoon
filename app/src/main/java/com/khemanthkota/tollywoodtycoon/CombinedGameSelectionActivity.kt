@@ -102,7 +102,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                     Text("Dynamic lighting", Modifier.weight(1f))
                                     Switch(checked = draftLighting, onCheckedChange = { draftLighting = it })
                                 }
-                                Text("Preview. Theme applies to the main menu and supported bundled game pages. Cinema Empire and external TV devices are not yet themed.")
+                                Text("Preview. Theme applies to the main menu, Cinema Empire and supported bundled game pages. External TV devices are not yet themed.")
                             }
                         }, confirmButton = {
                             TextButton(onClick = { theme = draft; lighting = draftLighting; prefs.edit().putString("theme", draft.name).putBoolean("dynamic_lighting", lighting).apply(); settings = false }) { Text("Apply theme") }

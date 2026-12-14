@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
+import com.khemanthkota.tollywoodtycoon.ui.theme.LocalCinemaDynamicLighting
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +36,14 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
         animationSpec = tween(if (reducedMotion) 0 else 250),
         label = "Production stage artwork"
     )
-    Box(Modifier.matchParentSize().background(Color(0xFF101522)))
+    val dark = MaterialTheme.colorScheme.background
+    val ambient = if (!LocalCinemaDynamicLighting.current) dark else when (stage) {
+        0 -> Color(0xFF172C4C)
+        1 -> Color(0xFF5E371F)
+        2 -> Color(0xFF39294D)
+        else -> Color(0xFF683B1C)
+    }
+    Box(Modifier.matchParentSize().background(dark))
     Image(
         painter = painterResource(artwork),
         contentDescription = null,
@@ -43,6 +52,6 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
         alpha = opacity
     )
     Box(Modifier.matchParentSize().background(
-        Brush.horizontalGradient(listOf(Color(0xE6101522), Color(0xAB101522)))
+        Brush.horizontalGradient(listOf(dark.copy(alpha = .92f), ambient.copy(alpha = .66f)))
     ))
 }

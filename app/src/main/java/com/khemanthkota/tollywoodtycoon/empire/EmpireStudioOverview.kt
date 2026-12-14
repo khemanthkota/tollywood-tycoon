@@ -30,6 +30,7 @@ internal fun EmpireStudioOverview(
     val assets = save.owned.filter { it.owner == "player" }
     val leased = assets.count { it.renter != null && it.bookedUntil > save.gameDay }
     EmpirePanel(Modifier.fillMaxWidth()) {
+            EmpireCampusArt(Modifier.fillMaxWidth())
             EmpireSection("Studio operations", "Parked movies retain their budgets and booked talent. Keep enough available cash for payroll and new work. Streaming receivables arrive on their contract date.")
             Row(Modifier.fillMaxWidth()) {
                 EmpireMetric("Films released", "${save.career.completed}", EmpireMint, Modifier.weight(1f))
