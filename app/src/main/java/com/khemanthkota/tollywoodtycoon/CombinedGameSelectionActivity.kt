@@ -47,6 +47,8 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                 var settings by remember { mutableStateOf(false) }
                 var help by remember { mutableStateOf(false) }
                 var draft by remember { mutableStateOf(theme) }
+                var lighting by remember { mutableStateOf(prefs.getBoolean("dynamic_lighting", true)) }
+                var draftLighting by remember { mutableStateOf(lighting) }
                 Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { padding ->
                     Column(
                         Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
@@ -71,7 +73,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                         RaisedAction("📺  TV & LAN PARTY PLAY", theme, Modifier.fillMaxWidth()) { legacy("party-modes.html") }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RaisedAction("How to play", theme, Modifier.weight(1f)) { help = true }
-                            RaisedAction("Settings", theme, Modifier.weight(1f)) { draft = theme; settings = true }
+                            RaisedAction("Settings", theme, Modifier.weight(1f)) { draft = theme; draftLighting = lighting; settings = true }
                         }
                         TextButton(onClick = { legacy("privacy.html") }) { Text("Privacy policy", color = Color.White) }
                     }
@@ -92,10 +94,14 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                     }
                                 }
                                 CampusScene(draft, Modifier.fillMaxWidth().height(92.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Dynamic lighting", Modifier.weight(1f))
+                                    Switch(checked = draftLighting, onCheckedChange = { draftLighting = it })
+                                }
                                 Text("Preview. Theme applies to the main menu and supported bundled game pages. Cinema Empire and external TV devices are not yet themed.")
                             }
                         }, confirmButton = {
-                            TextButton(onClick = { theme = draft; prefs.edit().putString("theme", draft.name).apply(); settings = false }) { Text("Apply theme") }
+                            TextButton(onClick = { theme = draft; lighting = draftLighting; prefs.edit().putString("theme", draft.name).putBoolean("dynamic_lighting", lighting).apply(); settings = false }) { Text("Apply theme") }
                         }, dismissButton = { TextButton(onClick = { settings = false }) { Text("Cancel") } })
                 }
                 if (help) {
