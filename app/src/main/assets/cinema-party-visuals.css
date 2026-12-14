@@ -1,0 +1,42 @@
+/* Original illustrated quiz and word-game styling. Card identities and answer states stay semantic. */
+:root{--party-frame:#edc47a;--party-dark:#23182f;--party-teal:#086176;--party-purple:#55277d}
+:root[data-cinema-theme="ROYAL"]{--party-frame:#f3cc73;--party-dark:#16121d;--party-teal:#6c4d21;--party-purple:#4c3630}
+:root[data-cinema-theme="RED_CARPET"]{--party-dark:#311021;--party-teal:#853748;--party-purple:#691d41}
+:root[data-cinema-theme="MODERN"]{--party-frame:#bcefff;--party-dark:#182a43;--party-teal:#1e7486;--party-purple:#285172}
+[data-party-visual="trivia"] #setup::before,[data-party-visual="trivia"] #finish::before,[data-party-visual="codewords"] #setup::before{
+ content:"";display:block;width:100%;aspect-ratio:3.55;box-sizing:border-box;border:1px solid var(--party-frame);border-radius:14px;margin-bottom:14px;
+ background:url("film-city-quiz-atlas.png") 50% 0% / 100% 200% no-repeat;box-shadow:0 4px 12px #0006
+}
+[data-party-visual="codewords"] #setup::before{background-position:50% 100%}
+[data-party-visual] #setup,[data-party-visual] #play,[data-party-visual] #finish{
+ background:linear-gradient(150deg,var(--party-dark),#171522);border:1px solid var(--party-frame);box-shadow:0 5px 18px #0005
+}
+[data-party-visual="trivia"] #question{
+ padding:16px;border:2px solid var(--party-frame);border-radius:15px;background:linear-gradient(145deg,var(--party-purple),var(--party-dark));color:#fff;text-align:center;font-size:clamp(1.12rem,4.2vw,1.65rem)
+}
+[data-party-visual="trivia"] .answer:not(.good):not(.bad){
+ background:linear-gradient(180deg,var(--party-teal),var(--party-dark));border:2px solid var(--party-frame);min-height:54px;color:#fff;box-shadow:inset 0 1px #fff5,0 3px #0006
+}
+[data-party-visual="trivia"] .answer.good{border:2px solid #a7edb7;background:#245a3c;color:white}
+[data-party-visual="trivia"] .answer.bad{border:2px solid #ffb3b7;background:#752d41;color:white}
+[data-party-visual="trivia"] #start,[data-party-visual="trivia"] #next,[data-party-visual="trivia"] #again,[data-party-visual="codewords"] #new{
+ background:linear-gradient(180deg,#cf8529,#99420f);border:2px solid var(--party-frame);color:#fff;font-weight:800;min-height:50px;box-shadow:inset 0 1px #fff6,0 4px #44260f
+}
+[data-party-visual="trivia"] #next{min-height:56px;font-size:1.08rem}
+[data-party-visual="trivia"] .trivia-actions{gap:14px}
+[data-party-visual="trivia"] .meter>div{background:linear-gradient(90deg,#df9233,#ffe29a)}
+[data-party-visual="codewords"] .tile{
+ border:1px solid var(--party-frame);border-radius:9px;box-shadow:inset 0 1px #fff6,0 2px 0 #0008;
+}
+[data-party-visual="codewords"] .tile:not(.red):not(.blue):not(.neutral):not(.assassin){background:linear-gradient(145deg,#fff3d8,#ecd4a2);color:#231b25}
+[data-party-visual="codewords"] .tile.preview{outline:3px solid #ffd080;outline-offset:-4px}
+[data-party-visual="codewords"] #end{background:linear-gradient(180deg,#a83b51,#661d30);border:1px solid var(--party-frame);font-weight:800;color:white}
+[data-party-visual="codewords"] #captain{background:linear-gradient(180deg,var(--party-purple),var(--party-dark));border:1px solid var(--party-frame)}
+[data-party-visual="codewords"] #keyNotice{background:#493520;border:2px solid #ffd080;color:#fff6de}
+[data-party-visual="codewords"] .redtext{border-color:#f596a7}
+[data-party-visual="codewords"] .bluetext{border-color:#9dc8ff}
+/* The current team is public state. Never derive lighting from hidden card assignments. */
+:root[data-cinema-lighting="on"]:has([data-party-visual="codewords"] #play:not(.hide)[data-team="red"]) body::after{background:radial-gradient(ellipse at top,#e4456388,transparent 70%);opacity:.8}
+:root[data-cinema-lighting="on"]:has([data-party-visual="codewords"] #play:not(.hide)[data-team="blue"]) body::after{background:radial-gradient(ellipse at top,#4195e999,transparent 70%);opacity:.8}
+@media(prefers-reduced-motion:reduce){[data-party-visual="trivia"] .meter>div{transition:none}}
+:root[data-cinema-reduced-motion] [data-party-visual="trivia"] .meter>div{transition:none!important}
