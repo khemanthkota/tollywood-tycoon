@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -42,14 +43,21 @@ internal fun ReleaseDatePicker(
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 week.forEach { day ->
                     val forecast = forecasts[day]
+                    val recommended = best.any { it.day == day }
                     Surface(modifier = Modifier.weight(1f).height(54.dp).testTag(if (day == earliestDay) "earliest-release" else "release-day-$day").clickable { onSelect(day) },
                         shape = MaterialTheme.shapes.small,
-                        color = if (day == selectedDay) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
+                        color = when {
+                            day == selectedDay -> MaterialTheme.colorScheme.primaryContainer
+                            recommended -> EmpireMint.copy(alpha = .18f)
+                            else -> MaterialTheme.colorScheme.surfaceVariant
+                        }) {
                         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(empireCalendarDate(day).substringBefore(' '), maxLines = 1, style = MaterialTheme.typography.labelMedium)
                             if (forecast != null) {
                                 LinearProgressIndicator(progress = { (forecast.demandMultiplier / 2).toFloat().coerceIn(0f, 1f) },
-                                    modifier = Modifier.fillMaxWidth().height(4.dp))
+                                    modifier = Modifier.fillMaxWidth().height(4.dp),
+                                    color = if (forecast.demandMultiplier >= 1.0) EmpireMint else EmpireCoral)
+                                if (recommended) Text("★", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -60,7 +68,8 @@ internal fun ReleaseDatePicker(
             selectedDay?.let { Text("Streaming premiere · ${empireCalendarDate(it)}") }
             return@Column
         }
-        Text("Demand bars • full bar = 200% of normal")
+        Text("★ Recommended · Green: normal or higher demand · Red: below normal", style = MaterialTheme.typography.bodySmall)
+        Text("Full demand bar = 200% of normal", style = MaterialTheme.typography.labelSmall)
         Text("Recommended release dates", style = MaterialTheme.typography.titleSmall)
         if (best.isEmpty()) Text("No screens available in this window.")
         best.forEach { forecast ->
@@ -81,8 +90,16 @@ internal fun ReleaseDatePicker(
         }
         selectedDay?.let { day ->
             val f = calendar.forecast(day, region, appeal, screens, studioScreensOnDay(day), genre)
-            Text("${empireCalendarDate(day)} • Expected occupancy ${(f.occupancy*100).roundToInt()}%")
-            Text("Available screens: ${f.availableScreens}")
+            EmpirePanel(Modifier.fillMaxWidth()) {
+                Text("Selected · ${empireCalendarDate(day)}", style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.fillMaxWidth()) {
+                    EmpireMetric("Expected occupancy", "${(f.occupancy*100).roundToInt()}%", EmpireMint, Modifier.weight(1f))
+                    EmpireMetric("Available screens", "${f.availableScreens}", EmpireLilac, Modifier.weight(1f))
+                }
+                LinearProgressIndicator(progress = { f.occupancy.toFloat().coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(), color = EmpireMint)
+                Text("${f.rivals.size} competing releases", style = MaterialTheme.typography.labelMedium)
+            }
             if (f.studioScreens > 0) Text("Studio screens included: ${f.studioScreens}")
             Text("Demand: ${(f.demandMultiplier * 100).roundToInt()}% of normal")
             Text("${genre.name} audience trend: ${(f.genreTrend * 100).roundToInt()}% of normal")
