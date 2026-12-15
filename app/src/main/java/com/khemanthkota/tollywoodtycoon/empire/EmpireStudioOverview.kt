@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EmpireStudioOverview(
     save: Save,
@@ -51,11 +52,11 @@ internal fun EmpireStudioOverview(
                 }
             }
             payment?.let { Text("Next receipt · ₹${it.amount}L from ${it.buyer} · ${empireCalendarDate(it.dueDay)}") }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onFinances) { Text("Finances") }
-                TextButton(onClick = onMarket) { Text("Market") }
-                TextButton(onClick = onAssets) { Text("Assets") }
-                TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Less" else "Details") }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onFinances, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Finances") }
+                TextButton(onClick = onMarket, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Market") }
+                TextButton(onClick = onAssets, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Assets") }
+                TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (expanded) "Less" else "Details") }
             }
             AnimatedVisibility(expanded,
                 enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
