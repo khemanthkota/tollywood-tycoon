@@ -2,6 +2,9 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.focus.FocusRequester
@@ -984,8 +987,19 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val elapsed = (duration - remaining).coerceIn(0, duration)
             val fraction = if (duration == 0) 1f else elapsed.toFloat() / duration
             val overall = (plannedDays.take(stage).sum() + baseDuration * fraction) / plannedDays.sum()
-            Box(Modifier.fillMaxWidth().heightIn(min = 180.dp)) {
-                Column(Modifier.padding(16.dp)) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 180.dp).clip(RoundedCornerShape(18.dp))) {
+                EmpireStageScene(stage, reducedMotion = deadlineReducedMotion)
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf("Plan", "Shoot", "Edit", "Release").forEachIndexed { index, label ->
+                            Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(4.dp))
+                                    .background(if (index < stage) EmpireMint else if (index == stage) Color(0xFFFFD18A) else Color.White.copy(alpha = .22f)))
+                                Text(label, color = if (index == stage) Color(0xFFFFD18A) else Color.White,
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
                     Text(p.plan.title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1025,11 +1039,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text("Production work: ${(overall*100).toInt()}%", color = Color.White)
+                    Text("Overall production · ${(overall*100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium)
                     LinearProgressIndicator(progress = { overall }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
                     Spacer(Modifier.height(8.dp))
                     Text("Estimated release: ${empireCalendarDate(forecastRelease)}", color = Color.White)
-                    Text("Current stage: ${(fraction*100).toInt()}%", color = Color.White)
+                    Text("Current stage · ${(fraction*100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium)
                     LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = EmpireLilac)
                 }
             }
