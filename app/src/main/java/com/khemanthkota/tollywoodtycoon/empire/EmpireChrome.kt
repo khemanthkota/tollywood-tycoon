@@ -41,15 +41,15 @@ internal fun EmpireToolbar(
     var studioMenu by remember { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = .94f)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Games") }
-            Text(empireCalendarDate(day), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp).semantics { contentDescription = "Games" }) { Text("‹", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary) }
+            Text(empireCalendarDate(day), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
             TextButton(onClick = onFinances, contentPadding = PaddingValues(horizontal = 6.dp),
                 modifier = Modifier.testTag("studio-cash")) {
                 Text("₹${availableCash.coerceAtLeast(0)}L", maxLines = 1)
             }
             Box {
                 TextButton(onClick = { speedMenu = true }, contentPadding = PaddingValues(horizontal = 6.dp), modifier = Modifier.testTag("clock-speed")) {
-                    Text(if (speed == 0) "Paused" else "${speed}×")
+                    Text(if (speed == 0) "Ⅱ" else "${speed}×", modifier = Modifier.semantics { contentDescription = if (speed == 0) "Paused" else "Speed ${speed} times" })
                 }
                 DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
                     simulationSpeeds.forEach { option ->
@@ -71,11 +71,11 @@ internal fun EmpireToolbar(
                 Text("?", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
             }
             Box {
-                TextButton(onClick = { studioMenu = true }, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("More") }
+                IconButton(onClick = { studioMenu = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = "More" }) { Text("⋮", style = MaterialTheme.typography.headlineSmall) }
                 DropdownMenu(expanded = studioMenu, onDismissRequest = { studioMenu = false }) {
                     DropdownMenuItem(text = { Text("Studio finances and stats") }, onClick = { studioMenu = false; onFinances() })
                     DropdownMenuItem(text = { Text("Learning center") }, onClick = { studioMenu = false; onLearning() })
-                    DropdownMenuItem(text = { Text("Audio settings") }, onClick = { studioMenu = false; onAudio() })
+                    DropdownMenuItem(text = { Text("Studio settings · Theme & audio") }, onClick = { studioMenu = false; onAudio() })
                     DropdownMenuItem(text = { Text("Deadline alerts") }, onClick = { studioMenu = false; onDeadlineSettings() })
                 }
             }
