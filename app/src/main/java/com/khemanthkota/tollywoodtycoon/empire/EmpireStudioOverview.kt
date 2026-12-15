@@ -36,7 +36,15 @@ internal fun EmpireStudioOverview(
                 EmpireMetric("Credibility", "${save.career.credibility}", EmpireLilac, Modifier.weight(1f))
                 EmpireMetric("Parked", "${save.slots.movies.size}", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
             }
-            Text("Productions · ${if (active != null) active.plan.title else "No active film"}")
+            HorizontalDivider()
+            Text("Active production", style = MaterialTheme.typography.labelMedium)
+            Text(active?.plan?.title ?: "No active film", style = MaterialTheme.typography.titleMedium)
+            if (active != null) {
+                val stage = save.stage.coerceIn(0, 3)
+                val labels = listOf("Planning", "Shooting", "Editing", "Premiere")
+                Text("Stage ${stage + 1}/4 · ${labels[stage]}", style = MaterialTheme.typography.bodySmall)
+                LinearProgressIndicator(progress = { stage / 4f }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
+            }
             next?.let {
                 TextButton(onClick = { onReview(it) }, contentPadding = PaddingValues(horizontal = 0.dp)) {
                     Text("${it.title} · Due ${empireCalendarDate(it.expiresDay)}")
@@ -46,6 +54,7 @@ internal fun EmpireStudioOverview(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onFinances) { Text("Finances") }
                 TextButton(onClick = onMarket) { Text("Market") }
+                TextButton(onClick = onAssets) { Text("Assets") }
                 TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Less" else "Details") }
             }
             AnimatedVisibility(expanded,
@@ -57,7 +66,6 @@ internal fun EmpireStudioOverview(
                 save.career.rivals.minByOrNull { StudioEvents.targetDay(it, save.gameDay) }?.let {
                     Text("Next rival target · ${it.name} · ${empireCalendarDate(StudioEvents.targetDay(it, save.gameDay))}")
                 }
-                TextButton(onClick = onAssets) { Text("View assets") }
             }
         }
     }
