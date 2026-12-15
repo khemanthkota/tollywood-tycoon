@@ -27,6 +27,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.horizontalScroll
+import android.content.SharedPreferences
+import com.khemanthkota.tollywoodtycoon.empire.EmpireVisualTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -41,16 +50,41 @@ class CombinedGameSelectionActivity : ComponentActivity() {
         window.useCinemaEdgeToEdge()
         setContent {
             CinemaBidTheme {
+                val prefs = remember { getSharedPreferences("empire_audio", MODE_PRIVATE) }
+                fun readTheme() = EmpireVisualTheme.entries.firstOrNull {
+                    it.name == prefs.getString("visualTheme", "CINEMATIC")
+                } ?: EmpireVisualTheme.CINEMATIC
+                var theme by remember { mutableStateOf(readTheme()) }
+                DisposableEffect(prefs) {
+                    val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                        if (key == "visualTheme") theme = readTheme()
+                    }
+                    prefs.registerOnSharedPreferenceChangeListener(listener)
+                    onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                }
+                val backdrop = when (theme) {
+                    EmpireVisualTheme.CINEMATIC -> CinemaPalette.BackgroundBrush
+                    EmpireVisualTheme.MIDNIGHT -> Brush.verticalGradient(listOf(Color(0xFF203D61), Color(0xFF101827)))
+                    EmpireVisualTheme.GOLDEN -> Brush.verticalGradient(listOf(Color(0xFF674324), Color(0xFF211820)))
+                }
                 Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { padding ->
                     Column(
                         Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-                            .background(CinemaPalette.BackgroundBrush)
+                            .background(backdrop)
                             .verticalScroll(rememberScrollState()).padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text("THE CINEMA COLLECTION", color = CinemaPalette.Gold, style = MaterialTheme.typography.labelMedium)
                         Text("Cinema Tycoon Bid", color = CinemaPalette.Gold, style = MaterialTheme.typography.headlineMedium)
                         Text("Choose your game", color = CinemaPalette.Text, style = MaterialTheme.typography.bodyMedium)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            EmpireVisualTheme.entries.forEach { choice ->
+                                FilterChip(selected = theme == choice, onClick = {
+                                    theme = choice
+                                    prefs.edit().putString("visualTheme", choice.name).apply()
+                                }, label = { Text(choice.label) })
+                            }
+                        }
                         GameTile("🔨", "Cinema Auction", "Bid for stars and build a cast.", Color(0xFF664720)) { legacy("index.html") }
                         GameTile("🎬", "Cinema Empire", "Run a studio and make movies.", Color(0xFF254D7C)) {
                             startActivity(Intent(this@CombinedGameSelectionActivity, CombinedEmpireActivity::class.java))
