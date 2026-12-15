@@ -966,9 +966,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         }
         if (tab == "Produce") {
-            EmpireSection("Production portfolio", "Greenlight commits cash and principal cast. Park an active project to start another. Parked films continue to reserve their budgets and talent.")
+            EmpireSection("Movies · ${save.slots.movies.size + if (pending != null) 1 else 0} in production", "Greenlight commits cash and principal cast. Park an active project to start another. Parked films continue to reserve their budgets and talent.")
             if (pending != null) {
-                EmpireGameplayAction("Park movie / start another",
+                EmpireGameplayAction("Park & start new",
                     "Switch away from this film and open a new draft. Its budget, crew bookings and signed agreements stay committed.",
                     onClick = {
                     val current = pending ?: return@EmpireGameplayAction
@@ -978,10 +978,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     if (store.write(updated)) { save = updated; pending = null; title = ""; error = "" } else error = "Save failed."
                 })
             }
-            save.slots.movies.forEach { slot ->
-                EmpireGameplayAction("Resume ${slot.production.plan.title} • Stage ${slot.stage + 1}",
-                    "Open this production with its saved decisions and commitments. Any active film moves to the parked portfolio.") {
-                    activateSlot(slot)
+            if (save.slots.movies.isNotEmpty()) {
+                Text("Parked movies · ${save.slots.movies.size} · Swipe to browse",
+                    style = MaterialTheme.typography.labelMedium)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    save.slots.movies.forEach { slot ->
+                        EmpirePanel(Modifier.width(200.dp)) {
+                            Text(slot.production.plan.title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                            Text(stages[slot.stage.coerceIn(0, 3)], style = MaterialTheme.typography.bodySmall)
+                            Text("Budget ₹${slot.production.plan.budget}L", style = MaterialTheme.typography.labelMedium)
+                            slot.releaseDay?.let { Text("Release ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelSmall) }
+                            OutlinedButton(onClick = { activateSlot(slot) }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Resume")
+                            }
+                        }
+                    }
                 }
             }
 
