@@ -85,8 +85,24 @@ internal fun EmpireBudgetPlanner(
             else Text("Review missing crews or wait for availability before setting the budget.")
             forecast?.let { range ->
                 val profit = range.profitRange(estimate.committed)
-                Text("Theater revenue estimate (studio share) · ₹${range.low}L to ₹${range.high}L")
-                Text("Possible result before streaming · ₹${profit.first}L to ₹${profit.last}L")
+                EmpirePanel(Modifier.fillMaxWidth()) {
+                    Text("Theatrical outlook", style = MaterialTheme.typography.titleMedium)
+                    Text("Estimated studio receipts · ₹${range.low}L–₹${range.high}L",
+                        style = MaterialTheme.typography.bodySmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EmpireMetric("Lower estimate", "${if (profit.first < 0) "−" else "+"}₹${kotlin.math.abs(profit.first)}L",
+                            if (profit.first < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
+                        EmpireMetric("Upper estimate", "${if (profit.last < 0) "−" else "+"}₹${kotlin.math.abs(profit.last)}L",
+                            if (profit.last < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
+                    }
+                    Text(when {
+                        profit.last < 0 -> "Both estimates fall below break-even."
+                        profit.first >= 0 -> "Both estimates cover movie costs."
+                        else -> "Forecast spans a loss and a possible profit."
+                    }, style = MaterialTheme.typography.bodySmall)
+                    Text("Illustrative scenarios before streaming rights; actual results can fall outside this range.",
+                        style = MaterialTheme.typography.labelSmall)
+                }
             }
             if (draftBudget != null && forecast == null) Text("Complete your crew plan to see a theater revenue estimate.")
             if (rows.isNotEmpty()) {
