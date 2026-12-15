@@ -42,21 +42,36 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
     val year = CashJournal.year(save.gameDay + 1)
     AlertDialog(onDismissRequest = onClose, title = { Text("Studio finances") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf("Balance", "Monthly", "Annual").forEach { name ->
-                    TextButton(onClick = { report = name }, enabled = report != name,
-                        contentPadding = PaddingValues(horizontal = 8.dp)) { Text(name) }
+                    FilterChip(selected = report == name, onClick = { report = name },
+                        modifier = Modifier.weight(1f), label = { Text(name, maxLines = 1) })
                 }
             }
             when (report) {
                 "Balance" -> {
-                    Row(Modifier.fillMaxWidth()) {
-                        EmpireMetric("Available cash", "₹${available.coerceAtLeast(0)}L", EmpireMint, Modifier.weight(1f))
-                        EmpireMetric("Total studio cash", "₹${save.career.cash}L", EmpireLilac, Modifier.weight(1f))
+                    EmpirePanel(Modifier.fillMaxWidth(), accent = if (available < 0) EmpireCoral else EmpireMint) {
+                        Text("Spendable now", style = MaterialTheme.typography.labelMedium)
+                        Text("₹${available.coerceAtLeast(0)}L", style = MaterialTheme.typography.headlineMedium,
+                            color = if (available < 0) EmpireCoral else EmpireMint)
+                        if (available < 0) Text("Funding shortfall ₹${-available}L", color = EmpireCoral)
+                        Text("After production commitments and reserves", style = MaterialTheme.typography.bodySmall)
+                        HorizontalDivider()
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            EmpireMetric("Total cash", "₹${save.career.cash}L", EmpireLilac, Modifier.weight(1f))
+                            EmpireMetric("Committed", "₹${production}L", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                        }
                     }
-                    Text("Committed to productions ₹${production}L")
-                    Text("Outstanding rights receivables ₹${receivables}L")
-                    Text("Recorded liabilities ₹${liabilities}L")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        EmpirePanel(Modifier.weight(1f), accent = EmpireLilac) {
+                            Text("Rights due", style = MaterialTheme.typography.labelSmall)
+                            Text("₹${receivables}L", color = EmpireLilac, style = MaterialTheme.typography.titleMedium)
+                        }
+                        EmpirePanel(Modifier.weight(1f), accent = EmpireCoral) {
+                            Text("Liabilities", style = MaterialTheme.typography.labelSmall)
+                            Text("₹${liabilities}L", color = EmpireCoral, style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                     if (liabilities > 0) {
                         Text("Bank principal ₹${loanPrincipal}L · Facility debt ₹${facilityDebt}L · Past due ₹${pastDue}L")
                     }
@@ -139,7 +154,10 @@ private fun CashStatement(label: String, totals: Pair<Long, Long>) {
     Text("Paid ₹${paid}L")
     LinearProgressIndicator(progress = { paid.toFloat() / maximum }, modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.tertiary)
-    Text("Net cash flow ₹${received - paid}L")
+    val net = received - paid
+    Text("Net cash flow · ${if (net < 0) "−" else "+"}₹${kotlin.math.abs(net)}L",
+        color = if (net < 0) EmpireCoral else EmpireMint, style = MaterialTheme.typography.titleMedium)
+    Text("Cash flow is not accounting profit.", style = MaterialTheme.typography.labelSmall)
 }
 
 @Composable
