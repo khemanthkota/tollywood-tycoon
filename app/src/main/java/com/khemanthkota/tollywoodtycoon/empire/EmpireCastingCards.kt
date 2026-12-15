@@ -60,6 +60,7 @@ internal fun <T : Enum<T>> EmpireCastingCards(
         FilterChip(selected = affordableFirst, onClick = { affordableFirst = true }, label = { Text("Lowest fee first") })
     }
     val orderedRoster = if (affordableFirst) roster.sortedBy { quoteFor(it) ?: profileFor(it).fee } else roster
+    Text("${orderedRoster.size} profiles · Swipe left or right", style = MaterialTheme.typography.labelMedium)
     LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(orderedRoster, key = { it.name }) { person ->
             val profile = profileFor(person)
@@ -78,12 +79,13 @@ internal fun <T : Enum<T>> EmpireCastingCards(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CelebrityInitials(profile, gameDay = gameDay)
+                        CelebrityInitials(profile, 48.dp, gameDay)
                         Column {
                             Text(profile.name, style = MaterialTheme.typography.titleSmall)
                             Text("₹${quoteFor(person) ?: profile.fee}L", style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                    CelebrityStrengthSummary(profile)
                     assigned?.let {
                         Text("Assigned to ${it.production.plan.title}", style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     }
@@ -250,7 +252,7 @@ private fun ProfileBar(label: String, score: Int, color: Color) {
 }
 
 @Composable
-private fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp, gameDay: Int = 0) {
+internal fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp, gameDay: Int = 0) {
     val portrait = profile.portraitAt(gameDay)
     if (portrait != null) {
         Surface(shape = CircleShape, modifier = Modifier.size(size)) {
@@ -263,5 +265,16 @@ private fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp, gameD
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             Text(initials, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
+    }
+}
+
+@Composable
+internal fun CelebrityStrengthSummary(profile: CelebrityProfile) {
+    val strengths = profile.specialties.distinct().take(2).map { performanceLabel(it.name) }
+    if (strengths.isNotEmpty()) {
+        Text("Strengths: " + strengths.joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2)
     }
 }
