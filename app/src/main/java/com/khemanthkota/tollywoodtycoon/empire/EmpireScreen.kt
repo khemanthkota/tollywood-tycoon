@@ -1472,7 +1472,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     scoutingLeads = generation.performers.count { !save.talentRoster.canBrowse(it) },
                     difficulty = c.difficulty,
                     quoteFor = leadQuoteFor,
-                    onProfile = { selectedCelebrity = it; searchCast = false }
+                    visible = selectedCelebrity == null,
+                    onProfile = { selectedCelebrity = it }
                 )
             }
             script?.let {
@@ -1486,7 +1487,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
                 EmpireSupportingCastPicker(
                     activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, generation, save.slots, c,
-                    director, supportingFeePool, onProfile = { selectedCelebrity = it }, quote = save::quoteSupportingCast
+                    director, supportingFeePool, onProfile = { selectedCelebrity = it }, quote = save::quoteSupportingCast, profileOpen = selectedCelebrity != null
                 ) { supportingSelection = it }
                 FilterChip(selected = chemistryTest, onClick = { chemistryTest = !chemistryTest },
                     label = { Text("Test lead chemistry · ₹${CHEMISTRY_TEST_COST}L") })
@@ -1519,7 +1520,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     onDismiss = { searchDirectors = false },
                     difficulty = c.difficulty,
                     quoteFor = creativeControl::directorFee,
-                    onProfile = { selectedCelebrity = it; searchDirectors = false }
+                    visible = selectedCelebrity == null,
+                    onProfile = { selectedCelebrity = it }
                 )
             }
             DirectorCreativeControlPicker(creativeControl, director, genre, c.difficulty) { creativeControl = it }
