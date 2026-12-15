@@ -10,6 +10,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import java.util.Locale
 
 @Composable
@@ -47,12 +49,18 @@ internal fun EmpireGuidanceCard(guide: DraftGuidance, onNext: () -> Unit) {
     EmpirePanel(accent = EmpireMint) {
         Text("Film preparation · ${guide.completed} of 6 complete", style = MaterialTheme.typography.titleSmall)
         LinearProgressIndicator(progress = { guide.completed / 6f }, modifier = Modifier.fillMaxWidth())
-        Text("Production manager", style = MaterialTheme.typography.labelLarge)
-        Text(guide.message)
-        OutlinedButton(onClick = onNext, modifier = Modifier.border(1.dp,
-            EmpireMint.copy(alpha = outline), RoundedCornerShape(24.dp))) { Text("→ ${guide.next.action}") }
-        TextButton(onClick = { speaking = !speaking }) {
-            Text(if (speaking) "Stop voice guidance" else "Read this step aloud")
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(guide.message, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            EmpireHelpIcon("Film preparation", "Follow the highlighted action to complete each planning step. Check the story, cast, budget and crew before starting production.")
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            OutlinedButton(onClick = onNext, modifier = Modifier.weight(1f).border(1.dp,
+                EmpireMint.copy(alpha = outline), RoundedCornerShape(12.dp)),
+                shape = RoundedCornerShape(12.dp)) { Text("→ ${guide.next.action}") }
+            IconButton(onClick = { speaking = !speaking },
+                modifier = Modifier.size(48.dp).semantics {
+                    contentDescription = if (speaking) "Stop voice guidance" else "Read this step aloud"
+                }) { Text(if (speaking) "■" else "♪", style = MaterialTheme.typography.titleLarge) }
         }
         if (ready == false) Text("An offline English voice isn’t available on this device.",
             style = MaterialTheme.typography.bodySmall)
