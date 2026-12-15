@@ -304,6 +304,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var effectsVolume by remember { mutableFloatStateOf(audioPrefs.getFloat("effects", .45f)) }
     var ambienceVolume by remember { mutableFloatStateOf(audioPrefs.getFloat("ambience", .18f)) }
     var audioSettings by remember { mutableStateOf(false) }
+    var visualTheme by remember { mutableStateOf(EmpireVisualTheme.entries.firstOrNull {
+        it.name == audioPrefs.getString("visualTheme", "")
+    } ?: EmpireVisualTheme.CINEMATIC) }
     var foreground by remember { mutableStateOf(true) }
     var confirmationHaptics by remember { mutableStateOf(audioPrefs.getBoolean("confirmationHaptics", false)) }
     var cinematicCue by remember { mutableStateOf<EmpireCueEvent?>(null) }
@@ -660,7 +663,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         } catch (e: Exception) { error = e.message ?: "Cannot complete film." }
     }
     com.khemanthkota.tollywoodtycoon.ui.theme.CinemaBidTheme {
-    CompositionLocalProvider(LocalEmpireReducedMotion provides deadlineReducedMotion) {
+    CompositionLocalProvider(LocalEmpireReducedMotion provides deadlineReducedMotion, LocalEmpireVisualTheme provides visualTheme) {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     Box(Modifier.fillMaxSize()) {
     val scene = when (tab) {
@@ -715,8 +718,19 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         if (audioSettings) AlertDialog(
             onDismissRequest = { audioSettings = false },
-            title = { Text("Studio audio") },
-            text = { Column {
+            title = { Text("Studio settings") },
+            text = { Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Text("Visual theme", style = MaterialTheme.typography.titleSmall)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EmpireVisualTheme.entries.forEach { theme ->
+                        FilterChip(selected = visualTheme == theme, onClick = {
+                            visualTheme = theme
+                            audioPrefs.edit { putString("visualTheme", theme.name) }
+                        }, label = { Text(theme.label) })
+                    }
+                }
+                HorizontalDivider()
+                Text("Audio", style = MaterialTheme.typography.titleSmall)
                 Text("Music • ${(musicVolume*100).toInt()}%")
                 Slider(value = musicVolume, onValueChange = { musicVolume = it })
                 Text("Sound effects • ${(effectsVolume*100).toInt()}%")
