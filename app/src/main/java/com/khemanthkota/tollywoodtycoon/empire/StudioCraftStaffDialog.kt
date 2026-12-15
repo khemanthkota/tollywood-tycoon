@@ -2,6 +2,8 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -40,6 +42,7 @@ internal fun StudioCraftStaffDialog(
     onDismiss: () -> Unit
 ) {
     var stage by remember { mutableStateOf(CraftStage.PRE_PRODUCTION) }
+    var expandedRole by remember(stage) { mutableStateOf<CraftStaffRole?>(null) }
     var sale by remember { mutableStateOf<Pair<FilmCraft, CraftAssetKind>?>(null) }
     var saveError by remember { mutableStateOf(false) }
     fun apply(change: StaffChange) { saveError = !onSave(change) }
@@ -50,7 +53,12 @@ internal fun StudioCraftStaffDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 EmpirePanel(accent = EmpireMint) {
-                    Text("Craft shopping budget · ₹${availableCash}L", style = MaterialTheme.typography.titleSmall)
+                    Text("Craft shopping budget", style = MaterialTheme.typography.labelMedium)
+                    Text("₹${availableCash}L", style = MaterialTheme.typography.headlineMedium, color = EmpireMint)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        EmpireMetric("Monthly wages", "₹${staff.salaries}L", EmpireLilac, Modifier.weight(1f))
+                        EmpireMetric("Monthly upkeep", "₹${assets.upkeep}L", EmpireCoral, Modifier.weight(1f))
+                    }
                     if (firstFilmReserve > 0) {
                         Text("Keep ₹${firstFilmReserve}L for your first film, after upcoming studio bills. You can hire outside crews for crafts you don’t own.")
                     }
@@ -63,8 +71,7 @@ internal fun StudioCraftStaffDialog(
                 EmpireInfo("What the prices cover", "Each craft starts with a different kit and workspace. A writing workstation and small room need less capital than a cinema camera or set workshop. Recruitment is a one-time hiring cost. Wages and asset upkeep are monthly studio bills.")
                 EmpireInfo("First movie tip", "Choose one job you will use often, like editing. Buy its tools only if you plan to use them again. You can hire other studios for the remaining jobs when you plan your movie.")
                 EmpireInfo("Rent or own?", "Outside quotes in Plan film crew cover the supplier's work for one film. Compare them with the shop price, upkeep and staff pay if you plan to use a craft often. Renting out your own gear pays you once and ties it up for 30 days.")
-                Text("₹${staff.salaries}L monthly wages · +${staff.potentialQualityBonus} potential quality when assigned")
-                Text("Equipment and facilities cost ₹${assets.upkeep}L each month · ₹${assets.upkeep * 12}L each year.")
+                Text("+${staff.potentialQualityBonus} potential quality when assigned", style = MaterialTheme.typography.bodySmall)
                 EmpireInfo("Build your studio", "Hire people for the jobs you use often. Buy tools and workspaces to help them do better work. Start with a few crafts and pay other studios for the rest.")
                 Text("Specialists gain experience on each completed film. Wages come from studio payroll.")
                 if (!canChange) Text("Finish or cancel current films to change studio resources.")
@@ -78,11 +85,23 @@ internal fun StudioCraftStaffDialog(
                 }
                 CraftStaffRole.entries.filter { it.craft.stage == stage }.forEach { role ->
                     HorizontalDivider()
-                    Text(role.label, style = MaterialTheme.typography.titleSmall)
+                    val employed = staff.specialists[role] != null
+                    val contracted = (staff.contractEnds[role] ?: 0) > gameDay
+                    val ownedKinds = CraftAssetKind.entries.count { assets.level(role.craft, it) != null }
+                    Text(role.label, style = MaterialTheme.typography.titleMedium)
+                    Text("${if (employed) "Permanent staff" else if (contracted) "Contracted staff" else "No in-house specialist"} · $ownedKinds/${CraftAssetKind.entries.size} asset types owned",
+                        color = if (employed || contracted) EmpireMint else MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { expandedRole = if (expandedRole == role) null else role }) {
+                        Text(if (expandedRole == role) "Hide equipment & staff" else "Manage equipment & staff")
+                    }
+                    if (expandedRole == role) {
                     CraftAssetKind.entries.forEach { kind ->
                         val level = assets.level(role.craft, kind)
                         val next = CraftCapability.entries.getOrNull((level?.ordinal ?: -1) + 1)
-                        Text("${kind.label} · ${level?.label ?: "Unowned"}")
+                        Text("${kind.label} · ${level?.label ?: "Unowned"}", style = MaterialTheme.typography.titleSmall)
+                        LinearProgressIndicator(progress = { ((level?.ordinal ?: -1) + 1).toFloat() / CraftCapability.entries.size },
+                            modifier = Modifier.fillMaxWidth(), color = EmpireMint)
                         Text(kind.description(role.craft), style = MaterialTheme.typography.bodySmall)
                         val booking = assets.rental(role.craft, kind, gameDay)
                         if (booking != null) {
@@ -150,6 +169,7 @@ internal fun StudioCraftStaffDialog(
                             }
                             TextButton(enabled = canChange, onClick = { apply(staff.dismiss(role)) }) { Text("Dismiss") }
                         }
+                    }
                     }
                 }
             }
