@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.khemanthkota.tollywoodtycoon.R
+
+internal enum class EmpireVisualTheme(val label: String) {
+    CINEMATIC("Cinematic"), MIDNIGHT("Midnight blue"), GOLDEN("Golden studio")
+}
+internal val LocalEmpireVisualTheme = compositionLocalOf { EmpireVisualTheme.CINEMATIC }
 
 @Composable
 internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = false) {
@@ -36,11 +42,15 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
         label = "Production stage artwork"
     )
     val lighting by animateColorAsState(
-        targetValue = when (stage) {
+        targetValue = when (LocalEmpireVisualTheme.current) {
+            EmpireVisualTheme.MIDNIGHT -> Color(0xFF14243E)
+            EmpireVisualTheme.GOLDEN -> Color(0xFF50341F)
+            EmpireVisualTheme.CINEMATIC -> when (stage) {
             0 -> Color(0xFF152B46)
             1 -> Color(0xFF29364A)
             2 -> Color(0xFF423044)
             else -> Color(0xFF59351D)
+            }
         },
         animationSpec = tween(if (reducedMotion) 0 else 500),
         label = "Stage lighting"
