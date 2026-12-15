@@ -970,8 +970,25 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         if(save.managers.isNotEmpty()) Text("Managers send affordable birthday gifts to studio contacts.")
         var showNews by remember { mutableStateOf(false) }
-        OutlinedButton(onClick={showNews=true}) { Text("Industry news") }
-        if(showNews) AlertDialog(onDismissRequest={showNews=false},title={Text("Industry news • ${empireCalendarDate(save.gameDay)}")},text={Column(Modifier.verticalScroll(rememberScrollState())) { IndustryNews.headlines(save.gameDay,c,save.history).forEach { Text(it); HorizontalDivider() } }},confirmButton={TextButton(onClick={showNews=false}) { Text("Close") }})
+        val headlines = remember(save.gameDay, c, save.history) { IndustryNews.headlines(save.gameDay, c, save.history) }
+        OutlinedButton(onClick = { showNews = true }) { Text("N · Industry news (${headlines.size})") }
+        if (showNews) AlertDialog(
+            onDismissRequest = { showNews = false },
+            title = { Text("Industry news") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(empireCalendarDate(save.gameDay), style = MaterialTheme.typography.labelMedium)
+                    if (headlines.isEmpty()) Text("No industry headlines today.")
+                    headlines.forEachIndexed { index, headline ->
+                        EmpirePanel(Modifier.fillMaxWidth(), accent = if (index == 0) MaterialTheme.colorScheme.primary else EmpireLilac) {
+                            Text(if (index == 0) "TOP STORY" else "INDUSTRY UPDATE", style = MaterialTheme.typography.labelSmall)
+                            Text(headline, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showNews = false }) { Text("Close") } },
+        )
         val last = save.history.lastOrNull()
         if (last != null) {
             EmpirePanel {
