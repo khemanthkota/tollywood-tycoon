@@ -790,18 +790,32 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     EmpirePremierePoster(film)
                     Text(if (closedRun) "Distributor · Final theatrical report" else "Distributor · Opening report", style = MaterialTheme.typography.titleSmall)
-                    if (closedRun) Text("Theatrical gross ₹${animatedGross} lakh")
-                    else if (film.exhibition != null) Text("Opening day box office ₹${animatedGross} lakh")
-                    else if (film.gross > 0) Text("Box office ₹${animatedGross} lakh")
+                    if (film.exhibition != null || film.gross > 0) {
+                        EmpirePanel(Modifier.fillMaxWidth(), accent = MaterialTheme.colorScheme.primary) {
+                            Text(if (closedRun) "Final theatrical gross" else if (film.exhibition != null) "Opening day box office" else "Box office",
+                                style = MaterialTheme.typography.labelMedium)
+                            Text("₹${animatedGross}L", style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                     if (film.exhibition?.complete == false) {
                         Text("Theatrical run underway. Follow daily collections in the movie library. The commercial result appears after day ${ExhibitionRun.DURATION}.")
                     }
                     val pendingAmount = payment?.amount ?: 0
                     val allIn = film.revenue.toLong() - film.fullMovieCost
-                    if (closedRun) {
-                        Text("Finance manager", style = MaterialTheme.typography.titleSmall)
-                        Text(if (allIn >= 0) "We earned ₹${allIn}L after movie costs." else "We finished ₹${-allIn}L short of recovering our costs.")
-                    } else Text("Cash result to date ₹${allIn - pendingAmount} lakh")
+                    val displayedResult = if (closedRun) allIn else allIn - pendingAmount
+                    val resultColor = if (displayedResult < 0) EmpireCoral else EmpireMint
+                    EmpirePanel(Modifier.fillMaxWidth(), accent = resultColor) {
+                        Text(if (closedRun) "Movie result after costs" else "Cash result to date",
+                            style = MaterialTheme.typography.labelMedium)
+                        Text("${if (displayedResult < 0) "−" else "+"}₹${kotlin.math.abs(displayedResult)}L",
+                            style = MaterialTheme.typography.headlineMedium, color = resultColor)
+                        if (closedRun) Text(when {
+                            allIn > 0 -> "Movie costs recovered"
+                            allIn < 0 -> "Movie costs not fully recovered"
+                            else -> "Break-even"
+                        }, style = MaterialTheme.typography.bodySmall)
+                    }
                     if (payment != null && payment.amount > 0) {
                         Text("OTT payment due from ${payment.buyer} · ₹${payment.amount} lakh · ${empireCalendarDate(payment.dueDay)}")
                         Text("Recognized result to date ₹${film.profit} lakh")
@@ -810,7 +824,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     } else if (film.rights > 0) {
                         Text("Recognized rights revenue · ₹${film.rights} lakh")
                     }
-                    film.commercialOutcome?.let { Text("Commercial result · ${it.label}") }
+                    film.commercialOutcome?.let { outcome ->
+                        if (film.exhibition?.complete != false) {
+                            val hit = outcome.isHit
+                            EmpirePanel(Modifier.fillMaxWidth(), accent = if (hit) MaterialTheme.colorScheme.primary else EmpireLilac) {
+                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    if (hit) EmpireCueIcon(EmpireCinematicCue.AWARD, EmpireCinematicCue.AWARD.color, Modifier.size(30.dp))
+                                    Column {
+                                        Text("Commercial verdict", style = MaterialTheme.typography.labelSmall)
+                                        Text(outcome.label, style = MaterialTheme.typography.headlineSmall,
+                                            color = if (hit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     save.career.difficulty.planningRating(film.quality)?.let { Text(it) }
                     film.performance?.takeIf { !it.directStreaming && closedRun }?.audienceResponse?.let {
                         Text("Audience word of mouth · ${performanceLabel(it)}")
