@@ -92,6 +92,8 @@ internal object ProductionEventSchedule {
         stages(stage).all { remaining(it, production) == 0 }
 
     fun due(stage: Int, production: Production, day: Int, readyDay: Int, releaseDay: Int? = null): ProductionEvent? {
+        // Preserve an unresolved incident, including story-specific events, across ticks and reloads.
+        if (production.eventLedger.pendingId != null) return null
         val eventStage = stages(stage).firstOrNull { remaining(it, production) > 0 } ?: return null
         if (eventStage == EventStage.DISTRIBUTION && (releaseDay == null || day < releaseDay)) return null
         val specific = production.script?.detail?.selected(eventStage, production.seed).orEmpty()
