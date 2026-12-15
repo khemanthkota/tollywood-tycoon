@@ -53,10 +53,9 @@ internal fun EmpireSection(title: String, explanation: String) {
 @Composable
 internal fun EmpireHelpIcon(label: String, explanation: String) {
     var open by remember(label) { mutableStateOf(false) }
-    TextButton(
+    IconButton(
         onClick = { open = true },
-        contentPadding = PaddingValues(0.dp),
-        modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+        modifier = Modifier.size(48.dp)
             .semantics { contentDescription = "About $label" },
     ) {
         Text("ⓘ", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
@@ -95,10 +94,17 @@ internal fun EmpireGameplayAction(
     emphasized: Boolean = false,
     onClick: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         Box(Modifier.weight(1f, fill = false)) {
-            if (emphasized) Button(onClick = onClick, enabled = enabled) { Text(label) }
-            else OutlinedButton(onClick = onClick, enabled = enabled) { Text(label) }
+            val compactPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+            val touchTarget = Modifier.heightIn(min = 48.dp)
+            if (emphasized) Button(onClick = onClick, enabled = enabled,
+                modifier = touchTarget, shape = RoundedCornerShape(12.dp), contentPadding = compactPadding) {
+                Text(label, style = MaterialTheme.typography.labelLarge)
+            } else OutlinedButton(onClick = onClick, enabled = enabled,
+                modifier = touchTarget, shape = RoundedCornerShape(12.dp), contentPadding = compactPadding) {
+                Text(label, style = MaterialTheme.typography.labelMedium)
+            }
         }
         EmpireHelpIcon(label, explanation)
     }
