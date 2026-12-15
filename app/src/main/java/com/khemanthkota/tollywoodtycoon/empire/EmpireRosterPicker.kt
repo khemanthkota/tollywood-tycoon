@@ -7,7 +7,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -71,7 +77,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (hasPerformers) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (hasPerformers) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = role == null, onClick = { role = null }, label = { Text("All") })
                     FilterChip(selected = role == LeadRole.ACTOR, onClick = { role = LeadRole.ACTOR }, label = { Text("Actors") })
                     FilterChip(selected = role == LeadRole.ACTRESS, onClick = { role = LeadRole.ACTRESS }, label = { Text("Actresses") })
@@ -80,34 +86,46 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                     Text("$scoutingLeads prospects in Market scouting", style = MaterialTheme.typography.bodySmall)
                 }
                 if (results.isEmpty()) Text("No matching names")
-                LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                if (results.isNotEmpty()) Text(
+                    "${results.size} profiles · Swipe left or right",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(results, key = { it.person.name }) { item ->
                         val unlocked = item.requiredFilms <= completedFilms
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)
-                                .clickable(enabled = unlocked && item.bookedTitle == null) { onSelect(item.person) }
-                                .padding(vertical = 9.dp)) {
-                                Text(item.profile.name, style = MaterialTheme.typography.titleSmall)
+                        val isSelected = item.person == selected
+                        Card(
+                            modifier = Modifier.width(210.dp),
+                            colors = CardDefaults.cardColors(containerColor = if (isSelected)
+                                MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    CelebrityInitials(item.profile, 48.dp)
+                                    Text(item.profile.name, style = MaterialTheme.typography.titleSmall)
+                                }
                                 val details = when {
                                     !unlocked -> "Available after ${item.requiredFilms} released films"
                                     item.bookedTitle != null -> "Assigned to ${item.bookedTitle}"
-                                    item.details != null -> if (item.person == selected) "Selected • ${item.details}" else item.details
+                                    item.details != null -> item.details
                                     else -> listOfNotNull(
-                                        "Selected".takeIf { item.person == selected },
                                         "₹${quoteFor(item.person) ?: item.profile.fee}L",
-                                        difficulty.planningRating(item.profile.skill)?.let { "Skill $it" },
+                                        difficulty.planningRating(item.profile.skill)?.let { "Skill $it" }
                                     ).joinToString(" · ")
                                 }
                                 Text(details, style = MaterialTheme.typography.bodySmall)
-                            }
-                            if (onProfile != null) {
-                                TextButton(
+                                CelebrityStrengthSummary(item.profile)
+                                Button(
+                                    onClick = { onSelect(item.person) },
+                                    enabled = unlocked && item.bookedTitle == null && !isSelected,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text(if (isSelected) "Selected" else if (onProfile == null) "View / Select" else "Select") }
+                                if (onProfile != null) TextButton(
                                     onClick = { onProfile(item.profile) },
-                                    modifier = Modifier.semantics { contentDescription = "Open profile for ${item.profile.name}" }
+                                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Open profile for ${item.profile.name}" }
                                 ) { Text("Profile") }
                             }
                         }
-                        HorizontalDivider()
                     }
                 }
             }
