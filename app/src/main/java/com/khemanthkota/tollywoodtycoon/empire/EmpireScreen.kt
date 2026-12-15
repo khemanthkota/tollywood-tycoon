@@ -555,9 +555,23 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             ) queuedEvent.affordableFirstFilmChoice(available) else null
             val recommended = managerChoice ?: firstFilmChoice ?: queuedEvent.practicalResponse(available)
             fun resolveEvent(choice: EventChoice) {
-                val current = save.pending ?: return
-                if (current.eventLedger.pendingId != queuedEvent.id || choice.cost > available) return
-                val updated = save.resolveProductionEvent(queuedEvent, choice, available)
+                val snapshot = save
+                val current = snapshot.pending ?: return
+                if (current != movie || current.eventLedger.pendingId != queuedEvent.id ||
+                    current.eventLedger.decisions.any { it.eventId == queuedEvent.id }) return
+                val liveEvent = EmpireEventCatalog.find(queuedEvent.id)?.quotedFor(current.plan) ?: return
+                val liveChoice = liveEvent.choices.singleOrNull { it.id == choice.id } ?: return
+                val liveReserves = snapshot.productionReserves()
+                val liveSpendingCash = liveReserves.cash.toLong() - liveReserves.payroll - snapshot.activeCommitment()
+                val liveDecisionCash = (snapshot.career.cash.toLong() - snapshot.activeCommitment() - liveReserves.parkedFilms)
+                    .coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+                val liveAvailable = maxOf(liveSpendingCash, minOf(liveEvent.choices.minOf { it.cost }, liveDecisionCash).toLong())
+                    .coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+                if (liveChoice != choice || liveChoice.cost > liveAvailable || snapshot.gameDay < 0) {
+                    error = "Decision no longer available. Review your options and funds."
+                    return
+                }
+                val updated = snapshot.resolveProductionEvent(liveEvent, liveChoice, liveAvailable)
                 if (store.write(updated)) { save = updated; pending = updated.pending; error = "" }
                 else error = "Decision save failed."
             }
