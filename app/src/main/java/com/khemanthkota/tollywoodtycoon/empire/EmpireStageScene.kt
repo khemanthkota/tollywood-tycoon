@@ -1,6 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -34,7 +35,17 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
         animationSpec = tween(if (reducedMotion) 0 else 250),
         label = "Production stage artwork"
     )
-    Box(Modifier.matchParentSize().background(Color(0xFF101522)))
+    val lighting by animateColorAsState(
+        targetValue = when (stage) {
+            0 -> Color(0xFF152B46)
+            1 -> Color(0xFF29364A)
+            2 -> Color(0xFF423044)
+            else -> Color(0xFF59351D)
+        },
+        animationSpec = tween(if (reducedMotion) 0 else 500),
+        label = "Stage lighting"
+    )
+    Box(Modifier.matchParentSize().background(lighting))
     Image(
         painter = painterResource(artwork),
         contentDescription = null,
@@ -43,6 +54,6 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
         alpha = opacity
     )
     Box(Modifier.matchParentSize().background(
-        Brush.horizontalGradient(listOf(Color(0xE6101522), Color(0xAB101522)))
+        Brush.horizontalGradient(listOf(lighting.copy(alpha = .94f), lighting.copy(alpha = .64f), Color(0xB3101522)))
     ))
 }
