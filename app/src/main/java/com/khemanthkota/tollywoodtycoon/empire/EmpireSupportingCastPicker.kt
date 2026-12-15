@@ -26,6 +26,7 @@ internal fun EmpireSupportingCastPicker(
     feePool: Int,
     onProfile: (CelebrityProfile) -> Unit,
     quote: (SupportingRole, Talent) -> SupportingCastMember,
+    profileOpen: Boolean = false,
     onSelect: (Map<SupportingRole, Talent>) -> Unit
 ) {
     var roleToCast by remember { mutableStateOf<SupportingRole?>(null) }
@@ -87,7 +88,9 @@ internal fun EmpireSupportingCastPicker(
             completedFilms = career.completed,
             onSelect = { talent -> onSelect(selected + (role to talent)); roleToCast = null },
             onDismiss = { roleToCast = null },
-            onProfile = { profile -> roleToCast = null; onProfile(profile) }
+            visible = !profileOpen,
+            difficulty = career.difficulty,
+            onProfile = { profile -> onProfile(profile) }
         )
     }
 }
