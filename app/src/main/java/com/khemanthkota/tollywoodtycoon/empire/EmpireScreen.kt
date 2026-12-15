@@ -1825,14 +1825,27 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         if (save.theaters.isNotEmpty()) {
             val open = save.theaters.count { it.operating(save.gameDay) }
             val available = StudioExhibition.availableScreens(save.gameDay, save.theaters, save.history, false)
-            Text("$available of $open open studio screens available for a premiere")
+            EmpirePanel(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth()) {
+                    EmpireMetric("Open screens", "$open", EmpireLilac, Modifier.weight(1f))
+                    EmpireMetric("Available for premiere", "$available", EmpireMint, Modifier.weight(1f))
+                }
+                LinearProgressIndicator(progress = { if (open == 0) 0f else (available.toFloat() / open).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(), color = EmpireMint)
+            }
         }
         save.theaters.forEach { t ->
-            Text("${t.id} • ${t.acquisition.name} • ${if(t.operating(save.gameDay)) "Open" else "Opens ${empireCalendarDate(t.openingDay)}"}")
+            EmpirePanel(Modifier.fillMaxWidth()) {
+            Text(t.id, style = MaterialTheme.typography.titleMedium)
+            Text(performanceLabel(t.acquisition.name), style = MaterialTheme.typography.labelMedium)
+            Text(if (t.operating(save.gameDay)) "Open" else "Opens ${empireCalendarDate(t.openingDay)}",
+                color = if (t.operating(save.gameDay)) EmpireMint else MaterialTheme.colorScheme.primary)
+            Text("Exit value · ₹${save.marketCost(StudioEvents.resale(t),save.gameDay)}L", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick={
                 val updated=save.copy(theaters=save.theaters.filterNot { it.id==t.id },career=c.copy(cash=Math.addExact(c.cash,save.marketCost(StudioEvents.resale(t),save.gameDay))))
                 if(store.write(updated)) save=updated else error="Save failed."
             }) { Text("Sell / exit • ₹${save.marketCost(StudioEvents.resale(t),save.gameDay)}L") }
+            }
         }
         TheaterAcquisition.values().forEach { mode ->
             OutlinedButton(enabled = !productionBooked && studioSpendingCash >= save.marketCost(mode.upfront,save.gameDay),onClick={
@@ -1994,8 +2007,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val available = inventory.filter { it.technologyId == t.id && it.owner == null }
             val eligible = AssetEconomy.eligible(t,eligibility,industry)
             Card { Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Text(t.name)
-                Text("₹${t.price} lakh • ${available.size} available")
+                Text(t.name, style = MaterialTheme.typography.titleMedium)
+                Text("₹${t.price}L", style = MaterialTheme.typography.headlineSmall)
+                Text(when {
+                    !eligible -> "Locked · Requirements below"
+                    available.isEmpty() -> "Out of stock"
+                    else -> "${available.size} available"
+                }, color = if (eligible && available.isNotEmpty()) EmpireMint else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium)
+                Text("Annual maintenance ${t.maintenancePercent}% · Depreciation ${t.annualDepreciationPercent}%",
+                    style = MaterialTheme.typography.bodySmall)
                 if (!eligible) {
                     val remaining = (t.requiredFilms - c.completed).coerceAtLeast(0)
                     if (remaining > 0) Text("Release $remaining more ${if (remaining == 1) "film" else "films"} to unlock.")
@@ -2043,7 +2064,19 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         Text("Owned assets: ${save.owned.count { it.owner == "player" }}")
         economy.assets.filter { it.owner == "player" }.forEach { a ->
-            Text(EmpireAssetCatalog.allTechnologies.first { it.id == a.technologyId }.name + " • ₹${a.value} lakh • Debt ₹${a.debt} lakh")
+            EmpirePanel(Modifier.fillMaxWidth(), accent = if (a.debt > 0) EmpireCoral else EmpireMint) {
+            Text(EmpireAssetCatalog.allTechnologies.first { it.id == a.technologyId }.name, style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                EmpireMetric("Asset value", "₹${a.value}L", EmpireLilac, Modifier.weight(1f))
+                EmpireMetric("Secured debt", "₹${a.debt}L", if (a.debt > 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
+            }
+            Text(when {
+                a.auction -> "In auction"
+                a.renter != null -> "Rented out"
+                a.debt > 0 -> "Used as loan security"
+                else -> "No active rental"
+            }, color = if (a.debt > 0 || a.auction) EmpireCoral else EmpireMint, style = MaterialTheme.typography.labelMedium)
+            Text("Auto-rental · ${if (a.autoRental) "On" else "Off"}", style = MaterialTheme.typography.bodySmall)
             DeadlineAnchor(deadlineJump?.takeIf { it.key == "booking:${a.id}" }) { deadlineJump = null }
             if (a.renter != null) { Text("Booked by ${a.renter} until ${empireCalendarDate(a.bookedUntil)}") }
             else if (a.debt == 0) {
@@ -2060,6 +2093,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Button(enabled = pending == null && save.slots.movies.isEmpty() && c.cash >= a.debt, onClick = {
                     transact { economy.repay(a.id,"player",a.debt) }
                 }) { Text("Repay principal ₹${a.debt} lakh") }
+            }
             }
         }
         }
