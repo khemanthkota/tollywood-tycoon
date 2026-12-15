@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -55,9 +56,12 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
     recommended: T? = null,
     difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD,
     quoteFor: (T) -> Int? = { null },
+    visible: Boolean = true,
 ) {
     var query by remember { mutableStateOf("") }
     var role by remember { mutableStateOf<LeadRole?>(null) }
+    val listState = rememberLazyListState()
+    if (!visible) return
     val hasPerformers = entries.any { it.profile.talent != null }
     val results = entries.filter { item ->
         (role == null || item.profile.talent?.role == role) &&
@@ -90,7 +94,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                     "${results.size} profiles · Swipe left or right",
                     style = MaterialTheme.typography.labelMedium
                 )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyRow(state = listState, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(results, key = { it.person.name }) { item ->
                         val unlocked = item.requiredFilms <= completedFilms
                         val isSelected = item.person == selected
