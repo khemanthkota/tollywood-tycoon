@@ -5,6 +5,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -68,15 +74,17 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                     EmpireVisualTheme.GOLDEN -> Brush.verticalGradient(listOf(Color(0xFF674324), Color(0xFF211820)))
                 }
                 Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { padding ->
+                    Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).background(backdrop)) {
+                    Image(painterResource(R.drawable.empire_stage_planning), contentDescription = null,
+                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = .36f)
+                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+                        Color(0x99101A2C), Color(0x40151929), Color(0xCC1C1420)))))
                     Column(
-                        Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-                            .background(backdrop)
-                            .verticalScroll(rememberScrollState()).padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text("THE CINEMA COLLECTION", color = CinemaPalette.Gold, style = MaterialTheme.typography.labelMedium)
                         Text("Cinema Tycoon Bid", color = CinemaPalette.Gold, style = MaterialTheme.typography.headlineMedium)
-                        Text("Choose your game", color = CinemaPalette.Text, style = MaterialTheme.typography.bodyMedium)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             EmpireVisualTheme.entries.forEach { choice ->
                                 FilterChip(selected = theme == choice, onClick = {
@@ -85,14 +93,15 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                 }, label = { Text(choice.label) })
                             }
                         }
-                        GameTile("🔨", "Cinema Auction", "Bid for stars and build a cast.", Color(0xFF664720)) { legacy("index.html") }
-                        GameTile("🎬", "Cinema Empire", "Run a studio and make movies.", Color(0xFF254D7C)) {
+                        GameTile("🔨", R.drawable.empire_stage_premiere, "Cinema Auction", "Bid for stars and build a cast.", Color(0xFF664720)) { legacy("index.html") }
+                        GameTile("🎬", R.drawable.empire_stage_shooting, "Cinema Empire", "Run a studio and make movies.", Color(0xFF254D7C)) {
                             startActivity(Intent(this@CombinedGameSelectionActivity, CombinedEmpireActivity::class.java))
                         }
-                        GameTile("✦", "Trivia Break", "Answer questions about movies.", Color(0xFF295955)) { legacy("trivia.html") }
-                        GameTile("◆", "Cinema Codewords", "Give clues and guess as a team.", Color(0xFF633A6B)) { legacy("cinema-codewords.html") }
-                        GameTile("▣", "TV Party Play", "Play together on phones and TV.", Color(0xFF735033)) { legacy("party-modes.html") }
+                        GameTile("✦", R.drawable.empire_stage_editing, "Trivia Break", "Answer questions about movies.", Color(0xFF295955)) { legacy("trivia.html") }
+                        GameTile("◆", R.drawable.empire_poster_market, "Cinema Codewords", "Give clues and guess as a team.", Color(0xFF633A6B)) { legacy("cinema-codewords.html") }
+                        GameTile("▣", R.drawable.empire_poster_city, "TV Party Play", "Play together on phones and TV.", Color(0xFF735033)) { legacy("party-modes.html") }
                         TextButton(onClick = { legacy("privacy.html") }) { Text("Privacy policy", color = CinemaPalette.Gold) }
+                    }
                     }
                 }
             }
@@ -105,18 +114,20 @@ class CombinedGameSelectionActivity : ComponentActivity() {
 }
 
 @Composable
-private fun GameTile(icon: String, title: String, description: String, accent: Color, open: () -> Unit) {
+private fun GameTile(icon: String, artwork: Int, title: String, description: String, accent: Color, open: () -> Unit) {
     Card(onClick = open, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
         Row(
             Modifier.fillMaxWidth()
                 .background(Brush.horizontalGradient(listOf(Color(0xFF17283D), accent, Color(0xFF302336))))
-                .padding(12.dp),
+                .padding(7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(60.dp).background(Color(0xFF151D2C), RoundedCornerShape(14.dp))
+            Box(Modifier.size(width = 84.dp, height = 54.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF151D2C), RoundedCornerShape(14.dp))
                 .border(1.dp, CinemaPalette.Gold.copy(alpha = .45f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center) {
+                Image(painterResource(artwork), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .26f)))
                 Text(icon, color = CinemaPalette.Gold, style = MaterialTheme.typography.headlineMedium)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
