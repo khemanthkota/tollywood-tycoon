@@ -92,6 +92,7 @@ internal fun EmpireMovieLibrary(
             page = 0
         }
     }
+    Text("${visibleFilms.size} of ${history.size} films", style = MaterialTheme.typography.labelMedium)
     if (visibleFilms.isEmpty()) Text("No films match these filters.")
     visibleFilms.drop(displayPage * filmPageSize).take(filmPageSize).forEach { index ->
         key(index) {
@@ -189,15 +190,21 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
             if (liveRun != null) {
                 Text("Theatrical run · Day ${liveRun.daysCollected}/${ExhibitionRun.DURATION}",
                     style = MaterialTheme.typography.titleSmall)
-                Text("Studio result to date ₹${finances.profitAfterRights}L")
+                LinearProgressIndicator(progress = { (liveRun.daysCollected.toFloat() / ExhibitionRun.DURATION).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(), color = EmpireLilac)
+                Text("Studio result to date ₹${finances.profitAfterRights}L",
+                    color = if (finances.profitAfterRights < 0) EmpireCoral else EmpireMint,
+                    style = MaterialTheme.typography.titleMedium)
             } else {
                 Text("Commercial result · ${film.commercialOutcome?.label ?: "Unavailable"}",
-                    style = MaterialTheme.typography.titleSmall)
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (film.commercialOutcome?.isHit == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                 val result = if (finances.profitAfterRights < 0) {
                     "Loss ₹${-finances.profitAfterRights}L"
-                } else "Profit ₹${finances.profitAfterRights}L"
+                } else if (finances.profitAfterRights == 0L) "Break-even" else "Profit ₹${finances.profitAfterRights}L"
                 Text(result + (finances.roiAfterRightsPercent?.let { " · $it% ROI" } ?: ""),
-                    color = if (finances.profitAfterRights < 0) EmpireCoral else EmpireMint)
+                    color = if (finances.profitAfterRights < 0) EmpireCoral else EmpireMint,
+                    style = MaterialTheme.typography.titleMedium)
             }
             difficulty.planningRating(film.quality)?.let { Text("Production · $it") }
             film.performance?.takeIf { !it.directStreaming && film.exhibition?.complete != false }?.audienceResponse?.let {
