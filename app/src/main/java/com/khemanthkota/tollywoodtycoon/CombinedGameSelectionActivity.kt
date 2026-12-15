@@ -6,6 +6,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -43,14 +48,16 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                             .verticalScroll(rememberScrollState()).padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        Text("THE CINEMA COLLECTION", color = CinemaPalette.Gold, style = MaterialTheme.typography.labelMedium)
                         Text("Cinema Tycoon Bid", color = CinemaPalette.Gold, style = MaterialTheme.typography.headlineMedium)
+                        Text("Choose your game", color = CinemaPalette.Text, style = MaterialTheme.typography.bodyMedium)
                         GameTile("🔨", "Cinema Auction", "Bid for stars and build a cast.", Color(0xFF664720)) { legacy("index.html") }
                         GameTile("🎬", "Cinema Empire", "Run a studio and make movies.", Color(0xFF254D7C)) {
                             startActivity(Intent(this@CombinedGameSelectionActivity, CombinedEmpireActivity::class.java))
                         }
                         GameTile("✦", "Trivia Break", "Answer questions about movies.", Color(0xFF295955)) { legacy("trivia.html") }
                         GameTile("◆", "Cinema Codewords", "Give clues and guess as a team.", Color(0xFF633A6B)) { legacy("cinema-codewords.html") }
-                        TextButton(onClick = { legacy("party-modes.html") }) { Text("TV and LAN party play", color = CinemaPalette.Gold) }
+                        GameTile("▣", "TV Party Play", "Play together on phones and TV.", Color(0xFF735033)) { legacy("party-modes.html") }
                         TextButton(onClick = { legacy("privacy.html") }) { Text("Privacy policy", color = CinemaPalette.Gold) }
                     }
                 }
@@ -66,12 +73,23 @@ class CombinedGameSelectionActivity : ComponentActivity() {
 @Composable
 private fun GameTile(icon: String, title: String, description: String, accent: Color, open: () -> Unit) {
     Card(onClick = open, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-        Column(
-            Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(accent, Color(0xFF202035)))).padding(15.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+        Row(
+            Modifier.fillMaxWidth()
+                .background(Brush.horizontalGradient(listOf(Color(0xFF17283D), accent, Color(0xFF302336))))
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("$icon  $title", color = Color.White, style = MaterialTheme.typography.titleLarge)
-            Text(description, color = CinemaPalette.Text, style = MaterialTheme.typography.bodyMedium)
+            Box(Modifier.size(60.dp).background(Color(0xFF151D2C), RoundedCornerShape(14.dp))
+                .border(1.dp, CinemaPalette.Gold.copy(alpha = .45f), RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center) {
+                Text(icon, color = CinemaPalette.Gold, style = MaterialTheme.typography.headlineMedium)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Text(description, color = CinemaPalette.Text, style = MaterialTheme.typography.bodySmall)
+            }
+            Text("›", color = CinemaPalette.Gold, style = MaterialTheme.typography.headlineSmall)
         }
     }
 }
