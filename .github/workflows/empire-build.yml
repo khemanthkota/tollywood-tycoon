@@ -1,7 +1,7 @@
 name: Cinema Empire build
 on:
   push:
-    branches: [cinema-empire]
+    branches: [cinema-empire, 'release/closed-testing-1.2.2']
   pull_request:
     branches: [cinema-empire]
   workflow_dispatch:
