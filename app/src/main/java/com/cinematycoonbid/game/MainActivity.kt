@@ -173,6 +173,16 @@ class MainActivity : ComponentActivity() {
             @Deprecated("Deprecated in Java") override fun onError(id: String?) { audioEvent("Voice playback failed.") }
         })
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                if (bundledGameUrl(url) == null) return
+                val theme = getSharedPreferences("empire_audio", MODE_PRIVATE)
+                    .getString("visualTheme", "CINEMATIC")
+                    ?.takeIf { it in setOf("CINEMATIC", "MIDNIGHT", "GOLDEN") } ?: "CINEMATIC"
+                view.evaluateJavascript("document.documentElement.setAttribute('data-cinema-theme'," +
+                    JSONObject.quote(theme) + ")", null)
+            }
+
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 lastGameUrl = bundledGameUrl(url) ?: lastGameUrl
             }
