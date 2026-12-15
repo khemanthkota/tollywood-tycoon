@@ -95,3 +95,11 @@ a[href="index.html"]{color:var(--cinema-gold)}
  #display .board .tile{aspect-ratio:auto;min-height:clamp(48px,10vh,90px)}
 }
 :root[data-cinema-reduced-motion] .bidhero::before{animation:none!important}
+
+/* Shared app lighting presets. Semantic team and answer colors stay unchanged. */
+:root[data-cinema-theme="MIDNIGHT"] body{background:radial-gradient(ellipse at top,#203d61,#101827 65%,#0c111c)!important}
+:root[data-cinema-theme="MIDNIGHT"] body::before{background:radial-gradient(ellipse at 15% 10%,#365b8155,transparent 50%)}
+:root[data-cinema-theme="MIDNIGHT"] :is(header,.card,.panel,.onboard-panel,.bidhero,.tv-header,.party-game){background:linear-gradient(135deg,#203952,#172336)!important;border-color:#607b9a!important}
+:root[data-cinema-theme="GOLDEN"] body{background:radial-gradient(ellipse at top,#674324,#281e20 65%,#171217)!important}
+:root[data-cinema-theme="GOLDEN"] body::before{background:radial-gradient(ellipse at 80% 10%,#a8753955,transparent 50%)}
+:root[data-cinema-theme="GOLDEN"] :is(header,.card,.panel,.onboard-panel,.bidhero,.tv-header,.party-game){background:linear-gradient(135deg,#503721,#292132)!important;border-color:#a38157!important}
