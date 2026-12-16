@@ -1020,26 +1020,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }) { Text("Restart career") }},dismissButton={TextButton(onClick={confirmBankruptcy=false}) { Text("Cancel") }})
         }
         if(save.managers.isNotEmpty()) Text("Managers send affordable birthday gifts to studio contacts.")
-        var showNews by remember { mutableStateOf(false) }
-        val headlines = remember(save.gameDay, c, save.history) { IndustryNews.headlines(save.gameDay, c, save.history) }
-        OutlinedButton(onClick = { showNews = true }) { Text("N · Industry news (${headlines.size})") }
-        if (showNews) AlertDialog(
-            onDismissRequest = { showNews = false },
-            title = { Text("Industry news") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(empireCalendarDate(save.gameDay), style = MaterialTheme.typography.labelMedium)
-                    if (headlines.isEmpty()) Text("No industry headlines today.")
-                    headlines.forEachIndexed { index, headline ->
-                        EmpirePanel(Modifier.fillMaxWidth(), accent = if (index == 0) MaterialTheme.colorScheme.primary else EmpireLilac) {
-                            Text(if (index == 0) "TOP STORY" else "INDUSTRY UPDATE", style = MaterialTheme.typography.labelSmall)
-                            Text(headline, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showNews = false }) { Text("Close") } },
-        )
+        EmpireIndustryNews(save.gameDay, c, save.history)
         val last = save.history.lastOrNull()
         if (last != null) {
             EmpirePanel {
@@ -1802,6 +1783,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 onDismiss = { showScripts = false },
             )
         if (tab == "Market") {
+            EmpireMarketDashboard(save.gameDay, c, save.history, save.releaseDay) { tab = "Produce" }
             OutlinedButton(onClick = { showScripts = true }) { Text("Story rights") }
             var archive by remember { mutableStateOf<String?>(null) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1861,40 +1843,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     }
                 }) { Text("Scout ${prospect.displayName} • ₹${TalentRoster.SCOUT_COST}L") }
             }
-        }
-        if (tab == "Market") {
-            EmpireSection("Audience demand", "100% means normal demand. A 110% forecast indicates increased interest. Screen supply, competing films and word of mouth still affect receipts.")
-            Text("Audience trends • ${empireCalendarDate(save.gameDay)}", style = MaterialTheme.typography.titleLarge)
-            val estimateDay = save.gameDay + ProductionEventSchedule.baseDuration
-            Text("Premiere outlook · ${empireCalendarDate(estimateDay)} · 100% is normal", style = MaterialTheme.typography.bodySmall)
-            MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals)
-                .sortedByDescending { it.demandToday }
-                .forEach { signal ->
-                    EmpirePanel(Modifier.fillMaxWidth(), accent = if (signal.demandToday >= 100) EmpireMint else EmpireCoral) {
-                        Text(performanceLabel(signal.genre.name), style = MaterialTheme.typography.titleSmall)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Today · ${signal.demandToday}%", style = MaterialTheme.typography.labelMedium)
-                                LinearProgressIndicator(progress = { (signal.demandToday / 200f).coerceIn(0f, 1f) },
-                                    modifier = Modifier.fillMaxWidth(), color = if (signal.demandToday >= 100) EmpireMint else EmpireCoral)
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text("Premiere · ${signal.demandAtPremiere}%", style = MaterialTheme.typography.labelMedium)
-                                LinearProgressIndicator(progress = { (signal.demandAtPremiere / 200f).coerceIn(0f, 1f) },
-                                    modifier = Modifier.fillMaxWidth(), color = if (signal.demandAtPremiere >= 100) EmpireMint else EmpireCoral)
-                            }
-                        }
-                        Text("${signal.rivalsFocused} rival studios specialize in this genre", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-
-            Text("Rival studios", style = MaterialTheme.typography.titleLarge)
-            val market = EmpireMarket.round(c.seed, c.rivals)
-            c.rivals.sortedByDescending { it.cash }.forEach { s ->
-                Text("${s.name} • ₹${s.cash} lakh • ${s.preferredGenre.name}")
-                Text("Target release · ${empireCalendarDate(StudioEvents.targetDay(s,save.gameDay))}")
-            }
-            market.rivals.forEach { release -> Text("Upcoming rival release: ${release.studio} • ${release.genre.name}") }
         }
         if (tab == "Assets" && productionBooked) {
             Text(if (fundingRecovery) "Sell an eligible asset or borrow against a facility to fund production."
