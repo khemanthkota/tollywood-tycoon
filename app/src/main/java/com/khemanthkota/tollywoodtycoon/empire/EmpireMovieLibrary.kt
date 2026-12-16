@@ -103,14 +103,27 @@ internal fun EmpireMovieLibrary(
             val run = film.exhibition?.takeUnless { it.complete }
             val distribution = run?.distribution
             if (run != null && distribution != null) {
-                Text("Live run · Day ${run.daysCollected}/${ExhibitionRun.DURATION} · ${distribution.lastScreens} screens")
-                Text("Requested public screens · ${distribution.requestedPublicScreens}")
+                EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireMint) {
+                Text("Live theatrical run", style = MaterialTheme.typography.titleMedium)
+                Text("Day ${run.daysCollected}/${ExhibitionRun.DURATION}", style = MaterialTheme.typography.labelMedium)
+                LinearProgressIndicator(progress = { (run.daysCollected.toFloat() / ExhibitionRun.DURATION).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(), color = EmpireMint)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EmpireMetric("Latest screens", "${distribution.lastScreens}", EmpireMint, Modifier.weight(1f))
+                    EmpireMetric("Requested public", "${distribution.requestedPublicScreens}", EmpireLilac, Modifier.weight(1f))
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     EmpireGameplayAction("−10 screens", "Reduce the request for public screens. This can free shared capacity for another film and reduce future receipts.",
                         enabled = distribution.requestedPublicScreens > 0) { onDistribution(index, DistributionAction.DROP_SCREENS) }
                     EmpireGameplayAction("+10 screens", "Request more public screens. Allocation depends on available screens and competing releases. This does not change past receipts.",
                         enabled = distribution.requestedPublicScreens < 100) { onDistribution(index, DistributionAction.ADD_SCREENS) }
-                    val promotionLive = (distribution.promotionThrough ?: -1) > gameDay
+                }
+                val promotionLive = (distribution.promotionThrough ?: -1) > gameDay
+                HorizontalDivider()
+                Text("Marketing", style = MaterialTheme.typography.titleSmall)
+                Text(if (promotionLive) "Campaign active · until ${empireCalendarDate(distribution.promotionThrough ?: gameDay)}"
+                    else "Boost theatrical exposure for ${LiveDistribution.PROMOTION_DAYS} days.", style = MaterialTheme.typography.bodySmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     val label = if (promotionLive) "Promotion running" else "Promote · ₹${LiveDistribution.PROMOTION_COST}L"
                     EmpireGameplayAction(label, "Charge the movie ₹${LiveDistribution.PROMOTION_COST}L for three days of higher theatrical exposure. Results depend on the screens you receive.",
                         enabled = !promotionLive && availableCash >= LiveDistribution.PROMOTION_COST &&
@@ -131,6 +144,7 @@ internal fun EmpireMovieLibrary(
                             "Request one of this release's original private screen slots from tomorrow. Capacity is shared with other active bookings.",
                             enabled = requested < distribution.openingStudioScreens) { onDistribution(index, DistributionAction.ADD_STUDIO_SCREEN) }
                     }
+                }
                 }
             }
             if (openOffers && offersIndex == index) AlertDialog(

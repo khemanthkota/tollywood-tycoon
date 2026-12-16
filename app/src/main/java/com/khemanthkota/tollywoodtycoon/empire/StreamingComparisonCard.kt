@@ -17,10 +17,12 @@ internal fun StreamingComparisonCard(
     reject: () -> Unit
 ) {
     val offer = negotiation.offer
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    EmpirePanel(Modifier.fillMaxWidth(), accent = if (negotiation.isOpenOn(day)) EmpireMint else EmpireLilac) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(offer.buyer, style = MaterialTheme.typography.titleMedium)
-            Text("₹${offer.guaranteedLakh}L guaranteed if signed")
+            Text("₹${offer.guaranteedLakh}L", color = if (negotiation.isOpenOn(day)) EmpireMint else MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.headlineMedium)
+            Text("Guaranteed if signed", style = MaterialTheme.typography.labelMedium)
             Text(
                 if (offer.directStreaming) "Streaming exclusivity · Pays at release"
                 else "Theatrical release · payment after ${offer.theatricalWindowDays} days",
@@ -32,6 +34,7 @@ internal fun StreamingComparisonCard(
             if (negotiation.isOpenOn(day)) {
                 negotiation.expiresDay?.let { Text("Expires ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelMedium) }
                 if (!offer.directStreaming) {
+                    Text("Theatrical exclusivity window", style = MaterialTheme.typography.labelMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf(14, 28, 56, 90).forEach { window ->
                             FilterChip(selected = offer.theatricalWindowDays == window,

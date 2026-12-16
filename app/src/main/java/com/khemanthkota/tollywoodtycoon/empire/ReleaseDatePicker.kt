@@ -98,11 +98,15 @@ internal fun ReleaseDatePicker(
                 }
                 LinearProgressIndicator(progress = { f.occupancy.toFloat().coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(), color = EmpireMint)
-                Text("${f.rivals.size} competing releases", style = MaterialTheme.typography.labelMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EmpireMetric("Market demand", "${(f.demandMultiplier * 100).roundToInt()}%",
+                        if (f.demandMultiplier >= 1.0) EmpireMint else EmpireCoral, Modifier.weight(1f))
+                    EmpireMetric("Rival releases", "${f.rivals.size}", EmpireLilac, Modifier.weight(1f))
+                }
+                Text("Demand is relative to normal (100%).", style = MaterialTheme.typography.labelSmall)
+                if (f.studioScreens > 0) Text("Studio screens included: ${f.studioScreens}")
+                Text("${genre.name} audience trend: ${(f.genreTrend * 100).roundToInt()}% of normal")
             }
-            if (f.studioScreens > 0) Text("Studio screens included: ${f.studioScreens}")
-            Text("Demand: ${(f.demandMultiplier * 100).roundToInt()}% of normal")
-            Text("${genre.name} audience trend: ${(f.genreTrend * 100).roundToInt()}% of normal")
             f.holidays.forEach { Text(it) }
             f.rivals.forEach { Text("Competitor: ${it.title} • Appeal ${it.appeal}") }
         }

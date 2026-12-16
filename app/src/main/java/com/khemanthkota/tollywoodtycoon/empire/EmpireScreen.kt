@@ -816,13 +816,23 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             else -> "Break-even"
                         }, style = MaterialTheme.typography.bodySmall)
                     }
-                    if (payment != null && payment.amount > 0) {
-                        Text("OTT payment due from ${payment.buyer} · ₹${payment.amount} lakh · ${empireCalendarDate(payment.dueDay)}")
-                        Text("Recognized result to date ₹${film.profit} lakh")
-                    } else if (!film.ottSold) {
-                        Text("OTT rights available to sell after release")
-                    } else if (film.rights > 0) {
-                        Text("Recognized rights revenue · ₹${film.rights} lakh")
+                    EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireLilac) {
+                        Text("Streaming rights", style = MaterialTheme.typography.titleSmall)
+                        if (payment != null && payment.amount > 0) {
+                            Text(payment.buyer, style = MaterialTheme.typography.titleMedium)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                EmpireMetric("Payment due", "₹${payment.amount}L", EmpireLilac, Modifier.weight(1f))
+                                EmpireMetric("Recognized result", "₹${film.profit}L", if (film.profit < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
+                            }
+                            Text("Due ${empireCalendarDate(payment.dueDay)}", style = MaterialTheme.typography.labelMedium)
+                        } else if (!film.ottSold) {
+                            Text("OTT rights available to sell after release")
+                        } else if (film.rights > 0) {
+                            Text("₹${film.rights}L", style = MaterialTheme.typography.headlineSmall, color = EmpireMint)
+                            Text("Recognized rights revenue", style = MaterialTheme.typography.labelMedium)
+                        } else {
+                            Text("Rights sold", style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                     film.commercialOutcome?.let { outcome ->
                         if (film.exhibition?.complete != false) {
@@ -1349,12 +1359,29 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             } else if (stage == 3) {
                 if (p.plan.pricing > 0) {
                     val offer = ticketPlan ?: Rollout(Price.Standard,Price.Standard,3,Reach.Wide)
-                    Text(if (ticketPlan == null) "Automatic theatrical pricing and reach" else "Custom release")
-                    Button(onClick = { ticketPlan = offer.copy(opening=offer.opening.nextPrice()) }) { Text("Opening · "+offer.opening) }
-                    Button(onClick = { ticketPlan = offer.copy(later=offer.later.nextPrice()) }) { Text("Later · "+offer.later) }
-                    Button(onClick = { ticketPlan = offer.copy(window=10-offer.window) }) { Text("Opening days · "+offer.window) }
-                    Button(onClick = { ticketPlan = offer.copy(reach=Reach.entries[(offer.reach.ordinal+1)%3]) }) { Text("Reach · "+offer.reach) }
-                    if(ticketPlan!=null) TextButton(onClick={ticketPlan=null}) { Text("Restore automatic") }
+                    EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireLilac) {
+                        Text("Theatrical release strategy", style = MaterialTheme.typography.titleMedium)
+                        Text(if (ticketPlan == null) "Automatic theatrical pricing and reach" else "Custom release",
+                            style = MaterialTheme.typography.labelMedium)
+                        Text("Tap a setting to change it.", style = MaterialTheme.typography.bodySmall)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(modifier = Modifier.weight(1f), onClick = { ticketPlan = offer.copy(opening=offer.opening.nextPrice()) }) {
+                                Column { Text("Opening price", style = MaterialTheme.typography.labelSmall); Text(offer.opening.toString(), style = MaterialTheme.typography.titleSmall) }
+                            }
+                            OutlinedButton(modifier = Modifier.weight(1f), onClick = { ticketPlan = offer.copy(later=offer.later.nextPrice()) }) {
+                                Column { Text("Later price", style = MaterialTheme.typography.labelSmall); Text(offer.later.toString(), style = MaterialTheme.typography.titleSmall) }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(modifier = Modifier.weight(1f), onClick = { ticketPlan = offer.copy(window=10-offer.window) }) {
+                                Column { Text("Opening days", style = MaterialTheme.typography.labelSmall); Text("${offer.window} days", style = MaterialTheme.typography.titleSmall) }
+                            }
+                            OutlinedButton(modifier = Modifier.weight(1f), onClick = { ticketPlan = offer.copy(reach=Reach.entries[(offer.reach.ordinal+1)%3]) }) {
+                                Column { Text("Reach", style = MaterialTheme.typography.labelSmall); Text(offer.reach.toString(), style = MaterialTheme.typography.titleSmall) }
+                            }
+                        }
+                        if(ticketPlan!=null) TextButton(onClick={ticketPlan=null}) { Text("Restore automatic") }
+                    }
                 }
                 val gap = save.productionFundingGap()
                 save.releaseDay?.takeIf { it > save.gameDay }?.let { day ->
@@ -2153,9 +2180,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     if (openOffers.isEmpty()) Text("No open offers in the current negotiation round.")
                     openOffers.forEach { negotiation ->
                         val offer = negotiation.offer
-                        OutlinedButton(onClick={ reviseOffer(PostReleaseStreaming.counter(negotiation,film,save.career.credibility,offers.count { it.status==DealStatus.OPEN }-1,save.gameDay-film.actualReleaseDay)) }) { Text("Counter +20%: ${offer.buyer}") }
-                        OutlinedButton(onClick={ reviseOffer(negotiation.copy(status=DealStatus.WALKED_AWAY)) }) { Text("Reject: ${offer.buyer}") }
-                        OutlinedButton(onClick = {
+                        EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireMint) {
+                        Text(offer.buyer, style = MaterialTheme.typography.titleMedium)
+                        Text("₹${offer.guaranteedLakh}L", color = EmpireMint, style = MaterialTheme.typography.headlineSmall)
+                        Text("Guaranteed offer", style = MaterialTheme.typography.labelMedium)
+                        negotiation.expiresDay?.let { Text("Expires ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelSmall) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick={ reviseOffer(PostReleaseStreaming.counter(negotiation,film,save.career.credibility,offers.count { it.status==DealStatus.OPEN }-1,save.gameDay-film.actualReleaseDay)) }) { Text("Counter +20%") }
+                            TextButton(onClick={ reviseOffer(negotiation.copy(status=DealStatus.WALKED_AWAY)) }) { Text("Reject") }
+                        }
+                        Button(modifier = Modifier.fillMaxWidth(), onClick = {
                             if (canUseOffer()) save.acceptPostReleaseOtt(index, film, offer)?.let { updated ->
                                 if (store.write(updated, reason = "OTT rights · ${film.title}")) {
                                     save = updated
@@ -2163,6 +2197,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                 } else error = "Save failed."
                             }
                         }) { Text("Sell OTT: ${offer.buyer} • ₹${offer.guaranteedLakh}L") }
+                        }
                     }
                 }
             }
