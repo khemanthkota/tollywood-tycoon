@@ -148,7 +148,7 @@ async function playMany(browser,origin) {
 async function playPhotoStates(browser,origin) {
   const {context,page,errors}=await contextFor(browser,origin,{width:412,height:820},4);
   try {
-    await context.route('https://en.wikipedia.org/w/api.php?**',route=>route.fulfill({json:{query:{pages:[{pageimage:'QA-fixture.png',thumbnail:{source:'https://upload.wikimedia.org/qa-fixture.png'}}]}}}));
+    await context.route('https://en.wikipedia.org/w/api.php?**',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:{query:{pages:[{pageimage:'QA-fixture.png',thumbnail:{source:'https://upload.wikimedia.org/qa-fixture.png'}}]}}}));
     await context.route('https://upload.wikimedia.org/qa-fixture.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X3eUAAAAASUVORK5CYII=','base64')}));
     await start(page,origin);
     const photo=page.locator('#profileFeature img[data-photo]');
