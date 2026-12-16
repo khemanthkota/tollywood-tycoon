@@ -1,0 +1,154 @@
+// Browser smoke and layout tests against the actual bundled auction HTML.
+// Network requests outside the local test server are blocked; portraits use the honest offline fallback.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '../app/src/main/assets');
+const output = path.resolve(process.env.AUCTION_QA_OUTPUT || 'auction-browser-results');
+fs.mkdirSync(output, { recursive: true });
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8',
+  '.css':'text/css; charset=utf-8', '.png':'image/png', '.webp':'image/webp', '.svg':'image/svg+xml' };
+const server = http.createServer((req,res) => {
+  const file = path.resolve(root, '.' + new URL(req.url,'http://localhost').pathname);
+  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    res.writeHead(404); res.end(); return;
+  }
+  res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');
+  fs.createReadStream(file).pipe(res);
+});
+const snap = async (page, name) => {
+  await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
+  await page.screenshot({path:path.join(output,name+'.png'),animations:'disabled'});
+};
+const textOf = (page, selector) => page.locator(selector).innerText();
+const money = (s) => Number(s.replace(/[^0-9.]/g,''));
+async function contextFor(browser, origin, size, count) {
+  const context = await browser.newContext({viewport:size,deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  await context.route('**/*', route => route.request().url().startsWith(origin+'/') ? route.continue() : route.abort());
+  await context.addInitScript(n => {
+    if (!sessionStorage.getItem('cinemaOnboarding')) {
+      sessionStorage.setItem('cinemaOnboarding',JSON.stringify({
+        count:n,names:Array.from({length:n},(_,i)=>'Player '+(i+1))
+      }));
+    }
+  }, count);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e=>errors.push(e.message));
+  page.on('dialog', async dialog=>{errors.push('Unexpected dialog: '+dialog.message());await dialog.dismiss();});
+  return {context,page,errors};
+}
+async function start(page, origin) {
+  await page.goto(origin+'/game.html?industry=tollywood');
+  await page.locator('#nextSetup').click();
+  await page.locator('#auctionPage').waitFor({state:'visible'});
+  await page.locator('#revealNext').click();
+  await page.locator('#profileFeature').waitFor({state:'visible'});
+  await page.locator('#celebrityReveal').waitFor({state:'hidden'});
+  await page.locator('#timerStartNoBid').click();
+}
+async function checkLayout(page, size, expected) {
+  const result = await page.evaluate(() => {
+    const rect = id => document.getElementById(id).getBoundingClientRect();
+    const tiles = [...document.querySelectorAll('#quickBidders button')];
+    const first = tiles[0].getBoundingClientRect(), second = tiles[1].getBoundingClientRect();
+    return {
+      width: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      portraitHeight: document.querySelector('#profileFeature .portrait').getBoundingClientRect().height,
+      count: tiles.length, twoColumns: Math.abs(first.top-second.top)<2 && second.left>first.left,
+      timerTop:rect('auctionTimerPanel').top, profileTop:rect('profileFeature').top,
+      bidTop:rect('highestBidder').top, gridTop:rect('quickBidders').top,
+      gridBottom:rect('quickBidders').bottom, toolboxTop:rect('auctionToolbox').top
+    };
+  });
+  console.log('layout',size,expected,result);
+  assert.equal(result.count,expected);
+  assert.equal(result.twoColumns,true,'Two side-by-side bidder columns');
+  assert.ok(result.scrollWidth<=result.width+1,'No horizontal page overflow');
+  assert.ok(result.portraitHeight>=150,'Hero portrait has substantial height');
+  assert.ok(result.timerTop<result.profileTop && result.profileTop<result.bidTop && result.bidTop<result.gridTop && result.gridTop<result.toolboxTop,'Timer, celebrity, prices, bidders, then tools');
+  if(expected===4) assert.ok(result.gridBottom<=size.height+8,'Four bidder tiles should fit on the initial visible screen');
+  return result;
+}
+async function playFour(browser, origin, size) {
+  const {context,page,errors}=await contextFor(browser,origin,size,4);
+  const prefix=size.width+'x'+size.height;
+  try {
+    await start(page,origin);
+    assert.equal(await page.locator('#quickBidders button').count(),4);
+    const initialBudget=money(await textOf(page,'#quickBidders [data-bid="1"] small'));
+    await page.locator('#quickBidders button[data-bid="0"]').click();
+    await page.locator('#quickBidders button[data-bid="1"]').click();
+    await page.locator('#pauseShortcut').click();
+    assert.match(await textOf(page,'#pauseShortcut'),/Resume/);
+    assert.match(await textOf(page,'#highestBidder'),/Player 2/);
+    assert.equal(money(await textOf(page,'#highestBidder .bid-summary-cell:first-child strong')),2);
+    assert.equal(await page.locator('#quickBidders [data-bid="1"]').isDisabled(),true);
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+    await snap(page,prefix+'-bidding');
+    await checkLayout(page,size,4);
+    await page.locator('#historyShortcut').click();
+    assert.equal(await page.locator('#auctionDetail .bid-history').evaluate(el=>el.open),true);
+    await page.locator('#historyShortcut').click();
+    await page.locator('#pauseShortcut').click();
+    await page.locator('#closeAuction').click();
+    await page.locator('#auctionPage[data-lot-state="sold"]').waitFor();
+    assert.match(await textOf(page,'#highestBidder'),/Player 2/);
+    assert.equal(money(await textOf(page,'#highestBidder .bid-summary-cell:last-child strong')),initialBudget-2);
+    await page.locator('#auctionCelebration').waitFor({state:'visible'});
+    await page.locator('#auctionCelebration').screenshot({path:path.join(output,prefix+'-sold-celebration.png'),animations:'disabled'});
+    await page.locator('#auctionCelebration').waitFor({state:'hidden'});
+    await snap(page,prefix+'-sold');
+    await page.locator('#revealNextBottom').click();
+    await page.locator('#auctionPage[data-lot-state="live"]').waitFor();
+    await page.locator('#celebrityReveal').waitFor({state:'hidden'});
+    await page.locator('#passShortcut').click();
+    await page.locator('#auctionPage[data-lot-state="waiting"]').waitFor();
+    await page.reload();
+    await page.locator('#resumeGame').click();
+    await page.locator('#auctionPage').waitFor({state:'visible'});
+    const saved = await page.evaluate(()=>JSON.parse(localStorage.getItem('tollywood-v3')));
+    const sales=Object.values(saved.auctions).filter(a=>a.owner!==null);
+    assert.equal(sales.length,1);
+    assert.equal(sales[0].owner,1);
+    assert.equal(sales[0].price,2);
+    assert.deepEqual(errors,[]);
+  } catch(e) {
+    await page.screenshot({path:path.join(output,prefix+'-failure.png'),fullPage:true}).catch(()=>{});
+    console.error(prefix,errors,e);
+    throw e;
+  } finally {await context.close();}
+}
+async function playMany(browser,origin) {
+  const size={width:412,height:820};
+  const {context,page,errors}=await contextFor(browser,origin,size,20);
+  try {
+    await start(page,origin);
+    await checkLayout(page,size,20);
+    const box=await page.locator('#quickBidders').evaluate(el=>({scroll:el.scrollHeight,client:el.clientHeight}));
+    assert.ok(box.scroll>box.client,'20-player tiles scroll inside the grid');
+    await page.locator('#quickBidders [data-bid="19"]').click();
+    assert.match(await textOf(page,'#highestBidder'),/Player 20/);
+    assert.deepEqual(errors,[]);
+    await snap(page,'412x820-twenty-players');
+  } finally {await context.close();}
+}
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const origin='http://127.0.0.1:'+server.address().port;
+ let browser;
+ const failures=[];
+ try {
+   browser=await chromium.launch({headless:true});
+   for(const size of [{width:360,height:640},{width:412,height:820}]) {
+     try{await playFour(browser,origin,size)}catch(error){failures.push(error);}
+   }
+   try{await playMany(browser,origin)}catch(error){failures.push(error);}
+   if(failures.length)throw new AggregateError(failures,'Auction browser checks failed');
+   console.log('All auction browser checks passed');
+ } finally {await browser?.close();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
