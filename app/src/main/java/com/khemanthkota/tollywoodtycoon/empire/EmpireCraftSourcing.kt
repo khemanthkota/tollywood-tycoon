@@ -1,6 +1,15 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -176,20 +185,34 @@ internal fun EmpireCraftSourcing(
                                         )
                                     }
                                 }
+                                Box(Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp))) {
+                                    EmpireStageScene(planningStage.ordinal, reducedMotion = LocalEmpireReducedMotion.current, hero = true)
+                                    Text(planningStage.crewLabel(), modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+                                        color = Color(0xFFFFD88A), style = MaterialTheme.typography.titleLarge)
+                                }
                                 market.stageStarts[planningStage]?.let { start ->
                                     Text("Planned start · ${empireCalendarDate(start)}", style = MaterialTheme.typography.bodySmall)
                                 }
                                 EmpireProductionCrafts.departments(planningStage).forEach { (department, roles) ->
                                     HorizontalDivider()
-                                    Text(department.crewLabel(), style = MaterialTheme.typography.titleSmall)
-                                    roles.sortedBy { it !in missing && it !in blocked }.forEach { role ->
-                                        OutlinedButton(onClick = { openRole = role }, modifier = Modifier.fillMaxWidth()) {
-                                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                Text(role.crewLabel())
-                                                Text(crewBookingStatus(role, plan, market), style = MaterialTheme.typography.bodySmall,
-                                                    color = if (role in missing || role in blocked) MaterialTheme.colorScheme.error
-                                                        else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    val readyCount = roles.count { it !in missing && it !in blocked }
+                                    Text("${department.crewLabel()} · $readyCount/${roles.size} covered", style = MaterialTheme.typography.titleSmall)
+                                    roles.sortedBy { it !in missing && it !in blocked }.chunked(2).forEach { rowRoles ->
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            rowRoles.forEach { role ->
+                                                val needsAttention = role in missing || role in blocked
+                                                Card(onClick = { openRole = role }, modifier = Modifier.weight(1f),
+                                                    colors = CardDefaults.cardColors(containerColor = if (needsAttention) Color(0xFF4C2933) else Color(0xFF223F3C)),
+                                                    border = BorderStroke(1.dp, if (needsAttention) Color(0xFFE7A45F) else Color(0xFF79CBA0))) {
+                                                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                        Text(role.crewLabel(), color = Color.White, style = MaterialTheme.typography.titleSmall)
+                                                        Text(if (needsAttention) "! Review booking" else "✓ Covered", color = if (needsAttention) Color(0xFFFFD195) else Color(0xFFA3E8BC),
+                                                            style = MaterialTheme.typography.labelSmall)
+                                                        Text(crewBookingStatus(role, plan, market), color = Color(0xFFF5E7D3), style = MaterialTheme.typography.bodySmall)
+                                                    }
+                                                }
                                             }
+                                            if (rowRoles.size == 1) Spacer(Modifier.weight(1f))
                                         }
                                     }
                                     if (roles.count { !market.itemized || it !in contractedTalentCrafts } > 1) {

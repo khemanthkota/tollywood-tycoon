@@ -1,6 +1,8 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,14 +101,24 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                         val unlocked = item.requiredFilms <= completedFilms
                         val isSelected = item.person == selected
                         Card(
-                            modifier = Modifier.width(210.dp),
+                            modifier = Modifier.width(240.dp),
+                            border = BorderStroke(if (isSelected) 2.dp else 1.dp, if (isSelected) Color(0xFFFFCD69) else Color(0xFF78627C)),
                             colors = CardDefaults.cardColors(containerColor = if (isSelected)
-                                MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                                Color(0xFF184D40) else Color(0xFF302341))
                         ) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    CelebrityInitials(item.profile, 48.dp)
-                                    Text(item.profile.name, style = MaterialTheme.typography.titleSmall)
+                                    CelebrityCastingPortrait(item.profile)
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(item.profile.name, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                                        Text(when {
+                                            isSelected -> "✓ Selected"
+                                            !unlocked -> "Locked"
+                                            item.bookedTitle != null -> "Booked"
+                                            else -> "Available"
+                                        }, color = if (!unlocked || item.bookedTitle != null) Color(0xFFFFB5A4) else Color(0xFFA3E8BC),
+                                            style = MaterialTheme.typography.labelSmall)
+                                    }
                                 }
                                 val details = when {
                                     !unlocked -> "Available after ${item.requiredFilms} released films"
@@ -117,7 +129,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                                         difficulty.planningRating(item.profile.skill)?.let { "Skill $it" }
                                     ).joinToString(" · ")
                                 }
-                                Text(details, style = MaterialTheme.typography.bodySmall)
+                                Text(details, color = Color(0xFFFFD88A), style = MaterialTheme.typography.bodySmall)
                                 CelebrityStrengthSummary(item.profile)
                                 Button(
                                     onClick = { onSelect(item.person) },

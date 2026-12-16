@@ -18,6 +18,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -67,11 +71,12 @@ internal fun <T : Enum<T>> EmpireCastingCards(
             val selected = person == selection
             val assigned = booking(person)
             Card(
-                modifier = Modifier.width(214.dp),
+                modifier = Modifier.width(246.dp),
+                border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Color(0xFFFFCD69) else Color(0xFF78627C)),
                 colors = CardDefaults.cardColors(containerColor = if (selected) {
-                    MaterialTheme.colorScheme.secondaryContainer
+                    Color(0xFF184D40)
                 } else {
-                    MaterialTheme.colorScheme.surfaceVariant
+                    Color(0xFF302341)
                 })
             ) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -79,10 +84,11 @@ internal fun <T : Enum<T>> EmpireCastingCards(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CelebrityInitials(profile, 48.dp, gameDay)
-                        Column {
-                            Text(profile.name, style = MaterialTheme.typography.titleSmall)
-                            Text("₹${quoteFor(person) ?: profile.fee}L", style = MaterialTheme.typography.bodySmall)
+                        CelebrityCastingPortrait(profile, gameDay)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(profile.name, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                            Text("₹${quoteFor(person) ?: profile.fee}L", color = Color(0xFFFFD88A), style = MaterialTheme.typography.titleSmall)
+                            Text(if (selected) "✓ Selected" else if (assigned != null) "Booked" else "Available", color = if (assigned != null && !selected) Color(0xFFFFB5A4) else Color(0xFFA3E8BC), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                     CelebrityStrengthSummary(profile)
@@ -264,6 +270,23 @@ internal fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp, game
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             Text(initials, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+    }
+}
+
+@Composable
+internal fun CelebrityCastingPortrait(profile: CelebrityProfile, gameDay: Int = 0) {
+    val portrait = profile.portraitAt(gameDay)
+    Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, Color(0xFFD6AA63)), modifier = Modifier.width(78.dp).height(100.dp)) {
+        if (portrait != null) {
+            Image(painterResource(portrait), contentDescription = null,
+                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(profile.name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().toString() },
+                    style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
         }
     }
 }

@@ -2,6 +2,12 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,8 +55,19 @@ internal fun EmpireSupportingCastPicker(
                 talent in generation.specialAppearances -> "Retired · Special appearance"
                 else -> null
             }
-            Text(listOfNotNull(status, career.difficulty.castingFit(character.suitability(talent)), "₹${fee}L").joinToString(" · "))
-            slots.bookedProduction(talent)?.let { booking -> Text("Assigned to ${booking.production.plan.title}") }
+            EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireMint) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val profile = talent.profile()
+                    CelebrityCastingPortrait(profile)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(talent.displayName, style = MaterialTheme.typography.titleMedium)
+                        Text(listOfNotNull(status, career.difficulty.castingFit(character.suitability(talent)), "₹${fee}L").joinToString(" · "),
+                            color = Color(0xFFFFD88A), style = MaterialTheme.typography.bodySmall)
+                        CelebrityStrengthSummary(profile)
+                        slots.bookedProduction(talent)?.let { booking -> Text("Assigned to ${booking.production.plan.title}", style = MaterialTheme.typography.bodySmall) }
+                    }
+                }
+            }
         }
     }
     roleToCast?.let { role ->
