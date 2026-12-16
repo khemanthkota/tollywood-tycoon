@@ -161,6 +161,42 @@ async function playPhotoStates(browser,origin) {
     assert.deepEqual(errors,[]);
   } finally {await context.close();}
 }
+// Exercise the real app launch flow (previous tests entered game.html directly).
+async function playOnboarding(browser,origin,size) {
+  const {context,page,errors}=await contextFor(browser,origin,size,2);
+  const prefix=size.width+'x'+size.height;
+  try {
+    await page.goto(origin+'/index.html');
+    await page.locator('#welcomeStep').waitFor({state:'visible'});
+    const header=await page.locator('body>header').evaluate(el=>({height:el.getBoundingClientRect().height,art:getComputedStyle(el).backgroundImage}));
+    assert.ok(header.height<120,'Compact cinematic header, not the old oversized banner');
+    assert.match(header.art,/data:image\/webp/,'Film City artwork is visible');
+    const fits=async (selector)=>{const rect=await page.locator(selector).boundingBox();assert.ok(rect&&rect.y>=0&&rect.y+rect.height<=size.height+2,selector+' fits initial screen');};
+    const width=async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'No horizontal overflow');};
+    await fits('#welcomeNext');await width();await snap(page,prefix+'-welcome');
+    await page.locator('.welcome-settings>summary').click();
+    await page.locator('#audioSettingsSlot .cinema-audio').waitFor({state:'visible'});
+    await page.locator('.welcome-settings>summary').click();
+    await page.locator('#welcomeNext').click();
+    await page.locator('#onboardCount').selectOption('20');
+    assert.equal(await page.locator('#onboardNames input').count(),20);
+    assert.ok(await page.locator('#onboardNames').evaluate(el=>el.scrollHeight>el.clientHeight),'20 players scroll inside list');
+    await page.locator('#onboardCount').selectOption('2');
+    await page.locator('#onboardNames input').nth(0).fill('Studio One');
+    await page.locator('#onboardNames input').nth(1).fill('Studio Two');
+    await fits('#playersNext');await width();await snap(page,prefix+'-players');
+    await page.locator('#playersNext').click();
+    assert.equal(await page.locator('.industry-card').count(),7);
+    await fits('.industry-mix');await fits('#industryBack');await width();await snap(page,prefix+'-industry');
+    await page.locator('#industryBack').click();
+    assert.equal(await page.locator('#onboardNames input').nth(0).inputValue(),'Studio One');
+    await page.locator('#playersNext').click();
+    await page.locator('.industry-tollywood').click();
+    await page.waitForURL(/game\.html\?industry=tollywood/);
+    assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('cinemaOnboarding')).names[1]),'Studio Two');
+    assert.deepEqual(errors,[]);
+  } finally {await context.close();}
+}
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
@@ -169,6 +205,7 @@ async function playPhotoStates(browser,origin) {
  try {
    browser=await chromium.launch({headless:true});
    for(const size of [{width:360,height:640},{width:412,height:820}]) {
+     try{await playOnboarding(browser,origin,size)}catch(error){failures.push(error);}
      try{await playFour(browser,origin,size)}catch(error){failures.push(error);}
    }
    try{await playMany(browser,origin)}catch(error){failures.push(error);}
