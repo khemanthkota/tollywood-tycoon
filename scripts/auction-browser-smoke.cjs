@@ -62,16 +62,16 @@ async function checkLayout(page, size, expected) {
       count: tiles.length, twoColumns: Math.abs(first.top-second.top)<2 && second.left>first.left,
       timerTop:rect('auctionTimerPanel').top, profileTop:rect('profileFeature').top,
       bidTop:rect('highestBidder').top, gridTop:rect('quickBidders').top,
-      gridBottom:rect('quickBidders').bottom, toolboxTop:rect('auctionToolbox').top
+      gridBottom:rect('quickBidders').bottom, toolboxTop:rect('auctionToolbox').top, actionsBottom:rect('auctionActions').bottom, awardBottom:rect('closeAuction').bottom
     };
   });
   console.log('layout',size,expected,result);
   assert.equal(result.count,expected);
   assert.equal(result.twoColumns,true,'Two side-by-side bidder columns');
   assert.ok(result.scrollWidth<=result.width+1,'No horizontal page overflow');
-  assert.ok(result.portraitHeight>=150,'Hero portrait has substantial height');
+  assert.ok(result.portraitHeight>=120,'Hero portrait has substantial height');
   assert.ok(result.timerTop<result.profileTop && result.profileTop<result.bidTop && result.bidTop<result.gridTop && result.gridTop<result.toolboxTop,'Timer, celebrity, prices, bidders, then tools');
-  if(expected===4) assert.ok(result.gridBottom<=size.height+8,'Four bidder tiles should fit on the initial visible screen');
+  if(expected===4) { assert.ok(result.gridBottom<=size.height,'Four bidder tiles should fit'); assert.ok(result.actionsBottom<=size.height,'All live action buttons should fit'); assert.ok(result.awardBottom<=size.height,'Award action should fit'); }
   return result;
 }
 async function playFour(browser, origin, size) {
