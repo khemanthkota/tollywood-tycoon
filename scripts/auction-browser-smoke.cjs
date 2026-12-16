@@ -103,6 +103,12 @@ async function playFour(browser, origin, size) {
     await page.locator('#auctionCelebration').screenshot({path:path.join(output,prefix+'-sold-celebration.png'),animations:'disabled'});
     await page.locator('#auctionCelebration').waitFor({state:'hidden'});
     await snap(page,prefix+'-sold');
+    const soldLayout=await page.locator('#profileFeature .profile.featured').evaluate(card=>{
+      const copy=card.querySelector('.profile-copy');
+      return {card:card.clientWidth,copy:copy.getBoundingClientRect().width,role:copy.querySelector('small').textContent};
+    });
+    assert.ok(Math.abs(soldLayout.card-soldLayout.copy)<=2,'Sold details must fill the card width');
+    assert.doesNotMatch(soldLayout.role,/Sold to/,'Role remains visible on sold screen');
     await page.locator('#revealNextBottom').click();
     await page.locator('#auctionPage[data-lot-state="live"]').waitFor();
     await page.locator('#celebrityReveal').waitFor({state:'hidden'});
@@ -137,6 +143,24 @@ async function playMany(browser,origin) {
     await snap(page,'412x820-twenty-players');
   } finally {await context.close();}
 }
+// Test successful and failed portrait loads using an explicitly synthetic fixture.
+// This checks rendering and fallback, not real celebrity identity or Wikimedia availability.
+async function playPhotoStates(browser,origin) {
+  const {context,page,errors}=await contextFor(browser,origin,{width:412,height:820},4);
+  try {
+    await context.route('https://en.wikipedia.org/w/api.php?**',route=>route.fulfill({json:{query:{pages:[{pageimage:'QA-fixture.png',thumbnail:{source:'https://upload.wikimedia.org/qa-fixture.png'}}]}}}));
+    await context.route('https://upload.wikimedia.org/qa-fixture.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X3eUAAAAASUVORK5CYII=','base64')}));
+    await start(page,origin);
+    const photo=page.locator('#profileFeature img[data-photo]');
+    await photo.waitFor({state:'visible'});
+    assert.ok(await photo.evaluate(img=>img.complete&&img.naturalWidth>0),'Successful portrait load renders image');
+    assert.equal(await page.locator('#profileFeature a[data-source]').isVisible(),true,'Photo credit is visible');
+    await photo.evaluate(img=>{img.src='https://upload.wikimedia.org/qa-missing.png'});
+    await photo.waitFor({state:'hidden'});
+    assert.equal(await page.locator('#profileFeature .portrait span').isVisible(),true,'Failed photo displays fallback');
+    assert.deepEqual(errors,[]);
+  } finally {await context.close();}
+}
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
@@ -148,6 +172,7 @@ async function playMany(browser,origin) {
      try{await playFour(browser,origin,size)}catch(error){failures.push(error);}
    }
    try{await playMany(browser,origin)}catch(error){failures.push(error);}
+   try{await playPhotoStates(browser,origin)}catch(error){failures.push(error);}
    if(failures.length)throw new AggregateError(failures,'Auction browser checks failed');
    console.log('All auction browser checks passed');
  } finally {await browser?.close();server.close();}
