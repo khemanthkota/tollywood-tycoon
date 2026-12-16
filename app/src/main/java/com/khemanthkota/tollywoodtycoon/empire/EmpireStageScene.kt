@@ -27,7 +27,7 @@ internal enum class EmpireVisualTheme(val label: String) {
 internal val LocalEmpireVisualTheme = compositionLocalOf { EmpireVisualTheme.CINEMATIC }
 
 @Composable
-internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = false) {
+internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = false, hero: Boolean = false) {
     val artwork = when (stage) {
         0 -> R.drawable.empire_stage_planning
         1 -> R.drawable.empire_stage_shooting
@@ -64,6 +64,8 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
         alpha = opacity
     )
     Box(Modifier.matchParentSize().background(
-        Brush.horizontalGradient(listOf(lighting.copy(alpha = .94f), lighting.copy(alpha = .64f), Color(0xB3101522)))
+        if (hero) Brush.verticalGradient(listOf(
+            lighting.copy(alpha = .10f), lighting.copy(alpha = .15f), Color(0xE3101522)
+        )) else Brush.horizontalGradient(listOf(lighting.copy(alpha = .94f), lighting.copy(alpha = .64f), Color(0xB3101522)))
     ))
 }

@@ -850,6 +850,18 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         key(tab) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (tab == "Studio") {
+            EmpireFilmCityCampus(save.studioIdentity.name, "Studio campus")
+            Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF177D42), contentColor = Color.White)) {
+                EmpireCueIcon(EmpireCinematicCue.GREENLIGHT, EmpireCinematicCue.GREENLIGHT.color, Modifier.size(24.dp))
+                Text(if (pending == null && save.slots.movies.isEmpty()) "Plan new movie" else "Start / resume production",
+                    modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            EmpireStudioOverview(save, visibleDeadlines, ::reviewDeadline, { showFinances = true },
+                { tab = "Assets" }, { tab = "Market" })
+        }
         if (guidedMode && (tab != "Produce" || pending != null)) {
             EmpirePanel(accent = EmpireMint) {
                 Text("Next step", color = EmpireMint, style = MaterialTheme.typography.titleSmall)
@@ -878,9 +890,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Text("Buy or upgrade craft resources")
             }
         }
-        EmpireActionButton("Start / resume production", { tab = "Produce" }, Modifier.fillMaxWidth())
-        EmpireStudioOverview(save, visibleDeadlines, ::reviewDeadline, { showFinances = true },
-            { tab = "Assets" }, { tab = "Market" })
+
         var editIdentity by remember { mutableStateOf(false) }
         OutlinedButton(onClick = { editIdentity = true }) { Text("Edit studio identity") }
         if (editIdentity) {
@@ -1059,9 +1069,17 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val elapsed = (duration - remaining).coerceIn(0, duration)
             val fraction = if (duration == 0) 1f else elapsed.toFloat() / duration
             val overall = (plannedDays.take(stage).sum() + baseDuration * fraction) / plannedDays.sum()
-            Box(Modifier.fillMaxWidth().heightIn(min = 180.dp).clip(RoundedCornerShape(18.dp))) {
-                EmpireStageScene(stage, reducedMotion = deadlineReducedMotion)
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            EmpirePanel(Modifier.fillMaxWidth(), accent = Color(0xFFFFD18A)) {
+                Box(Modifier.fillMaxWidth().height(158.dp).clip(RoundedCornerShape(14.dp))) {
+                    EmpireStageScene(stage, reducedMotion = deadlineReducedMotion, hero = true)
+                    Column(Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(p.plan.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2)
+                        Text("Stage ${stage+1} of 4 • ${stages[stage]}", color = Color(0xFFFFD18A),
+                            style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf("Plan", "Shoot", "Edit", "Release").forEachIndexed { index, label ->
                             Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
@@ -1071,18 +1089,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                     style = MaterialTheme.typography.labelSmall)
                             }
                         }
-                    }
-                    Text(p.plan.title, style = MaterialTheme.typography.headlineSmall, color = Color.White)
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val stageCue = when (stage) {
-                            1 -> EmpireCinematicCue.RECORDING
-                            2 -> EmpireCinematicCue.EDITING
-                            3 -> EmpireCinematicCue.PREMIERE
-                            else -> EmpireCinematicCue.GREENLIGHT
-                        }
-                        EmpireCueIcon(stageCue, stageCue.color, Modifier.size(22.dp))
-                        Text("Stage ${stage+1} of 4 • ${stages[stage]}", color = Color.White)
                     }
                     if (remaining > 0) Text("$remaining game days remaining", color = Color.White)
                     val activities = listOf(

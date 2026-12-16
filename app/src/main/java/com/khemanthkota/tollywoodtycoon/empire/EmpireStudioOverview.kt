@@ -44,7 +44,19 @@ internal fun EmpireStudioOverview(
                 val stage = save.stage.coerceIn(0, 3)
                 val labels = listOf("Planning", "Shooting", "Editing", "Premiere")
                 Text("Stage ${stage + 1}/4 · ${labels[stage]}", style = MaterialTheme.typography.bodySmall)
-                LinearProgressIndicator(progress = { stage / 4f }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
+                // Mirror the active production screen's progress; this is display only.
+                val days = (0..3).map { active.duration(it) }
+                val stageEvents = ProductionEventSchedule.stages(stage)
+                val delays = active.eventLedger.decisions.sumOf { decision ->
+                    if (EmpireEventCatalog.find(decision.eventId)?.stage in stageEvents) decision.delay else 0
+                }
+                val duration = (days[stage] + delays).coerceAtLeast(0)
+                val remaining = (save.stageReadyDay - save.gameDay).coerceAtLeast(0)
+                val elapsed = (duration - remaining).coerceIn(0, duration)
+                val fraction = if (duration == 0) 1f else elapsed.toFloat() / duration
+                val progress = ((days.take(stage).sum() + days[stage] * fraction) / days.sum().coerceAtLeast(1)).coerceIn(0f, 1f)
+                Text("Production · ${(progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
             }
             next?.let {
                 TextButton(onClick = { onReview(it) }, contentPadding = PaddingValues(horizontal = 0.dp)) {

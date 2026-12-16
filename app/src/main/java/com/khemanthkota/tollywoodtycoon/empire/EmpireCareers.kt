@@ -104,9 +104,12 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             TextButton(onClick = onBack) { Text("‹  Games", color = CinemaPalette.Gold) }
-            Text("Cinema Empire", color = CinemaPalette.Gold, style = MaterialTheme.typography.headlineLarge)
-            Text("Choose a studio or build one of your own.", color = CinemaPalette.Text)
-            EmpireActionButton("New career", { creating = true }, Modifier.fillMaxWidth())
+            EmpireFilmCityCampus("CINEMA EMPIRE", "Choose a studio or build one of your own.")
+            Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBE550E), contentColor = Color.White),
+                shape = RoundedCornerShape(14.dp)) {
+                Text("Start new career", style = MaterialTheme.typography.titleMedium)
+            }
             if (slots.isEmpty()) Text("Your saved studios will appear here.", color = CinemaPalette.Muted)
             slots.forEach { slot ->
                 EmpirePanel(modifier = Modifier.fillMaxWidth(), accent = EmpireMint) {
@@ -191,7 +194,11 @@ private fun CareerDifficultyCard(option: EconomicDifficulty, selected: Boolean, 
     val crore = if (cash % 100 == 0) "${cash / 100}" else "${cash / 100}.${(cash % 100) / 10}"
     Surface(
         modifier = Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onChoose),
-        color = if (selected) CinemaPalette.Raised else CinemaPalette.Background,
+        color = if (selected) when (option) {
+            EconomicDifficulty.ACCESSIBLE -> Color(0xFF205B37)
+            EconomicDifficulty.STANDARD -> Color(0xFF674313)
+            EconomicDifficulty.EXPERT -> Color(0xFF702D35)
+        } else CinemaPalette.Background,
         shape = RoundedCornerShape(13.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) CinemaPalette.Gold else CinemaPalette.Line),
     ) {
