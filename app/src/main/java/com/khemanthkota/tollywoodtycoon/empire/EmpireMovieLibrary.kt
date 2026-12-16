@@ -60,6 +60,20 @@ internal fun EmpireMovieLibrary(
     var page by remember { mutableIntStateOf(0) }
     var offersIndex by remember { mutableStateOf<Int?>(null) }
     val finances = remember(history, pendingPayments) { FilmProfitAndLoss.forHistory(history, pendingPayments) }
+    val finishedFilms = history.count { it.exhibition?.complete != false }
+    val hits = history.count { it.exhibition?.complete != false && it.commercialOutcome?.isHit == true }
+    val portfolioProfit = finances.sumOf { it.profitAfterRights }
+    EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireMint) {
+        Text("Released films", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            EmpireMetric("Completed releases", "$finishedFilms", EmpireLilac, Modifier.weight(1f))
+            EmpireMetric("Hits", "$hits", EmpireMint, Modifier.weight(1f))
+        }
+        Text("Recognized portfolio result", style = MaterialTheme.typography.labelMedium)
+        Text("₹${portfolioProfit}L", color = if (portfolioProfit < 0) EmpireCoral else EmpireMint,
+            style = MaterialTheme.typography.headlineSmall)
+        if (finishedFilms < history.size) Text("Includes theatrical runs still in progress.", style = MaterialTheme.typography.bodySmall)
+    }
     val visibleFilms = remember(history, genre, order, outcome) { orderedMovieIndices(history, genre, order, outcome) }
     val lastPage = (visibleFilms.size - 1).coerceAtLeast(0) / filmPageSize
     val displayPage = page.coerceAtMost(lastPage)

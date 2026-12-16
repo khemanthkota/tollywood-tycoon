@@ -916,17 +916,48 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             )
         }
         var showMilestones by remember { mutableStateOf(false) }
-        OutlinedButton(onClick={showMilestones=true}) { Text("Career achievements") }
-        if(showMilestones) AlertDialog(onDismissRequest={showMilestones=false},title={Text("Studio milestones")},text={Column {
-            careerMilestones.forEach { (goal, label) ->
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    if (c.completed >= goal) {
-                        EmpireCueIcon(EmpireCinematicCue.AWARD, EmpireCinematicCue.AWARD.color, Modifier.size(24.dp))
-                    }
-                    Text("$label · ${minOf(c.completed, goal)}/$goal")
+        EmpirePanel(Modifier.fillMaxWidth(), accent = Color(0xFFFFD18A)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                EmpireCueIcon(EmpireCinematicCue.AWARD, EmpireCinematicCue.AWARD.color, Modifier.size(42.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Awards & reputation", style = MaterialTheme.typography.titleMedium)
+                    Text("Studio milestones · ${careerMilestones.count { c.completed >= it.key }}/${careerMilestones.size}",
+                        style = MaterialTheme.typography.labelMedium)
                 }
             }
-        }},confirmButton={TextButton(onClick={showMilestones=false}) { Text("Close") }})
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                EmpireMetric("Credibility", "${c.credibility}", EmpireLilac, Modifier.weight(1f))
+                EmpireMetric("Films released", "${c.completed}", EmpireMint, Modifier.weight(1f))
+            }
+            careerMilestones.entries.sortedBy { it.key }.firstOrNull { c.completed < it.key }?.let { next ->
+                Text("Next: ${next.value} · ${c.completed}/${next.key}", style = MaterialTheme.typography.labelMedium)
+                LinearProgressIndicator(progress = { (c.completed.toFloat() / next.key).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(), color = Color(0xFFFFD18A))
+            }
+            OutlinedButton(onClick={showMilestones=true}, modifier = Modifier.fillMaxWidth()) { Text("Career achievements") }
+        }
+        if(showMilestones) AlertDialog(onDismissRequest={showMilestones=false},title={Text("Studio milestones")},text={
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                careerMilestones.entries.sortedBy { it.key }.forEach { (goal, label) ->
+                    val earned = c.completed >= goal
+                    EmpirePanel(Modifier.fillMaxWidth(), accent = if (earned) Color(0xFFFFD18A) else EmpireLilac) {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (earned) EmpireCueIcon(EmpireCinematicCue.AWARD, EmpireCinematicCue.AWARD.color, Modifier.size(28.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(label, style = MaterialTheme.typography.titleSmall)
+                                Text(if (earned) "Unlocked · $goal films" else "${minOf(c.completed, goal)}/$goal films",
+                                    style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        LinearProgressIndicator(progress = { (c.completed.toFloat() / goal).coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(), color = if (earned) EmpireMint else EmpireLilac)
+                    }
+                }
+                EmpireGenreMastery(c.genreHits)
+            }
+        },confirmButton={TextButton(onClick={showMilestones=false}) { Text("Close") }})
         StudioEvents.birthdays(save.gameDay).filter { it in castRoster }.forEach { Text("Birthday today: ${it.displayName}") }
         Text("Business arrears: ₹${save.accounts.arrears}L • Last annual tax: ₹${save.accounts.lastTax}L")
         fun openingFunds(difficulty: EconomicDifficulty) = if (save.requiresOwnedCrew) difficulty.newStudioCash else difficulty.openingCash
@@ -2148,6 +2179,30 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         }
         if (tab == "Career") {
+            EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireLilac) {
+                Text("Movie portfolio", style = MaterialTheme.typography.headlineSmall)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EmpireMetric("In production", "${save.slots.movies.size + if (pending != null) 1 else 0}", EmpireLilac, Modifier.weight(1f))
+                    EmpireMetric("Released", "${save.history.size}", EmpireMint, Modifier.weight(1f))
+                }
+                var showProjects by remember { mutableStateOf(false) }
+                if (pending != null || save.slots.movies.isNotEmpty()) {
+                    OutlinedButton(onClick = { showProjects = !showProjects }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (showProjects) "Hide active projects" else "Show active projects")
+                    }
+                    if (showProjects) {
+                        pending?.let { movie ->
+                            EmpirePortfolioProject(movie, save.stage, save.stageReadyDay, save.releaseDay, save.gameDay, false)
+                        }
+                        save.slots.movies.forEach { slot ->
+                            EmpirePortfolioProject(slot.production, slot.stage, slot.stageReadyDay, slot.releaseDay, save.gameDay, true)
+                        }
+                    }
+                }
+                Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (pending != null || save.slots.movies.isNotEmpty()) "Manage productions" else "Plan new movie")
+                }
+            }
             EmpireMovieLibrary(
                 history = save.history,
                 pendingPayments = save.streamingPayments,
@@ -2340,20 +2395,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }
             }
         }
-        Text("Career mastery tree", style = MaterialTheme.typography.titleLarge)
-        Text("Build trust in any genre. Hits require quality 60+ and at least 20% profit on cost.")
-        Genre.values().forEach { g ->
-            val hits = c.genreHits[g] ?: 0
-            val level = EmpireMastery.level(hits)
-            val next = EmpireMastery.next(hits)
-            Card { Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Text("${g.name} • ${level.name} • +${level.trust}% demand")
-                Text(Mastery.values().filter { it.hits > 0 }.joinToString(" → ") { m -> (if (hits >= m.hits) "✓ " else "") + m.hits + " hits" })
-                LinearProgressIndicator(progress = (hits / (next?.hits ?: 15).toFloat()).coerceIn(0f,1f), modifier = Modifier.fillMaxWidth())
-                Text(if (next == null) "Mastery complete" else "$hits / ${next.hits} hits toward ${next.name}")
-            } }
         }
-        EmpireSection("Genre achievements", "Hits in a genre improve audience demand for later films in that genre. A hit needs both sufficient quality and a profit.")
+        if (tab == "Career") {
+            EmpireGenreMastery(c.genreHits)
         }
         }
         }
