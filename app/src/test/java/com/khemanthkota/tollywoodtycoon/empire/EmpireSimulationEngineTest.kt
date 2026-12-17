@@ -34,4 +34,33 @@ class EmpireSimulationEngineTest {
         assertEquals(base.releaseDay+12,streaming.releaseDay)
         assertTrue(streaming.dailyGross.isEmpty())
     }
+
+    @Test fun matchedComparisonLocksMarketButKeepsMovieChoices() {
+        val control=base.copy(releaseDay=12,availableScreens=0,competitors=4,holiday=true,
+            incident=Response.REPAIR,additionalDelay=9,openingPrice=Price.Premium,repetitions=2)
+        val candidate=base.copy(title="Alternate",availableScreens=100,releaseDay=200,extraExpense=75,seed=99,repetitions=3)
+        val pair=EmpireSimulationEngine.compare(control,candidate)
+        assertEquals(3,pair.deltas.size)
+        assertEquals(99,pair.baseline.spec.seed)
+        assertEquals(0,pair.challenger.spec.availableScreens)
+        assertEquals(12,pair.challenger.spec.releaseDay)
+        assertEquals(Price.Premium,pair.challenger.spec.openingPrice)
+        assertEquals(21+Response.REPAIR.delay,pair.challenger.samples.first().releaseDay)
+        assertEquals(-75L,pair.averageDelta)
+        assertEquals(3,pair.losses)
+    }
+    @Test fun targetIsOnlyBenchmarkAndIdenticalMoviesTie() {
+        val pair=EmpireSimulationEngine.compare(base,base.copy(targetBudget=10000))
+        assertEquals(0L,pair.averageDelta)
+        assertEquals(2,pair.ties)
+        assertEquals(pair.baseline.samples,pair.challenger.samples)
+    }
+    @Test fun allScenarioConditionsRoundTrip() {
+        val spec=base.copy(crew=CraftInvestment.FREELANCE,releaseDay=350,availableScreens=75,
+            competitors=5,demandPercent=140,holiday=true,openingPrice=Price.Blockbuster,
+            laterPrice=Price.Affordable,reach=Reach.Wide,window=7,incident=Response.RENT,
+            extraExpense=30,additionalDelay=6,rightsFee=200,directStreaming=true,seed=293,repetitions=10)
+        assertEquals(spec,decodeSimulationScenario(org.json.JSONObject(spec.encodeScenario().toString())))
+        assertEquals(base.copy(story=null,incident=null),decodeSimulationScenario(base.copy(story=null,incident=null).encodeScenario()))
+    }
 }

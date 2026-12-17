@@ -43,7 +43,33 @@ internal data class EmpireSimulationReport(val spec: EmpireSimulationSpec, val s
     val withinTarget: Int get() = samples.count { it.cost <= spec.targetBudget }
 }
 
+/** Independent paired trials: isolate movie choices under the baseline release environment. */
+internal data class EmpireSimulationComparison(
+    val baseline: EmpireSimulationReport,
+    val challenger: EmpireSimulationReport,
+) {
+    init { require(baseline.samples.size == challenger.samples.size) }
+    val deltas: List<Long> get() = baseline.samples.zip(challenger.samples) { a,b -> b.profit-a.profit }
+    val averageDelta: Long get() = deltas.sum()/deltas.size
+    val wins: Int get() = deltas.count { it>0 }
+    val ties: Int get() = deltas.count { it==0L }
+    val losses: Int get() = deltas.count { it<0 }
+}
+
+internal fun EmpireSimulationSpec.matchMarketFrom(reference: EmpireSimulationSpec): EmpireSimulationSpec = copy(
+    releaseDay=reference.releaseDay,availableScreens=reference.availableScreens,
+    competitors=reference.competitors,demandPercent=reference.demandPercent,holiday=reference.holiday,
+    openingPrice=reference.openingPrice,laterPrice=reference.laterPrice,reach=reference.reach,window=reference.window,
+    incident=reference.incident,additionalDelay=reference.additionalDelay,directStreaming=reference.directStreaming,
+    seed=reference.seed,repetitions=reference.repetitions,
+)
+
 internal object EmpireSimulationEngine {
+    fun compare(baseline:EmpireSimulationSpec,challenger:EmpireSimulationSpec):EmpireSimulationComparison {
+        val control=baseline.copy(seed=challenger.seed,repetitions=challenger.repetitions)
+        return EmpireSimulationComparison(run(control),run(challenger.matchMarketFrom(control)))
+    }
+
     fun run(spec: EmpireSimulationSpec): EmpireSimulationReport {
         require(spec.actor.role == LeadRole.ACTOR && spec.actress.role == LeadRole.ACTRESS)
         require(spec.story == null || spec.story.genre == spec.genre)
@@ -53,11 +79,11 @@ internal object EmpireSimulationEngine {
         require(spec.extraExpense in 0..10_000_000 && spec.rightsFee in 0..10_000_000 && spec.additionalDelay in 0..3650)
         require(spec.crew == CraftInvestment.FREELANCE || spec.crew == CraftInvestment.OUTSOURCED)
         val day = spec.releaseDay + spec.additionalDelay + (spec.incident?.delay ?: 0)
-        val base = FilmPlan(spec.title.take(80), spec.genre, spec.actor, spec.director, spec.targetBudget,
+        val base = FilmPlan(spec.title.take(80), spec.genre, spec.actor, spec.director, 500,
             otherLead=spec.actress,itemizedBudget=true,indexTerms=true,pricing=Prices.basis(day)).scoped(spec.story)
         // The target is a comparison only. Funding never blocks a simulation; use a safe internal
         // headroom for the shared engine's bounded Int accounting, not a persistent cash balance.
-        val plan=base.copy(budget=maxOf(spec.targetBudget,base.minimumCost))
+        val plan=base.copy(budget=base.minimumCost,originalBudget=base.minimumCost)
         val choices=FilmCraft.entries.associateWith { role ->
             if(role in contractedTalentCrafts) CraftInvestment.CONTRACTED_TALENT else spec.crew
         }

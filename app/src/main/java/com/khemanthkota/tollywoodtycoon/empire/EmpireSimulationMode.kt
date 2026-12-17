@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.khemanthkota.tollywoodtycoon.ui.theme.CinemaPalette
@@ -52,6 +53,9 @@ private fun <T> SimulationChoices(title:String, options:List<T>, selected:T, lab
 @Composable
 private fun SimulationNumber(label:String,value:Int,max:Int,onChange:(Int)->Unit,modifier:Modifier=Modifier) {
     var input by remember { mutableStateOf(value.toString()) }
+    LaunchedEffect(value) {
+        if(input.toIntOrNull()!=value && !(input.isEmpty() && value==0)) input=value.toString()
+    }
     OutlinedTextField(input,{ raw ->
         val cleaned=raw.filter(Char::isDigit).take(9)
         if(cleaned.isEmpty()){input="";onChange(0)}
@@ -96,6 +100,26 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
     var report by remember { mutableStateOf<EmpireSimulationReport?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+    var comparison by remember { mutableStateOf<EmpireSimulationComparison?>(null) }
+    var baseline by remember { mutableStateOf<SavedSimulationScenario?>(null) }
+    var deleting by remember { mutableStateOf<SavedSimulationScenario?>(null) }
+    val context=LocalContext.current
+    val store=remember(context){EmpireSimulationScenarioStore(context)}
+    var saved by remember(store){mutableStateOf(emptyList<SavedSimulationScenario>())}
+    LaunchedEffect(store) {
+        try { saved=store.list() } catch(e:Exception) { error="Could not read saved scenarios: ${e.message}" }
+    }
+    fun snapshot()=EmpireSimulationSpec(title.trim(),actor,actress,director,story?.genre ?: genre,story,
+        target,crew,day,screens,rivals,demand,festival,openingPrice,laterPrice,reach,window,response,extra,delay,rights,direct,seed,runs)
+    fun restore(spec:EmpireSimulationSpec) {
+        title=spec.title;actor=spec.actor;actress=spec.actress;director=spec.director;story=spec.story;genre=spec.genre
+        target=spec.targetBudget;crew=spec.crew;day=spec.releaseDay;screens=spec.availableScreens;rivals=spec.competitors
+        demand=spec.demandPercent;festival=spec.holiday;openingPrice=spec.openingPrice;laterPrice=spec.laterPrice
+        reach=spec.reach;window=spec.window;response=spec.incident;extra=spec.extraExpense;delay=spec.additionalDelay
+        rights=spec.rightsFee;direct=spec.directStreaming;seed=spec.seed;runs=spec.repetitions
+        report=null;comparison=null;baseline=null;error="";notice="Loaded ${spec.title}";advanced=true
+    }
     val scope=rememberCoroutineScope()
     Column(modifier.fillMaxSize().background(CinemaPalette.BackgroundBrush).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -105,6 +129,17 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
             Text("₹ ∞",style=MaterialTheme.typography.headlineSmall,color=EmpireMint)
         }
         Text("All talent and stories unlocked. No career progress, funding or booking limits.",style=MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick={
+                try {
+                    if(store.save(snapshot())) { saved=store.list();notice="Scenario saved";error="" }
+                    else error="Scenario could not be saved."
+                } catch(e:Exception){error="Scenario could not be saved: ${e.message}"}
+            },enabled=!busy && title.isNotBlank(),modifier=Modifier.weight(1f).testTag("simulation-save")) {Text("Save scenario")}
+            OutlinedButton(onClick={picker="saved"},enabled=!busy&&saved.isNotEmpty(),
+                modifier=Modifier.weight(1f).testTag("simulation-load")) {Text("Saved (${saved.size})")}
+        }
+        if(notice.isNotBlank()) Text(notice,color=EmpireMint,style=MaterialTheme.typography.labelMedium)
         OutlinedTextField(title,{title=it.take(80)},label={Text("Movie title")},singleLine=true,modifier=Modifier.fillMaxWidth())
         EmpirePanel(Modifier.fillMaxWidth()) {
             Text("Cast & story",style=MaterialTheme.typography.titleMedium)
@@ -149,20 +184,64 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
             SimulationNumber("Random seed",seed,999_999_999,{seed=it})
         }
         SimulationChoices("Number of runs",listOf(1,10,50),runs,{"$it"}){runs=it}
+        OutlinedButton(onClick={picker="baseline"},enabled=!busy&&saved.isNotEmpty(),
+            modifier=Modifier.fillMaxWidth().testTag("simulation-baseline")){
+            Text(baseline?.let { "Compare against: ${it.spec.title}" } ?: "Choose saved comparison baseline")
+        }
+        baseline?.let { control ->
+            Text("Matched date, demand, competitors, screens, prices, incident and release mode from ${control.spec.title}. Both trials use the selected seed and run count.",style=MaterialTheme.typography.bodySmall)
+            TextButton(onClick={baseline=null;comparison=null},enabled=!busy){Text("Clear comparison")}
+        }
         Button(onClick={
-            val snapshot=EmpireSimulationSpec(title.trim(),actor,actress,director,story?.genre ?: genre,story,
-                target,crew,day,screens,rivals,demand,festival,openingPrice,laterPrice,reach,window,response,extra,delay,rights,direct,seed,runs)
-            busy=true;error="";report=null
+            val spec=snapshot()
+            val control=baseline?.spec
+            busy=true;error="";report=null;comparison=null
             scope.launch {
-                try { report=withContext(Dispatchers.Default){EmpireSimulationEngine.run(snapshot)} }
+                try {
+                    if(control==null) report=withContext(Dispatchers.Default){EmpireSimulationEngine.run(spec)}
+                    else {
+                        val pair=withContext(Dispatchers.Default){EmpireSimulationEngine.compare(control,spec)}
+                        comparison=pair;report=pair.challenger
+                    }
+                }
                 catch(e:kotlinx.coroutines.CancellationException){throw e}
                 catch(e:Exception){error=e.message ?: "Simulation could not finish."}
                 finally {busy=false}
             }
         },enabled=!busy&&title.isNotBlank(),modifier=Modifier.fillMaxWidth().testTag("simulation-run")){
-            Text(if(busy) "Simulating…" else "Run movie simulation")
+            Text(if(busy) "Simulating…" else if(baseline!=null) "Run matched comparison" else "Run movie simulation")
         }
         if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
+        comparison?.let { pair ->
+            EmpirePanel(Modifier.fillMaxWidth(),accent=CinemaPalette.Gold) {
+                Text("Matched comparison",style=MaterialTheme.typography.titleLarge,modifier=Modifier.testTag("simulation-comparison-result"))
+                Text("${pair.deltas.size} paired trials · Same seed and release conditions",style=MaterialTheme.typography.labelMedium)
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(pair.baseline.spec.title,style=MaterialTheme.typography.titleMedium,maxLines=2)
+                        Text("Baseline profit",style=MaterialTheme.typography.labelSmall)
+                        Text("₹${pair.baseline.meanProfit}L",color=CinemaPalette.Gold,style=MaterialTheme.typography.headlineSmall)
+                        Text("Avg quality ${pair.baseline.samples.map { it.quality }.average().toInt()}")
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(pair.challenger.spec.title,style=MaterialTheme.typography.titleMedium,maxLines=2)
+                        Text("Challenger profit",style=MaterialTheme.typography.labelSmall)
+                        Text("₹${pair.challenger.meanProfit}L",color=CinemaPalette.Gold,style=MaterialTheme.typography.headlineSmall)
+                        Text("Avg quality ${pair.challenger.samples.map { it.quality }.average().toInt()}")
+                    }
+                }
+                HorizontalDivider()
+                EmpireMetric("Average profit difference","₹${pair.averageDelta}L",
+                    if(pair.averageDelta>=0) EmpireMint else EmpireCoral,Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth().height(12.dp)) {
+                    if(pair.wins>0)Box(Modifier.weight(pair.wins.toFloat()).fillMaxHeight().background(EmpireMint))
+                    if(pair.ties>0)Box(Modifier.weight(pair.ties.toFloat()).fillMaxHeight().background(CinemaPalette.Gold))
+                    if(pair.losses>0)Box(Modifier.weight(pair.losses.toFloat()).fillMaxHeight().background(EmpireCoral))
+                }
+                Text("Challenger: ${pair.wins} better · ${pair.ties} tied · ${pair.losses} worse")
+                Text("Independent trials, not simultaneously competing films.",style=MaterialTheme.typography.labelSmall)
+            }
+        }
         report?.let { result ->
             val one=result.samples.first()
             EmpirePanel(Modifier.fillMaxWidth(),accent=EmpireMint) {
@@ -192,6 +271,42 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
                 Text("Experimental movie outcome only; indicative crew quotes, not a career save or guarantee.",style=MaterialTheme.typography.labelSmall)
             }
         }
+    }
+    if(picker=="saved" || picker=="baseline") {
+        val chooseBaseline=picker=="baseline"
+        AlertDialog(onDismissRequest={picker=""},title={Text(if(chooseBaseline) "Choose baseline" else "Saved scenarios")},text={
+            LazyColumn(Modifier.fillMaxWidth().height(320.dp)) {
+                items(saved,key={it.id}) { item ->
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                        TextButton(onClick={
+                            if(chooseBaseline){baseline=item;notice="Baseline selected"} else restore(item.spec)
+                            picker=""
+                        },modifier=Modifier.weight(1f)) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Text(item.spec.title,style=MaterialTheme.typography.titleMedium)
+                                Text("${item.spec.actor.displayName} · ${item.spec.genre.name.lowercase()} · ${empireCalendarDate(item.spec.releaseDay)}",style=MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        if(!chooseBaseline) TextButton(onClick={deleting=item;picker=""}){Text("Delete")}
+                    }
+                    HorizontalDivider()
+                }
+            }
+        },confirmButton={TextButton(onClick={picker=""}){Text("Close")}})
+    }
+    deleting?.let { item ->
+        AlertDialog(onDismissRequest={deleting=null},title={Text("Delete saved scenario?")},
+            text={Text(item.spec.title)},
+            confirmButton={TextButton(onClick={
+                try {
+                    if(store.delete(item.id)) {
+                        saved=store.list()
+                        if(baseline?.id==item.id)baseline=null
+                        notice="Scenario deleted";error=""
+                    } else error="Could not delete scenario."
+                } catch(e:Exception) {error="Could not delete scenario: ${e.message}"}
+                deleting=null
+            }){Text("Delete")}},dismissButton={TextButton(onClick={deleting=null}){Text("Cancel")}})
     }
     when(picker) {
         "actor" -> SimulationPicker("All actors",actors,{"${it.displayName} · ₹${it.fee}L"},{actor=it},{picker=""})

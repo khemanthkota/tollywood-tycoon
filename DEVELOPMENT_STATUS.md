@@ -1,3 +1,10 @@
+## 2026-12-17 | Saved simulation scenarios and matched comparisons
+
+- Independent sandbox presets persist in dedicated preferences; save, reopen or delete named movie conditions without touching career data.
+- Matched baseline/challenger trials reuse the same release environment, incident/delay, random seed and repetition count. Each film retains its cast, story, crew, rights fee and additional expense. Compare average profit, quality, paired wins/ties/losses; these are independent trials, not simultaneous head-to-head distribution.
+- Budget target now affects only the benchmark, not indicative crew quotes. Added deterministic pair/target tests, complete scenario codec round-trip, and on-device save/reopen/compare coverage.
+- Previous 811b094 build #207 and device tests #136 passed. New workflows and physical-device visual checks pending. Persistent unlimited 3D career gameplay, simultaneous movies and deeper graphical interactions remain future milestones.
+
 ## 2026-12-17 | Cinema Empire Simulation Mode (first sandbox checkpoint)
 
 - Separate entry on the career menu; no CareerStore writes, career unlocks, casting availability, cash balance, story-market rotation, or booking restrictions. All packaged actors, actresses, directors and story entries searchable.
