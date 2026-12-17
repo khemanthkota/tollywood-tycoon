@@ -213,6 +213,65 @@ async function playOnboarding(browser,origin,size) {
     assert.deepEqual(errors,[]);
   } finally {await context.close();}
 }
+// Movie studio and award sequence using a deterministic pair of purchased casts.
+async function playStudioAndAwards(browser,origin,size) {
+  const {context,page,errors}=await contextFor(browser,origin,size,2);
+  const prefix=size.width+'x'+size.height;
+  try {
+    await start(page,origin);
+    // Seed purchases only; the actual movie selection and economy are exercised through UI.
+    await page.evaluate(()=>{
+      timerStop();
+      state.auctions={};
+      for(let pi=0;pi<2;pi++)for(const k of ['d','h','f']){
+        const name=active(k)[pi][0],price=pi===0?3:4;
+        state.auctions[key(k,name)]={owner:pi,price,bids:[{player:pi,amount:price}]};
+      }
+      save();render();
+    });
+    await page.locator('#toMovies').click();
+    await page.locator('#moviesPage').waitFor({state:'visible'});
+    const header=await page.locator('body>header').boundingBox();
+    assert.ok(header.height<110,'Studio uses compact Film City marquee');
+    assert.match(await page.locator('.live-marquee-title').innerText(),/MOVIE\s+STUDIO/);
+    assert.equal(await page.locator('#studioPlayer').locator('option').count(),2);
+    await snap(page,prefix+'-movie-studio');
+    for(let pi=0;pi<2;pi++){
+      await page.locator('[data-movietitle]').fill('QA Movie '+(pi+1));
+      await page.locator('[data-movietitle]').press('Tab');
+      await page.locator('[data-director]').selectOption({index:1});
+      await page.locator('[data-cast$=":h"]').first().check();
+      await page.locator('[data-cast$=":f"]').first().check();
+      await page.locator('[data-production]').fill('10');
+      await page.locator('[data-production]').press('Tab');
+      assert.match(await page.locator('.studio-result-title').innerText(),/Movie results/);
+      const expected=await page.evaluate(()=>money(evaluate(state.players[state.activeProducer].movies[0],state.activeProducer).gross));
+      assert.equal(await page.locator('.studio-metrics>div').nth(1).locator('strong').innerText(),expected);
+      if(pi===0){await page.locator('.studio-movie-results').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(output,prefix+'-movie-results.png'),animations:'disabled'});}
+      await page.locator('#nextPlayer').click();
+    }
+    await page.locator('#resultsPage').waitFor({state:'visible'});
+    assert.match(await page.locator('.live-marquee-title').innerText(),/FINAL\s+RESULTS/);
+    assert.equal(await page.locator('#board').isVisible(),false,'Rankings remain private until revealed');
+    await snap(page,prefix+'-winner-gate');
+    await page.locator('#startWinnerReveal').click();
+    await page.locator('#board').waitFor({state:'visible'});
+    const result=await page.evaluate(()=>{
+      const ts=state.players.map((p,i)=>({name:p.name,...totals(i,duplicateKeys())})).sort((a,b)=>b.profit-a.profit);
+      return {name:ts[0].name,profit:money(ts[0].profit),ready:ts.every(t=>t.ready)};
+    });
+    assert.equal(result.ready,true);
+    assert.match(await page.locator('.winner-card h2').innerText(),/Winner/i);
+    assert.match(await page.locator('.winner-card .banner').innerText(),new RegExp(result.name));
+    assert.equal(await page.locator('.winner-prize strong').innerText(),result.profit);
+    assert.equal(await page.locator('.results-table tbody tr').count(),2);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
+    await snap(page,prefix+'-final-winner');
+    await page.locator('#liveBack').click();
+    await page.locator('#moviesPage').waitFor({state:'visible'});
+    assert.deepEqual(errors,[]);
+  } finally {await context.close();}
+}
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const origin='http://127.0.0.1:'+server.address().port;
@@ -223,6 +282,7 @@ async function playOnboarding(browser,origin,size) {
    for(const size of [{width:360,height:640},{width:412,height:820}]) {
      try{await playOnboarding(browser,origin,size)}catch(error){failures.push(error);}
      try{await playFour(browser,origin,size)}catch(error){failures.push(error);}
+     try{await playStudioAndAwards(browser,origin,size)}catch(error){failures.push(error);}
    }
    try{await playMany(browser,origin)}catch(error){failures.push(error);}
    try{await playPhotoStates(browser,origin)}catch(error){failures.push(error);}
