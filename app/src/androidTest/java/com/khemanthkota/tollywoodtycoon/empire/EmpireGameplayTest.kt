@@ -110,6 +110,8 @@ class EmpireGameplayTest {
                 action(label).performScrollTo().performClick()
                 compose.waitForIdle()
             }
+            compose.waitForIdle()
+            saveGameplayScreenshot("campus-in-game")
             compose.onNodeWithTag("studio-plan-movie").assertIsDisplayed().performClick()
             saveGameplayScreenshot("film-preparation")
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Smoke Test Film")

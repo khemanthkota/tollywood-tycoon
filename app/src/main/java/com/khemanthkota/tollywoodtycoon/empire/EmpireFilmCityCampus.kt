@@ -68,14 +68,18 @@ internal val campusFacilities: List<CampusFacility> = EmpireCampusBuilding.entri
             (district.y - .5f) * 18f + (index / columns - (rows - 1) / 2f) * 1.40f)
     }
 }
+internal const val CAMPUS_DEFAULT_YAW = .34f
 internal class CampusCamera(val width: Float, val height: Float, val yaw: Float, val zoom: Float) {
     private val c = cos(yaw)
     private val s = sin(yaw)
-    private val scale = minOf(width / 19f, height / 14f) * zoom
+    // Fit the rotated site at every angle; explicit zoom can intentionally crop it.
+    private val spanX = 17.8f * abs(c) + 16.5f * abs(s)
+    private val spanZ = 17.8f * abs(s) + 16.5f * abs(c)
+    private val scale = minOf(width / (spanX + 1.4f), height / (spanZ * .72f + 3.1f)) * zoom
     fun project(p: CampusPoint): Offset {
         val rx = p.x * c - p.z * s
         val rz = p.x * s + p.z * c
-        return Offset(width / 2 + rx * scale, height * .49f + (rz * .72f - p.y * .69f) * scale)
+        return Offset(width / 2 + rx * scale, height * .55f + (rz * .72f - p.y * .69f) * scale)
     }
     fun depth(p: CampusPoint): Float = (p.x * s + p.z * c) * .69f + p.y * .72f
 }
@@ -135,6 +139,31 @@ private fun districtColor(d: EmpireCampusBuilding): Color = when(d) {
     EmpireCampusBuilding.RELEASE -> Color(0xFFC78A73)
 }
 private fun facilityHeight(level: CraftCapability?) = if (level == null) .12f else .7f + level.ordinal * .25f
+
+private fun insidePolygon(point: Offset, polygon: List<Offset>): Boolean {
+    var inside = false
+    for (i in polygon.indices) {
+        val a = polygon[i]
+        val b = polygon[(i+1)%polygon.size]
+        if ((a.y > point.y) != (b.y > point.y) &&
+            point.x < (b.x-a.x)*(point.y-a.y)/(b.y-a.y)+a.x) inside = !inside
+    }
+    return inside
+}
+/** Pick the nearest visible mesh surface, instead of a large invisible tap radius. */
+internal fun CampusCamera.pickFacility(point: Offset, assets: CraftAssets): FilmCraft? {
+    val surfaces = campusFacilities.flatMap { facility ->
+        val level = assets.level(facility.craft,CraftAssetKind.FACILITY)
+        val h = facilityHeight(level)
+        val mesh = boxFaces(facility.x,facility.z,1.24f,1.20f,0f,h,Color.White)
+        val roof = if(level != null && facility.district in setOf(EmpireCampusBuilding.SOUNDSTAGE, EmpireCampusBuilding.CAMERA))
+            gabledRoof(facility.x,facility.z,h,Color.White) else emptyList()
+        (mesh+roof).map { face -> Triple(facility,face.vertices,face.vertices.map(::depth).average()) }
+    }
+    return surfaces.sortedByDescending { it.third }.firstOrNull { (_,vertices,_) ->
+        insidePolygon(point,vertices.map(::project))
+    }?.first?.craft
+}
 private fun boxFaces(x: Float, z: Float, w: Float, d: Float, y0: Float, y1: Float, color: Color,
     wall: CampusMaterial? = null, top: CampusMaterial? = null): List<CampusFace> {
     val a = CampusPoint(x-w/2,y0,z-d/2); val b = CampusPoint(x+w/2,y0,z-d/2)
@@ -186,6 +215,24 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
         faces += boxFaces(x,7.75f,.55f,.70f,1.65f,1.82f,Color(0xFFEDCB8C))
     }
     faces += boxFaces(0f,7.75f,2.20f,.48f,1.50f,1.88f,Color(0xFFB67B49))
+    // Shared entry plaza and reception kiosks are campus scenery, not additional owned assets.
+    for(x in listOf(-2.1f,2.1f)) {
+        ground(x,6.95f,1.6f,1.35f,Color(0xFFC7B89D))
+        faces += boxFaces(x,6.95f,1.02f,.84f,0f,.72f,Color(0xFFE0C99D),CampusMaterial.WALL)
+        faces += gabledRoof(x,6.95f,.72f,Color(0xFF9F5543))
+        faces += boxFaces(x,7.38f,.42f,.03f,.24f,.55f,Color(0xFF719FBB))
+        faces += palmFaces(x+(if(x<0) -.92f else .92f),7.12f)
+    }
+    // Fountain courtyard and planting beds at the edge of the public entrance.
+    ground(-6.6f,6.9f,2.1f,1.8f,Color(0xFFD9C7A5))
+    faces += boxFaces(-6.6f,6.9f,1.30f,1.12f,0f,.18f,Color(0xFFCFBA98))
+    faces += boxFaces(-6.6f,6.9f,1.05f,.87f,.18f,.21f,Color(0xFF51B9C4))
+    faces += boxFaces(-6.6f,6.9f,.18f,.18f,.21f,.70f,Color(0xFFDCECF1))
+    ground(6.6f,6.9f,2.1f,1.8f,Color(0xFFD9C7A5))
+    for(dx in listOf(-.56f,0f,.56f)) {
+        faces += boxFaces(6.6f+dx,6.9f,.43f,1.05f,0f,.14f,Color(0xFF987A4A))
+        faces += boxFaces(6.6f+dx,6.9f,.36f,.96f,.14f,.35f,Color(0xFF447E45))
+    }
     for (f in campusFacilities) {
         val level = assets.level(f.craft,CraftAssetKind.FACILITY)
         val color = districtColor(f.district)
@@ -194,9 +241,11 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
         // Cast shadows stay attached to world geometry as the camera rotates.
         if(level != null) ground(f.x+.16f,f.z+.12f,1.28f+level.ordinal*.04f,1.20f,Color(0xFF283F37))
         if (level == null) {
-            faces += boxFaces(f.x,f.z,1.12f,1.08f,0f,.12f,shade(color,.68f))
-            // Survey marker: this is a buildable plot, not an owned building.
-            faces += boxFaces(f.x,f.z,.16f,.16f,.12f,.52f,color)
+            faces += boxFaces(f.x,f.z,1.12f,1.08f,0f,.12f,Color(0xFFB7A589))
+            // Low colored corner posts outline each construction plot; no fictional owned building.
+            for(dx in listOf(-.50f,.50f)) for(dz in listOf(-.47f,.47f))
+                faces += boxFaces(f.x+dx,f.z+dz,.09f,.09f,.12f,.28f,color)
+            faces += boxFaces(f.x,f.z,.16f,.16f,.12f,.40f,color)
         } else {
             faces += boxFaces(f.x,f.z,1.12f,1.08f,0f,h,color,CampusMaterial.WALL)
             val stageRoof = f.district == EmpireCampusBuilding.SOUNDSTAGE || f.district == EmpireCampusBuilding.CAMERA
@@ -267,9 +316,9 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
         BitmapFactory.decodeResource(context.resources,R.drawable.empire_campus_materials,
             BitmapFactory.Options().apply { inScaled=false })?.let(::CampusMaterials)
     }
-    var yaw by remember { mutableFloatStateOf(0f) }
+    var yaw by remember { mutableFloatStateOf(CAMPUS_DEFAULT_YAW) }
     var zoom by remember { mutableFloatStateOf(1f) }
-    var facilities by remember { mutableStateOf(false) }
+    var facilities by remember { mutableStateOf(true) }
     var findFacility by remember { mutableStateOf(false) }
     val motion = if (animateActivity && activeCrafts.isNotEmpty()) {
         val transition = rememberInfiniteTransition(label = "Campus crew")
@@ -280,9 +329,12 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = gold, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f), maxLines = 1)
-            Text(if (facilities) "Tap a plot" else subtitle, color = Color.White, style = MaterialTheme.typography.labelSmall)
+            TextButton(onClick={findFacility=true},modifier=Modifier.testTag("campus-find-facility"),contentPadding=PaddingValues(horizontal=6.dp,vertical=2.dp)) {
+                Text("${campusFacilities.count { assets.level(it.craft,CraftAssetKind.FACILITY)!=null }}/${campusFacilities.size} built ▾",
+                    color=gold,style=MaterialTheme.typography.labelMedium)
+            }
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.50f).clip(shape).border(2.dp, gold, shape)
+        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.32f).clip(shape).border(2.dp, gold, shape)
             .background(Brush.verticalGradient(listOf(Color(0xFF152C48),Color(0xFF30495B))))) {
             val camera = CampusCamera(maxWidth.value,maxHeight.value,yaw,zoom)
             Canvas(Modifier.matchParentSize()
@@ -297,22 +349,15 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                     detectTapGestures { touch ->
                         if (facilities) {
                             val pixels = CampusCamera(size.width.toFloat(),size.height.toFloat(),yaw,zoom)
-                            val nearest = campusFacilities.minByOrNull { f ->
-                                val h = facilityHeight(assets.level(f.craft,CraftAssetKind.FACILITY))
-                                (pixels.project(CampusPoint(f.x,h,f.z)) - touch).getDistance()
-                            }
-                            if(nearest != null) {
-                                val h = facilityHeight(assets.level(nearest.craft,CraftAssetKind.FACILITY))
-                                if ((pixels.project(CampusPoint(nearest.x,h,nearest.z)) - touch).getDistance() < 26.dp.toPx() * zoom) onCraft(nearest.craft)
-                            }
+                            pixels.pickFacility(touch,assets)?.let(onCraft)
                         }
                     }
                 }) {
                 renderCampus(CampusCamera(size.width,size.height,yaw,zoom),assets,activeCrafts,motion,materials)
             }
             if (!facilities) {
-                val chipWidth = minOf(98.dp, maxWidth * .27f)
-                val chipHeight = 36.dp
+                val chipWidth = minOf(76.dp, maxWidth * .23f)
+                val chipHeight = 28.dp
                 EmpireCampusBuilding.entries.forEach { building ->
                     val p = camera.project(CampusPoint((building.x-.5f)*16f,.60f,(building.y-.5f)*18f))
                     if(p.x >= 0f && p.x <= maxWidth.value && p.y >= 0f && p.y <= maxHeight.value) {
@@ -322,7 +367,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                             .background(Color(0xEF252C3F)).border(1.dp,gold,RoundedCornerShape(8.dp))
                             .clickable { onBuilding(building) }.testTag("campus-${building.name.lowercase()}"),
                             contentAlignment = Alignment.Center) {
-                            Text(building.label,color=gold,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.labelMedium,
+                            Text(building.label,color=gold,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.labelSmall,
                                 textAlign=TextAlign.Center,maxLines=1)
                         }
                     }
@@ -334,16 +379,13 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
             TextButton(onClick={yaw += PI.toFloat()/4f},modifier=Modifier.weight(.75f).testTag("campus-rotate-right"),contentPadding=PaddingValues(4.dp)){Text("↷")}
             TextButton(onClick={zoom=(zoom-.25f).coerceAtLeast(.7f)},modifier=Modifier.weight(.75f).testTag("campus-zoom-out"),contentPadding=PaddingValues(2.dp)){Text("−")}
             TextButton(onClick={zoom=(zoom+.25f).coerceAtMost(2.5f)},modifier=Modifier.weight(.75f).testTag("campus-zoom-in"),contentPadding=PaddingValues(2.dp)){Text("+")}
-            TextButton(onClick={yaw=0f;zoom=1f},modifier=Modifier.weight(1f).testTag("campus-reset"),contentPadding=PaddingValues(4.dp)){Text("Reset")}
+            TextButton(onClick={yaw=CAMPUS_DEFAULT_YAW;zoom=1f},modifier=Modifier.weight(1f).testTag("campus-reset"),contentPadding=PaddingValues(4.dp)){Text("Reset")}
             TextButton(onClick={facilities=!facilities},modifier=Modifier.weight(1.65f).testTag("campus-toggle-facilities"),contentPadding=PaddingValues(4.dp)){
                 Text(if(facilities) "Districts" else "Facilities")
             }
         }
-        if(facilities) {
-            TextButton(onClick={findFacility=true},modifier=Modifier.testTag("campus-find-facility")) {
-                Text("Find facility · ${campusFacilities.count { assets.level(it.craft,CraftAssetKind.FACILITY)!=null }}/${campusFacilities.size} built")
-            }
-        }
+        Text(if(facilities) "Tap a plot or building" else subtitle, color=MaterialTheme.colorScheme.onSurfaceVariant,
+            style=MaterialTheme.typography.labelSmall)
     }
     if(findFacility) AlertDialog(onDismissRequest={findFacility=false},title={Text("Choose a facility")},text={
         Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState())) {
