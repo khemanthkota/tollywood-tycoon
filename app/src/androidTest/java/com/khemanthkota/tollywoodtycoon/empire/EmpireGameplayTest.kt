@@ -42,9 +42,13 @@ class EmpireGameplayTest {
             studio.assertIsFocused().assertIsSelected()
 
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT)
+            instrumentation.waitForIdleSync()
+            compose.waitForIdle()
             val produce = compose.onNodeWithText("Produce")
             produce.assertIsFocused().assertIsNotSelected()
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            instrumentation.waitForIdleSync()
+            compose.waitForIdle()
             produce.assertIsSelected()
             studio.assertIsNotSelected()
         } finally {

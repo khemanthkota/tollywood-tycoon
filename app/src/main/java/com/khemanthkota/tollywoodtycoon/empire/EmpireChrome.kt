@@ -14,6 +14,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -87,9 +90,10 @@ internal fun EmpireToolbar(
 internal fun EmpireBottomNavigation(current: String, onSelect: (String) -> Unit) {
     val destinations = listOf("Studio" to "⌂", "Produce" to "▷", "Market" to "↗", "Assets" to "▣", "Career" to "★")
     val reducedMotion = LocalEmpireReducedMotion.current
+    val tabFocus = remember { destinations.map { FocusRequester() } }
     Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = .96f)) {
         Row(Modifier.fillMaxWidth().selectableGroup()) {
-            destinations.forEach { (name, symbol) ->
+            destinations.forEachIndexed { index, (name, symbol) ->
                 val selected = current == name
                 val interaction = remember { MutableInteractionSource() }
                 val focused by interaction.collectIsFocusedAsState()
@@ -99,7 +103,11 @@ internal fun EmpireBottomNavigation(current: String, onSelect: (String) -> Unit)
                 val highlight = if (reducedMotion) targetHighlight else animateColorAsState(targetHighlight, label = "Tab highlight").value
                 Column(
                     // Use the same focus and click source so only the active D-pad target is outlined.
-                    Modifier.weight(1f).heightIn(min = 52.dp).selectable(
+                    Modifier.weight(1f).heightIn(min = 52.dp)
+                        .focusRequester(tabFocus[index]).focusProperties {
+                            if (index > 0) left = tabFocus[index-1]
+                            if (index < tabFocus.lastIndex) right = tabFocus[index+1]
+                        }.selectable(
                         selected = selected, role = Role.Tab, interactionSource = interaction,
                         indication = LocalIndication.current, onClick = { onSelect(name) }
                     ).border(2.dp, if (focused) MaterialTheme.colorScheme.primary else Color.Transparent,
