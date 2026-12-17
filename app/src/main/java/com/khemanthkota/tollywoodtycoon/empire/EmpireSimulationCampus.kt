@@ -25,6 +25,10 @@ internal class EmpireSandboxCampusStore(context:Context) {
         require(root.getInt("version")==1) { "Unsupported sandbox campus version." }
         return CraftAssets.decode(root.getJSONObject("assets"))
     }
+    fun loadLayout():SandboxCampusLayout = prefs.getString("layout",null)?.let {
+        SandboxCampusLayout.decode(JSONObject(it))
+    } ?: SandboxCampusLayout()
+    fun saveLayout(layout:SandboxCampusLayout):Boolean = prefs.edit().putString("layout",layout.encode().toString()).commit()
     fun save(assets:CraftAssets):Boolean = prefs.edit().putString("campus",
         JSONObject().put("version",1).put("assets",assets.encode()).toString()).commit()
 }
@@ -50,6 +54,11 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
     val loaded=remember(store){runCatching { store.load() }}
     var assets by remember(store){mutableStateOf(loaded.getOrDefault(CraftAssets()))}
     var error by remember(store){mutableStateOf(loaded.exceptionOrNull()?.message ?: "")}
+    val loadedLayout=remember(store){runCatching { store.loadLayout() }}
+    var layout by remember(store){mutableStateOf(loadedLayout.getOrDefault(SandboxCampusLayout()))}
+    var moving by remember { mutableStateOf<FilmCraft?>(null) }
+    var resetLayout by remember { mutableStateOf(false) }
+    var layoutNotice by remember { mutableStateOf(loadedLayout.exceptionOrNull()?.message ?: "") }
     var role by remember { mutableStateOf<FilmCraft?>(null) }
     var district by remember { mutableStateOf<EmpireCampusBuilding?>(null) }
     var preset by remember { mutableStateOf(false) }
@@ -61,6 +70,19 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
             if(store.save(next)){assets=next;error=""}else error="Unable to save campus."
         }catch(e:Exception){error=e.message ?: "Unable to save campus."}
     }
+    fun applyLayout(next:SandboxCampusLayout) {
+        if(loadedLayout.isFailure){layoutNotice="Existing layout could not be loaded. No changes saved.";return}
+        try {
+            if(store.saveLayout(next)){layout=next;moving=null;layoutNotice="Layout saved"}
+            else layoutNotice="Unable to save layout."
+        } catch(e:Exception){layoutNotice=e.message ?: "Unable to save layout."}
+    }
+    fun choosePlot(craft:FilmCraft) {
+        val selected=moving
+        if(selected==null) role=craft
+        else if(selected==craft){moving=null;layoutNotice="Move cancelled"}
+        else applyLayout(layout.swap(selected,craft))
+    }
     Column(modifier.fillMaxSize().background(CinemaPalette.BackgroundBrush).verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -68,20 +90,36 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
             Spacer(Modifier.weight(1f))
             Text("₹ ∞",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
         }
+        if(moving!=null) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text("Moving ${moving?.campusLabel}",color=EmpireMint,modifier=Modifier.weight(1f))
+                TextButton(onClick={moving=null;layoutNotice="Move cancelled"},modifier=Modifier.testTag("sandbox-cancel-move")){Text("Cancel")}
+            }
+            Text("Tap open ground or another plot to swap.",style=MaterialTheme.typography.bodySmall)
+        }
         EmpireFilmCityCampus("Sandbox studio","Choose a district",assets=assets,
-            onBuilding={district=it},onCraft={role=it},
+            onBuilding={district=it},onCraft={choosePlot(it)},layout=layout.facilities(),
+            placementSelection=moving,placementFeedback=layoutNotice,onGroundTap={ point ->
+                moving?.let { craft ->
+                    val next=layout.move(craft,point.x,point.z)
+                    if(next==null) layoutNotice="Choose clear ground away from roads and buildings."
+                    else applyLayout(next)
+                }
+            },
             animateActivity=animate,activeCrafts=if(animate) assets.sandboxReadyRoles() else emptySet())
+        if(layoutNotice.isNotBlank()) Text(layoutNotice,color=EmpireMint,style=MaterialTheme.typography.labelSmall)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             EmpireMetric("Facilities","${FilmCraft.entries.count { assets.level(it,CraftAssetKind.FACILITY)!=null }}/${FilmCraft.entries.size}",
                 CinemaPalette.Gold,Modifier.weight(1f))
             EmpireMetric("Equipped departments","${assets.sandboxReadyRoles().size}",EmpireMint,Modifier.weight(1f))
         }
-        Text("Tap any plot to build, upgrade, downgrade or remove its facility and equipment. Changes save automatically.",
+        Text("Tap any plot to build, equip or move it. Changes save automatically.",
             style=MaterialTheme.typography.bodySmall)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick={preset=true},modifier=Modifier.weight(1f).testTag("sandbox-build-all")){Text("Build all")}
             OutlinedButton(onClick={clear=true},modifier=Modifier.weight(1f).testTag("sandbox-clear")){Text("Clear")}
         }
+        TextButton(onClick={resetLayout=true},enabled=moving==null,modifier=Modifier.testTag("sandbox-reset-layout")){Text("Reset layout")}
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Switch(checked=animate,onCheckedChange={animate=it})
             Text("Preview studio activity",Modifier.padding(start=8.dp))
@@ -94,7 +132,7 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
         AlertDialog(onDismissRequest={district=null},title={Text(item.title)},text={
             Column(Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState())) {
                 item.crafts.sortedBy { it.ordinal }.forEach { craft ->
-                    TextButton(onClick={district=null;role=craft},modifier=Modifier.fillMaxWidth()){Text(craft.campusLabel)}
+                    TextButton(onClick={district=null;choosePlot(craft)},modifier=Modifier.fillMaxWidth()){Text(craft.campusLabel)}
                 }
             }
         },confirmButton={TextButton(onClick={district=null}){Text("Close")}})
@@ -104,6 +142,7 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
         val equipment=assets.level(craft,CraftAssetKind.EQUIPMENT)
         AlertDialog(onDismissRequest={role=null},title={Text(craft.campusLabel)},text={
             Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                OutlinedButton(onClick={role=null;moving=craft;layoutNotice=""},modifier=Modifier.fillMaxWidth().testTag("sandbox-move-facility")){Text("Move / swap plot")}
                 EmpireFacilityModelPreview(craft,facility,equipment,active=animate&&craft in assets.sandboxReadyRoles())
                 SandboxTierPicker(craft,CraftAssetKind.FACILITY,assets){update(assets.sandboxSetTier(craft,CraftAssetKind.FACILITY,it))}
                 HorizontalDivider()
@@ -120,6 +159,10 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
                 TextButton(onClick={update(sandboxFullCampus(tier));preset=false},modifier=Modifier.fillMaxWidth().testTag("sandbox-preset-${tier.name}")){Text(tier.label)}
             }
         }},confirmButton={TextButton(onClick={preset=false}){Text("Cancel")}})
+    if(resetLayout) AlertDialog(onDismissRequest={resetLayout=false},title={Text("Reset original layout?")},
+        text={Text("Buildings and equipment stay owned. Only plot locations return to their defaults.")},
+        confirmButton={TextButton(onClick={applyLayout(SandboxCampusLayout());resetLayout=false},modifier=Modifier.testTag("sandbox-confirm-reset-layout")){Text("Reset")}},
+        dismissButton={TextButton(onClick={resetLayout=false}){Text("Cancel")}})
     if(clear)AlertDialog(onDismissRequest={clear=false},title={Text("Clear sandbox campus?")},
         text={Text("Remove every sandbox building and equipment item. Saved movie scenario snapshots and careers will remain unchanged.")},
         confirmButton={TextButton(onClick={update(CraftAssets());clear=false}){Text("Clear campus")}},

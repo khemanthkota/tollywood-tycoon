@@ -1,3 +1,10 @@
+## 2026-12-17 | Editable 3D sandbox layout
+
+- Sandbox plot management now provides Move / swap: choose a craft plot, tap clear ground to reposition it on a quarter-unit grid, or tap another craft plot to exchange positions. A selected-plot indicator and searchable facility picker work with the existing orbit/zoom view. Clear ground excludes roads, perimeter, entry structures, fountain, landscaping and occupied plots; no money or career unlocks apply.
+- Campus rendering, shadows, labels, crew previews and hit testing use the same saved world coordinates. Layout persists separately from assets; reset restores positions without removing equipment or buildings. Original career geometry and saved movie economics remain unchanged.
+- Added tests for world-to-screen inverse projection, valid and rejected placements, swap/codec and on-device swap/reset persistence. Previous 0ec45e3 build #211 and device #140 passed. This revision's build/device verification and visual QA pending.
+- Buildings remain procedural meshes and roads/scenery fixed; no arbitrary terrain editing or manual equipment operation yet.
+
 ## 2026-12-17 | Persistent unlimited 3D sandbox campus
 
 - Separate 3D studio builder inside Simulation Mode. All 29 existing interactive craft plots support immediate construction, equipment, five tiers, downgrade and removal with no money or unlock requirement. Build-all presets, activity preview and confirmed clear; assets persist in sandbox-only preferences.

@@ -31,4 +31,25 @@ class EmpireSandboxCampusDeviceTest {
             assertEquals(CraftCapability.BASIC,saved.level(FilmCraft.WRITING,CraftAssetKind.EQUIPMENT))
         } finally { store.save(original) }
     }
+    @Test fun swapFacilitiesThroughMapPickerAndResetPersists() {
+        val store=EmpireSandboxCampusStore(InstrumentationRegistry.getInstrumentation().targetContext)
+        val original=store.loadLayout()
+        try {
+            assertTrue(store.saveLayout(SandboxCampusLayout()))
+            val initial=store.loadLayout()
+            compose.setContent { MaterialTheme { EmpireSimulationCampus(onBack={}) } }
+            compose.onNodeWithTag("campus-find-facility").performScrollTo().performClick()
+            compose.onNodeWithTag("campus-facility-WRITING").performScrollTo().performClick()
+            compose.onNodeWithTag("sandbox-move-facility").performScrollTo().performClick()
+            compose.onNodeWithTag("campus-find-facility").performScrollTo().performClick()
+            compose.onNodeWithTag("campus-facility-EDITING").performScrollTo().performClick()
+            compose.waitForIdle()
+            assertEquals(initial.plot(FilmCraft.EDITING),store.loadLayout().plot(FilmCraft.WRITING))
+            assertEquals(initial.plot(FilmCraft.WRITING),store.loadLayout().plot(FilmCraft.EDITING))
+            compose.onNodeWithTag("sandbox-reset-layout").performScrollTo().performClick()
+            compose.onNodeWithTag("sandbox-confirm-reset-layout").performClick()
+            compose.waitForIdle()
+            assertEquals(initial,store.loadLayout())
+        } finally { store.saveLayout(original) }
+    }
 }
