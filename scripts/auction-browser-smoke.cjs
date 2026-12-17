@@ -48,7 +48,21 @@ async function start(page, origin) {
   await page.locator('#revealNext').click();
   await page.locator('#profileFeature').waitFor({state:'visible'});
   await page.locator('#celebrityReveal').waitFor({state:'hidden'});
-  await page.locator('#timerStartNoBid').click();
+  const startButton=page.locator('#timerStartNoBid');
+  await startButton.waitFor({state:'visible'});
+  const overlay=await startButton.evaluate(button=>{
+    const b=button.getBoundingClientRect();
+    const card=document.querySelector('#profileFeature .profile.featured').getBoundingClientRect();
+    const name=document.querySelector('#profileFeature .profile-copy>b').getBoundingClientRect();
+    return {inside:b.left>=card.left&&b.right<=card.right&&b.top>=card.top&&b.bottom<=card.bottom,ratio:b.width/card.width,height:b.height,label:button.textContent,nameVisible:name.bottom<=b.top};
+  });
+  assert.ok(overlay.inside,'Start button overlays the actor card');
+  assert.ok(overlay.ratio>=.6&&overlay.height>=44,'Start overlay is prominent and easy to tap');
+  assert.ok(overlay.nameVisible,'Celebrity name is unobstructed');
+  assert.match(overlay.label,/Start Bidding/);
+  await snap(page,page.viewportSize().width+'x'+page.viewportSize().height+'-start-bidding');
+  await startButton.click();
+  await startButton.waitFor({state:'hidden'});
 }
 async function checkLayout(page, size, expected) {
   const result = await page.evaluate(() => {
@@ -102,6 +116,7 @@ async function playFour(browser, origin, size) {
     await page.locator('#auctionCelebration').waitFor({state:'visible'});
     await page.locator('#auctionCelebration').screenshot({path:path.join(output,prefix+'-sold-celebration.png'),animations:'disabled'});
     await page.locator('#auctionCelebration').waitFor({state:'hidden'});
+    assert.equal(await page.locator('#timerStartNoBid').isVisible(),false,'No start overlay after sale');
     await snap(page,prefix+'-sold');
     const soldLayout=await page.locator('#profileFeature .profile.featured').evaluate(card=>{
       const copy=card.querySelector('.profile-copy');
@@ -112,6 +127,7 @@ async function playFour(browser, origin, size) {
     await page.locator('#revealNextBottom').click();
     await page.locator('#auctionPage[data-lot-state="live"]').waitFor();
     await page.locator('#celebrityReveal').waitFor({state:'hidden'});
+    await page.locator('#timerStartNoBid').waitFor({state:'visible'});
     await page.locator('#passShortcut').click();
     await page.locator('#auctionPage[data-lot-state="waiting"]').waitFor();
     await page.reload();
