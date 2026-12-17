@@ -1151,11 +1151,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp))) {
                             EmpireLiveProductionScene(stage,p.plan.genre,fraction,
                                 running=displayedSpeed>0 && !incidentPending && remaining>0,
-                                reducedMotion=deadlineReducedMotion,interactive=true)
+                                reducedMotion=deadlineReducedMotion,interactive=true,
+                                craftStatus={ craft ->
+                                    val source=save.crafts[craft]
+                                    val equipment=save.craftAssets.level(craft,CraftAssetKind.EQUIPMENT)
+                                    val facility=save.craftAssets.level(craft,CraftAssetKind.FACILITY)
+                                    buildString {
+                                        append(source?.sourceLabel ?: "Not assigned")
+                                        if(source!=null)append(" · ₹${p.payableCraftFee(craft,source)}L booked")
+                                        append("\nEquipment: ${equipment?.label ?: "Not owned"} · Facility: ${facility?.label ?: "Not owned"}")
+                                    }
+                                },
+                                onInspectCraft={ craft -> expandedLiveSet=false;openCampusCraft(craft) })
                         }
                         Text(if(remaining>0) "$remaining game days remaining" else "Stage ready",color=Color.White)
                         LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth(),color=EmpireMint)
-                        Text("Drag to rotate · Pinch to zoom",color=Color(0xFFD0D4DD),style=MaterialTheme.typography.labelSmall)
+                        Text("Tap a station · Drag to rotate · Pinch to zoom",color=Color(0xFFD0D4DD),style=MaterialTheme.typography.labelSmall)
                     }
                 }
             }

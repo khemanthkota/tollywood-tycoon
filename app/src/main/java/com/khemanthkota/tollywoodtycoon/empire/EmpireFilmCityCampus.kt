@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -327,8 +329,15 @@ private fun cameraRig(x:Float,z:Float): List<CampusFace> = buildList {
         addAll(limb(CampusPoint(x+cos(a)*.15f,.015f,z+sin(a)*.15f),CampusPoint(x,.43f,z),.018f,dark))
     }
     addAll(boxFaces(x,z,.24f,.17f,.43f,.60f,dark))
+    // Lens rings, glass, viewfinder, top handle and rear battery pack.
     addAll(limb(CampusPoint(x,.515f,z+.07f),CampusPoint(x,.515f,z+.21f),.065f,Color(0xFF161F2D)))
-    addAll(boxFaces(x-.12f,z,.07f,.16f,.47f,.59f,Color(0xFF749CA4)))
+    addAll(limb(CampusPoint(x,.515f,z+.16f),CampusPoint(x,.515f,z+.185f),.079f,Color(0xFF536070)))
+    addAll(limb(CampusPoint(x,.515f,z+.21f),CampusPoint(x,.515f,z+.225f),.058f,Color(0xFF5C90A2)))
+    addAll(boxFaces(x-.14f,z,.07f,.16f,.47f,.59f,Color(0xFF749CA4)))
+    addAll(boxFaces(x,z-.11f,.17f,.09f,.44f,.59f,Color(0xFF202A36)))
+    addAll(boxFaces(x,z,.12f,.045f,.60f,.66f,dark))
+    addAll(boxFaces(x,z-.04f,.18f,.14f,.65f,.68f,dark))
+    addAll(boxFaces(x+.09f,z+.01f,.022f,.018f,.57f,.588f,Color(0xFFE96C52)))
 }
 private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, active: Set<FilmCraft>, motion: Float,
     materials: CampusMaterials?, ownedMeshes: Map<FilmCraft,List<CampusFace>>) {
@@ -737,11 +746,38 @@ private fun productionOfficeMesh(editing:Boolean):List<CampusFace> = buildList {
     }
 }
 
+/** Anchors stay attached to the stage scenery when the player orbits or zooms. */
+internal data class LiveSceneStation(val craft:FilmCraft,val label:String,val point:CampusPoint,val purpose:String)
+internal fun liveSceneStations(stage:Int):List<LiveSceneStation> = when(stage) {
+    0 -> listOf(
+        LiveSceneStation(FilmCraft.WRITING,"Script desk",CampusPoint(-.37f,.52f,-.30f),"Develop the script and prepare the scene breakdown."),
+        LiveSceneStation(FilmCraft.DIRECTION,"Storyboard",CampusPoint(1.05f,.88f,-.83f),"Plan shots and coordinate the film's creative direction."),
+        LiveSceneStation(FilmCraft.PRODUCTION_MANAGEMENT,"Production crew",CampusPoint(.70f,.48f,.29f),"Organize the shooting schedule and crew bookings.")
+    )
+    1 -> listOf(
+        LiveSceneStation(FilmCraft.CINEMATOGRAPHY,"Camera rig",CampusPoint(-.62f,.64f,.71f),"Frame and photograph the scene."),
+        LiveSceneStation(FilmCraft.LIGHTING,"Studio lights",CampusPoint(1.15f,.92f,.69f),"Set exposure, mood and continuity for each shot."),
+        LiveSceneStation(FilmCraft.ACTING,"Performer area",CampusPoint(0f,.46f,-.16f),"Actors rehearse and perform their scenes.")
+    )
+    2 -> listOf(
+        LiveSceneStation(FilmCraft.EDITING,"Edit workstation",CampusPoint(-.77f,.81f,-.55f),"Assemble takes into a continuous film."),
+        LiveSceneStation(FilmCraft.COLOR_GRADING,"Grading monitors",CampusPoint(.77f,.81f,-.55f),"Match color and contrast across finished shots."),
+        LiveSceneStation(FilmCraft.SOUND_DESIGN,"Equipment rack",CampusPoint(0f,.69f,-.69f),"Review effects and the final sound mix.")
+    )
+    else -> listOf(
+        LiveSceneStation(FilmCraft.PUBLICITY,"Red carpet",CampusPoint(-.88f,.42f,.34f),"Prepare publicity and audience awareness."),
+        LiveSceneStation(FilmCraft.DISTRIBUTION,"Premiere screen",CampusPoint(0f,.74f,-.64f),"Coordinate exhibition and distribution.")
+    )
+}
+
 /** Live production scene: animation follows the real stage and pauses with the game clock. */
 @Composable
 internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float, running: Boolean,
-    reducedMotion: Boolean, modifier: Modifier=Modifier, interactive: Boolean=false) {
+    reducedMotion: Boolean, modifier: Modifier=Modifier, interactive: Boolean=false,
+    craftStatus: (FilmCraft)->String = { "" }, onInspectCraft: ((FilmCraft)->Unit)? = null) {
     val materials=rememberCampusMaterials()
+    val stations=remember(stage){liveSceneStations(stage)}
+    var selectedStation by remember(stage){mutableStateOf<LiveSceneStation?>(null)}
     val mesh=remember(stage,genre) {
         when(stage) {
             0 -> productionOfficeMesh(false)
@@ -757,7 +793,7 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
             infiniteRepeatable(tween(2400,easing=LinearEasing)),label="Scene movement")
     } else null
     val phase=remember(animated,fraction) { derivedStateOf { (((animated?.value ?: fraction)*40).toInt()/40f).coerceIn(0f,1f) } }
-    Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF172C46),Color(0xFF3A5363))))) {
+    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF172C46),Color(0xFF3A5363))))) {
         val drag=if(interactive) Modifier.pointerInput(stage) {
             detectTransformGestures { _,pan,pinch,rotation ->
                 yaw += pan.x*.01f + rotation*PI.toFloat()/180f
@@ -776,14 +812,61 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
             }
             (mesh+actors).sortedBy { it.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
         }
-        if(interactive) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)
-            .clip(RoundedCornerShape(12.dp)).background(Color(0xE51B2838)),
-            horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick={yaw-=PI.toFloat()/4f}){Text("↶",color=Color(0xFFFFD891),fontSize=22.sp)}
-            TextButton(onClick={yaw+=PI.toFloat()/4f},modifier=Modifier.testTag("live-scene-rotate")){Text("↷",color=Color(0xFFFFD891),fontSize=22.sp)}
-            TextButton(onClick={zoom=(zoom-.5f).coerceAtLeast(3.4f)}){Text("−",color=Color(0xFFFFD891),fontSize=22.sp)}
-            TextButton(onClick={zoom=(zoom+.5f).coerceAtMost(8f)}){Text("+",color=Color(0xFFFFD891),fontSize=22.sp)}
-            TextButton(onClick={zoom=6f;yaw=.48f}){Text("Reset",color=Color(0xFFFFD891))}
+        if(interactive) {
+            val camera=CampusCamera(maxWidth.value,maxHeight.value,yaw,zoom,targetY=.48f,panY=-.04f)
+            stations.forEachIndexed { index,station ->
+                val p=camera.project(station.point)
+                // Clipped markers are still reachable through the station buttons under the scene.
+                if(p.x>=16f && p.x<=maxWidth.value-16f && p.y>=16f && p.y<=maxHeight.value-126f) {
+                    val chosen=selectedStation==station
+                    Box(Modifier.offset(x=p.x.dp-16.dp,y=p.y.dp-16.dp).size(32.dp)
+                        .clip(CircleShape).background(if(chosen) Color(0xFFFFD891) else Color(0xEE23364A))
+                        .border(2.dp,Color(0xFFFFD891),CircleShape)
+                        .clickable { selectedStation=station }
+                        .semantics { contentDescription=station.label }.testTag("live-scene-station-${station.craft.name}"),
+                        contentAlignment=Alignment.Center) {
+                        Text("${index+1}",color=if(chosen) Color(0xFF172334) else Color(0xFFFFD891),fontWeight=FontWeight.Black)
+                    }
+                }
+            }
+            selectedStation?.let { station ->
+                Surface(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(8.dp),
+                    color=Color(0xF21A2638),shape=RoundedCornerShape(12.dp)) {
+                    Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                            Text(station.label,modifier=Modifier.weight(1f).testTag("live-scene-station-detail"),
+                                color=Color(0xFFFFD891),style=MaterialTheme.typography.titleMedium)
+                            TextButton(onClick={selectedStation=null},contentPadding=PaddingValues(4.dp)){Text("Close",color=Color.White)}
+                        }
+                        Text(station.purpose,color=Color.White,style=MaterialTheme.typography.bodySmall)
+                        val status=craftStatus(station.craft)
+                        if(status.isNotEmpty())Text(status,color=Color(0xFFB9D6D8),style=MaterialTheme.typography.labelSmall)
+                        onInspectCraft?.let { inspect ->
+                            TextButton(onClick={inspect(station.craft)},modifier=Modifier.testTag("live-scene-manage-station"),
+                                contentPadding=PaddingValues(horizontal=4.dp,vertical=2.dp)){
+                                Text("Manage department →",color=Color(0xFFFFD891))
+                            }
+                        }
+                    }
+                }
+            }
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)
+                .clip(RoundedCornerShape(12.dp)).background(Color(0xE51B2838)).padding(4.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                    stations.forEachIndexed { index,station ->
+                        FilterChip(selected=selectedStation==station,onClick={selectedStation=station},
+                            modifier=Modifier.testTag("live-scene-select-${station.craft.name}"),
+                            label={Text("${index+1} ${station.label}")})
+                    }
+                }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+                    TextButton(onClick={yaw-=PI.toFloat()/4f},contentPadding=PaddingValues(4.dp)){Text("↶",color=Color(0xFFFFD891),fontSize=22.sp)}
+                    TextButton(onClick={yaw+=PI.toFloat()/4f},modifier=Modifier.testTag("live-scene-rotate"),contentPadding=PaddingValues(4.dp)){Text("↷",color=Color(0xFFFFD891),fontSize=22.sp)}
+                    TextButton(onClick={zoom=(zoom-.5f).coerceAtLeast(3.4f)},contentPadding=PaddingValues(4.dp)){Text("−",color=Color(0xFFFFD891),fontSize=22.sp)}
+                    TextButton(onClick={zoom=(zoom+.5f).coerceAtMost(8f)},contentPadding=PaddingValues(4.dp)){Text("+",color=Color(0xFFFFD891),fontSize=22.sp)}
+                    TextButton(onClick={zoom=6f;yaw=.48f;selectedStation=null},contentPadding=PaddingValues(4.dp)){Text("Reset",color=Color(0xFFFFD891))}
+                }
+            }
         }
     }
 }

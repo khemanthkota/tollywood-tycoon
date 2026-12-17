@@ -1,3 +1,10 @@
+## 2026-12-17 | Interactive production departments
+
+- Full-screen live production scenes now include 11 orbit/zoom-aligned station markers for script, direction, production coordination, camera, lighting, performers, editing, grading, sound, publicity and distribution. Scrollable station controls are available when markers leave the viewport.
+- Selecting a station shows its function, actual booked crew source/fee and ownership status. Manage department opens the real existing craft/asset manager (pauses the clock) without adding inventory or bypassing career rules.
+- Camera geometry now has lens rings, glass, monitor, battery and handle detail. Existing stylized procedural meshes remain; photorealistic art and direct crew/equipment operation are pending.
+- Build #209 and device tests #138 passed on 6ffda7f. Added stage station selection and detail assertions to the real production gameplay regression; new build/device tests pending. No economy or save format changes.
+
 ## 2026-12-17 | Simulation scenario device-test correction
 
 - Build #208 passed; device tests #137 recorded 42 passes and one failure. The saved-scenario test matched both the editable movie title and a saved-scenario button, so it could not inject a touch.
