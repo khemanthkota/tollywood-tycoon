@@ -66,13 +66,25 @@ class EmpireCampusNavigationTest {
     }
     @Test fun facilityInspectionShowsPlannedAndOwnedModelsAndRotates() {
         val level = mutableStateOf<CraftCapability?>(null)
+        val equipment = mutableStateOf<CraftCapability?>(null)
+        val active = mutableStateOf(false)
         compose.setContent {
-            MaterialTheme { EmpireFacilityModelPreview(FilmCraft.CINEMATOGRAPHY,level.value) }
+            MaterialTheme { EmpireFacilityModelPreview(FilmCraft.CINEMATOGRAPHY,level.value,equipment.value,active.value) }
         }
         compose.onNodeWithTag("facility-model-preview").assertIsDisplayed()
         compose.onNodeWithText("Planned · Basic").assertIsDisplayed()
+        compose.onNodeWithTag("facility-model-interior").performClick()
+        compose.onNodeWithText("Planned room").assertIsDisplayed()
         compose.onNodeWithTag("facility-model-rotate").performClick()
         compose.runOnIdle { level.value=CraftCapability.WORLD_CLASS }
+        compose.onNodeWithText("Equipment unowned").assertIsDisplayed()
+        compose.runOnIdle { equipment.value=CraftCapability.PROFESSIONAL }
+        compose.onNodeWithText("Professional equipment").assertIsDisplayed()
+        compose.runOnIdle { active.value=true }
+        compose.onNodeWithText("Assigned to production").assertIsDisplayed()
+        compose.waitForIdle()
+        saveGameplayScreenshot("campus-facility-interior")
+        compose.onNodeWithTag("facility-model-interior").performClick()
         compose.onNodeWithText("World-class · Owned").assertIsDisplayed()
         compose.waitForIdle()
         saveGameplayScreenshot("campus-facility-inspection")

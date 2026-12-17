@@ -2290,6 +2290,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 onDismiss = { showCraftStaff = false; campusBuilding = null; campusCraft = null },
                 initialBuilding = campusBuilding,
                 initialCraft = campusCraft,
+                activeCrafts = if (pending == null) emptySet() else FilmCraft.entries.filter {
+                    it.stage.ordinal == save.stage && save.craftAssets.level(it, CraftAssetKind.FACILITY) != null &&
+                        save.crafts[it] == CraftInvestment.IN_HOUSE
+                }.toSet(),
             )
         }
         if (tab == "Career" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing studio finances or staff.") }

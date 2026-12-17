@@ -326,7 +326,7 @@ private fun cameraRig(x:Float,z:Float): List<CampusFace> = buildList {
     addAll(boxFaces(x-.12f,z,.07f,.16f,.47f,.59f,Color(0xFF749CA4)))
 }
 private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, active: Set<FilmCraft>, motion: Float,
-    materials: CampusMaterials?) {
+    materials: CampusMaterials?, ownedMeshes: Map<FilmCraft,List<CampusFace>>) {
     val land = Color(0xFF426F5A)
     fun ground(x:Float,z:Float,w:Float,d:Float,color:Color,mat:CampusMaterial?=null) = face(camera,
         listOf(CampusPoint(x-w/2,0f,z-d/2),CampusPoint(x+w/2,0f,z-d/2),
@@ -377,7 +377,7 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
                 faces += boxFaces(f.x+dx,f.z+dz,.09f,.09f,.12f,.28f,color)
             faces += boxFaces(f.x,f.z,.16f,.16f,.12f,.40f,color)
         } else {
-            faces += facilityMesh(f,level)
+            faces += ownedMeshes[f.craft].orEmpty()
         }
     }
     // Small trees, road lamps and moving crew silhouettes give readable spatial scale.
@@ -419,14 +419,142 @@ private fun rememberCampusMaterials(): CampusMaterials? {
     }
 }
 
+/** A rotatable cutaway room with actual equipment ownership reflected in the mesh. */
+private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, planned: Boolean): List<CampusFace> = buildList {
+    val district=EmpireCampusBuilding.entries.first { craft in it.crafts }
+    val paint=districtColor(district)
+    val steel=Color(0xFF657582);val dark=Color(0xFF293848);val wood=Color(0xFFC9A578)
+    val glass=Color(0xFF75BBD0);val white=Color(0xFFE8E8DF)
+    fun part(x:Float,z:Float,w:Float,d:Float,y0:Float,y1:Float,color:Color) {
+        addAll(boxFaces(x,z,w,d,y0,y1,color))
+    }
+    fun desk(x:Float,z:Float,computer:Boolean=true) {
+        part(x,z,.62f,.36f,.36f,.42f,wood)
+        for(dx in listOf(-.25f,.25f))for(dz in listOf(-.13f,.13f))part(x+dx,z+dz,.055f,.055f,0f,.36f,steel)
+        if(computer) {
+            part(x,z-.10f,.30f,.035f,.44f,.65f,dark)
+            part(x,z-.075f,.24f,.012f,.47f,.62f,glass)
+            part(x,z+.09f,.25f,.12f,.42f,.445f,steel)
+        } else {
+            part(x-.10f,z,.22f,.18f,.42f,.46f,white)
+            part(x+.17f,z-.03f,.10f,.09f,.42f,.49f,dark)
+        }
+        part(x,z+.34f,.25f,.22f,.18f,.24f,paint)
+        part(x,z+.44f,.25f,.03f,.24f,.50f,paint)
+        part(x,z+.34f,.06f,.06f,0f,.18f,steel)
+    }
+    fun rack(x:Float,z:Float) {
+        for(dx in listOf(-.22f,.22f))part(x+dx,z,.055f,.28f,0f,.86f,steel)
+        for(y in listOf(.15f,.40f,.68f))part(x,z,.49f,.32f,y,y+.035f,steel)
+    }
+    fun stageLight(x:Float,z:Float) {
+        for(i in 0..2) {
+            val a=i*2f*PI.toFloat()/3f
+            addAll(limb(CampusPoint(x+cos(a)*.14f,0f,z+sin(a)*.14f),CampusPoint(x,.60f,z),.017f,steel))
+        }
+        part(x,z,.20f,.15f,.57f,.74f,dark)
+        part(x,z+.085f,.15f,.025f,.60f,.71f,Color(0xFFFFE19A))
+    }
+    fun microphone(x:Float,z:Float) {
+        addAll(limb(CampusPoint(x,0f,z),CampusPoint(x,.66f,z),.022f,steel))
+        addAll(limb(CampusPoint(x,.63f,z),CampusPoint(x,.76f,z+.10f),.042f,dark))
+        part(x,z,.18f,.18f,0f,.04f,steel)
+    }
+    fun console(x:Float,z:Float) {
+        desk(x,z,false)
+        part(x,z-.02f,.54f,.29f,.43f,.49f,dark)
+        for(i in 0..5)for(j in 0..1)part(x-.21f+i*.084f,z-.09f+j*.10f,.035f,.035f,.49f,.52f,
+            if(i%2==0)glass else Color(0xFFE8C268))
+    }
+    fun wardrobe(x:Float,z:Float) {
+        part(x-.28f,z,.05f,.08f,0f,.83f,steel);part(x+.28f,z,.05f,.08f,0f,.83f,steel)
+        part(x,z,.60f,.035f,.81f,.85f,steel)
+        val colors=listOf(Color(0xFFE29979),Color(0xFF74ACCA),Color(0xFFBD86AC),Color(0xFFDBCD78))
+        for(i in 0..3)part(x-.21f+i*.14f,z,.11f,.13f,.20f,.76f,colors[i])
+    }
+    // Cutaway boundary and fixed utility strips; the low walls do not obscure the machinery during orbit.
+    part(0f,0f,2.25f,1.75f,0f,.035f,Color(0xFFC6BAA6))
+    part(0f,-.86f,2.25f,.045f,.035f,.28f,paint)
+    part(-1.10f,0f,.045f,1.70f,.035f,.28f,paint)
+    part(1.10f,0f,.045f,1.70f,.035f,.17f,paint)
+    part(0f,.86f,2.25f,.035f,.035f,.11f,paint)
+    if(equipment==null && !planned) return@buildList
+    when(craft) {
+        FilmCraft.WRITING, FilmCraft.DIRECTION, FilmCraft.CASTING, FilmCraft.PRODUCTION_MANAGEMENT, FilmCraft.LOCATION -> {
+            desk(-.54f,-.32f,craft!=FilmCraft.WRITING);desk(.55f,-.32f)
+            if(craft==FilmCraft.CASTING) addAll(cameraRig(0f,.35f))
+        }
+        FilmCraft.TRANSPORTATION -> {
+            part(.15f,-.09f,.63f,1.14f,.10f,.40f,white)
+            part(.15f,-.39f,.52f,.43f,.40f,.61f,glass)
+            for(dx in listOf(-.18f,.48f))for(dz in listOf(-.47f,.30f))part(dx,dz,.12f,.23f,0f,.22f,dark)
+            rack(-.67f,-.35f)
+        }
+        FilmCraft.ACTING, FilmCraft.STUNTS, FilmCraft.CHOREOGRAPHY -> {
+            part(0f,-.08f,1.38f,1.04f,.04f,.12f,wood)
+            part(0f,-.64f,1.38f,.05f,.14f,.86f,glass)
+            stageLight(-.80f,.48f);addAll(cameraRig(.80f,.47f))
+        }
+        FilmCraft.ART_DIRECTION, FilmCraft.SET_CONSTRUCTION, FilmCraft.PROPS, FilmCraft.PRACTICAL_EFFECTS -> {
+            desk(-.62f,-.31f,false);rack(.74f,-.37f)
+            part(0f,.32f,.55f,.33f,.04f,.34f,wood)
+            part(0f,.32f,.37f,.20f,.34f,.64f,Color(0xFFB98365))
+            stageLight(.77f,.48f)
+        }
+        FilmCraft.CINEMATOGRAPHY, FilmCraft.CAMERA_OPERATIONS, FilmCraft.LIGHTING -> {
+            rack(-.73f,-.42f);rack(.73f,-.42f)
+            for(dx in listOf(-.73f,.73f))for(y in listOf(.20f,.45f,.72f))part(dx,-.42f,.26f,.19f,y,y+.13f,dark)
+            addAll(cameraRig(-.35f,.35f));stageLight(.46f,.35f)
+        }
+        FilmCraft.MUSIC, FilmCraft.SINGING, FilmCraft.DUBBING, FilmCraft.PRODUCTION_SOUND, FilmCraft.SOUND_DESIGN -> {
+            console(-.65f,-.32f);microphone(.58f,.12f)
+            part(.62f,-.53f,.30f,.20f,.08f,.64f,dark)
+            part(.12f,-.63f,.04f,.34f,.04f,.84f,glass)
+            if(craft==FilmCraft.MUSIC) {
+                part(.52f,.53f,.64f,.30f,.37f,.44f,dark)
+                for(i in 0..9)part(.23f+i*.061f,.54f,.052f,.20f,.44f,.46f,white)
+            }
+        }
+        FilmCraft.COSTUME -> { wardrobe(-.55f,-.25f);wardrobe(.52f,-.25f);desk(0f,.36f,false) }
+        FilmCraft.MAKEUP, FilmCraft.HAIR_STYLING -> {
+            desk(-.56f,-.26f,false);desk(.56f,-.26f,false)
+            for(dx in listOf(-.56f,.56f)) {
+                part(dx,-.43f,.42f,.035f,.44f,.85f,glass)
+                for(i in 0..3)part(dx-.17f+i*.10f,-.40f,.048f,.028f,.80f,.86f,white)
+            }
+        }
+        FilmCraft.EDITING, FilmCraft.VISUAL_EFFECTS, FilmCraft.COLOR_GRADING -> {
+            desk(-.55f,-.32f);desk(.55f,-.32f)
+            part(0f,-.69f,.65f,.03f,.44f,.91f,dark)
+            part(0f,-.66f,.58f,.02f,.48f,.86f,glass)
+            if(craft==FilmCraft.VISUAL_EFFECTS) rack(.76f,.47f)
+        }
+        FilmCraft.PUBLICITY, FilmCraft.DISTRIBUTION -> {
+            desk(-.63f,-.40f)
+            part(.54f,-.61f,.78f,.045f,.32f,.89f,dark)
+            part(.54f,-.58f,.68f,.016f,.38f,.83f,glass)
+            for(x in listOf(.31f,.71f))for(z in listOf(.08f,.49f)) {
+                part(x,z,.26f,.25f,.10f,.24f,paint);part(x,z+.11f,.26f,.045f,.24f,.55f,paint)
+            }
+        }
+    }
+    if((equipment?.ordinal ?: 0)>=2) {
+        rack(0f,-.62f)
+        for(y in listOf(.18f,.43f,.71f))part(0f,-.62f,.28f,.22f,y,y+.12f,Color(0xFFB7CCD3))
+    }
+}
+
 /** Isolated model inspection; unowned facilities show the proposed Basic building, not ownership. */
 @Composable
-internal fun EmpireFacilityModelPreview(craft: FilmCraft, ownedLevel: CraftCapability?) {
+internal fun EmpireFacilityModelPreview(craft: FilmCraft, ownedLevel: CraftCapability?,
+    equipmentLevel: CraftCapability? = null, active: Boolean = false) {
     val district=EmpireCampusBuilding.entries.first { craft in it.crafts }
     val materials=rememberCampusMaterials()
     val plannedLevel=ownedLevel ?: CraftCapability.BASIC
     val f=CampusFacility(craft,district,0f,0f)
     val mesh=remember(craft,plannedLevel) { facilityMesh(f,plannedLevel) }
+    val interiorMesh=remember(craft,equipmentLevel,ownedLevel) { facilityInteriorMesh(craft,equipmentLevel,ownedLevel==null) }
+    var interior by remember(craft) { mutableStateOf(false) }
     var yaw by remember(craft) { mutableFloatStateOf(.60f) }
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(2.dp)) {
         Box(Modifier.fillMaxWidth().height(152.dp).clip(RoundedCornerShape(12.dp))
@@ -434,14 +562,24 @@ internal fun EmpireFacilityModelPreview(craft: FilmCraft, ownedLevel: CraftCapab
             Canvas(Modifier.matchParentSize().testTag("facility-model-preview").pointerInput(craft) {
                 detectTransformGestures { _,pan,_,rotation -> yaw += pan.x*.012f + rotation*PI.toFloat()/180f }
             }) {
-                val camera=CampusCamera(size.width,size.height,yaw,7.2f,targetY=facilityHeight(plannedLevel)*.43f)
-                face(camera,listOf(CampusPoint(-.82f,0f,-.82f),CampusPoint(.82f,0f,-.82f),
+                val camera=CampusCamera(size.width,size.height,yaw,if(interior) 6.0f else 7.2f,
+                    targetY=if(interior) .38f else facilityHeight(plannedLevel)*.43f)
+                if(!interior) face(camera,listOf(CampusPoint(-.82f,0f,-.82f),CampusPoint(.82f,0f,-.82f),
                     CampusPoint(.82f,0f,.82f),CampusPoint(-.82f,0f,.82f)),Color(0xFF487557),materials,CampusMaterial.GRASS)
-                mesh.sortedBy { it.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
+                val visibleMesh=if(interior) interiorMesh+(if(active && ownedLevel!=null) crewMesh(0f,.48f,.35f,craft) else emptyList()) else mesh
+                visibleMesh.sortedBy { it.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
             }
-            Text(if(ownedLevel==null) "Planned · Basic" else "${ownedLevel.label} · Owned",
+            Text(if(interior) {
+                if(ownedLevel==null) "Planned room"
+                else if(active) "Assigned to production"
+                else if(equipmentLevel==null) "Equipment unowned"
+                else "${equipmentLevel.label} equipment"
+            } else if(ownedLevel==null) "Planned · Basic" else "${ownedLevel.label} · Owned",
                 color=Color(0xFFFFDC91),style=MaterialTheme.typography.labelMedium,
                 modifier=Modifier.align(Alignment.TopStart).padding(8.dp))
+            TextButton(onClick={interior=!interior},modifier=Modifier.align(Alignment.BottomStart).testTag("facility-model-interior")) {
+                Text(if(interior) "Exterior" else "Enter room",color=Color(0xFFFFDC91))
+            }
             TextButton(onClick={yaw += PI.toFloat()/4f},modifier=Modifier.align(Alignment.BottomEnd).testTag("facility-model-rotate")) {
                 Text("Rotate ↷",color=Color(0xFFFFDC91))
             }
@@ -457,6 +595,9 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     val shape = RoundedCornerShape(16.dp)
     val gold = Color(0xFFFFCF68)
     val materials = rememberCampusMaterials()
+    val ownedMeshes = remember(assets.levels) { campusFacilities.mapNotNull { f ->
+        assets.level(f.craft,CraftAssetKind.FACILITY)?.let { f.craft to facilityMesh(f,it) }
+    }.toMap() }
     var yaw by remember { mutableFloatStateOf(CAMPUS_DEFAULT_YAW) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var panX by remember { mutableFloatStateOf(0f) }
@@ -466,9 +607,10 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     var findFacility by remember { mutableStateOf(false) }
     val motion = if (animateActivity && activeCrafts.isNotEmpty()) {
         val transition = rememberInfiniteTransition(label = "Campus crew")
-        val position by transition.animateFloat(0f,1f,infiniteRepeatable(tween(3200,easing=LinearEasing)),label="Crew walking")
-        position
-    } else .35f
+        transition.animateFloat(0f,1f,infiniteRepeatable(tween(3200,easing=LinearEasing)),label="Crew walking")
+    } else null
+    // Read animation in the drawing phase, not the whole screen composition. Limit scene redraws to ~15 fps.
+    val crewFrame = remember(motion) { derivedStateOf { ((motion?.value ?: .35f)*48).toInt()/48f } }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = gold, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge,
@@ -500,7 +642,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                         }
                     }
                 }) {
-                renderCampus(CampusCamera(size.width,size.height,yaw,zoom,panX,panY),assets,activeCrafts,motion,materials)
+                renderCampus(CampusCamera(size.width,size.height,yaw,zoom,panX,panY),assets,activeCrafts,crewFrame.value,materials,ownedMeshes)
             }
             if (!facilities) {
                 val chipWidth = minOf(76.dp, maxWidth * .23f)

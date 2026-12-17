@@ -42,6 +42,7 @@ internal fun StudioCraftStaffDialog(
     onDismiss: () -> Unit,
     initialBuilding: EmpireCampusBuilding? = null,
     initialCraft: FilmCraft? = null,
+    activeCrafts: Set<FilmCraft> = emptySet(),
 ) {
     var stage by remember { mutableStateOf(CraftStage.PRE_PRODUCTION) }
     var building by remember(initialBuilding) { mutableStateOf(initialBuilding) }
@@ -56,7 +57,8 @@ internal fun StudioCraftStaffDialog(
         title = { Text(craft?.campusLabel ?: building?.title ?: "Craft ownership and staff") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                craft?.let { EmpireFacilityModelPreview(it,assets.level(it,CraftAssetKind.FACILITY)) }
+                craft?.let { EmpireFacilityModelPreview(it,assets.level(it,CraftAssetKind.FACILITY),
+                    assets.level(it,CraftAssetKind.EQUIPMENT), it in activeCrafts) }
                 EmpirePanel(accent = EmpireMint) {
                     Text("Craft shopping budget", style = MaterialTheme.typography.labelMedium)
                     Text("₹${availableCash}L", style = MaterialTheme.typography.headlineMedium, color = EmpireMint)
