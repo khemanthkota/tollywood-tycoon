@@ -41,7 +41,7 @@ async function contextFor(browser, origin, size, count) {
   page.on('dialog', async dialog=>{errors.push('Unexpected dialog: '+dialog.message());await dialog.dismiss();});
   return {context,page,errors};
 }
-async function start(page, origin) {
+async function start(page, origin, captureStart=false) {
   await page.goto(origin+'/game.html?industry=tollywood');
   await page.locator('#nextSetup').click();
   await page.locator('#auctionPage').waitFor({state:'visible'});
@@ -60,7 +60,7 @@ async function start(page, origin) {
   assert.ok(overlay.ratio>=.6&&overlay.height>=44,'Start overlay is prominent and easy to tap');
   assert.ok(overlay.nameVisible,'Celebrity name is unobstructed');
   assert.match(overlay.label,/Start Bidding/);
-  await snap(page,page.viewportSize().width+'x'+page.viewportSize().height+'-start-bidding');
+  if(captureStart) await snap(page,page.viewportSize().width+'x'+page.viewportSize().height+'-start-bidding');
   await startButton.click();
   await startButton.waitFor({state:'hidden'});
 }
@@ -92,7 +92,7 @@ async function playFour(browser, origin, size) {
   const {context,page,errors}=await contextFor(browser,origin,size,4);
   const prefix=size.width+'x'+size.height;
   try {
-    await start(page,origin);
+    await start(page,origin,true);
     assert.equal(await page.locator('#quickBidders button').count(),4);
     const initialBudget=money(await textOf(page,'#quickBidders [data-bid="1"] small'));
     await page.locator('#quickBidders button[data-bid="0"]').click();
