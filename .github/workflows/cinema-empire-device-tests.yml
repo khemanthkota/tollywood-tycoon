@@ -1,7 +1,7 @@
 name: Cinema Empire device tests
 on:
   push:
-    branches: [issue-41-empire-finances]
+    branches: [issue-41-empire-finances, release/closed-testing-1.2.2]
     paths:
       - 'app/src/**'
       - 'app/build.gradle.kts'
