@@ -266,7 +266,7 @@ class EmpireGameplayTest {
     }
 }
 
-private fun saveGameplayScreenshot(name: String) {
+internal fun saveGameplayScreenshot(name: String) {
     val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
     instrumentation.waitForIdleSync()
     val location = "/data/local/tmp/empire-screenshots"

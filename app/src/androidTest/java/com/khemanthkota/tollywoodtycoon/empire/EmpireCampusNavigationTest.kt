@@ -22,6 +22,7 @@ class EmpireCampusNavigationTest {
         compose.setContent {
             MaterialTheme { EmpireFilmCityCampus("QA Studio", "Tap a building", onBuilding = { selected = it }) }
         }
+        saveGameplayScreenshot("campus-new-studio")
         EmpireCampusBuilding.entries.forEach { building ->
             compose.onNodeWithTag("campus-${building.name.lowercase()}").assertIsDisplayed().performClick()
             compose.runOnIdle { assertEquals(building, selected) }
@@ -36,10 +37,18 @@ class EmpireCampusNavigationTest {
         assertEquals(FilmCraft.entries.toSet(), campusFacilities.map { it.craft }.toSet())
         var selected: FilmCraft? = null
         compose.setContent {
-            MaterialTheme { EmpireFilmCityCampus("QA Studio", "Tap a building", onCraft = { selected = it }) }
+            MaterialTheme {
+                val developed = CraftAssets(levels = FilmCraft.entries.associateWith {
+                    mapOf(CraftAssetKind.FACILITY to CraftCapability.entries[it.ordinal % CraftCapability.entries.size])
+                })
+                EmpireFilmCityCampus("QA Studio", "Tap a building", assets = developed, onCraft = { selected = it })
+            }
         }
         compose.onNodeWithTag("campus-rotate-right").performClick()
         compose.onNodeWithTag("campus-zoom-in").performClick()
+        compose.onNodeWithTag("campus-toggle-facilities").performClick()
+        saveGameplayScreenshot("campus-developed-rotated")
+        compose.onNodeWithTag("campus-toggle-facilities").performClick()
         compose.onNodeWithTag("campus-reset").performClick()
         compose.onNodeWithTag("campus-toggle-facilities").performClick()
         compose.onNodeWithTag("campus-find-facility").performClick()

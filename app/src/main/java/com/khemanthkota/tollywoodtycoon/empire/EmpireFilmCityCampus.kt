@@ -21,6 +21,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Shader
+import com.khemanthkota.tollywoodtycoon.R
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -69,8 +79,41 @@ internal class CampusCamera(val width: Float, val height: Float, val yaw: Float,
     }
     fun depth(p: CampusPoint): Float = (p.x * s + p.z * c) * .69f + p.y * .72f
 }
-private data class CampusFace(val vertices: List<CampusPoint>, val color: Color)
-private fun DrawScope.face(camera: CampusCamera, vertices: List<CampusPoint>, color: Color) {
+private enum class CampusMaterial { GRASS, ASPHALT, WALL, ROOF }
+private class CampusMaterials(atlas: Bitmap) {
+    private val w = atlas.width / 2
+    private val h = atlas.height / 2
+    private val shaders = CampusMaterial.entries.associateWith { material ->
+        val tile = Bitmap.createBitmap(atlas, (material.ordinal % 2) * w, (material.ordinal / 2) * h, w, h)
+        BitmapShader(tile, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+    }
+    private val matrix = Matrix()
+    private val source = floatArrayOf(0f,0f,w.toFloat(),0f,w.toFloat(),h.toFloat(),0f,h.toFloat())
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    fun draw(canvas: android.graphics.Canvas, points: List<Offset>, material: CampusMaterial) {
+        if (points.size != 4) return
+        val dest = FloatArray(8) { i -> if(i % 2 == 0) points[i / 2].x else points[i / 2].y }
+        matrix.reset()
+        if (!matrix.setPolyToPoly(source,0,dest,0,4)) return
+        val shader = shaders.getValue(material)
+        shader.setLocalMatrix(matrix)
+        paint.shader = shader
+        paint.alpha = when(material) {
+            CampusMaterial.GRASS, CampusMaterial.ASPHALT -> 200
+            CampusMaterial.WALL -> 95
+            CampusMaterial.ROOF -> 135
+        }
+        val path = android.graphics.Path().apply {
+            moveTo(points[0].x,points[0].y)
+            points.drop(1).forEach { lineTo(it.x,it.y) }
+            close()
+        }
+        canvas.drawPath(path,paint)
+    }
+}
+private data class CampusFace(val vertices: List<CampusPoint>, val color: Color, val material: CampusMaterial? = null)
+private fun DrawScope.face(camera: CampusCamera, vertices: List<CampusPoint>, color: Color,
+    materials: CampusMaterials? = null, material: CampusMaterial? = null) {
     val points = vertices.map(camera::project)
     val path = Path().apply {
         moveTo(points.first().x, points.first().y)
@@ -78,6 +121,7 @@ private fun DrawScope.face(camera: CampusCamera, vertices: List<CampusPoint>, co
         close()
     }
     drawPath(path, color)
+    if (materials != null && material != null) drawIntoCanvas { materials.draw(it.nativeCanvas, points, material) }
 }
 private fun shade(color: Color, factor: Float) = Color(
     (color.red * factor).coerceIn(0f, 1f), (color.green * factor).coerceIn(0f, 1f), (color.blue * factor).coerceIn(0f, 1f), color.alpha)
@@ -91,30 +135,54 @@ private fun districtColor(d: EmpireCampusBuilding): Color = when(d) {
     EmpireCampusBuilding.RELEASE -> Color(0xFFC78A73)
 }
 private fun facilityHeight(level: CraftCapability?) = if (level == null) .12f else .7f + level.ordinal * .25f
-private fun boxFaces(x: Float, z: Float, w: Float, d: Float, y0: Float, y1: Float, color: Color): List<CampusFace> {
+private fun boxFaces(x: Float, z: Float, w: Float, d: Float, y0: Float, y1: Float, color: Color,
+    wall: CampusMaterial? = null, top: CampusMaterial? = null): List<CampusFace> {
     val a = CampusPoint(x-w/2,y0,z-d/2); val b = CampusPoint(x+w/2,y0,z-d/2)
     val c = CampusPoint(x+w/2,y0,z+d/2); val e = CampusPoint(x-w/2,y0,z+d/2)
     fun roof(p: CampusPoint) = p.copy(y = y1)
     val A = roof(a); val B = roof(b); val C = roof(c); val E = roof(e)
-    return listOf(CampusFace(listOf(a,b,B,A),shade(color,.63f)),
-        CampusFace(listOf(b,c,C,B),shade(color,.78f)),
-        CampusFace(listOf(c,e,E,C),shade(color,.92f)),
-        CampusFace(listOf(e,a,A,E),shade(color,.71f)),
-        CampusFace(listOf(A,B,C,E),shade(color,1.12f)))
+    return listOf(CampusFace(listOf(a,b,B,A),shade(color,.63f),wall),
+        CampusFace(listOf(b,c,C,B),shade(color,.78f),wall),
+        CampusFace(listOf(c,e,E,C),shade(color,.92f),wall),
+        CampusFace(listOf(e,a,A,E),shade(color,.71f),wall),
+        CampusFace(listOf(A,B,C,E),shade(color,1.12f),top))
 }
-private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, active: Set<FilmCraft>, motion: Float) {
+private fun gabledRoof(x: Float,z: Float,h: Float,color: Color): List<CampusFace> {
+    val a=CampusPoint(x-.60f,h,z-.58f); val b=CampusPoint(x+.60f,h,z-.58f)
+    val c=CampusPoint(x+.60f,h,z+.58f); val d=CampusPoint(x-.60f,h,z+.58f)
+    val e=CampusPoint(x,h+.32f,z-.58f); val f=CampusPoint(x,h+.32f,z+.58f)
+    return listOf(CampusFace(listOf(a,b,e),shade(color,.62f)),CampusFace(listOf(c,d,f),shade(color,.85f)),
+        CampusFace(listOf(a,e,f,d),shade(color,.88f),CampusMaterial.ROOF),
+        CampusFace(listOf(e,b,c,f),shade(color,1.10f),CampusMaterial.ROOF))
+}
+private fun palmFaces(x:Float,z:Float): List<CampusFace> {
+    val trunk=boxFaces(x,z,.09f,.09f,0f,.82f,Color(0xFF8D6743))
+    val crown= (0 until 8).map { i ->
+        val a=i*PI.toFloat()/4f
+        val tip=CampusPoint(x+cos(a)*.57f,.67f,z+sin(a)*.57f)
+        val left=CampusPoint(x+cos(a-.32f)*.33f,.92f,z+sin(a-.32f)*.33f)
+        val right=CampusPoint(x+cos(a+.32f)*.33f,.92f,z+sin(a+.32f)*.33f)
+        CampusFace(listOf(CampusPoint(x,.85f,z),left,tip,right),if(i%2==0)Color(0xFF4B8F39) else Color(0xFF307349))
+    }
+    return trunk+crown
+}
+private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, active: Set<FilmCraft>, motion: Float,
+    materials: CampusMaterials?) {
     val land = Color(0xFF426F5A)
-    fun ground(x:Float,z:Float,w:Float,d:Float,color:Color) = face(camera,
+    fun ground(x:Float,z:Float,w:Float,d:Float,color:Color,mat:CampusMaterial?=null) = face(camera,
         listOf(CampusPoint(x-w/2,0f,z-d/2),CampusPoint(x+w/2,0f,z-d/2),
-            CampusPoint(x+w/2,0f,z+d/2),CampusPoint(x-w/2,0f,z+d/2)),color)
-    ground(0f,0f,17.8f,16.5f,land)
-    ground(0f,0f,1.15f,16.5f,Color(0xFF4A5665))
-    ground(0f,-2.5f,17.8f,.65f,Color(0xFF4A5665))
-    ground(0f,2.5f,17.8f,.65f,Color(0xFF4A5665))
+            CampusPoint(x+w/2,0f,z+d/2),CampusPoint(x-w/2,0f,z+d/2)),color,materials,mat)
+    ground(0f,0f,17.8f,16.5f,land,CampusMaterial.GRASS)
+    ground(0f,0f,1.15f,16.5f,Color(0xFF4A5665),CampusMaterial.ASPHALT)
+    ground(0f,-2.5f,17.8f,.65f,Color(0xFF4A5665),CampusMaterial.ASPHALT)
+    ground(0f,2.5f,17.8f,.65f,Color(0xFF4A5665),CampusMaterial.ASPHALT)
+    for (i in -10..10) ground(0f,i*.72f,.028f,.30f,Color(0xFFDDC991))
+    for (i in -11..11) for(z in listOf(-2.5f,2.5f))
+        ground(i*.72f,z,.30f,.028f,Color(0xFFDDC991))
     val faces = mutableListOf<CampusFace>()
     // Landmark entrance, security posts and a central road; not purchasable craft assets.
     for (x in listOf(-.88f,.88f)) {
-        faces += boxFaces(x,7.75f,.45f,.60f,0f,1.65f,Color(0xFFD6B274))
+        faces += boxFaces(x,7.75f,.45f,.60f,0f,1.65f,Color(0xFFD6B274),CampusMaterial.WALL)
         faces += boxFaces(x,7.75f,.55f,.70f,1.65f,1.82f,Color(0xFFEDCB8C))
     }
     faces += boxFaces(0f,7.75f,2.20f,.48f,1.50f,1.88f,Color(0xFFB67B49))
@@ -123,37 +191,64 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
         val color = districtColor(f.district)
         val h = facilityHeight(level)
         ground(f.x,f.z,1.27f,1.25f,Color(0xFFB4A88E))
+        // Cast shadows stay attached to world geometry as the camera rotates.
+        if(level != null) ground(f.x+.16f,f.z+.12f,1.28f+level.ordinal*.04f,1.20f,Color(0xFF283F37))
         if (level == null) {
             faces += boxFaces(f.x,f.z,1.12f,1.08f,0f,.12f,shade(color,.68f))
             // Survey marker: this is a buildable plot, not an owned building.
             faces += boxFaces(f.x,f.z,.16f,.16f,.12f,.52f,color)
         } else {
-            faces += boxFaces(f.x,f.z,1.12f,1.08f,0f,h,color)
-            faces += boxFaces(f.x,f.z,1.20f,1.16f,h,h+.12f,shade(color,.72f))
-            faces += boxFaces(f.x,f.z,.38f,.33f,h+.12f,h+.23f,Color(0xFFD9D9D0))
+            faces += boxFaces(f.x,f.z,1.12f,1.08f,0f,h,color,CampusMaterial.WALL)
+            val stageRoof = f.district == EmpireCampusBuilding.SOUNDSTAGE || f.district == EmpireCampusBuilding.CAMERA
+            if (stageRoof) faces += gabledRoof(f.x,f.z,h,shade(color,.80f))
+            else {
+                faces += boxFaces(f.x,f.z,1.20f,1.16f,h,h+.12f,shade(color,.72f),top=CampusMaterial.ROOF)
+                faces += boxFaces(f.x,f.z,.38f,.33f,h+.12f,h+.23f,Color(0xFFD9D9D0))
+            }
             // Entrance and side windows are geometry on the actual facility walls.
             faces += boxFaces(f.x,f.z+.55f,.35f,.025f,.04f,minOf(h*.75f,.55f),Color(0xFF3D4B5C))
             faces += boxFaces(f.x-.56f,f.z,.025f,.37f,h*.43f,h*.77f,Color(0xFFA8DEE4))
-            if (level.ordinal >= 2) faces += boxFaces(f.x+.28f,f.z,.21f,.35f,h+.12f,h+.43f,Color(0xFF88C9D8))
+            if (stageRoof) {
+                // Wide studio roller door and trim.
+                faces += boxFaces(f.x,f.z+.565f,.72f,.022f,.04f,minOf(h*.83f,.64f),Color(0xFF394C59))
+                for(i in 1..3) faces += boxFaces(f.x,f.z+.58f,.70f,.018f,i*.13f,i*.13f+.02f,Color(0xFF9AA4AA))
+            } else {
+                for (dx in listOf(-.37f,.37f)) faces += boxFaces(f.x+dx,f.z+.56f,.18f,.02f,h*.45f,h*.76f,Color(0xFF8CC5D9))
+            }
+            if (level.ordinal >= 2 && !stageRoof) faces += boxFaces(f.x+.28f,f.z,.21f,.35f,h+.12f,h+.43f,Color(0xFF88C9D8))
         }
     }
     // Small trees, road lamps and moving crew silhouettes give readable spatial scale.
     for (z in listOf(-7f,-3.6f,0f,3.6f,7f)) for(x in listOf(-8f,8f)) {
-        faces += boxFaces(x,z,.16f,.16f,0f,.48f,Color(0xFF74533B))
-        faces += boxFaces(x,z,.56f,.56f,.48f,1.00f,Color(0xFF428D60))
+        faces += palmFaces(x,z)
+    }
+    for (z in listOf(-6f,-1f,1f,6f)) {
+        faces += boxFaces(.75f,z,.065f,.065f,0f,.82f,Color(0xFFB7B9BA))
+        faces += boxFaces(.67f,z,.22f,.12f,.79f,.85f,Color(0xFFF0DEAA))
+    }
+    // Studio transport follows the road while an in-house production runs.
+    if (active.isNotEmpty()) {
+        val z=-6.5f+13f*motion
+        faces += boxFaces(-.29f,z,.39f,.82f,.07f,.32f,Color(0xFFE6DDCF))
+        faces += boxFaces(-.29f,z-.20f,.34f,.29f,.32f,.47f,Color(0xFFB9D7E0))
+        for(dx in listOf(-.49f,-.09f)) for(dz in listOf(-.24f,.24f))
+            faces += boxFaces(dx,z+dz,.08f,.17f,0f,.14f,Color(0xFF30333D))
     }
     for ((index, f) in campusFacilities.filter { it.craft in active }.withIndex()) {
         val t = (motion + index * .19f) % 1f
         val x = f.x - .46f + t * .92f
         val z = f.z + .72f
-        faces += boxFaces(x,z,.15f,.15f,0f,.38f,Color(0xFFF5D26F))
-        faces += boxFaces(x,z,.12f,.12f,.38f,.50f,Color(0xFFEAC1A2))
+        val stride=sin(t*PI.toFloat()*8f)*.06f
+        faces += boxFaces(x-.042f,z+stride,.065f,.08f,0f,.17f,Color(0xFF39435C))
+        faces += boxFaces(x+.042f,z-stride,.065f,.08f,0f,.17f,Color(0xFF39435C))
+        faces += boxFaces(x,z,.18f,.12f,.17f,.38f,Color(0xFFF5D26F))
+        faces += boxFaces(x,z,.12f,.12f,.38f,.49f,Color(0xFFEAC1A2))
         if (f.craft.stage == CraftStage.SHOOTING) {
             faces += boxFaces(f.x+.48f,f.z+.70f,.10f,.10f,0f,.43f,Color(0xFF2B3642))
             faces += boxFaces(f.x+.48f,f.z+.70f,.27f,.19f,.43f,.61f,Color(0xFF28343E))
         }
     }
-    faces.sortedBy { face -> face.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color) }
+    faces.sortedBy { face -> face.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
     for(f in campusFacilities.filter { it.craft in active }) {
         val p = camera.project(CampusPoint(f.x,facilityHeight(assets.level(f.craft,CraftAssetKind.FACILITY))+.24f,f.z))
         drawCircle(Color(0xFFF8D66C),radius=3.2.dp.toPx(),center=p)
@@ -167,6 +262,11 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     onCraft: (FilmCraft) -> Unit = {}) {
     val shape = RoundedCornerShape(16.dp)
     val gold = Color(0xFFFFCF68)
+    val context = LocalContext.current
+    val materials = remember(context) {
+        BitmapFactory.decodeResource(context.resources,R.drawable.empire_campus_materials,
+            BitmapFactory.Options().apply { inScaled=false })?.let(::CampusMaterials)
+    }
     var yaw by remember { mutableFloatStateOf(0f) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var facilities by remember { mutableStateOf(false) }
@@ -208,7 +308,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                         }
                     }
                 }) {
-                renderCampus(CampusCamera(size.width,size.height,yaw,zoom),assets,activeCrafts,motion)
+                renderCampus(CampusCamera(size.width,size.height,yaw,zoom),assets,activeCrafts,motion,materials)
             }
             if (!facilities) {
                 val chipWidth = minOf(98.dp, maxWidth * .27f)
