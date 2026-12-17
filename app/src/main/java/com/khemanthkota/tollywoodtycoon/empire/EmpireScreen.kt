@@ -380,6 +380,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
 
     var showCraftStaff by remember { mutableStateOf(false) }
     var campusBuilding by remember { mutableStateOf<EmpireCampusBuilding?>(null) }
+    var campusCraft by remember { mutableStateOf<FilmCraft?>(null) }
     var showCraftLessons by remember { mutableStateOf(false) }
     fun chooseScript(script: StoryScript) {
         if (save.activeAdaptation(script) != null) return
@@ -404,11 +405,19 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     fun openCraftStaff() {
         clockSpeed = 0
         campusBuilding = null
+        campusCraft = null
         showCraftStaff = true
     }
     fun openCampusBuilding(building: EmpireCampusBuilding) {
         clockSpeed = 0
         campusBuilding = building
+        campusCraft = null
+        showCraftStaff = true
+    }
+    fun openCampusCraft(craft: FilmCraft) {
+        clockSpeed = 0
+        campusBuilding = EmpireCampusBuilding.entries.firstOrNull { craft in it.crafts }
+        campusCraft = craft
         showCraftStaff = true
     }
     var ottDialogSeed by remember { mutableStateOf<Int?>(null) }
@@ -868,7 +877,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         key(tab) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (tab == "Studio") {
-            EmpireFilmCityCampus(save.studioIdentity.name, "Tap a building", onBuilding = ::openCampusBuilding)
+            EmpireFilmCityCampus(save.studioIdentity.name, "Tap a district", onBuilding = ::openCampusBuilding,
+                assets = save.craftAssets,
+                activeCrafts = if (pending == null) emptySet() else FilmCraft.entries.filter {
+                    it.stage.ordinal == save.stage && save.craftAssets.level(it, CraftAssetKind.FACILITY) != null &&
+                        save.crafts[it] == CraftInvestment.IN_HOUSE
+                }.toSet(),
+                animateActivity = simulationSpeed > 0 && !deadlineReducedMotion,
+                onCraft = ::openCampusCraft)
             Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth().testTag("studio-plan-movie"),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF177D42), contentColor = Color.White)) {
@@ -2271,8 +2287,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         true
                     }
                 },
-                onDismiss = { showCraftStaff = false; campusBuilding = null },
+                onDismiss = { showCraftStaff = false; campusBuilding = null; campusCraft = null },
                 initialBuilding = campusBuilding,
+                initialCraft = campusCraft,
             )
         }
         if (tab == "Career" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing studio finances or staff.") }

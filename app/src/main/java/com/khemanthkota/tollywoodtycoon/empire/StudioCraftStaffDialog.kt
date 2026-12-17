@@ -41,17 +41,19 @@ internal fun StudioCraftStaffDialog(
     onSave: (StaffChange) -> Boolean,
     onDismiss: () -> Unit,
     initialBuilding: EmpireCampusBuilding? = null,
+    initialCraft: FilmCraft? = null,
 ) {
     var stage by remember { mutableStateOf(CraftStage.PRE_PRODUCTION) }
     var building by remember(initialBuilding) { mutableStateOf(initialBuilding) }
-    var expandedRole by remember(stage, building) { mutableStateOf<CraftStaffRole?>(null) }
+    var craft by remember(initialCraft) { mutableStateOf(initialCraft) }
+    var expandedRole by remember(stage, building, craft) { mutableStateOf<FilmCraft?>(craft) }
     var sale by remember { mutableStateOf<Pair<FilmCraft, CraftAssetKind>?>(null) }
     var saveError by remember { mutableStateOf(false) }
     fun apply(change: StaffChange) { saveError = !onSave(change) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(building?.title ?: "Craft ownership and staff") },
+        title = { Text(craft?.campusLabel ?: building?.title ?: "Craft ownership and staff") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 EmpirePanel(accent = EmpireMint) {
@@ -69,80 +71,84 @@ internal fun StudioCraftStaffDialog(
                     }
                 }
                 TextButton(onClick = onLearnCrafts) { Text("Learn the 24 crafts") }
-                if (building != null) TextButton(onClick = { building = null }) { Text("View all crafts") }
+                if (craft != null || building != null) TextButton(onClick = { craft = null; building = null }) { Text("View all crafts") }
+                if (craft == null) {
                 EmpireInfo("What the prices cover", "Each craft starts with a different kit and workspace. A writing workstation and small room need less capital than a cinema camera or set workshop. Recruitment is a one-time hiring cost. Wages and asset upkeep are monthly studio bills.")
                 EmpireInfo("First movie tip", "Choose one job you will use often, like editing. Buy its tools only if you plan to use them again. You can hire other studios for the remaining jobs when you plan your movie.")
                 EmpireInfo("Rent or own?", "Outside quotes in Plan film crew cover the supplier's work for one film. Compare them with the shop price, upkeep and staff pay if you plan to use a craft often. Renting out your own gear pays you once and ties it up for 30 days.")
 
                 EmpireInfo("Build your studio", "Hire people for the jobs you use often. Buy tools and workspaces to help them do better work. Start with a few crafts and pay other studios for the rest.")
 
+                }
                 if (!canChange) Text("Finish or cancel current films to change studio resources.")
                 if (saveError) Text("Staff change could not be saved.", color = MaterialTheme.colorScheme.error)
-                if (building == null) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (building == null && craft == null) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CraftStage.entries.forEach { group ->
                         FilterChip(selected = stage == group, onClick = { stage = group }, label = {
                             Text(group.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() })
                         })
                     }
                 }
-                CraftStaffRole.entries.filter { role -> building?.let { role.craft in it.crafts } ?: (role.craft.stage == stage) }.forEach { role ->
+                FilmCraft.entries.filter { item -> craft?.let { item == it } ?: (building?.let { item in it.crafts } ?: (item.stage == stage)) }.forEach { item ->
+                    val role = CraftStaffRole.entries.firstOrNull { it.craft == item }
                     HorizontalDivider()
-                    val employed = staff.specialists[role] != null
-                    val contracted = (staff.contractEnds[role] ?: 0) > gameDay
-                    val ownedKinds = CraftAssetKind.entries.count { assets.level(role.craft, it) != null }
-                    Text(role.label, style = MaterialTheme.typography.titleMedium)
-                    Text("${if (employed) "Permanent staff" else if (contracted) "Contracted staff" else "No in-house specialist"} · $ownedKinds/${CraftAssetKind.entries.size} asset types owned",
+                    val employed = role != null && staff.specialists[role] != null
+                    val contracted = role != null && (staff.contractEnds[role] ?: 0) > gameDay
+                    val ownedKinds = CraftAssetKind.entries.count { assets.level(item, it) != null }
+                    if (craft == null) Text(item.campusLabel, style = MaterialTheme.typography.titleMedium)
+                    Text("${if (employed) "Permanent staff" else if (contracted) "Contracted staff" else if (role == null) "External crew" else "No in-house specialist"} · $ownedKinds/${CraftAssetKind.entries.size} asset types owned",
                         color = if (employed || contracted) EmpireMint else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { expandedRole = if (expandedRole == role) null else role }) {
-                        Text(if (expandedRole == role) "Hide equipment & staff" else "Manage equipment & staff")
+                    TextButton(onClick = { expandedRole = if (expandedRole == item) null else item }) {
+                        Text(if (expandedRole == item) "Hide equipment & staff" else "Manage equipment & staff")
                     }
-                    if (expandedRole == role) {
+                    if (expandedRole == item) {
                     CraftAssetKind.entries.forEach { kind ->
-                        val level = assets.level(role.craft, kind)
+                        val level = assets.level(item, kind)
                         val next = CraftCapability.entries.getOrNull((level?.ordinal ?: -1) + 1)
                         Text("${kind.label} · ${level?.label ?: "Unowned"}", style = MaterialTheme.typography.titleSmall)
                         LinearProgressIndicator(progress = { ((level?.ordinal ?: -1) + 1).toFloat() / CraftCapability.entries.size },
                             modifier = Modifier.fillMaxWidth(), color = EmpireMint)
-                        Text(kind.description(role.craft), style = MaterialTheme.typography.bodySmall)
-                        val booking = assets.rental(role.craft, kind, gameDay)
+                        Text(kind.description(item), style = MaterialTheme.typography.bodySmall)
+                        val booking = assets.rental(item, kind, gameDay)
                         if (booking != null) {
                             Text("Rented to ${booking.renter} until ${empireCalendarDate(booking.untilDay)}.")
                         }
-                        val offer = rentalOffer(role.craft, kind)
+                        val offer = rentalOffer(item, kind)
                         if (offer != null) {
                             EmpireGameplayAction(
                                 "Rent to ${offer.renter} · ₹${offer.fee}L",
                                 "Collect the rent now. The craft is unavailable in-house for 30 days. You still pay monthly upkeep.",
-                                onClick = { saveError = !onRent(role.craft, kind) },
+                                onClick = { saveError = !onRent(item, kind) },
                             )
                         }
                         if (level != null) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 androidx.compose.material3.Switch(
-                                    checked = assets.autoRentalEnabled(role.craft, kind),
-                                    onCheckedChange = { saveError = !onAutoRental(role.craft, kind, it) })
+                                    checked = assets.autoRentalEnabled(item, kind),
+                                    onCheckedChange = { saveError = !onAutoRental(item, kind, it) })
                                 Text("Auto-rent ${kind.label.lowercase()}")
                             }
                             EmpireGameplayAction(
-                                "Sell ${kind.label.lowercase()} · ₹${assets.resale(role.craft, kind)}L",
+                                "Sell ${kind.label.lowercase()} · ₹${assets.resale(item, kind)}L",
                                 "Gives you cash and removes this asset’s upkeep and craft quality bonus. Your employees keep their jobs.",
                                 enabled = canChange && booking == null,
-                                onClick = { sale = role.craft to kind },
+                                onClick = { sale = item to kind },
                             )
                         }
                         if (next != null) {
-                            val price = kind.investment(role.craft, next)
+                            val price = kind.investment(item, next)
                             val extraUpkeep = kind.upkeep(next) - (level?.let(kind::upkeep) ?: 0)
                             EmpireGameplayAction(
                                 "${if (level == null) "Buy" else "Upgrade to"} ${next.label} ${kind.label.lowercase()} · ₹${price}L",
                                 "Adds ₹${extraUpkeep}L in monthly upkeep. Your first studio asset may also start a ₹1L monthly utility bill. Each purchased level adds one craft quality point when your studio crew does the work.",
-                                enabled = canInvest(role.craft, kind),
-                                onClick = { saveError = !onInvest(role.craft, kind) },
+                                enabled = canInvest(item, kind),
+                                onClick = { saveError = !onInvest(item, kind) },
                             )
                         }
                     }
+                    if (role != null) {
                     Text(role.purpose, style = MaterialTheme.typography.bodySmall)
                     val specialist = staff.specialists[role]
                     if (specialist == null) {
@@ -171,6 +177,7 @@ internal fun StudioCraftStaffDialog(
                             }
                             TextButton(enabled = canChange, onClick = { apply(staff.dismiss(role)) }) { Text("Dismiss") }
                         }
+                    }
                     }
                     }
                 }

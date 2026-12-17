@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -24,5 +26,25 @@ class EmpireCampusNavigationTest {
             compose.onNodeWithTag("campus-${building.name.lowercase()}").assertIsDisplayed().performClick()
             compose.runOnIdle { assertEquals(building, selected) }
         }
+    }
+    @Test fun orbitAndZoomChangeProjectionAndAllCraftPlotsAreReachable() {
+        val plot = CampusPoint(3f,1f,4f)
+        val original = CampusCamera(360f,240f,0f,1f).project(plot)
+        assertNotEquals(original, CampusCamera(360f,240f,1f,1f).project(plot))
+        assertNotEquals(original, CampusCamera(360f,240f,0f,1.5f).project(plot))
+        assertEquals(FilmCraft.entries.size, campusFacilities.size)
+        assertEquals(FilmCraft.entries.toSet(), campusFacilities.map { it.craft }.toSet())
+        var selected: FilmCraft? = null
+        compose.setContent {
+            MaterialTheme { EmpireFilmCityCampus("QA Studio", "Tap a building", onCraft = { selected = it }) }
+        }
+        compose.onNodeWithTag("campus-rotate-right").performClick()
+        compose.onNodeWithTag("campus-zoom-in").performClick()
+        compose.onNodeWithTag("campus-reset").performClick()
+        compose.onNodeWithTag("campus-toggle-facilities").performClick()
+        compose.onNodeWithTag("campus-find-facility").performClick()
+        // Casting does not have a permanent specialist role; its facility must still be selectable.
+        compose.onNodeWithTag("campus-facility-CASTING").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(FilmCraft.CASTING, selected) }
     }
 }
