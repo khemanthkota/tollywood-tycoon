@@ -54,6 +54,7 @@ internal fun EmpireBudgetPlanner(
     modifier: Modifier = Modifier,
     forecast: MovieRevenueForecast? = null,
     completeQuote: Boolean = true,
+    compact: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val difference = film.budget.toLong() - estimate.total
@@ -73,16 +74,32 @@ internal fun EmpireBudgetPlanner(
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Movie budget", style = MaterialTheme.typography.titleMedium)
             Text(if (completeQuote) "₹${estimate.total}L estimated total" else "₹${estimate.total}L partial estimate · crew unconfirmed", style = MaterialTheme.typography.headlineSmall)
-            film.ensemble?.let { q ->
-                Text("Ensemble included · ${q.named} supporting + ${q.background} background · ₹${q.fee}L")
-                if(estimate.buffer>0) Text("Optional cushion ₹${estimate.buffer}L · no charge until spent")
+            if(compact) {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    EmpireMetric("Target","₹${film.budget}L",colors.primary,Modifier.weight(1f))
+                    EmpireMetric("Break-even","₹${estimate.committed}L",EmpireMint,Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    EmpireMetric("Est. commitments*","₹${estimate.remaining}L",colors.onSurface,Modifier.weight(1f))
+                    EmpireMetric("Story rights paid","₹${estimate.paidRights}L",colors.onSurface,Modifier.weight(1f))
+                }
+                if(estimate.buffer>0) Text("Optional cushion ₹${estimate.buffer}L · not yet spent",style=MaterialTheme.typography.labelSmall)
             }
-            Text("₹${estimate.remaining}L still to fund · ₹${estimate.paidRights}L paid")
-            Text("₹${film.budget}L target · ${BudgetProductionScale.forBudget(film.budget).label}", style = MaterialTheme.typography.labelLarge)
-            if (film.originalBudget != film.budget) Text("Original target · ₹${film.originalBudget}L")
-            Text("Studio cash available after other commitments · ₹${(financingRoom + estimate.remaining).coerceAtLeast(0)}L")
-            if (completeQuote) Text("Break-even · ₹${estimate.committed}L in studio revenue")
-            else Text("Review missing crews or wait for availability before setting the budget.")
+            if(!compact || expanded) {
+                film.ensemble?.let { q ->
+                    Text("Ensemble · ${q.named} supporting + ${q.background} background · ₹${q.fee}L")
+                }
+                if(!compact) {
+                    if(estimate.buffer>0) Text("Optional cushion ₹${estimate.buffer}L · not yet spent")
+                    Text("₹${estimate.remaining}L estimated commitments excluding paid story rights")
+                    Text("₹${estimate.paidRights}L story rights paid")
+                    Text("₹${film.budget}L target · ${BudgetProductionScale.forBudget(film.budget).label}", style=MaterialTheme.typography.labelLarge)
+                    if(completeQuote) Text("Break-even · ₹${estimate.committed}L in studio revenue")
+                }
+                if(film.originalBudget!=film.budget) Text("Original target · ₹${film.originalBudget}L")
+                Text("Studio cash available after other commitments · ₹${(financingRoom + estimate.remaining).coerceAtLeast(0)}L")
+                if(!completeQuote) Text("Review missing crews or wait for availability before setting the budget.")
+            }
             forecast?.let { range ->
                 val profit = range.profitRange(estimate.committed)
                 EmpirePanel(Modifier.fillMaxWidth()) {
@@ -112,6 +129,18 @@ internal fun EmpireBudgetPlanner(
                     }
                 }
             }
+            if(compact && rows.isNotEmpty()) {
+                Text(if(expanded) "Cost breakdown" else "Largest cost categories",style=MaterialTheme.typography.labelMedium)
+                val shown=if(expanded) rows else rows.sortedByDescending { it.second }.take(3)
+                shown.forEach { (label, amount, color) ->
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.padding(top=4.dp).height(9.dp).weight(.05f).background(color,RoundedCornerShape(3.dp)))
+                        Text(label,Modifier.weight(.75f),style=MaterialTheme.typography.labelSmall)
+                        Text("₹${amount}L",style=MaterialTheme.typography.labelMedium)
+                    }
+                }
+                Text("*Excludes paid story rights; not a cash-payment ledger.",style=MaterialTheme.typography.labelSmall)
+            }
             Text(
                 if (difference < 0) "₹${-difference}L over target" else "₹${difference}L within target",
                 color = if (difference < 0) colors.error else colors.primary,
@@ -140,7 +169,7 @@ internal fun EmpireBudgetPlanner(
                 Text(if (expanded) "Hide cost breakdown" else "Show cost breakdown")
             }
             if (expanded) {
-                rows.forEach { (label, amount, color) ->
+                if(!compact) rows.forEach { (label, amount, color) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("●", color = color)
                         Text("$label · ₹${amount}L")

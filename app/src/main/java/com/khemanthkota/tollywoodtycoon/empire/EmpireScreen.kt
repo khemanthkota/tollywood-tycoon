@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.Alignment
 import androidx.core.content.edit
 import org.json.JSONObject
 import org.json.JSONArray
@@ -799,24 +802,34 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
         }
         resultPopup?.takeIf { !incidentPending }?.let { (film, payment) ->
-            val closedRun = film.exhibition?.complete == true
-            val animatedGross = if (deadlineReducedMotion) film.gross else {
-                animateIntAsState(targetValue = film.gross, animationSpec = tween(1200)).value
+            val run = film.exhibition
+            val closedRun = run?.complete == true
+            val pendingCollections = run != null && run.daysCollected == 0
+            val openingDay = run?.recordedDailyGross?.firstOrNull()
+                ?: film.gross.takeIf { run?.daysCollected == 1 }
+            val reportedGross = if (!closedRun && run != null) openingDay ?: film.gross else film.gross
+            val animatedGross = if (deadlineReducedMotion) reportedGross else {
+                animateIntAsState(targetValue = reportedGross, animationSpec = tween(1200)).value
             }
             AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text(if (closedRun) "Theatrical run complete" else "Premiere") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     EmpirePremierePoster(film)
-                    Text(if (closedRun) "Distributor · Final theatrical report" else "Distributor · Opening report", style = MaterialTheme.typography.titleSmall)
-                    if (film.exhibition != null || film.gross > 0) {
+                    Text(if (closedRun) "Final theatrical report" else "Opening report", style = MaterialTheme.typography.titleSmall)
+                    if (run != null || film.gross > 0) {
                         EmpirePanel(Modifier.fillMaxWidth(), accent = MaterialTheme.colorScheme.primary) {
-                            Text(if (closedRun) "Final theatrical gross" else if (film.exhibition != null) "Opening day box office" else "Box office",
-                                style = MaterialTheme.typography.labelMedium)
-                            Text("₹${animatedGross}L", style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.primary)
+                            Text(when {
+                                closedRun -> "Final theatrical gross"
+                                pendingCollections || openingDay != null -> "Opening day box office"
+                                run != null -> "Collections to date"
+                                else -> "Box office"
+                            }, style = MaterialTheme.typography.labelMedium)
+                            Text(if(pendingCollections) "Awaiting collections" else "₹${animatedGross}L",
+                                style = MaterialTheme.typography.headlineMedium,color = MaterialTheme.colorScheme.primary)
                         }
                     }
-                    if (film.exhibition?.complete == false) {
-                        Text("Theatrical run underway. Follow daily collections in the movie library. The commercial result appears after day ${ExhibitionRun.DURATION}.")
+                    if (run?.complete == false) {
+                        Text("Day ${run.daysCollected}/${ExhibitionRun.DURATION} · ${if(pendingCollections) "Opening report after settlement" else "Live collections in movie library"}",
+                            style=MaterialTheme.typography.bodySmall)
                     }
                     val pendingAmount = payment?.amount ?: 0
                     val allIn = film.revenue.toLong() - film.fullMovieCost
@@ -827,11 +840,17 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             style = MaterialTheme.typography.labelMedium)
                         Text("${if (displayedResult < 0) "−" else "+"}₹${kotlin.math.abs(displayedResult)}L",
                             style = MaterialTheme.typography.headlineMedium, color = resultColor)
-                        if (closedRun) Text(when {
-                            allIn > 0 -> "Movie costs recovered"
-                            allIn < 0 -> "Movie costs not fully recovered"
-                            else -> "Break-even"
-                        }, style = MaterialTheme.typography.bodySmall)
+                        if (closedRun) {
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                EmpireMetric("Studio revenue","₹${film.revenue}L",EmpireMint,Modifier.weight(1f))
+                                EmpireMetric("Movie costs","₹${film.fullMovieCost}L",EmpireCoral,Modifier.weight(1f))
+                            }
+                            Text(when {
+                                allIn > 0 -> "Movie costs recovered"
+                                allIn < 0 -> "Movie costs not fully recovered"
+                                else -> "Break-even"
+                            }, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                     EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireLilac) {
                         Text("Streaming rights", style = MaterialTheme.typography.titleSmall)
@@ -855,14 +874,13 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         if (film.exhibition?.complete != false) {
                             val hit = outcome.isHit
                             EmpirePanel(Modifier.fillMaxWidth(), accent = if (hit) MaterialTheme.colorScheme.primary else EmpireLilac) {
-                                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (hit) EmpireCueIcon(EmpireCinematicCue.AWARD, EmpireCinematicCue.AWARD.color, Modifier.size(30.dp))
-                                    Column {
-                                        Text("Commercial verdict", style = MaterialTheme.typography.labelSmall)
-                                        Text(outcome.label, style = MaterialTheme.typography.headlineSmall,
-                                            color = if (hit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                                    }
+                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                    .background(Brush.radialGradient(listOf(if(hit) Color(0xFF6F4A28) else Color(0xFF30364C),Color(0xFF171B2C))))
+                                    .padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                    if (hit) EmpireCueIcon(EmpireCinematicCue.AWARD, Color(0xFFFFD18A), Modifier.size(48.dp))
+                                    Text("Commercial verdict",color=Color.White,style=MaterialTheme.typography.labelMedium)
+                                    Text(outcome.label,style=MaterialTheme.typography.headlineLarge,
+                                        color=if(hit) Color(0xFFFFD18A) else Color.White)
                                 }
                             }
                         }
@@ -1113,25 +1131,48 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val fraction = if (duration == 0) 1f else elapsed.toFloat() / duration
             val overall = (plannedDays.take(stage).sum() + baseDuration * fraction) / plannedDays.sum()
             var expandedLiveSet by remember(p.seed,stage) { mutableStateOf(false) }
-            EmpirePanel(Modifier.fillMaxWidth(), accent = Color(0xFFFFD18A)) {
-                Box(Modifier.fillMaxWidth().height(if(expandedLiveSet) 280.dp else 158.dp).clip(RoundedCornerShape(14.dp))) {
-                    EmpireLiveProductionScene(stage,p.plan.genre,fraction,
-                        running=displayedSpeed>0 && !incidentPending && remaining>0,
-                        reducedMotion=deadlineReducedMotion,interactive=expandedLiveSet)
-                    Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth().height(66.dp)
-                        .background(Brush.verticalGradient(listOf(Color.Transparent,Color(0xDC101622)))))
-                    TextButton(onClick={expandedLiveSet=!expandedLiveSet},modifier=Modifier.align(androidx.compose.ui.Alignment.TopEnd)
-                        .testTag("live-scene-expand")) {
-                        Text(if(expandedLiveSet) "Collapse" else "View set",color=Color(0xFFFFD891))
+            var showFilmDetails by remember(p.seed) { mutableStateOf(false) }
+            LaunchedEffect(incidentPending, queuedEvent, pausedDeadline) {
+                if(incidentPending || queuedEvent != null || pausedDeadline != null) expandedLiveSet=false
+            }
+            if(expandedLiveSet) Dialog(onDismissRequest={expandedLiveSet=false},
+                properties=DialogProperties(usePlatformDefaultWidth=false)) {
+                Surface(Modifier.fillMaxSize(),color=Color(0xFF151E2C)) {
+                    Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(p.plan.title,color=Color.White,style=MaterialTheme.typography.titleLarge,maxLines=2)
+                                Text(stages[stage],color=Color(0xFFFFD18A),style=MaterialTheme.typography.labelLarge)
+                            }
+                            TextButton(onClick={expandedLiveSet=false},modifier=Modifier.testTag("live-scene-close")) {
+                                Text("Close",color=Color(0xFFFFD18A))
+                            }
+                        }
+                        Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp))) {
+                            EmpireLiveProductionScene(stage,p.plan.genre,fraction,
+                                running=displayedSpeed>0 && !incidentPending && remaining>0,
+                                reducedMotion=deadlineReducedMotion,interactive=true)
+                        }
+                        Text(if(remaining>0) "$remaining game days remaining" else "Stage ready",color=Color.White)
+                        LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth(),color=EmpireMint)
+                        Text("Drag to rotate · Pinch to zoom",color=Color(0xFFD0D4DD),style=MaterialTheme.typography.labelSmall)
                     }
-                    Column(Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(p.plan.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2)
-                        Text("Stage ${stage+1} of 4 • ${stages[stage]}", color = Color(0xFFFFD18A),
-                            style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            EmpirePanel(Modifier.fillMaxWidth(), accent = Color(0xFFFFD18A)) {
+                Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(14.dp))) {
+                    if(!expandedLiveSet) EmpireLiveProductionScene(stage,p.plan.genre,fraction,
+                        running=displayedSpeed>0 && !incidentPending && remaining>0,
+                        reducedMotion=deadlineReducedMotion,interactive=false)
+
+                    TextButton(onClick={expandedLiveSet=true},modifier=Modifier.align(androidx.compose.ui.Alignment.TopEnd)
+                        .testTag("live-scene-expand")) {
+                        Text("⛶ View set",color=Color(0xFFFFD891))
                     }
                 }
                 Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(p.plan.title,style=MaterialTheme.typography.titleLarge,color=Color.White,maxLines=2)
+                    Text(stages[stage],color=Color(0xFFFFD18A),style=MaterialTheme.typography.titleMedium)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         listOf("Plan", "Shoot", "Edit", "Release").forEachIndexed { index, label ->
                             Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
@@ -1168,10 +1209,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             Button(onClick = { chooseDeadlineSpeed(1) }) { Text("Resume Production · 1×") }
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
                     Text("Overall production · ${(overall*100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium)
                     LinearProgressIndicator(progress = { overall }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
-                    Spacer(Modifier.height(8.dp))
                     Text("Estimated release: ${empireCalendarDate(forecastRelease)}", color = Color.White)
                     Text("Current stage · ${(fraction*100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium)
                     LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = EmpireLilac)
@@ -1192,16 +1231,20 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     Text("Director • ${p.plan.director.displayName}")
                 }
             }
-            Card { Column(Modifier.padding(16.dp)) {
-                Text(listOf("Finalize cast and production budget.","Shoot the movie on set.","Complete editing and prepare the release.","Release the film and reveal box office results.")[stage])
-                Text("Approved budget: ₹${p.plan.budget} lakh")
-                Text("Cast and director fees included · ₹${p.plan.remuneration}L")
-                if (p.plan.chemistryTest) Text("Screen test and rehearsal included · ₹${p.plan.chemistryTestCost}L")
-                Text("${p.plan.creativeControl.label} · Director fee ₹${p.plan.directorFee} lakh")
-            } }
-            p.script?.detail?.let { Text(it.brief) }
-            p.script?.let { Text("Story · ${it.title}") }
-            p.originalPremise?.let { Text("Original story · $it") }
+            TextButton(onClick={showFilmDetails=!showFilmDetails},modifier=Modifier.fillMaxWidth()) {
+                Text(if(showFilmDetails) "Hide film details" else "Film details & agreements ▾")
+            }
+            if(showFilmDetails) {
+                EmpirePanel(Modifier.fillMaxWidth()) {
+                    Text("Approved budget: ₹${p.plan.budget}L")
+                    Text("Cast and director fees · ₹${p.plan.remuneration}L")
+                    if(p.plan.chemistryTest) Text("Screen test and rehearsal · ₹${p.plan.chemistryTestCost}L")
+                    Text("${p.plan.creativeControl.label} · Director fee ₹${p.plan.directorFee}L")
+                    p.script?.let { Text("Story · ${it.title}") }
+                    p.script?.detail?.let { Text(it.brief) }
+                    p.originalPremise?.let { Text("Original story · $it") }
+                }
+            }
             val payrollReserve = monthlyPayroll
             val responseReserve = p.crisisReserve(save.response)
 
@@ -1247,6 +1290,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             EmpireBudgetPlanner(estimate, p.plan, financingRoom, releaseCrewCost(save.crafts, p.craftFees),
                 onOptimize = ::openCraftSources,
+                compact = true,
                 onAdoptEstimate = if (stage == 0 && p.plan.itemizedBudget && estimate.total <= Int.MAX_VALUE) {
                     {
                         val updated = OttValuation.reprice(save.copy(

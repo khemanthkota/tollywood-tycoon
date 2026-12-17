@@ -623,6 +623,17 @@ private fun shootingSetMesh(genre: Genre): List<CampusFace> = buildList {
         prop(x,.61f,.18f,.025f,.76f,.87f,Color(0xFFFFE2A6))
     }
     addAll(cameraRig(-.62f,.71f))
+    // Equipment carts, dolly rails, practical set dressing and additional rig lighting.
+    for(z in listOf(.72f,.95f))prop(-.32f,z,1.42f,.035f,.04f,.065f,dark)
+    for(x in listOf(-.94f,.25f))prop(x,.835f,.045f,.25f,.045f,.075f,dark)
+    prop(1.10f,-.13f,.32f,.40f,.06f,.22f,dark)
+    prop(1.10f,-.13f,.28f,.34f,.22f,.29f,Color(0xFFB7BABA))
+    for(x in listOf(-1.23f,1.23f)) {
+        prop(x,-.93f,.075f,.075f,.04f,1.28f,dark)
+        prop(x,-.92f,.20f,.12f,1.12f,1.25f,Color(0xFFFFD28B))
+    }
+    prop(0f,-.94f,2.56f,.10f,1.27f,1.35f,dark)
+    for(x in listOf(-.78f,0f,.78f))prop(x,-.85f,.16f,.14f,1.16f,1.29f,Color(0xFFE6B974))
 }
 private fun releaseSetMesh(): List<CampusFace> = buildList {
     val floor=Color(0xFF473B49);val gold=Color(0xFFFFCD77);val red=Color(0xFFB34355);val dark=Color(0xFF2F3541)
@@ -634,10 +645,95 @@ private fun releaseSetMesh(): List<CampusFace> = buildList {
     prop(0f,-.82f,2.35f,.18f,.04f,1.13f,dark)
     prop(0f,-.71f,1.70f,.045f,.35f,.97f,Color(0xFFB1D5DA))
     prop(0f,-.66f,1.88f,.035f,.24f,.33f,gold)
+    // Marquee, theatre pillars and gold carpet trim.
+    prop(0f,-.71f,2.52f,.20f,1.13f,1.30f,gold)
+    for(i in -6..6)prop(i*.18f,-.59f,.07f,.035f,1.17f,1.24f,Color(0xFFFFEAC1))
+    for(x in listOf(-.41f,.41f))prop(x,.20f,.045f,1.68f,.055f,.070f,gold)
+    for(x in listOf(-1.28f,1.28f)) {
+        prop(x,-.88f,.20f,.20f,.04f,1.16f,gold)
+        for(z in listOf(-.12f,.56f)) {
+            prop(x,z,.27f,.26f,.06f,.25f,dark)
+            prop(x,z,.18f,.17f,.25f,.50f,Color(0xFFE8C570))
+        }
+    }
     for(x in listOf(-1.05f,1.05f)) {
         prop(x,-.62f,.16f,.18f,.04f,1.20f,gold)
         for(z in listOf(-.28f,.30f,.82f))prop(x,z,.070f,.070f,.04f,.43f,gold)
         for(z in listOf(.01f,.56f))prop(x,z,.035f,.46f,.31f,.36f,red)
+    }
+}
+
+/** Stage-specific scenery. Objects are illustrative, not new purchased assets. */
+private fun productionOfficeMesh(editing:Boolean):List<CampusFace> = buildList {
+    val floor=Color(0xFFB2A18A);val wall=Color(0xFF6F7984);val wood=Color(0xFFB48657)
+    val steel=Color(0xFF303B48);val blue=Color(0xFF72C4D2);val light=Color(0xFFFDE1A0)
+    fun part(x:Float,z:Float,w:Float,d:Float,y0:Float,y1:Float,c:Color,mat:CampusMaterial?=null) {
+        addAll(boxFaces(x,z,w,d,y0,y1,c,mat))
+    }
+    part(0f,0f,2.95f,2.24f,0f,.055f,floor)
+    // Inlaid timber or acoustic floor, cutaway walls with a rear window and skirting.
+    for(i in -6..6)part(i*.22f,0f,.012f,2.18f,.055f,.059f,shade(floor,.74f))
+    part(0f,-1.07f,2.95f,.10f,.055f,.90f,wall,CampusMaterial.WALL)
+    part(-1.42f,0f,.09f,2.1f,.055f,.32f,wall)
+    part(1.42f,0f,.09f,2.1f,.055f,.25f,wall)
+    part(0f,-1.005f,2.8f,.035f,.055f,.12f,steel)
+    if(editing) {
+        for(i in -5..5)part(i*.24f,-1.005f,.20f,.04f,.22f,.86f,if(i%2==0) steel else shade(wall,.70f))
+    } else {
+        part(0f,-1.003f,1.6f,.034f,.32f,.78f,blue)
+        for(x in listOf(-.8f,-.27f,.27f,.8f))part(x,-.98f,.032f,.02f,.31f,.8f,steel)
+        part(0f,-.98f,1.65f,.02f,.30f,.34f,wood)
+    }
+    fun desk(x:Float,z:Float,wide:Float) {
+        part(x,z,wide,.50f,.40f,.46f,wood)
+        for(dx in listOf(-wide/2+.05f,wide/2-.05f)) for(dz in listOf(-.19f,.19f))
+            part(x+dx,z+dz,.045f,.045f,.06f,.40f,steel)
+    }
+    fun monitor(x:Float,z:Float,w:Float) {
+        part(x,z,.05f,.12f,.46f,.54f,steel)
+        part(x,z-.02f,w,.055f,.53f,.82f,steel)
+        part(x,z+.015f,w-.035f,.012f,.56f,.79f,blue)
+        for(i in 0..3)part(x,z+.027f,w*.8f,.012f,.58f+i*.04f,.595f+i*.04f,
+            if(i%2==0)Color(0xFF416F8A) else Color(0xFFB3DAAE))
+    }
+    fun chair(x:Float,z:Float) {
+        part(x,z,.24f,.25f,.24f,.30f,steel)
+        part(x,z+.11f,.24f,.05f,.30f,.54f,steel)
+        part(x,z,.05f,.05f,.06f,.24f,steel)
+        part(x,z,.28f,.08f,.06f,.10f,steel)
+    }
+    if(editing) {
+        for(x in listOf(-.77f,.77f)) {
+            desk(x,-.48f,1.14f)
+            for(dx in listOf(-.24f,.24f))monitor(x+dx,-.63f,.44f)
+            part(x,-.32f,.48f,.15f,.46f,.49f,steel)
+            for(i in 0..5)part(x-.2f+i*.07f,-.31f,.04f,.08f,.49f,.51f,if(i%2==0)blue else light)
+            chair(x,.04f)
+        }
+        // Equipment rack, storage drives and reference display.
+        part(0f,-.78f,.35f,.35f,.06f,.75f,steel)
+        for(i in 0..4)part(0f,-.59f,.29f,.02f,.12f+i*.12f,.17f+i*.12f,blue)
+        part(0f,-.99f,.8f,.03f,.96f,1.33f,steel)
+        part(0f,-.965f,.74f,.015f,.99f,1.30f,blue)
+    } else {
+        desk(-.70f,-.39f,1.15f)
+        monitor(-.85f,-.55f,.46f)
+        part(-.37f,-.30f,.26f,.20f,.46f,.48f,Color(0xFFF3E7D0))
+        chair(-.70f,.03f)
+        desk(.70f,-.39f,1.0f)
+        for(i in 0..3)part(.44f+i*.15f,-.36f,.12f,.24f,.46f,.49f,Color(0xFFDFD9C9))
+        chair(.70f,.03f)
+        // Storyboard pinned to a freestanding frame.
+        part(1.05f,-.83f,.50f,.04f,.45f,1.02f,Color(0xFFEEE0C5))
+        for(i in 0..2)for(j in 0..1)part(.89f+i*.16f,-.80f,.12f,.014f,.51f+j*.22f,.69f+j*.22f,if(i%2==0)blue else wood)
+        part(1.05f,-.83f,.05f,.07f,.06f,.45f,steel)
+    }
+    // Low storage cabinets and a practical desk lamp.
+    for(x in listOf(-1.12f,1.12f)) {
+        part(x,.74f,.44f,.45f,.06f,.38f,wood)
+        for(i in 0..1)part(x,.98f,.35f,.015f,.09f+i*.14f,.19f+i*.14f,shade(wood,.75f))
+        part(x,.72f,.05f,.05f,.38f,.61f,steel)
+        part(x,.72f,.19f,.18f,.61f,.69f,light)
     }
 }
 
@@ -648,14 +744,14 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
     val materials=rememberCampusMaterials()
     val mesh=remember(stage,genre) {
         when(stage) {
-            0 -> facilityInteriorMesh(FilmCraft.PRODUCTION_MANAGEMENT,CraftCapability.STANDARD,true)
+            0 -> productionOfficeMesh(false)
             1 -> shootingSetMesh(genre)
-            2 -> facilityInteriorMesh(FilmCraft.EDITING,CraftCapability.PROFESSIONAL,true)
+            2 -> productionOfficeMesh(true)
             else -> releaseSetMesh()
         }
     }
     var yaw by remember(stage) { mutableFloatStateOf(.48f) }
-    var zoom by remember(stage,interactive) { mutableFloatStateOf(if(interactive) 5.7f else 5.5f) }
+    var zoom by remember(stage,interactive) { mutableFloatStateOf(if(interactive) 6.0f else 5.8f) }
     val animated = if(running && !reducedMotion) {
         rememberInfiniteTransition(label="Production activity").animateFloat(0f,1f,
             infiniteRepeatable(tween(2400,easing=LinearEasing)),label="Scene movement")
@@ -669,21 +765,25 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
             }
         } else Modifier
         Canvas(Modifier.matchParentSize().then(drag).testTag("live-production-scene")) {
-            val camera=CampusCamera(size.width,size.height,yaw,zoom,targetY=.42f,panY=if(interactive) 0f else -.07f)
+            val camera=CampusCamera(size.width,size.height,yaw,zoom,targetY=.48f,panY=if(interactive) -.04f else -.04f)
             val t=phase.value
             val craft=when(stage){0->FilmCraft.PRODUCTION_MANAGEMENT;1->FilmCraft.ACTING;2->FilmCraft.EDITING;else->FilmCraft.PUBLICITY}
             val actors=when(stage) {
-                0 -> crewMesh(-.52f,.34f,t,craft)+crewMesh(.55f,.29f,1f-t,craft)
+                0 -> crewMesh(-.70f,.34f,t,craft)+crewMesh(.70f,.29f,1f-t,craft)+crewMesh(-.18f+t*.32f,.73f,t,FilmCraft.WRITING)
                 1 -> crewMesh(-.30f+t*.55f,.0f,t,craft)+crewMesh(.50f-t*.40f,-.25f,1f-t,craft)+crewMesh(-.82f,.72f,t,FilmCraft.CINEMATOGRAPHY)
-                2 -> crewMesh(-.55f,.30f,t,craft)+crewMesh(.55f,.30f,1f-t,craft)
+                2 -> crewMesh(-.77f,.35f,t,craft)+crewMesh(.77f,.35f,1f-t,craft)+crewMesh(t*.45f-.22f,.80f,t,FilmCraft.COLOR_GRADING)
                 else -> crewMesh(-.16f,-.10f+t*.57f,t,craft)+crewMesh(.18f,.73f-t*.42f,1f-t,craft)+crewMesh(-.88f,.34f,t,craft)+crewMesh(.88f,.10f,1f-t,craft)
             }
             (mesh+actors).sortedBy { it.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
         }
-        if(interactive) Row(Modifier.align(Alignment.TopStart),verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick={yaw+=PI.toFloat()/4f},modifier=Modifier.testTag("live-scene-rotate")){Text("↷",color=Color(0xFFFFD891))}
-            TextButton(onClick={zoom=(zoom+.5f).coerceAtMost(8f)}){Text("+",color=Color(0xFFFFD891))}
-            TextButton(onClick={zoom=5.7f;yaw=.48f}){Text("Reset",color=Color(0xFFFFD891))}
+        if(interactive) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)
+            .clip(RoundedCornerShape(12.dp)).background(Color(0xE51B2838)),
+            horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+            TextButton(onClick={yaw-=PI.toFloat()/4f}){Text("↶",color=Color(0xFFFFD891),fontSize=22.sp)}
+            TextButton(onClick={yaw+=PI.toFloat()/4f},modifier=Modifier.testTag("live-scene-rotate")){Text("↷",color=Color(0xFFFFD891),fontSize=22.sp)}
+            TextButton(onClick={zoom=(zoom-.5f).coerceAtLeast(3.4f)}){Text("−",color=Color(0xFFFFD891),fontSize=22.sp)}
+            TextButton(onClick={zoom=(zoom+.5f).coerceAtMost(8f)}){Text("+",color=Color(0xFFFFD891),fontSize=22.sp)}
+            TextButton(onClick={zoom=6f;yaw=.48f}){Text("Reset",color=Color(0xFFFFD891))}
         }
     }
 }

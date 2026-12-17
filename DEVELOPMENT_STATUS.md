@@ -1,3 +1,10 @@
+## 2026-12-17 | Interactive production stage and financial presentation
+
+- Converted the production set inspector to full-screen interactive orbit/zoom; added richer planning and editing rooms, shooting equipment and theatre staging using real projected geometry. Illustrative scenery is not new studio inventory.
+- Compact active-film budget, top cost categories, optional expanded full breakdown; clarify estimates vs cash ledger. Film agreements and story detail are expandable. Existing budget, save, production scheduling, and theatrical settlement formulas are unchanged.
+- Opening report distinguishes pending collection from a recorded zero; shows first-day gross when recorded, otherwise actual collections-to-date. Final report shows studio revenue and costs separately and a stronger verdict presentation.
+- R12 commit 694ade4 passed build #205 and all 42 device tests #134. New build and updated full-screen navigation test pending; physical phone verification and more realistic art/interactive stage operations remain pending.
+
 ## 2026-12-17 | Cinema Empire campus presentation follow-up
 
 - Career selection now uses the approved film-city concept artwork as a vision of the developed studio; the playable campus keeps real ownership and empty plots.

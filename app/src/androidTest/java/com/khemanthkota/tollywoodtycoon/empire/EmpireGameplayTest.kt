@@ -138,7 +138,8 @@ class EmpireGameplayTest {
             compose.onNodeWithTag("live-scene-rotate").assertIsDisplayed().performClick()
             compose.waitForIdle()
             saveGameplayScreenshot("live-production-planning")
-            compose.onNodeWithTag("live-scene-expand").performScrollTo().performClick()
+            compose.onNodeWithTag("live-scene-close").assertIsDisplayed().performClick()
+            compose.onNodeWithTag("live-scene-expand").assertIsDisplayed()
             compose.onNodeWithTag("clock-speed").performClick()
             action("10×").performClick()
             fun awaitDay(day: Int) {
