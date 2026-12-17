@@ -130,6 +130,11 @@ class EmpireGameplayTest {
             if (overrun.fetchSemanticsNodes().isNotEmpty()) overrun[0].performClick()
             assertTrue(store.load().crafts.keys.containsAll(FilmCraft.entries))
             compose.onNodeWithText("Complete Pre-production").assertDoesNotExist()
+            compose.onNodeWithTag("live-scene-expand").performScrollTo().performClick()
+            compose.onNodeWithTag("live-scene-rotate").assertIsDisplayed().performClick()
+            compose.waitForIdle()
+            saveGameplayScreenshot("live-production-planning")
+            compose.onNodeWithTag("live-scene-expand").performScrollTo().performClick()
             compose.onNodeWithTag("clock-speed").performClick()
             action("10×").performClick()
             fun awaitDay(day: Int) {

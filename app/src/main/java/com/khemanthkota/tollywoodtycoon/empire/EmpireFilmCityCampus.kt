@@ -544,6 +544,127 @@ private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, 
     }
 }
 
+/** Film-set props are illustrative production activity, not studio-owned inventory. */
+private fun shootingSetMesh(genre: Genre): List<CampusFace> = buildList {
+    val dark=Color(0xFF303B47); val wood=Color(0xFFC49E71); val wall=Color(0xFFC6B79F)
+    fun prop(x:Float,z:Float,w:Float,d:Float,y0:Float,y1:Float,color:Color, material:CampusMaterial?=null) {
+        addAll(boxFaces(x,z,w,d,y0,y1,color,material))
+    }
+    prop(0f,0f,2.90f,2.14f,0f,.035f,Color(0xFF7B827F))
+    when(genre) {
+        Genre.ACTION -> {
+            // Urban backlot facade and picture vehicle.
+            prop(0f,-.90f,2.6f,.22f,.035f,1.05f,wall,CampusMaterial.WALL)
+            for(x in listOf(-1f,-.33f,.33f,1f))prop(x,-.77f,.32f,.035f,.52f,.88f,Color(0xFF7EA4BA))
+            prop(.10f,-.76f,.36f,.035f,.04f,.52f,dark)
+            prop(.66f,.17f,.78f,.39f,.07f,.27f,Color(0xFFBD704D))
+            prop(.66f,.12f,.39f,.34f,.27f,.43f,Color(0xFF68828E))
+            for(x in listOf(.39f,.92f))for(z in listOf(-.02f,.36f))prop(x,z,.16f,.08f,0f,.17f,dark)
+        }
+        Genre.ROMANCE -> {
+            prop(0f,0f,2.87f,2.11f,.035f,.05f,Color(0xFF6C9559))
+            for(x in listOf(-1.16f,1.16f)) {
+                addAll(palmFaces(x,-.65f))
+                prop(x,-.06f,.38f,.57f,.05f,.18f,Color(0xFF589553))
+                for(z in listOf(-.24f,.05f,.24f))prop(x,z,.12f,.12f,.18f,.25f,Color(0xFFCF7996))
+            }
+            prop(0f,-.58f,.84f,.28f,.16f,.24f,wood)
+            prop(0f,-.70f,.84f,.045f,.24f,.48f,wood)
+            for(x in listOf(-.32f,.32f))prop(x,-.59f,.055f,.055f,.05f,.16f,dark)
+        }
+        Genre.THRILLER -> {
+            prop(0f,-.88f,2.65f,.20f,.04f,1.22f,Color(0xFF53606C))
+            for(x in listOf(-1f,0f,1f)) {
+                prop(x,-.76f,.40f,.035f,.05f,.86f,Color(0xFF26333E))
+                prop(x,-.73f,.48f,.06f,.90f,.99f,Color(0xFFFFD49B))
+            }
+            prop(-1.2f,-.45f,.14f,.82f,.04f,.75f,Color(0xFF435362))
+        }
+        else -> {
+            // Interior dialogue set, used for drama, comedy and other stories.
+            prop(0f,-.89f,2.65f,.18f,.04f,1.04f,wall,CampusMaterial.WALL)
+            prop(-.62f,-.78f,.74f,.05f,.47f,.90f,Color(0xFF78AFC2))
+            prop(.62f,-.78f,.38f,.05f,.04f,.80f,wood)
+            prop(-.36f,-.25f,.88f,.38f,.10f,.26f,Color(0xFF9975A1))
+            prop(-.36f,-.40f,.88f,.09f,.26f,.55f,Color(0xFF9975A1))
+            prop(.39f,.25f,.55f,.36f,.27f,.33f,wood)
+            for(x in listOf(.19f,.59f))for(z in listOf(.12f,.38f))prop(x,z,.05f,.05f,.04f,.27f,dark)
+        }
+    }
+    for(x in listOf(-1.15f,1.15f)) {
+        for(i in 0..2) {
+            val a=i*2f*PI.toFloat()/3f
+            addAll(limb(CampusPoint(x+cos(a)*.15f,.04f,.69f+sin(a)*.15f),CampusPoint(x,.76f,.69f),.018f,dark))
+        }
+        prop(x,.69f,.24f,.15f,.73f,.90f,dark)
+        prop(x,.61f,.18f,.025f,.76f,.87f,Color(0xFFFFE2A6))
+    }
+    addAll(cameraRig(-.62f,.71f))
+}
+private fun releaseSetMesh(): List<CampusFace> = buildList {
+    val floor=Color(0xFF473B49);val gold=Color(0xFFFFCD77);val red=Color(0xFFB34355);val dark=Color(0xFF2F3541)
+    fun prop(x:Float,z:Float,w:Float,d:Float,y0:Float,y1:Float,col:Color) {
+        addAll(boxFaces(x,z,w,d,y0,y1,col))
+    }
+    prop(0f,0f,2.8f,2.1f,0f,.04f,floor)
+    prop(0f,.20f,.78f,1.68f,.04f,.055f,red)
+    prop(0f,-.82f,2.35f,.18f,.04f,1.13f,dark)
+    prop(0f,-.71f,1.70f,.045f,.35f,.97f,Color(0xFFB1D5DA))
+    prop(0f,-.66f,1.88f,.035f,.24f,.33f,gold)
+    for(x in listOf(-1.05f,1.05f)) {
+        prop(x,-.62f,.16f,.18f,.04f,1.20f,gold)
+        for(z in listOf(-.28f,.30f,.82f))prop(x,z,.070f,.070f,.04f,.43f,gold)
+        for(z in listOf(.01f,.56f))prop(x,z,.035f,.46f,.31f,.36f,red)
+    }
+}
+
+/** Live production scene: animation follows the real stage and pauses with the game clock. */
+@Composable
+internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float, running: Boolean,
+    reducedMotion: Boolean, modifier: Modifier=Modifier, interactive: Boolean=false) {
+    val materials=rememberCampusMaterials()
+    val mesh=remember(stage,genre) {
+        when(stage) {
+            0 -> facilityInteriorMesh(FilmCraft.PRODUCTION_MANAGEMENT,CraftCapability.STANDARD,true)
+            1 -> shootingSetMesh(genre)
+            2 -> facilityInteriorMesh(FilmCraft.EDITING,CraftCapability.PROFESSIONAL,true)
+            else -> releaseSetMesh()
+        }
+    }
+    var yaw by remember(stage) { mutableFloatStateOf(.48f) }
+    var zoom by remember(stage,interactive) { mutableFloatStateOf(if(interactive) 5.7f else 5.5f) }
+    val animated = if(running && !reducedMotion) {
+        rememberInfiniteTransition(label="Production activity").animateFloat(0f,1f,
+            infiniteRepeatable(tween(2400,easing=LinearEasing)),label="Scene movement")
+    } else null
+    val phase=remember(animated,fraction) { derivedStateOf { (((animated?.value ?: fraction)*40).toInt()/40f).coerceIn(0f,1f) } }
+    Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF172C46),Color(0xFF3A5363))))) {
+        val drag=if(interactive) Modifier.pointerInput(stage) {
+            detectTransformGestures { _,pan,pinch,rotation ->
+                yaw += pan.x*.01f + rotation*PI.toFloat()/180f
+                zoom=(zoom*pinch).coerceIn(3.4f,8f)
+            }
+        } else Modifier
+        Canvas(Modifier.matchParentSize().then(drag).testTag("live-production-scene")) {
+            val camera=CampusCamera(size.width,size.height,yaw,zoom,targetY=.42f,panY=if(interactive) 0f else -.07f)
+            val t=phase.value
+            val craft=when(stage){0->FilmCraft.PRODUCTION_MANAGEMENT;1->FilmCraft.ACTING;2->FilmCraft.EDITING;else->FilmCraft.PUBLICITY}
+            val actors=when(stage) {
+                0 -> crewMesh(-.52f,.34f,t,craft)+crewMesh(.55f,.29f,1f-t,craft)
+                1 -> crewMesh(-.30f+t*.55f,.0f,t,craft)+crewMesh(.50f-t*.40f,-.25f,1f-t,craft)+crewMesh(-.82f,.72f,t,FilmCraft.CINEMATOGRAPHY)
+                2 -> crewMesh(-.55f,.30f,t,craft)+crewMesh(.55f,.30f,1f-t,craft)
+                else -> crewMesh(-.16f,-.10f+t*.57f,t,craft)+crewMesh(.18f,.73f-t*.42f,1f-t,craft)+crewMesh(-.88f,.34f,t,craft)+crewMesh(.88f,.10f,1f-t,craft)
+            }
+            (mesh+actors).sortedBy { it.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
+        }
+        if(interactive) Row(Modifier.align(Alignment.TopStart),verticalAlignment=Alignment.CenterVertically) {
+            TextButton(onClick={yaw+=PI.toFloat()/4f},modifier=Modifier.testTag("live-scene-rotate")){Text("↷",color=Color(0xFFFFD891))}
+            TextButton(onClick={zoom=(zoom+.5f).coerceAtMost(8f)}){Text("+",color=Color(0xFFFFD891))}
+            TextButton(onClick={zoom=5.7f;yaw=.48f}){Text("Reset",color=Color(0xFFFFD891))}
+        }
+    }
+}
+
 /** Isolated model inspection; unowned facilities show the proposed Basic building, not ownership. */
 @Composable
 internal fun EmpireFacilityModelPreview(craft: FilmCraft, ownedLevel: CraftCapability?,

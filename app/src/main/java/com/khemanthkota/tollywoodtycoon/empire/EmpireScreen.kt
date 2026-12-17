@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.*
@@ -1111,9 +1112,18 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val elapsed = (duration - remaining).coerceIn(0, duration)
             val fraction = if (duration == 0) 1f else elapsed.toFloat() / duration
             val overall = (plannedDays.take(stage).sum() + baseDuration * fraction) / plannedDays.sum()
+            var expandedLiveSet by remember(p.seed,stage) { mutableStateOf(false) }
             EmpirePanel(Modifier.fillMaxWidth(), accent = Color(0xFFFFD18A)) {
-                Box(Modifier.fillMaxWidth().height(158.dp).clip(RoundedCornerShape(14.dp))) {
-                    EmpireStageScene(stage, reducedMotion = deadlineReducedMotion, hero = true)
+                Box(Modifier.fillMaxWidth().height(if(expandedLiveSet) 280.dp else 158.dp).clip(RoundedCornerShape(14.dp))) {
+                    EmpireLiveProductionScene(stage,p.plan.genre,fraction,
+                        running=displayedSpeed>0 && !incidentPending && remaining>0,
+                        reducedMotion=deadlineReducedMotion,interactive=expandedLiveSet)
+                    Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth().height(66.dp)
+                        .background(Brush.verticalGradient(listOf(Color.Transparent,Color(0xDC101622)))))
+                    TextButton(onClick={expandedLiveSet=!expandedLiveSet},modifier=Modifier.align(androidx.compose.ui.Alignment.TopEnd)
+                        .testTag("live-scene-expand")) {
+                        Text(if(expandedLiveSet) "Collapse" else "View set",color=Color(0xFFFFD891))
+                    }
                     Column(Modifier.align(androidx.compose.ui.Alignment.BottomStart).padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(p.plan.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2)
