@@ -28,6 +28,7 @@ internal data class EmpireSimulationSpec(
     val directStreaming: Boolean = false,
     val seed: Int = 1,
     val repetitions: Int = 1,
+    val campusAssets: CraftAssets? = null,
 )
 
 internal data class EmpireSimulationSample(
@@ -84,8 +85,14 @@ internal object EmpireSimulationEngine {
         // The target is a comparison only. Funding never blocks a simulation; use a safe internal
         // headroom for the shared engine's bounded Int accounting, not a persistent cash balance.
         val plan=base.copy(budget=base.minimumCost,originalBudget=base.minimumCost)
+        val assets=spec.campusAssets ?: CraftAssets()
+        val ready=assets.sandboxReadyRoles()
         val choices=FilmCraft.entries.associateWith { role ->
-            if(role in contractedTalentCrafts) CraftInvestment.CONTRACTED_TALENT else spec.crew
+            when {
+                role in contractedTalentCrafts -> CraftInvestment.CONTRACTED_TALENT
+                role in ready -> CraftInvestment.IN_HOUSE
+                else -> spec.crew
+            }
         }
         val rivals=List(spec.competitors) { i ->
             AnnouncedRelease("sandbox-$i","Rival ${i+1}",day,"Telugu",70,8)
@@ -110,7 +117,7 @@ internal object EmpireSimulationEngine {
                 quoteMarket.fee(role,source)
             }
             val movie=started.copy(craftFees=fees)
-            val raw=EmpireEngine.finishWithRights(career,movie,spec.incident,choices,rights,market).second
+            val raw=EmpireEngine.finishWithRights(career,movie,spec.incident,choices,rights,market,craftAssets=assets).second
             val storyFee=spec.story?.let { Prices.at(it.fee,day) } ?: 0
             val cost=raw.cost+storyFee+spec.extraExpense
             if(spec.directStreaming) EmpireSimulationSample(raw.quality,0,0,raw.rights,cost,day,emptyList(),0)

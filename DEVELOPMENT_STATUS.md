@@ -1,3 +1,11 @@
+## 2026-12-17 | Persistent unlimited 3D sandbox campus
+
+- Separate 3D studio builder inside Simulation Mode. All 29 existing interactive craft plots support immediate construction, equipment, five tiers, downgrade and removal with no money or unlock requirement. Build-all presets, activity preview and confirmed clear; assets persist in sandbox-only preferences.
+- Attach a frozen campus snapshot to a movie scenario. Equipped departments use the real in-house crew source and equipment quality bonus; incomplete departments retain external crew. Talent contracts still use the contracted source. Movie results exclude campus acquisition/upkeep; no career state or balance is changed.
+- Saved scenarios preserve campus snapshots with backward-compatible optional JSON; paired comparisons can compare equipped and outsourced studios under matched market conditions.
+- Added engine/codec and Android builder persistence tests. Previous interactive stations commit 121d40e passed Build #210 and Device #139; this checkpoint's CI and visual device review pending.
+- Fixed campus plots, stylized procedural geometry and preview-only activity remain limitations; freely placed buildings, realistic assets, direct equipment operation and continuous unrestricted career gameplay remain pending.
+
 ## 2026-12-17 | Interactive production departments
 
 - Full-screen live production scenes now include 11 orbit/zoom-aligned station markers for script, direction, production coordination, camera, lighting, performers, editing, grading, sound, publicity and distribution. Scrollable station controls are available when markers leave the viewport.

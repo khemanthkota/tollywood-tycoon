@@ -240,3 +240,21 @@ internal fun Save.autoRentCraftAssets(): Save {
     }
     return result
 }
+
+/** Sandboxes edit asset tiers directly, without charging or mutating a career balance. */
+internal fun CraftAssets.sandboxSetTier(role:FilmCraft,kind:CraftAssetKind,tier:CraftCapability?):CraftAssets {
+    if(level(role,kind)==tier)return this
+    val cleared=remove(role,kind)
+    return if(tier==null) cleared else cleared.upgrade(role,kind,tier)
+}
+internal fun sandboxFullCampus(tier:CraftCapability):CraftAssets {
+    var result=CraftAssets()
+    for(role in FilmCraft.entries) for(kind in CraftAssetKind.entries)
+        result=result.sandboxSetTier(role,kind,tier)
+    return result
+}
+internal fun CraftAssets.sandboxReadyRoles():Set<FilmCraft> = FilmCraft.entries.filter {
+    it !in contractedTalentCrafts &&
+    level(it,CraftAssetKind.EQUIPMENT)!=null && level(it,CraftAssetKind.FACILITY)!=null
+}.toSet()
+

@@ -63,4 +63,18 @@ class EmpireSimulationEngineTest {
         assertEquals(spec,decodeSimulationScenario(org.json.JSONObject(spec.encodeScenario().toString())))
         assertEquals(base.copy(story=null,incident=null),decodeSimulationScenario(base.copy(story=null,incident=null).encodeScenario()))
     }
+    @Test fun campusAssetsCanBeEditedAndUsedInMovieRuns() {
+        val full=sandboxFullCampus(CraftCapability.WORLD_CLASS)
+        assertEquals(FilmCraft.entries.size,full.levels.size)
+        assertEquals(FilmCraft.entries.size-contractedTalentCrafts.size,full.sandboxReadyRoles().size)
+        val reduced=full.sandboxSetTier(FilmCraft.EDITING,CraftAssetKind.EQUIPMENT,null)
+        assertNull(reduced.level(FilmCraft.EDITING,CraftAssetKind.EQUIPMENT))
+        assertTrue(FilmCraft.EDITING !in reduced.sandboxReadyRoles())
+        val spec=base.copy(campusAssets=full,availableScreens=0,repetitions=1)
+        assertEquals(spec,decodeSimulationScenario(org.json.JSONObject(spec.encodeScenario().toString())))
+        val plain=EmpireSimulationEngine.run(spec.copy(campusAssets=null)).samples.single()
+        val owned=EmpireSimulationEngine.run(spec).samples.single()
+        assertTrue(owned.cost < plain.cost)
+        assertTrue(owned.quality >= plain.quality)
+    }
 }
