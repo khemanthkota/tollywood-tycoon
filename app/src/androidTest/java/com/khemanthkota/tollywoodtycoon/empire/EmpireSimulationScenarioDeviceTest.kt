@@ -22,9 +22,9 @@ class EmpireSimulationScenarioDeviceTest {
             val created=storage.list().first { it.id !in oldIds }
             assertEquals(created.spec,EmpireSimulationScenarioStore(context).list().first { it.id==created.id }.spec)
             compose.onNodeWithTag("simulation-load").performScrollTo().performClick()
-            compose.onNode(hasText(created.spec.title) and hasClickAction()).performClick()
+            compose.onNodeWithTag("simulation-select-saved-${created.id}").assertIsDisplayed().performClick()
             compose.onNodeWithTag("simulation-baseline").performScrollTo().performClick()
-            compose.onNode(hasText(created.spec.title) and hasClickAction()).performClick()
+            compose.onNodeWithTag("simulation-select-baseline-${created.id}").assertIsDisplayed().performClick()
             compose.onNodeWithTag("simulation-run").performScrollTo().performClick()
             compose.waitUntil(timeoutMillis=60000) {
                 compose.onAllNodesWithTag("simulation-comparison-result").fetchSemanticsNodes().isNotEmpty()

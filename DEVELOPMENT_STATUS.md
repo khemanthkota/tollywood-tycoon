@@ -1,3 +1,8 @@
+## 2026-12-17 | Simulation scenario device-test correction
+
+- Build #208 passed; device tests #137 recorded 42 passes and one failure. The saved-scenario test matched both the editable movie title and a saved-scenario button, so it could not inject a touch.
+- Added stable per-scenario load and baseline selectors keyed by saved ID, and updated the test to use them. No numerical or save-format changes. Regression rerun pending.
+
 ## 2026-12-17 | Saved simulation scenarios and matched comparisons
 
 - Independent sandbox presets persist in dedicated preferences; save, reopen or delete named movie conditions without touching career data.

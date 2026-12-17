@@ -281,7 +281,9 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
                         TextButton(onClick={
                             if(chooseBaseline){baseline=item;notice="Baseline selected"} else restore(item.spec)
                             picker=""
-                        },modifier=Modifier.weight(1f)) {
+                        },modifier=Modifier.weight(1f).testTag(
+                            if(chooseBaseline) "simulation-select-baseline-${item.id}" else "simulation-select-saved-${item.id}"
+                        )) {
                             Column(Modifier.fillMaxWidth()) {
                                 Text(item.spec.title,style=MaterialTheme.typography.titleMedium)
                                 Text("${item.spec.actor.displayName} · ${item.spec.genre.name.lowercase()} · ${empireCalendarDate(item.spec.releaseDay)}",style=MaterialTheme.typography.labelSmall)
