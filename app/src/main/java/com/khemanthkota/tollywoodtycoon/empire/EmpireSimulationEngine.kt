@@ -1,0 +1,115 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import kotlin.math.roundToInt
+
+/** Independent, finite movie experiments. No CareerStore, wallet, bookings, or unlock state. */
+internal data class EmpireSimulationSpec(
+    val title: String,
+    val actor: Talent,
+    val actress: Talent,
+    val director: Director,
+    val genre: Genre,
+    val story: StoryScript?,
+    val targetBudget: Int = 500,
+    val crew: CraftInvestment = CraftInvestment.OUTSOURCED,
+    val releaseDay: Int = 180,
+    val availableScreens: Int = 100,
+    val competitors: Int = 0,
+    val demandPercent: Int = 100,
+    val holiday: Boolean = false,
+    val openingPrice: Price = Price.Standard,
+    val laterPrice: Price = Price.Standard,
+    val reach: Reach = Reach.Maximum,
+    val window: Int = 3,
+    val incident: Response? = null,
+    val extraExpense: Int = 0,
+    val additionalDelay: Int = 0,
+    val rightsFee: Int = 0,
+    val directStreaming: Boolean = false,
+    val seed: Int = 1,
+    val repetitions: Int = 1,
+)
+
+internal data class EmpireSimulationSample(
+    val quality: Int, val gross: Int, val studioShare: Int, val rights: Int,
+    val cost: Int, val releaseDay: Int, val dailyGross: List<Int>, val tickets: Int,
+) {
+    val profit: Long get() = studioShare.toLong() + rights - cost
+}
+
+internal data class EmpireSimulationReport(val spec: EmpireSimulationSpec, val samples: List<EmpireSimulationSample>) {
+    val meanProfit: Long get() = samples.sumOf { it.profit } / samples.size
+    val profitable: Int get() = samples.count { it.profit >= 0 }
+    val withinTarget: Int get() = samples.count { it.cost <= spec.targetBudget }
+}
+
+internal object EmpireSimulationEngine {
+    fun run(spec: EmpireSimulationSpec): EmpireSimulationReport {
+        require(spec.actor.role == LeadRole.ACTOR && spec.actress.role == LeadRole.ACTRESS)
+        require(spec.story == null || spec.story.genre == spec.genre)
+        require(spec.title.isNotBlank() && spec.targetBudget in 0..10_000_000)
+        require(spec.repetitions in 1..50 && spec.releaseDay in 0..36_500)
+        require(spec.availableScreens in 0..100 && spec.competitors in 0..8 && spec.demandPercent in 0..200)
+        require(spec.extraExpense in 0..10_000_000 && spec.rightsFee in 0..10_000_000 && spec.additionalDelay in 0..3650)
+        require(spec.crew == CraftInvestment.FREELANCE || spec.crew == CraftInvestment.OUTSOURCED)
+        val day = spec.releaseDay + spec.additionalDelay + (spec.incident?.delay ?: 0)
+        val base = FilmPlan(spec.title.take(80), spec.genre, spec.actor, spec.director, spec.targetBudget,
+            otherLead=spec.actress,itemizedBudget=true,indexTerms=true,pricing=Prices.basis(day)).scoped(spec.story)
+        // The target is a comparison only. Funding never blocks a simulation; use a safe internal
+        // headroom for the shared engine's bounded Int accounting, not a persistent cash balance.
+        val plan=base.copy(budget=maxOf(spec.targetBudget,base.minimumCost))
+        val choices=FilmCraft.entries.associateWith { role ->
+            if(role in contractedTalentCrafts) CraftInvestment.CONTRACTED_TALENT else spec.crew
+        }
+        val rivals=List(spec.competitors) { i ->
+            AnnouncedRelease("sandbox-$i","Rival ${i+1}",day,"Telugu",70,8)
+        }
+        val calendar=ReleaseMarketCalendar(
+            holidays=if(spec.holiday) List(3) { MarketHoliday(day+it,"Scenario festival","Telugu",.55) } else emptyList(),
+            releases=rivals,startWeekday=3)
+        fun forecast(date:Int)=calendar.forecast(date,"Telugu",plan.castAppeal,spec.availableScreens,genre=spec.genre)
+        val market=forecast(day)
+        val rights=if(spec.rightsFee>0 || spec.directStreaming)
+            RightsBook().accept(RightsOffer("Scenario streaming deal",RightsCategory.OTT,spec.rightsFee,
+                directStreaming=spec.directStreaming)) else RightsBook()
+        val samples=List(spec.repetitions) { index ->
+            val seed=spec.seed+index*104729
+            val career=Career(cash=100_000_000,completed=maxOf(15,spec.actor.requiredFilms,spec.actress.requiredFilms,spec.director.requiredFilms),
+                seed=seed,rivals=emptyList())
+            val started=EmpireEngine.start(career,plan,script=spec.story,
+                originalPremise=if(spec.story==null) spec.title.take(80) else null).copy(event=spec.incident!=null)
+            val quoteMarket=CraftQuoteMarket.forProduction(day,started)
+            val fees=choices.filterKeys { it !in contractedTalentCrafts }.mapValues { (role,source) ->
+                // No vendor-availability checks: use the engine's indicative rates.
+                quoteMarket.fee(role,source)
+            }
+            val movie=started.copy(craftFees=fees)
+            val raw=EmpireEngine.finishWithRights(career,movie,spec.incident,choices,rights,market).second
+            val storyFee=spec.story?.let { Prices.at(it.fee,day) } ?: 0
+            val cost=raw.cost+storyFee+spec.extraExpense
+            if(spec.directStreaming) EmpireSimulationSample(raw.quality,0,0,raw.rights,cost,day,emptyList(),0)
+            else {
+                val picture=raw.picture()
+                val rng=kotlin.random.Random(seed xor 0x5A17)
+                val review=(picture.q+rng.nextInt(-20,21)+rng.nextInt(-20,21)).coerceIn(0,100)
+                var track=Track(Rollout(spec.openingPrice,spec.laterPrice,spec.window,spec.reach),picture.runtime,review=review)
+                val gross=mutableListOf<Int>()
+                var tickets=0
+                repeat(ExhibitionRun.DURATION) { age ->
+                    val date=day+age
+                    val f=forecast(date)
+                    val pressure=f.demandMultiplier*spec.demandPercent/100.0/(1+f.rivals.sumOf { it.appeal/100.0 }*.35)
+                    val book=Circuit.play(date,f.availableScreens,f.holidays.isNotEmpty(),
+                        mapOf(0 to Order(picture.copy(review=review),track,pressure)),rate=Prices.rate).getValue(0)
+                    val previous=(track.paid/100000.0).roundToInt()
+                    track=book.next()
+                    gross+=(track.paid/100000.0).roundToInt()-previous
+                    tickets+=book.sold
+                }
+                EmpireSimulationSample(raw.quality,(track.paid/100000.0).roundToInt(),
+                    (track.net/100000.0).roundToInt(),raw.rights,cost,day,gross,tickets)
+            }
+        }
+        return EmpireSimulationReport(spec,samples)
+    }
+}

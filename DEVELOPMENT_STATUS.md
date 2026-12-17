@@ -1,3 +1,11 @@
+## 2026-12-17 | Cinema Empire Simulation Mode (first sandbox checkpoint)
+
+- Separate entry on the career menu; no CareerStore writes, career unlocks, casting availability, cash balance, story-market rotation, or booking restrictions. All packaged actors, actresses, directors and story entries searchable.
+- Uses existing FilmPlan, production quality engine and 28-day Circuit admissions/revenue model in isolated experiments, with indicative crew rates, indexed story acquisition cost, and explicit optional guaranteed streaming rights.
+- Adjustable release date, screens, competitor releases, audience demand, festival, opening/later ticket prices, opening window, reach, forced incident response, extra expense and delay, seed, and 1/10/50 repetitions. Budget is a benchmark only. Reports profit, total cost, studio receipts, quality, admissions, daily collections and profit range.
+- Pending: build, deterministic sandbox tests, full device regression and phone visual review. This is a standalone film experiment, not yet unrestricted persistent campus/career gameplay. Supporting-cast/asset scenario controls, multi-film comparison and saved scenarios remain future work. No normal economy or saved-career schema changes; no publish.
+- Previous production-stage commit a6967fd passed Android build #206 and device tests #135.
+
 ## 2026-12-17 | Interactive production stage and financial presentation
 
 - Converted the production set inspector to full-screen interactive orbit/zoom; added richer planning and editing rooms, shooting equipment and theatre staging using real projected geometry. Illustrative scenery is not new studio inventory.

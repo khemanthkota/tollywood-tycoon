@@ -36,6 +36,7 @@ import com.khemanthkota.tollywoodtycoon.ui.theme.CinemaPalette
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import java.util.UUID
 import kotlin.random.Random
@@ -92,6 +93,7 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var setup by rememberSaveable { mutableStateOf(false) }
     var slots by remember { mutableStateOf(storage.list()) }
     var creating by rememberSaveable { mutableStateOf(false) }
+    var simulation by rememberSaveable { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf<CareerConfirmation?>(null) }
     var error by remember { mutableStateOf("") }
     fun open(slot: CareerSlot, fresh: Boolean = false) {
@@ -102,6 +104,10 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
         key(id) {
             EmpireCareerGame(onBack = { active = null; slots = storage.list() }, modifier, id, setup, onGames = onBack)
         }
+        return
+    }
+    if(simulation) {
+        EmpireSimulationMode(onBack={simulation=false},modifier=modifier)
         return
     }
     BackHandler(onBack = onBack)
@@ -132,6 +138,10 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBE550E), contentColor = Color.White),
                 shape = RoundedCornerShape(14.dp)) {
                 Text("Start new career", style = MaterialTheme.typography.titleMedium)
+            }
+            OutlinedButton(onClick={simulation=true},modifier=Modifier.fillMaxWidth().testTag("open-simulation-mode"),
+                shape=RoundedCornerShape(14.dp)) {
+                Text("Simulation Mode · Unlimited funds",style=MaterialTheme.typography.titleMedium)
             }
             if (slots.isEmpty()) Text("Your saved studios will appear here.", color = CinemaPalette.Muted)
             slots.forEach { slot ->
