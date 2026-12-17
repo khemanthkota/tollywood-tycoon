@@ -69,7 +69,8 @@ internal val campusFacilities: List<CampusFacility> = EmpireCampusBuilding.entri
     }
 }
 internal const val CAMPUS_DEFAULT_YAW = .34f
-internal class CampusCamera(val width: Float, val height: Float, val yaw: Float, val zoom: Float) {
+internal class CampusCamera(val width: Float, val height: Float, val yaw: Float, val zoom: Float,
+    private val panX: Float = 0f, private val panY: Float = 0f, private val targetY: Float = 0f) {
     private val c = cos(yaw)
     private val s = sin(yaw)
     // Fit the rotated site at every angle; explicit zoom can intentionally crop it.
@@ -79,7 +80,7 @@ internal class CampusCamera(val width: Float, val height: Float, val yaw: Float,
     fun project(p: CampusPoint): Offset {
         val rx = p.x * c - p.z * s
         val rz = p.x * s + p.z * c
-        return Offset(width / 2 + rx * scale, height * .55f + (rz * .72f - p.y * .69f) * scale)
+        return Offset(width * (.5f+panX) + rx * scale, height * (.55f+panY) + (rz * .72f - (p.y-targetY) * .69f) * scale)
     }
     fun depth(p: CampusPoint): Float = (p.x * s + p.z * c) * .69f + p.y * .72f
 }
@@ -155,10 +156,9 @@ internal fun CampusCamera.pickFacility(point: Offset, assets: CraftAssets): Film
     val surfaces = campusFacilities.flatMap { facility ->
         val level = assets.level(facility.craft,CraftAssetKind.FACILITY)
         val h = facilityHeight(level)
-        val mesh = boxFaces(facility.x,facility.z,1.24f,1.20f,0f,h,Color.White)
-        val roof = if(level != null && facility.district in setOf(EmpireCampusBuilding.SOUNDSTAGE, EmpireCampusBuilding.CAMERA))
-            gabledRoof(facility.x,facility.z,h,Color.White) else emptyList()
-        (mesh+roof).map { face -> Triple(facility,face.vertices,face.vertices.map(::depth).average()) }
+        val mesh = if(level == null) boxFaces(facility.x,facility.z,1.24f,1.20f,0f,h,Color.White)
+            else facilityMesh(facility,level)
+        mesh.map { face -> Triple(facility,face.vertices,face.vertices.map(::depth).average()) }
     }
     return surfaces.sortedByDescending { it.third }.firstOrNull { (_,vertices,_) ->
         insidePolygon(point,vertices.map(::project))
@@ -184,6 +184,81 @@ private fun gabledRoof(x: Float,z: Float,h: Float,color: Color): List<CampusFace
         CampusFace(listOf(a,e,f,d),shade(color,.88f),CampusMaterial.ROOF),
         CampusFace(listOf(e,b,c,f),shade(color,1.10f),CampusMaterial.ROOF))
 }
+/** District-specific architectural meshes, shared by campus, picking and inspection previews. */
+private fun facilityMesh(f: CampusFacility, level: CraftCapability): List<CampusFace> = buildList {
+    val x=f.x; val z=f.z; val h=facilityHeight(level)
+    val base=districtColor(f.district); val glass=Color(0xFF77BBD3); val dark=Color(0xFF304252)
+    fun part(dx:Float,dz:Float,w:Float,d:Float,y0:Float,y1:Float,col:Color,
+        wall:CampusMaterial?=null,top:CampusMaterial?=null) {
+        addAll(boxFaces(x+dx,z+dz,w,d,y0,y1,col,wall,top))
+    }
+    fun glassFront(dx:Float,w:Float,y0:Float,y1:Float) = part(dx,.547f,w,.027f,y0,y1,glass)
+    fun door(w:Float=.28f) = part(0f,.559f,w,.032f,.04f,minOf(h*.75f,.55f),dark)
+    fun ledge(y:Float) = part(0f,0f,1.18f,1.14f,y,y+.04f,shade(base,.70f))
+    fun column(dx:Float) = part(dx,.56f,.09f,.10f,.03f,h,Color(0xFFE3CB9A))
+    part(0f,0f,1.16f,1.13f,0f,.09f,Color(0xFF9F998B))
+    part(0f,0f,1.10f,1.08f,.09f,h,base,CampusMaterial.WALL)
+    when(f.district) {
+        EmpireCampusBuilding.SOUNDSTAGE -> {
+            addAll(gabledRoof(x,z,h,shade(base,.76f)))
+            part(0f,.558f,.74f,.026f,.10f,h*.77f,dark)
+            for(i in 1..5) part(0f,.57f,.71f,.012f,.10f+i*(h*.60f/6),.115f+i*(h*.60f/6),Color(0xFF9AA4AA))
+            column(-.47f);column(.47f)
+            part(-.37f,-.555f,.22f,.035f,h*.42f,h*.72f,glass)
+        }
+        EmpireCampusBuilding.CAMERA -> {
+            ledge(h);part(0f,0f,1.12f,1.10f,h+.04f,h+.12f,shade(base,.75f),top=CampusMaterial.ROOF)
+            for(dx in listOf(-.33f,.33f)) {
+                glassFront(dx,.24f,h*.4f,h*.82f)
+                part(dx,-.13f,.29f,.43f,h+.12f,h+.18f,glass)
+            }
+            door();part(0f,.60f,.64f,.22f,h*.80f,h*.80f+.06f,Color(0xFFC6D5DA))
+        }
+        EmpireCampusBuilding.SOUND -> {
+            ledge(h);part(0f,0f,1.12f,1.10f,h+.04f,h+.11f,shade(base,.67f),top=CampusMaterial.ROOF)
+            part(0f,-.20f,.70f,.62f,h+.11f,h+.30f,shade(base,.90f))
+            for(dx in listOf(-.38f,.38f)) part(dx,.556f,.19f,.035f,.18f,h*.84f,dark)
+            door();part(0f,.575f,.48f,.12f,h*.75f,h*.75f+.08f,Color(0xFFC3B2D3))
+            for(dx in listOf(-.27f,.27f)) part(dx,-.20f,.10f,.33f,h+.30f,h+.36f,Color(0xFFBDB9CC))
+        }
+        EmpireCampusBuilding.OFFICE -> {
+            ledge(h);part(0f,-.06f,.78f,.76f,h+.04f,h+.20f,shade(base,1.08f),CampusMaterial.WALL,CampusMaterial.ROOF)
+            for(dx in listOf(-.36f,0f,.36f)) {
+                glassFront(dx,.22f,h*.55f,h*.85f)
+                if(level.ordinal>=1) glassFront(dx,.22f,.15f,h*.40f)
+            }
+            door();column(-.26f);column(.26f)
+            part(0f,.61f,.65f,.23f,h*.53f,h*.53f+.05f,Color(0xFFE5CE9B))
+        }
+        EmpireCampusBuilding.COSTUME -> {
+            ledge(h);part(0f,0f,1.16f,1.14f,h+.04f,h+.10f,shade(base,.85f),top=CampusMaterial.ROOF)
+            for(dx in listOf(-.34f,.34f)) glassFront(dx,.28f,.17f,h*.72f)
+            door();for(i in 0..5) part(-.45f+i*.18f,.62f,.18f,.20f,h*.75f,h*.75f+.065f,
+                if(i%2==0)Color(0xFFF5D6C5) else shade(base,.75f))
+        }
+        EmpireCampusBuilding.EDITING -> {
+            ledge(h);part(0f,0f,1.14f,1.10f,h+.04f,h+.095f,shade(base,.65f),top=CampusMaterial.ROOF)
+            glassFront(0f,.90f,h*.45f,h*.84f)
+            for(dx in listOf(-.29f,0f,.29f)) part(dx,.57f,.028f,.018f,h*.45f,h*.84f,dark)
+            door()
+            for(dx in listOf(-.28f,.28f)) part(dx,-.19f,.23f,.31f,h+.10f,h+.26f,Color(0xFFBAC7C9))
+        }
+        EmpireCampusBuilding.RELEASE -> {
+            ledge(h);part(0f,0f,1.13f,1.11f,h+.04f,h+.10f,shade(base,.78f),top=CampusMaterial.ROOF)
+            part(0f,.57f,.94f,.05f,h*.68f,h*.94f,Color(0xFF683B49))
+            part(0f,.65f,.94f,.25f,h*.62f,h*.69f,Color(0xFFD8A74F))
+            for(dx in listOf(-.38f,.38f)) glassFront(dx,.17f,.13f,h*.57f)
+            door(.35f)
+            for(i in 0..5) part(-.42f+i*.168f,.78f,.055f,.03f,h*.63f,h*.68f,Color(0xFFFFDF8A))
+        }
+    }
+    // Upgrades visibly add roof plant and ventilation capacity without changing the economics.
+    if(level.ordinal>=2 && f.district!=EmpireCampusBuilding.SOUNDSTAGE) {
+        part(.34f,.20f,.21f,.28f,h+.15f,h+.36f,Color(0xFFB3C5CA))
+        for(i in 0..2) part(.34f,.35f,.17f,.018f,h+.18f+i*.05f,h+.20f+i*.05f,dark)
+    }
+    if(level.ordinal==4) part(-.33f,-.27f,.045f,.045f,h+.19f,h+.63f,Color(0xFFB7C9D1))
+}
 private fun palmFaces(x:Float,z:Float): List<CampusFace> {
     val trunk=boxFaces(x,z,.09f,.09f,0f,.82f,Color(0xFF8D6743))
     val crown= (0 until 8).map { i ->
@@ -194,6 +269,61 @@ private fun palmFaces(x:Float,z:Float): List<CampusFace> {
         CampusFace(listOf(CampusPoint(x,.85f,z),left,tip,right),if(i%2==0)Color(0xFF4B8F39) else Color(0xFF307349))
     }
     return trunk+crown
+}
+private fun limb(a:CampusPoint,b:CampusPoint,r:Float,color:Color): List<CampusFace> {
+    // Five-sided tapered rod oriented along a real joint-to-joint vector.
+    val dx=b.x-a.x;val dy=b.y-a.y;val dz=b.z-a.z
+    val length=sqrt(dx*dx+dy*dy+dz*dz).coerceAtLeast(.0001f)
+    val ux=dx/length;val uy=dy/length;val uz=dz/length
+    val ax=if(abs(uy)<.9f) 0f else 1f;val ay=if(abs(uy)<.9f) 1f else 0f
+    val cx=uy*0f-uz*ay;val cy=uz*ax-ux*0f;val cz=ux*ay-uy*ax
+    val norm=sqrt(cx*cx+cy*cy+cz*cz).coerceAtLeast(.0001f)
+    val vx=cx/norm;val vy=cy/norm;val vz=cz/norm
+    val wx=uy*vz-uz*vy;val wy=uz*vx-ux*vz;val wz=ux*vy-uy*vx
+    fun ring(p:CampusPoint,rad:Float)= (0 until 5).map { i ->
+        val angle=i*2f*PI.toFloat()/5f
+        CampusPoint(p.x+rad*(vx*cos(angle)+wx*sin(angle)),p.y+rad*(vy*cos(angle)+wy*sin(angle)),p.z+rad*(vz*cos(angle)+wz*sin(angle)))
+    }
+    val first=ring(a,r);val second=ring(b,r*.86f)
+    return (0 until 5).map { i -> val j=(i+1)%5
+        CampusFace(listOf(first[i],first[j],second[j],second[i]),shade(color,.72f+i*.075f))
+    }+CampusFace(second,color)
+}
+private fun crewMesh(x:Float,z:Float,phase:Float,craft:FilmCraft): List<CampusFace> = buildList {
+    val wave=sin(phase*2f*PI.toFloat()*4f)*.09f
+    val skin=Color(0xFFC98F62)
+    val shirt=when(craft.stage) {
+        CraftStage.PRE_PRODUCTION -> Color(0xFFDBDEE4)
+        CraftStage.SHOOTING -> Color(0xFFF4C15D)
+        CraftStage.POST_PRODUCTION -> Color(0xFF62B8CE)
+        CraftStage.RELEASE -> Color(0xFFD88BA8)
+    }
+    val trousers=Color(0xFF34445E)
+    for(side in listOf(-1f,1f)) {
+        val hip=CampusPoint(x+side*.045f,.23f,z)
+        val knee=CampusPoint(x+side*.049f,.12f,z+side*wave*.6f)
+        val foot=CampusPoint(x+side*.052f,.025f,z+side*wave)
+        addAll(limb(hip,knee,.036f,trousers));addAll(limb(knee,foot,.032f,trousers))
+        addAll(boxFaces(foot.x,foot.z,.07f,.10f,0f,.035f,Color(0xFF2B303A)))
+        val shoulder=CampusPoint(x+side*.088f,.39f,z)
+        val elbow=CampusPoint(x+side*.11f,.30f,z-side*wave*.5f)
+        val hand=CampusPoint(x+side*.10f,.23f,z-side*wave)
+        addAll(limb(shoulder,elbow,.032f,shirt));addAll(limb(elbow,hand,.025f,skin))
+    }
+    addAll(boxFaces(x,z,.15f,.105f,.225f,.40f,shirt))
+    addAll(limb(CampusPoint(x,.40f,z),CampusPoint(x,.445f,z),.026f,skin))
+    addAll(limb(CampusPoint(x,.44f,z),CampusPoint(x,.52f,z),.057f,skin))
+    addAll(limb(CampusPoint(x,.515f,z),CampusPoint(x,.542f,z),.061f,Color(0xFF352D2A)))
+}
+private fun cameraRig(x:Float,z:Float): List<CampusFace> = buildList {
+    val dark=Color(0xFF2C3644)
+    for(i in 0..2) {
+        val a=i*2f*PI.toFloat()/3f
+        addAll(limb(CampusPoint(x+cos(a)*.15f,.015f,z+sin(a)*.15f),CampusPoint(x,.43f,z),.018f,dark))
+    }
+    addAll(boxFaces(x,z,.24f,.17f,.43f,.60f,dark))
+    addAll(limb(CampusPoint(x,.515f,z+.07f),CampusPoint(x,.515f,z+.21f),.065f,Color(0xFF161F2D)))
+    addAll(boxFaces(x-.12f,z,.07f,.16f,.47f,.59f,Color(0xFF749CA4)))
 }
 private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, active: Set<FilmCraft>, motion: Float,
     materials: CampusMaterials?) {
@@ -247,24 +377,7 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
                 faces += boxFaces(f.x+dx,f.z+dz,.09f,.09f,.12f,.28f,color)
             faces += boxFaces(f.x,f.z,.16f,.16f,.12f,.40f,color)
         } else {
-            faces += boxFaces(f.x,f.z,1.12f,1.08f,0f,h,color,CampusMaterial.WALL)
-            val stageRoof = f.district == EmpireCampusBuilding.SOUNDSTAGE || f.district == EmpireCampusBuilding.CAMERA
-            if (stageRoof) faces += gabledRoof(f.x,f.z,h,shade(color,.80f))
-            else {
-                faces += boxFaces(f.x,f.z,1.20f,1.16f,h,h+.12f,shade(color,.72f),top=CampusMaterial.ROOF)
-                faces += boxFaces(f.x,f.z,.38f,.33f,h+.12f,h+.23f,Color(0xFFD9D9D0))
-            }
-            // Entrance and side windows are geometry on the actual facility walls.
-            faces += boxFaces(f.x,f.z+.55f,.35f,.025f,.04f,minOf(h*.75f,.55f),Color(0xFF3D4B5C))
-            faces += boxFaces(f.x-.56f,f.z,.025f,.37f,h*.43f,h*.77f,Color(0xFFA8DEE4))
-            if (stageRoof) {
-                // Wide studio roller door and trim.
-                faces += boxFaces(f.x,f.z+.565f,.72f,.022f,.04f,minOf(h*.83f,.64f),Color(0xFF394C59))
-                for(i in 1..3) faces += boxFaces(f.x,f.z+.58f,.70f,.018f,i*.13f,i*.13f+.02f,Color(0xFF9AA4AA))
-            } else {
-                for (dx in listOf(-.37f,.37f)) faces += boxFaces(f.x+dx,f.z+.56f,.18f,.02f,h*.45f,h*.76f,Color(0xFF8CC5D9))
-            }
-            if (level.ordinal >= 2 && !stageRoof) faces += boxFaces(f.x+.28f,f.z,.21f,.35f,h+.12f,h+.43f,Color(0xFF88C9D8))
+            faces += facilityMesh(f,level)
         }
     }
     // Small trees, road lamps and moving crew silhouettes give readable spatial scale.
@@ -287,20 +400,52 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
         val t = (motion + index * .19f) % 1f
         val x = f.x - .46f + t * .92f
         val z = f.z + .72f
-        val stride=sin(t*PI.toFloat()*8f)*.06f
-        faces += boxFaces(x-.042f,z+stride,.065f,.08f,0f,.17f,Color(0xFF39435C))
-        faces += boxFaces(x+.042f,z-stride,.065f,.08f,0f,.17f,Color(0xFF39435C))
-        faces += boxFaces(x,z,.18f,.12f,.17f,.38f,Color(0xFFF5D26F))
-        faces += boxFaces(x,z,.12f,.12f,.38f,.49f,Color(0xFFEAC1A2))
-        if (f.craft.stage == CraftStage.SHOOTING) {
-            faces += boxFaces(f.x+.48f,f.z+.70f,.10f,.10f,0f,.43f,Color(0xFF2B3642))
-            faces += boxFaces(f.x+.48f,f.z+.70f,.27f,.19f,.43f,.61f,Color(0xFF28343E))
-        }
+        faces += crewMesh(x,z,t,f.craft)
+        if(f.craft.stage==CraftStage.SHOOTING) faces += cameraRig(f.x+.48f,f.z+.70f)
     }
     faces.sortedBy { face -> face.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
     for(f in campusFacilities.filter { it.craft in active }) {
         val p = camera.project(CampusPoint(f.x,facilityHeight(assets.level(f.craft,CraftAssetKind.FACILITY))+.24f,f.z))
         drawCircle(Color(0xFFF8D66C),radius=3.2.dp.toPx(),center=p)
+    }
+}
+
+@Composable
+private fun rememberCampusMaterials(): CampusMaterials? {
+    val context = LocalContext.current
+    return remember(context) {
+        BitmapFactory.decodeResource(context.resources,R.drawable.empire_campus_materials,
+            BitmapFactory.Options().apply { inScaled=false })?.let(::CampusMaterials)
+    }
+}
+
+/** Isolated model inspection; unowned facilities show the proposed Basic building, not ownership. */
+@Composable
+internal fun EmpireFacilityModelPreview(craft: FilmCraft, ownedLevel: CraftCapability?) {
+    val district=EmpireCampusBuilding.entries.first { craft in it.crafts }
+    val materials=rememberCampusMaterials()
+    val plannedLevel=ownedLevel ?: CraftCapability.BASIC
+    val f=CampusFacility(craft,district,0f,0f)
+    val mesh=remember(craft,plannedLevel) { facilityMesh(f,plannedLevel) }
+    var yaw by remember(craft) { mutableFloatStateOf(.60f) }
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+        Box(Modifier.fillMaxWidth().height(152.dp).clip(RoundedCornerShape(12.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF192B44),Color(0xFF3C5960))))) {
+            Canvas(Modifier.matchParentSize().testTag("facility-model-preview").pointerInput(craft) {
+                detectTransformGestures { _,pan,_,rotation -> yaw += pan.x*.012f + rotation*PI.toFloat()/180f }
+            }) {
+                val camera=CampusCamera(size.width,size.height,yaw,7.2f,targetY=facilityHeight(plannedLevel)*.43f)
+                face(camera,listOf(CampusPoint(-.82f,0f,-.82f),CampusPoint(.82f,0f,-.82f),
+                    CampusPoint(.82f,0f,.82f),CampusPoint(-.82f,0f,.82f)),Color(0xFF487557),materials,CampusMaterial.GRASS)
+                mesh.sortedBy { it.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
+            }
+            Text(if(ownedLevel==null) "Planned · Basic" else "${ownedLevel.label} · Owned",
+                color=Color(0xFFFFDC91),style=MaterialTheme.typography.labelMedium,
+                modifier=Modifier.align(Alignment.TopStart).padding(8.dp))
+            TextButton(onClick={yaw += PI.toFloat()/4f},modifier=Modifier.align(Alignment.BottomEnd).testTag("facility-model-rotate")) {
+                Text("Rotate ↷",color=Color(0xFFFFDC91))
+            }
+        }
     }
 }
 
@@ -311,13 +456,12 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     onCraft: (FilmCraft) -> Unit = {}) {
     val shape = RoundedCornerShape(16.dp)
     val gold = Color(0xFFFFCF68)
-    val context = LocalContext.current
-    val materials = remember(context) {
-        BitmapFactory.decodeResource(context.resources,R.drawable.empire_campus_materials,
-            BitmapFactory.Options().apply { inScaled=false })?.let(::CampusMaterials)
-    }
+    val materials = rememberCampusMaterials()
     var yaw by remember { mutableFloatStateOf(CAMPUS_DEFAULT_YAW) }
     var zoom by remember { mutableFloatStateOf(1f) }
+    var panX by remember { mutableFloatStateOf(0f) }
+    var panY by remember { mutableFloatStateOf(0f) }
+    var panMode by remember { mutableStateOf(false) }
     var facilities by remember { mutableStateOf(true) }
     var findFacility by remember { mutableStateOf(false) }
     val motion = if (animateActivity && activeCrafts.isNotEmpty()) {
@@ -336,24 +480,27 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
         }
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.32f).clip(shape).border(2.dp, gold, shape)
             .background(Brush.verticalGradient(listOf(Color(0xFF152C48),Color(0xFF30495B))))) {
-            val camera = CampusCamera(maxWidth.value,maxHeight.value,yaw,zoom)
+            val camera = CampusCamera(maxWidth.value,maxHeight.value,yaw,zoom,panX,panY)
             Canvas(Modifier.matchParentSize()
                 .testTag("campus-3d-map")
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, pinch, rotation ->
-                        yaw = (yaw + pan.x * .007f + rotation * (PI.toFloat()/180f)) % (2f*PI.toFloat())
-                        zoom = (zoom * pinch).coerceIn(.7f,2.5f)
+                        if(panMode) {
+                            panX = (panX+pan.x/size.width.coerceAtLeast(1)).coerceIn(-1f,1f)
+                            panY = (panY+pan.y/size.height.coerceAtLeast(1)).coerceIn(-1f,1f)
+                        } else yaw = (yaw + pan.x * .007f + rotation * (PI.toFloat()/180f)) % (2f*PI.toFloat())
+                        zoom = (zoom * pinch).coerceIn(.7f,3.5f)
                     }
                 }
-                .pointerInput(facilities, yaw, zoom, assets) {
+                .pointerInput(facilities, yaw, zoom, panX, panY, assets) {
                     detectTapGestures { touch ->
                         if (facilities) {
-                            val pixels = CampusCamera(size.width.toFloat(),size.height.toFloat(),yaw,zoom)
+                            val pixels = CampusCamera(size.width.toFloat(),size.height.toFloat(),yaw,zoom,panX,panY)
                             pixels.pickFacility(touch,assets)?.let(onCraft)
                         }
                     }
                 }) {
-                renderCampus(CampusCamera(size.width,size.height,yaw,zoom),assets,activeCrafts,motion,materials)
+                renderCampus(CampusCamera(size.width,size.height,yaw,zoom,panX,panY),assets,activeCrafts,motion,materials)
             }
             if (!facilities) {
                 val chipWidth = minOf(76.dp, maxWidth * .23f)
@@ -378,14 +525,18 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
             TextButton(onClick={yaw -= PI.toFloat()/4f},modifier=Modifier.weight(.75f).testTag("campus-rotate-left"),contentPadding=PaddingValues(4.dp)){Text("↶")}
             TextButton(onClick={yaw += PI.toFloat()/4f},modifier=Modifier.weight(.75f).testTag("campus-rotate-right"),contentPadding=PaddingValues(4.dp)){Text("↷")}
             TextButton(onClick={zoom=(zoom-.25f).coerceAtLeast(.7f)},modifier=Modifier.weight(.75f).testTag("campus-zoom-out"),contentPadding=PaddingValues(2.dp)){Text("−")}
-            TextButton(onClick={zoom=(zoom+.25f).coerceAtMost(2.5f)},modifier=Modifier.weight(.75f).testTag("campus-zoom-in"),contentPadding=PaddingValues(2.dp)){Text("+")}
-            TextButton(onClick={yaw=CAMPUS_DEFAULT_YAW;zoom=1f},modifier=Modifier.weight(1f).testTag("campus-reset"),contentPadding=PaddingValues(4.dp)){Text("Reset")}
+            TextButton(onClick={zoom=(zoom+.25f).coerceAtMost(3.5f)},modifier=Modifier.weight(.75f).testTag("campus-zoom-in"),contentPadding=PaddingValues(2.dp)){Text("+")}
+            TextButton(onClick={yaw=CAMPUS_DEFAULT_YAW;zoom=1f;panX=0f;panY=0f;panMode=false},modifier=Modifier.weight(1f).testTag("campus-reset"),contentPadding=PaddingValues(4.dp)){Text("Reset")}
             TextButton(onClick={facilities=!facilities},modifier=Modifier.weight(1.65f).testTag("campus-toggle-facilities"),contentPadding=PaddingValues(4.dp)){
                 Text(if(facilities) "Districts" else "Facilities")
             }
         }
-        Text(if(facilities) "Tap a plot or building" else subtitle, color=MaterialTheme.colorScheme.onSurfaceVariant,
-            style=MaterialTheme.typography.labelSmall)
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+            Text(if(facilities) "Tap a plot or building" else subtitle,color=MaterialTheme.colorScheme.onSurfaceVariant,
+                style=MaterialTheme.typography.labelSmall)
+            TextButton(onClick={panMode=!panMode},modifier=Modifier.testTag("campus-pan-mode"),
+                contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp)) { Text(if(panMode) "Drag: Pan" else "Drag: Orbit") }
+        }
     }
     if(findFacility) AlertDialog(onDismissRequest={findFacility=false},title={Text("Choose a facility")},text={
         Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState())) {

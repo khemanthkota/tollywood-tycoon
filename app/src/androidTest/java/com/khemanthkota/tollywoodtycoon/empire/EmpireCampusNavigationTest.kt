@@ -1,6 +1,8 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,6 +37,7 @@ class EmpireCampusNavigationTest {
         val original = CampusCamera(360f,240f,0f,1f).project(plot)
         assertNotEquals(original, CampusCamera(360f,240f,1f,1f).project(plot))
         assertNotEquals(original, CampusCamera(360f,240f,0f,1.5f).project(plot))
+        assertNotEquals(original, CampusCamera(360f,240f,0f,1f,.2f,.1f).project(plot))
         assertEquals(FilmCraft.entries.size, campusFacilities.size)
         assertEquals(FilmCraft.entries.toSet(), campusFacilities.map { it.craft }.toSet())
         val camera = CampusCamera(360f,240f,0f,1f)
@@ -53,10 +56,25 @@ class EmpireCampusNavigationTest {
         compose.waitForIdle()
         saveGameplayScreenshot("campus-developed-rotated")
         compose.onNodeWithTag("campus-zoom-in").performClick()
+        compose.onNodeWithTag("campus-pan-mode").performClick()
+        compose.onNodeWithText("Drag: Pan").assertIsDisplayed()
         compose.onNodeWithTag("campus-reset").performClick()
         compose.onNodeWithTag("campus-find-facility").performClick()
         // Casting does not have a permanent specialist role; its facility must still be selectable.
         compose.onNodeWithTag("campus-facility-CASTING").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(FilmCraft.CASTING, selected) }
+    }
+    @Test fun facilityInspectionShowsPlannedAndOwnedModelsAndRotates() {
+        val level = mutableStateOf<CraftCapability?>(null)
+        compose.setContent {
+            MaterialTheme { EmpireFacilityModelPreview(FilmCraft.CINEMATOGRAPHY,level.value) }
+        }
+        compose.onNodeWithTag("facility-model-preview").assertIsDisplayed()
+        compose.onNodeWithText("Planned · Basic").assertIsDisplayed()
+        compose.onNodeWithTag("facility-model-rotate").performClick()
+        compose.runOnIdle { level.value=CraftCapability.WORLD_CLASS }
+        compose.onNodeWithText("World-class · Owned").assertIsDisplayed()
+        compose.waitForIdle()
+        saveGameplayScreenshot("campus-facility-inspection")
     }
 }

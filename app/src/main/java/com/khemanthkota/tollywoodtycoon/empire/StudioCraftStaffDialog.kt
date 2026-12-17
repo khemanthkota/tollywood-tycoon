@@ -56,6 +56,7 @@ internal fun StudioCraftStaffDialog(
         title = { Text(craft?.campusLabel ?: building?.title ?: "Craft ownership and staff") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                craft?.let { EmpireFacilityModelPreview(it,assets.level(it,CraftAssetKind.FACILITY)) }
                 EmpirePanel(accent = EmpireMint) {
                     Text("Craft shopping budget", style = MaterialTheme.typography.labelMedium)
                     Text("₹${availableCash}L", style = MaterialTheme.typography.headlineMedium, color = EmpireMint)
