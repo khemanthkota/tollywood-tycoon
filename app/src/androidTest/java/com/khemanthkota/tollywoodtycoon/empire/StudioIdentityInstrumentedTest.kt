@@ -35,7 +35,7 @@ class StudioIdentityInstrumentedTest {
             compose.onNodeWithText("Ocean").performScrollTo().performClick()
             compose.onNodeWithText("Spotlight").performScrollTo().performClick()
             compose.onNodeWithText("Save identity").performClick()
-            compose.onNodeWithText("Blue Harbor Studios").assertIsDisplayed()
+            compose.onNodeWithText("Blue Harbor Studios").performScrollTo().assertIsDisplayed()
 
             val restored = store.load()
             assertEquals(

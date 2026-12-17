@@ -3,6 +3,9 @@ package com.khemanthkota.tollywoodtycoon.empire
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,7 +31,7 @@ class MarketIntelligenceGameplayTest {
             compose.setContent { EmpireScreen(onBack = {}) }
 
             compose.onNode(hasText("Market") and isSelectable()).performClick()
-            compose.onNodeWithText("Audience trends • 1 Jan 2026").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Audience demand").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Rival studios").performScrollTo().assertIsDisplayed()
 
             compose.onNode(hasText("Produce") and isSelectable()).performClick()
@@ -36,8 +39,10 @@ class MarketIntelligenceGameplayTest {
                 .first { it.genre == Genre.DRAMA }
             compose.onNodeWithText("DRAMA · ${signal.demandAtPremiere}%")
                 .performScrollTo().performClick()
-            compose.onNodeWithText("Today ${signal.demandToday}% of normal • Rival studios focused: ${signal.rivalsFocused}")
-                .performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("genre-demand-today").performScrollTo().assertIsDisplayed()
+            compose.onNode(hasAnyAncestor(hasTestTag("genre-demand-today")) and hasText("${signal.demandToday}%")).assertIsDisplayed()
+            compose.onNodeWithTag("genre-rival-count").assertIsDisplayed()
+            compose.onNode(hasAnyAncestor(hasTestTag("genre-rival-count")) and hasText("${signal.rivalsFocused}")).assertIsDisplayed()
         } finally {
             val editor = prefs.edit()
             if (original == null) editor.remove("career") else editor.putString("career", original)

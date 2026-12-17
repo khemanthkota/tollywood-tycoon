@@ -869,16 +869,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (tab == "Studio") {
             EmpireFilmCityCampus(save.studioIdentity.name, "Tap a building", onBuilding = ::openCampusBuilding)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = ::openCraftStaff, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("All crafts & assets") }
-                TextButton(onClick = { showFinances = true }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Finances") }
-            }
-            Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth(),
+            Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth().testTag("studio-plan-movie"),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF177D42), contentColor = Color.White)) {
                 EmpireCueIcon(EmpireCinematicCue.GREENLIGHT, EmpireCinematicCue.GREENLIGHT.color, Modifier.size(24.dp))
                 Text(if (pending == null && save.slots.movies.isEmpty()) "Plan new movie" else "Start / resume production",
                     modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = ::openCraftStaff, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("All crafts & assets") }
+                TextButton(onClick = { showFinances = true }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Finances") }
             }
             EmpireStudioOverview(save, visibleDeadlines, ::reviewDeadline, { showFinances = true },
                 { tab = "Assets" }, { tab = "Market" })
@@ -1557,8 +1557,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             val signal = genreSignals.first { it.genre == genre }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                EmpireMetric("Demand today", "${signal.demandToday}%", EmpireMint, Modifier.weight(1f))
-                EmpireMetric("Rival studios", "${signal.rivalsFocused}", EmpireLilac, Modifier.weight(1f))
+                EmpireMetric("Demand today", "${signal.demandToday}%", EmpireMint, Modifier.weight(1f).testTag("genre-demand-today"))
+                EmpireMetric("Rival studios", "${signal.rivalsFocused}", EmpireLilac, Modifier.weight(1f).testTag("genre-rival-count"))
             }
             val primaryGenre = StoryGenre.valueOf(genre.name)
             val blend = genrePlan(primaryGenre, secondaryGenres, c.completed, scale)

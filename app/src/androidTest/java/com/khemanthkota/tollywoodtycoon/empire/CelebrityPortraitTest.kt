@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -60,14 +62,13 @@ class CelebrityPortraitTest {
         try {
             assertTrue(store.write(Save(career = Career(seed = 42))))
             compose.setContent { MaterialTheme { EmpireScreen(onBack = {}) } }
-            compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
+            compose.onNodeWithTag("studio-plan-movie").performScrollTo().performClick()
             compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextInput(Talent.ESTABLISHED.displayName)
             compose.onNodeWithContentDescription("Open profile for ${Talent.ESTABLISHED.displayName}").performClick()
             compose.onNodeWithText("Filmography").assertIsDisplayed()
             compose.onNodeWithText("Close").performClick()
-            compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
-            compose.onNodeWithText("Search by name").performTextInput(Talent.SRAVYA_GUMMADI.displayName)
+            compose.onNodeWithText("Search by name").performTextReplacement(Talent.SRAVYA_GUMMADI.displayName)
             compose.onNode(hasAnyAncestor(isDialog()) and hasText("Selected", substring = true)).assertExists()
             assertNull(store.load().pending)
         } finally {

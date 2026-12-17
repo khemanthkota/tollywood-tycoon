@@ -7,6 +7,9 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -25,9 +28,9 @@ import org.junit.runner.RunWith
 class ExpandedRosterGameplayTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun selectSearchResult(name: String) {
-        compose.onNode(hasText(name) and hasClickAction() and !hasSetTextAction() and hasAnyAncestor(isDialog()))
-            .performClick()
+    private fun selectSearchResult(person: Enum<*>) {
+        compose.onNodeWithTag("roster-select-${person.name}")
+            .assertIsDisplayed().assertIsEnabled().performClick()
     }
 
     @Test fun searchesForUnbookedCastAndDirectorBeforeGreenlight() {
@@ -42,7 +45,7 @@ class ExpandedRosterGameplayTest {
             assertTrue(store.write(Save(career = Career(seed = 42), slots = ProductionSlots(listOf(parked)))))
             Log.i("CinemaCastingTest", "Opening production screen")
             compose.setContent { EmpireScreen(onBack = {}) }
-            compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
+            compose.onNodeWithTag("studio-plan-movie").performScrollTo().performClick()
             Log.i("CinemaCastingTest", "Entering story and checking booking block")
             compose.onNodeWithText("Movie title").performScrollTo().performTextReplacement("New film")
             compose.onNodeWithText("Original story").performScrollTo().performClick()
@@ -52,17 +55,17 @@ class ExpandedRosterGameplayTest {
             Log.i("CinemaCastingTest", "Searching actors")
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.VIHAN_RAYAPUDI.displayName)
-            selectSearchResult(Talent.VIHAN_RAYAPUDI.displayName)
+            selectSearchResult(Talent.VIHAN_RAYAPUDI)
 
             Log.i("CinemaCastingTest", "Searching actresses")
             compose.onNodeWithText("Find lead actress").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.KAVYA_PEDDANA.displayName)
-            selectSearchResult(Talent.KAVYA_PEDDANA.displayName)
+            selectSearchResult(Talent.KAVYA_PEDDANA)
 
             Log.i("CinemaCastingTest", "Searching directors")
             compose.onNodeWithText("Find a director").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Director.SUMAN_PATURI.displayName)
-            selectSearchResult(Director.SUMAN_PATURI.displayName)
+            selectSearchResult(Director.SUMAN_PATURI)
             Log.i("CinemaCastingTest", "Greenlighting with all three selections")
             compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("300")
             compose.onNodeWithText("Start Production").performScrollTo().performClick()

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -35,7 +36,7 @@ class CastingProfilesTest {
             assertTrue(CareerStore(context).write(Save(career = Career(seed = 42), relationships = trust)))
             compose.setContent { MaterialTheme { EmpireScreen(onBack = {}) } }
 
-            compose.onNodeWithText("Start / resume production").performScrollTo().performClick()
+            compose.onNodeWithTag("studio-plan-movie").performScrollTo().performClick()
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.NEWCOMER.displayName)
             compose.onNodeWithContentDescription("Open profile for ${Talent.NEWCOMER.displayName}")
@@ -46,6 +47,7 @@ class CastingProfilesTest {
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo,
                     ProgressBarRangeInfo(.62f, 0f..1f)))
             compose.onNodeWithText("Close").performClick()
+            compose.onNodeWithText("Close").performClick() // Returning from the profile restores the picker.
 
             compose.onNodeWithText("Find a director").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Director.DEBUT.displayName)

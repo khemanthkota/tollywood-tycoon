@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -109,7 +110,7 @@ class EmpireGameplayTest {
                 action(label).performScrollTo().performClick()
                 compose.waitForIdle()
             }
-            action("Start / resume production").assertIsDisplayed().performClick()
+            compose.onNodeWithTag("studio-plan-movie").assertIsDisplayed().performClick()
             saveGameplayScreenshot("film-preparation")
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Smoke Test Film")
             compose.onNodeWithText("Start Production").performScrollTo().assertIsNotEnabled()
@@ -200,7 +201,7 @@ class EmpireGameplayTest {
                 compose.onNodeWithText(label).performScrollTo().performClick()
                 compose.waitForIdle()
             }
-            compose.onNodeWithText("Start / resume production").assertIsDisplayed().performClick()
+            compose.onNodeWithTag("studio-plan-movie").assertIsDisplayed().performClick()
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Smoke Test Film")
             compose.onNodeWithText("Start Production").performScrollTo().assertIsNotEnabled()
             tap("Original story")

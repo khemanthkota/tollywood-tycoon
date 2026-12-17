@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -70,6 +72,9 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
             item.profile.name.contains(query.trim(), ignoreCase = true)
     }.sortedWith(compareBy<RosterPickerEntry<T>> { it.requiredFilms > completedFilms || it.bookedTitle != null }
         .thenBy { it.person != recommended })
+    LaunchedEffect(query, role) {
+        if (results.isNotEmpty()) listState.scrollToItem(0)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -134,7 +139,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                                 Button(
                                     onClick = { onSelect(item.person) },
                                     enabled = unlocked && item.bookedTitle == null && !isSelected,
-                                    modifier = Modifier.fillMaxWidth()
+                                    modifier = Modifier.fillMaxWidth().testTag("roster-select-${item.person.name}")
                                 ) { Text(if (isSelected) "Selected" else if (onProfile == null) "View / Select" else "Select") }
                                 if (onProfile != null) TextButton(
                                     onClick = { onProfile(item.profile) },
