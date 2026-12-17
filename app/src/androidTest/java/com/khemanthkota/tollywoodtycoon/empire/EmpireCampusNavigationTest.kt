@@ -59,6 +59,13 @@ class EmpireCampusNavigationTest {
         compose.onNodeWithTag("campus-pan-mode").performClick()
         compose.onNodeWithText("Drag: Pan").assertIsDisplayed()
         compose.onNodeWithTag("campus-reset").performClick()
+        compose.onNodeWithTag("campus-open-fullscreen").performClick()
+        compose.onNodeWithTag("campus-3d-map").assertIsDisplayed()
+        compose.onNodeWithTag("campus-zoom-in").performClick()
+        compose.waitForIdle()
+        saveGameplayScreenshot("campus-fullscreen")
+        compose.onNodeWithTag("campus-close-fullscreen").performClick()
+        compose.onNodeWithTag("campus-3d-map").assertIsDisplayed()
         compose.onNodeWithTag("campus-find-facility").performClick()
         // Casting does not have a permanent specialist role; its facility must still be selectable.
         compose.onNodeWithTag("campus-facility-CASTING").performScrollTo().performClick()

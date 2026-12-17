@@ -1,3 +1,10 @@
+## 2026-12-17 | Cinema Empire campus presentation follow-up
+
+- Career selection now uses the approved film-city concept artwork as a vision of the developed studio; the playable campus keeps real ownership and empty plots.
+- Added an immersive full-screen orbit/pan/zoom mode, larger controls, zoom-dependent facility labels, a searchable craft/district picker, perimeter walls and surrounding landscape. Road layout avoids the center office plots.
+- Existing save format, financial rules and facility purchases untouched. Added full-screen navigation and screenshot coverage to the device test.
+- Pending: GitHub Android build and device tests, visual verification on the user's phone, later higher-detail buildings and production animations. No production publish.
+
 ## 2026-12-12 | Closed Testing 1.2.2 (14)
 
 - Integrated 157a250 on release/closed-testing-1.2.2. Prior release source remains at cinema-bid-1.2.0-closed-testing (5ccc0d8). Keep the installed track until verified. For recovery ship a higher-code compatible fix, never uninstall or clear data.

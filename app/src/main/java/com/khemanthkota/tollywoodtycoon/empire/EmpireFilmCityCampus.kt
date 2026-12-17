@@ -34,6 +34,11 @@ import com.khemanthkota.tollywoodtycoon.R
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -331,14 +336,33 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
     fun ground(x:Float,z:Float,w:Float,d:Float,color:Color,mat:CampusMaterial?=null) = face(camera,
         listOf(CampusPoint(x-w/2,0f,z-d/2),CampusPoint(x+w/2,0f,z-d/2),
             CampusPoint(x+w/2,0f,z+d/2),CampusPoint(x-w/2,0f,z+d/2)),color,materials,mat)
+    // Surrounding countryside and public approach road, so the site is not a floating grass tile.
+    ground(0f,0f,27f,25f,Color(0xFF385948),CampusMaterial.GRASS)
+    ground(0f,0f,18.4f,17.1f,Color(0xFFB1A387))
     ground(0f,0f,17.8f,16.5f,land,CampusMaterial.GRASS)
-    ground(0f,0f,1.15f,16.5f,Color(0xFF4A5665),CampusMaterial.ASPHALT)
-    ground(0f,-2.5f,17.8f,.65f,Color(0xFF4A5665),CampusMaterial.ASPHALT)
-    ground(0f,2.5f,17.8f,.65f,Color(0xFF4A5665),CampusMaterial.ASPHALT)
-    for (i in -10..10) ground(0f,i*.72f,.028f,.30f,Color(0xFFDDC991))
+    ground(0f,10.15f,2.1f,3.8f,Color(0xFF414B55),CampusMaterial.ASPHALT)
+    // The office district occupies the middle; routing the road around it keeps all six plots usable.
+    for(z in listOf(-5.38f,5.38f)){
+        ground(0f,z,1.45f,5.75f,Color(0xFFC3B69C))
+        ground(0f,z,1.15f,5.75f,Color(0xFF4A5665),CampusMaterial.ASPHALT)
+    }
+    for(z in listOf(-2.5f,2.5f)){
+        ground(0f,z,17.8f,.90f,Color(0xFFC3B69C))
+        ground(0f,z,17.8f,.65f,Color(0xFF4A5665),CampusMaterial.ASPHALT)
+    }
+    for (i in -10..10) if(abs(i*.72f)>2.75f) ground(0f,i*.72f,.028f,.30f,Color(0xFFDDC991))
     for (i in -11..11) for(z in listOf(-2.5f,2.5f))
         ground(i*.72f,z,.30f,.028f,Color(0xFFDDC991))
     val faces = mutableListOf<CampusFace>()
+    // Perimeter wall with a real entrance opening, corner posts and exterior planting.
+    val fence=Color(0xFFC9AF80)
+    for(x in listOf(-9f,9f)){
+        faces+=boxFaces(x,0f,.12f,16.7f,0f,.34f,fence,CampusMaterial.WALL)
+        for(z in listOf(-8f,-4f,0f,4f,8f)) faces+=boxFaces(x,z,.24f,.24f,0f,.56f,shade(fence,1.1f))
+    }
+    faces+=boxFaces(0f,-8.36f,18f,.12f,0f,.34f,fence,CampusMaterial.WALL)
+    for(x in listOf(-5.04f,5.04f))faces+=boxFaces(x,8.36f,7.92f,.12f,0f,.34f,fence,CampusMaterial.WALL)
+    for(x in listOf(-11f,11f))for(z in listOf(-8f,-3f,3f,8f))faces+=palmFaces(x,z)
     // Landmark entrance, security posts and a central road; not purchasable craft assets.
     for (x in listOf(-.88f,.88f)) {
         faces += boxFaces(x,7.75f,.45f,.60f,0f,1.65f,Color(0xFFD6B274),CampusMaterial.WALL)
@@ -366,7 +390,6 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
     for (f in campusFacilities) {
         val level = assets.level(f.craft,CraftAssetKind.FACILITY)
         val color = districtColor(f.district)
-        val h = facilityHeight(level)
         ground(f.x,f.z,1.27f,1.25f,Color(0xFFB4A88E))
         // Cast shadows stay attached to world geometry as the camera rotates.
         if(level != null) ground(f.x+.16f,f.z+.12f,1.28f+level.ordinal*.04f,1.20f,Color(0xFF283F37))
@@ -390,7 +413,7 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
     }
     // Studio transport follows the road while an in-house production runs.
     if (active.isNotEmpty()) {
-        val z=-6.5f+13f*motion
+        val z=3.1f+4.2f*motion
         faces += boxFaces(-.29f,z,.39f,.82f,.07f,.32f,Color(0xFFE6DDCF))
         faces += boxFaces(-.29f,z-.20f,.34f,.29f,.32f,.47f,Color(0xFFB9D7E0))
         for(dx in listOf(-.49f,-.09f)) for(dz in listOf(-.24f,.24f))
@@ -708,6 +731,29 @@ internal fun EmpireFacilityModelPreview(craft: FilmCraft, ownedLevel: CraftCapab
     }
 }
 
+private fun DrawScope.drawFacilityLabels(camera: CampusCamera, assets: CraftAssets) {
+    val textPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color=android.graphics.Color.WHITE
+        textSize=11.dp.toPx()
+        typeface=android.graphics.Typeface.DEFAULT_BOLD
+    }
+    val bg=Paint(Paint.ANTI_ALIAS_FLAG).apply { color=0xE6223040.toInt() }
+    val used=mutableListOf<android.graphics.RectF>()
+    val pad=4.dp.toPx()
+    drawIntoCanvas { canvas ->
+        for(f in campusFacilities.sortedByDescending { assets.level(it.craft,CraftAssetKind.FACILITY)!=null }) {
+            val p=camera.project(CampusPoint(f.x,facilityHeight(assets.level(f.craft,CraftAssetKind.FACILITY))+.35f,f.z))
+            val name=f.craft.campusLabel
+            val w=textPaint.measureText(name)+2*pad
+            val r=android.graphics.RectF(p.x-w/2,p.y-textPaint.textSize-2*pad,p.x+w/2,p.y)
+            if(r.left<0 || r.right>size.width || r.top<0 || r.bottom>size.height || used.any { android.graphics.RectF.intersects(it,r) }) continue
+            used.add(r)
+            canvas.nativeCanvas.drawRoundRect(r,5.dp.toPx(),5.dp.toPx(),bg)
+            canvas.nativeCanvas.drawText(name,r.left+pad,r.bottom-pad,textPaint)
+        }
+    }
+}
+
 @Composable
 internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Modifier = Modifier,
     onBuilding: (EmpireCampusBuilding) -> Unit = {}, assets: CraftAssets = CraftAssets(),
@@ -726,24 +772,30 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     var panMode by remember { mutableStateOf(false) }
     var facilities by remember { mutableStateOf(true) }
     var findFacility by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
+    var facilityQuery by remember { mutableStateOf("") }
     val motion = if (animateActivity && activeCrafts.isNotEmpty()) {
         val transition = rememberInfiniteTransition(label = "Campus crew")
         transition.animateFloat(0f,1f,infiniteRepeatable(tween(3200,easing=LinearEasing)),label="Crew walking")
     } else null
     // Read animation in the drawing phase, not the whole screen composition. Limit scene redraws to ~15 fps.
     val crewFrame = remember(motion) { derivedStateOf { ((motion?.value ?: .35f)*48).toInt()/48f } }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    val header: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = gold, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f), maxLines = 1)
-            TextButton(onClick={findFacility=true},modifier=Modifier.testTag("campus-find-facility"),contentPadding=PaddingValues(horizontal=6.dp,vertical=2.dp)) {
+            TextButton(onClick={facilityQuery="";findFacility=true},modifier=Modifier.testTag("campus-find-facility"),contentPadding=PaddingValues(horizontal=6.dp,vertical=2.dp)) {
                 Text("${campusFacilities.count { assets.level(it.craft,CraftAssetKind.FACILITY)!=null }}/${campusFacilities.size} built ▾",
                     color=gold,style=MaterialTheme.typography.labelMedium)
             }
+            TextButton(onClick={expanded=!expanded},modifier=Modifier.testTag(if(expanded) "campus-close-fullscreen" else "campus-open-fullscreen").semantics { contentDescription=if(expanded) "Close full screen" else "Full screen" },contentPadding=PaddingValues(4.dp)) { Text(if(expanded) "Close" else "⛶",color=gold,fontSize=if(expanded) 13.sp else 23.sp) }
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.32f).clip(shape).border(2.dp, gold, shape)
+    }
+    val mapContent: @Composable (Modifier) -> Unit = { mapModifier ->
+        val viewZoom=zoom*(if(expanded) 1.30f else 1f)
+        BoxWithConstraints(mapModifier.clip(shape).border(2.dp, gold, shape)
             .background(Brush.verticalGradient(listOf(Color(0xFF152C48),Color(0xFF30495B))))) {
-            val camera = CampusCamera(maxWidth.value,maxHeight.value,yaw,zoom,panX,panY)
+            val camera = CampusCamera(maxWidth.value,maxHeight.value,yaw,viewZoom,panX,panY)
             Canvas(Modifier.matchParentSize()
                 .testTag("campus-3d-map")
                 .pointerInput(Unit) {
@@ -758,12 +810,13 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                 .pointerInput(facilities, yaw, zoom, panX, panY, assets) {
                     detectTapGestures { touch ->
                         if (facilities) {
-                            val pixels = CampusCamera(size.width.toFloat(),size.height.toFloat(),yaw,zoom,panX,panY)
-                            pixels.pickFacility(touch,assets)?.let(onCraft)
+                            val pixels = CampusCamera(size.width.toFloat(),size.height.toFloat(),yaw,viewZoom,panX,panY)
+                            pixels.pickFacility(touch,assets)?.let { expanded=false; onCraft(it) }
                         }
                     }
                 }) {
-                renderCampus(CampusCamera(size.width,size.height,yaw,zoom,panX,panY),assets,activeCrafts,crewFrame.value,materials,ownedMeshes)
+                renderCampus(CampusCamera(size.width,size.height,yaw,viewZoom,panX,panY),assets,activeCrafts,crewFrame.value,materials,ownedMeshes)
+                if(facilities && viewZoom>=1.5f) drawFacilityLabels(CampusCamera(size.width,size.height,yaw,viewZoom,panX,panY),assets)
             }
             if (!facilities) {
                 val chipWidth = minOf(76.dp, maxWidth * .23f)
@@ -775,7 +828,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                             y = (p.y.dp - chipHeight/2).coerceIn(0.dp,(maxHeight-chipHeight).coerceAtLeast(0.dp)))
                             .size(chipWidth,chipHeight).clip(RoundedCornerShape(8.dp))
                             .background(Color(0xEF252C3F)).border(1.dp,gold,RoundedCornerShape(8.dp))
-                            .clickable { onBuilding(building) }.testTag("campus-${building.name.lowercase()}"),
+                            .clickable { expanded=false; onBuilding(building) }.testTag("campus-${building.name.lowercase()}"),
                             contentAlignment = Alignment.Center) {
                             Text(building.label,color=gold,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.labelSmall,
                                 textAlign=TextAlign.Center,maxLines=1)
@@ -784,29 +837,53 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick={yaw -= PI.toFloat()/4f},modifier=Modifier.weight(.75f).testTag("campus-rotate-left"),contentPadding=PaddingValues(4.dp)){Text("↶")}
-            TextButton(onClick={yaw += PI.toFloat()/4f},modifier=Modifier.weight(.75f).testTag("campus-rotate-right"),contentPadding=PaddingValues(4.dp)){Text("↷")}
-            TextButton(onClick={zoom=(zoom-.25f).coerceAtLeast(.7f)},modifier=Modifier.weight(.75f).testTag("campus-zoom-out"),contentPadding=PaddingValues(2.dp)){Text("−")}
-            TextButton(onClick={zoom=(zoom+.25f).coerceAtMost(3.5f)},modifier=Modifier.weight(.75f).testTag("campus-zoom-in"),contentPadding=PaddingValues(2.dp)){Text("+")}
-            TextButton(onClick={yaw=CAMPUS_DEFAULT_YAW;zoom=1f;panX=0f;panY=0f;panMode=false},modifier=Modifier.weight(1f).testTag("campus-reset"),contentPadding=PaddingValues(4.dp)){Text("Reset")}
-            TextButton(onClick={facilities=!facilities},modifier=Modifier.weight(1.65f).testTag("campus-toggle-facilities"),contentPadding=PaddingValues(4.dp)){
+    }
+    val controls: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically) {
+            TextButton(onClick={yaw -= PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-left"),contentPadding=PaddingValues(4.dp)){Text("↶",fontSize=22.sp)}
+            TextButton(onClick={yaw += PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-right"),contentPadding=PaddingValues(4.dp)){Text("↷",fontSize=22.sp)}
+            TextButton(onClick={zoom=(zoom-.25f).coerceAtLeast(.7f)},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-zoom-out"),contentPadding=PaddingValues(2.dp)){Text("−",fontSize=22.sp)}
+            TextButton(onClick={zoom=(zoom+.25f).coerceAtMost(3.5f)},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-zoom-in"),contentPadding=PaddingValues(2.dp)){Text("+",fontSize=22.sp)}
+            TextButton(onClick={yaw=CAMPUS_DEFAULT_YAW;zoom=1f;panX=0f;panY=0f;panMode=false},modifier=Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-reset"),contentPadding=PaddingValues(4.dp)){Text("Reset")}
+            TextButton(onClick={facilities=!facilities},modifier=Modifier.weight(1.65f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-toggle-facilities"),contentPadding=PaddingValues(4.dp)){
                 Text(if(facilities) "Districts" else "Facilities")
             }
         }
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
             Text(if(facilities) "Tap a plot or building" else subtitle,color=MaterialTheme.colorScheme.onSurfaceVariant,
                 style=MaterialTheme.typography.labelSmall)
-            TextButton(onClick={panMode=!panMode},modifier=Modifier.testTag("campus-pan-mode"),
+            TextButton(onClick={panMode=!panMode},modifier=Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-pan-mode"),
                 contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp)) { Text(if(panMode) "Drag: Pan" else "Drag: Orbit") }
+        }
+
+    }
+    if (!expanded) {
+        Column(modifier.fillMaxWidth(), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            header()
+            mapContent(Modifier.fillMaxWidth().aspectRatio(1.32f))
+            controls()
+        }
+    } else {
+        Spacer(modifier.fillMaxWidth().aspectRatio(1.32f))
+        Dialog(onDismissRequest={expanded=false},properties=DialogProperties(usePlatformDefaultWidth=false)) {
+            Surface(Modifier.fillMaxSize(),color=Color(0xFF142334)) {
+                Column(Modifier.fillMaxSize().padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    header()
+                    mapContent(Modifier.weight(1f).fillMaxWidth())
+                    controls()
+                }
+            }
         }
     }
     if(findFacility) AlertDialog(onDismissRequest={findFacility=false},title={Text("Choose a facility")},text={
-        Column(Modifier.heightIn(max=360.dp).verticalScroll(rememberScrollState())) {
-            for(f in campusFacilities) TextButton(onClick={findFacility=false;onCraft(f.craft)},
+        Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
+          OutlinedTextField(facilityQuery,{facilityQuery=it},label={Text("Find a craft or district")},singleLine=true,modifier=Modifier.fillMaxWidth())
+          Column(Modifier.heightIn(max=320.dp).verticalScroll(rememberScrollState())) {
+            for(f in campusFacilities.filter { it.craft.campusLabel.contains(facilityQuery,true) || it.district.label.contains(facilityQuery,true) }) TextButton(onClick={findFacility=false;expanded=false;onCraft(f.craft)},
                 modifier=Modifier.fillMaxWidth().testTag("campus-facility-${f.craft.name}")){
                 Text("${f.craft.campusLabel} · ${assets.level(f.craft,CraftAssetKind.FACILITY)?.label ?: "Build"}")
             }
         }
+          }
     }, confirmButton={TextButton(onClick={findFacility=false}){Text("Close")}})
 }

@@ -3,7 +3,16 @@ package com.khemanthkota.tollywoodtycoon.empire
 import android.content.Context
 import androidx.core.content.edit
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import com.khemanthkota.tollywoodtycoon.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,7 +113,21 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             TextButton(onClick = onBack) { Text("‹  Games", color = CinemaPalette.Gold) }
-            EmpireFilmCityCampus("CINEMA EMPIRE", "Choose a studio or build one of your own.")
+            Text("CINEMA EMPIRE", color=CinemaPalette.Gold, fontWeight=FontWeight.Black,
+                style=MaterialTheme.typography.headlineMedium)
+            val heroShape=RoundedCornerShape(18.dp)
+            Box(Modifier.fillMaxWidth().aspectRatio(1.18f).clip(heroShape).border(2.dp,CinemaPalette.Gold,heroShape)) {
+                Image(painterResource(R.drawable.film_city_campus),
+                    contentDescription="Concept artwork of a developed film city",
+                    contentScale=ContentScale.Crop,modifier=Modifier.matchParentSize())
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                    listOf(Color.Transparent,Color.Transparent,Color(0xE5191528)))))
+                Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+                    Text("Build your film city",color=Color.White,fontWeight=FontWeight.Bold,
+                        style=MaterialTheme.typography.headlineSmall)
+                    Text("Your future studio",color=CinemaPalette.Gold,style=MaterialTheme.typography.labelMedium)
+                }
+            }
             Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBE550E), contentColor = Color.White),
                 shape = RoundedCornerShape(14.dp)) {
