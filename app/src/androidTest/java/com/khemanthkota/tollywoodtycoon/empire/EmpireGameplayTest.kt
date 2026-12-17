@@ -248,7 +248,7 @@ class EmpireGameplayTest {
             compose.waitForIdle()
             assertNotNull(store.load().releaseDay)
             val beforePark = store.load()
-            tap("Park movie / start another")
+            tap("Park & start new")
             val parked = store.load().slots.movies.single()
             assertEquals(beforePark.stageReadyDay, parked.stageReadyDay)
             assertEquals(beforePark.releaseDay, parked.releaseDay)

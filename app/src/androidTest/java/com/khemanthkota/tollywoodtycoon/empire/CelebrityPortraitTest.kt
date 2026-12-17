@@ -2,9 +2,8 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -69,7 +68,8 @@ class CelebrityPortraitTest {
             compose.onNodeWithText("Filmography").assertIsDisplayed()
             compose.onNodeWithText("Close").performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.SRAVYA_GUMMADI.displayName)
-            compose.onNode(hasAnyAncestor(isDialog()) and hasText("Selected", substring = true)).assertExists()
+            compose.onNodeWithTag("roster-select-${Talent.SRAVYA_GUMMADI.name}")
+                .assertIsDisplayed().assertIsNotEnabled().assertTextEquals("Selected")
             assertNull(store.load().pending)
         } finally {
             val editor = prefs.edit()
