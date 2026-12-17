@@ -8,8 +8,12 @@ class SandboxCampusLayoutTest {
     @Test fun moveToFreeGroundRejectRoadsAndOccupiedSpace() {
         val initial=SandboxCampusLayout()
         val craft=FilmCraft.WRITING
-        val next=initial.move(craft,6.73f,-6.72f)!!
-        assertEquals(SandboxPlot(6.75f,-6.75f),next.plot(craft))
+        // The original test destination was within the camera district's clearance.
+        assertNull("Camera plot clearance must remain protected",initial.move(craft,6.73f,-6.72f))
+        val moved=initial.move(craft,6.02f,-7.23f)
+        assertNotNull("Open ground beyond the camera district should accept a plot",moved)
+        val next=requireNotNull(moved)
+        assertEquals(SandboxPlot(6f,-7.25f),next.plot(craft))
         assertNull(initial.move(craft,0f,5f))
         assertNull(initial.move(craft,6.6f,6.9f))
         assertNull(initial.move(craft,50f,50f))

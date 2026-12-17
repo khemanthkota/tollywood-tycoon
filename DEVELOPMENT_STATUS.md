@@ -1,3 +1,9 @@
+## 2026-12-17 | Sandbox placement test correction
+
+- Device tests #141 passed; build #212 compiled but reported one failed unit test (280/281 passed). The test's intended free ground at (6.75, -6.75) was inside the 1.38-unit clearance of the camera plot at (5.38, -5.4). The placement rejection was correct.
+- Preserved the collision guard and made the rejected coordinate an explicit regression assertion. The successful placement now uses clear ground at (6, -7.25), with explicit non-null diagnostics, quarter-unit snapping and persistence round-trip verification.
+- Verified the two coordinates against the default 29-plot geometry; new GitHub build and device verification pending. No gameplay, economics or career layout changes.
+
 ## 2026-12-17 | Editable 3D sandbox layout
 
 - Sandbox plot management now provides Move / swap: choose a craft plot, tap clear ground to reposition it on a quarter-unit grid, or tap another craft plot to exchange positions. A selected-plot indicator and searchable facility picker work with the existing orbit/zoom view. Clear ground excludes roads, perimeter, entry structures, fountain, landscaping and occupied plots; no money or career unlocks apply.
