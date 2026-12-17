@@ -39,17 +39,19 @@ internal fun StudioCraftStaffDialog(
     firstFilmReserve: Int,
     onLearnCrafts: () -> Unit,
     onSave: (StaffChange) -> Boolean,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    initialBuilding: EmpireCampusBuilding? = null,
 ) {
     var stage by remember { mutableStateOf(CraftStage.PRE_PRODUCTION) }
-    var expandedRole by remember(stage) { mutableStateOf<CraftStaffRole?>(null) }
+    var building by remember(initialBuilding) { mutableStateOf(initialBuilding) }
+    var expandedRole by remember(stage, building) { mutableStateOf<CraftStaffRole?>(null) }
     var sale by remember { mutableStateOf<Pair<FilmCraft, CraftAssetKind>?>(null) }
     var saveError by remember { mutableStateOf(false) }
     fun apply(change: StaffChange) { saveError = !onSave(change) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Craft ownership and staff") },
+        title = { Text(building?.title ?: "Craft ownership and staff") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 EmpirePanel(accent = EmpireMint) {
@@ -60,30 +62,30 @@ internal fun StudioCraftStaffDialog(
                         EmpireMetric("Monthly upkeep", "₹${assets.upkeep}L", EmpireCoral, Modifier.weight(1f))
                     }
                     if (firstFilmReserve > 0) {
-                        Text("Keep ₹${firstFilmReserve}L for your first film, after upcoming studio bills. You can hire outside crews for crafts you don’t own.")
+                        Text("First film reserve · ₹${firstFilmReserve}L", style = MaterialTheme.typography.labelSmall)
                     }
                     if (canChange && availableCash == 0L && assets.liquidationValue > 0) {
                         Text("You can sell unused equipment or facilities to raise cash.")
                     }
                 }
                 TextButton(onClick = onLearnCrafts) { Text("Learn the 24 crafts") }
-                Text("Equipment and facilities are optional. Recruit or contract a specialist to cover a job in-house, or hire an outside crew in Plan film crew.")
+                if (building != null) TextButton(onClick = { building = null }) { Text("View all crafts") }
                 EmpireInfo("What the prices cover", "Each craft starts with a different kit and workspace. A writing workstation and small room need less capital than a cinema camera or set workshop. Recruitment is a one-time hiring cost. Wages and asset upkeep are monthly studio bills.")
                 EmpireInfo("First movie tip", "Choose one job you will use often, like editing. Buy its tools only if you plan to use them again. You can hire other studios for the remaining jobs when you plan your movie.")
                 EmpireInfo("Rent or own?", "Outside quotes in Plan film crew cover the supplier's work for one film. Compare them with the shop price, upkeep and staff pay if you plan to use a craft often. Renting out your own gear pays you once and ties it up for 30 days.")
-                Text("+${staff.potentialQualityBonus} potential quality when assigned", style = MaterialTheme.typography.bodySmall)
+
                 EmpireInfo("Build your studio", "Hire people for the jobs you use often. Buy tools and workspaces to help them do better work. Start with a few crafts and pay other studios for the rest.")
-                Text("Specialists gain experience on each completed film. Wages come from studio payroll.")
+
                 if (!canChange) Text("Finish or cancel current films to change studio resources.")
                 if (saveError) Text("Staff change could not be saved.", color = MaterialTheme.colorScheme.error)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (building == null) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CraftStage.entries.forEach { group ->
                         FilterChip(selected = stage == group, onClick = { stage = group }, label = {
                             Text(group.name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() })
                         })
                     }
                 }
-                CraftStaffRole.entries.filter { it.craft.stage == stage }.forEach { role ->
+                CraftStaffRole.entries.filter { role -> building?.let { role.craft in it.crafts } ?: (role.craft.stage == stage) }.forEach { role ->
                     HorizontalDivider()
                     val employed = staff.specialists[role] != null
                     val contracted = (staff.contractEnds[role] ?: 0) > gameDay

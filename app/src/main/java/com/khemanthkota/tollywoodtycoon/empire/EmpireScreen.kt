@@ -379,6 +379,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var guidedMode by remember(slot) { mutableStateOf(guidancePrefs.getBoolean(slot, save.career.difficulty != EconomicDifficulty.EXPERT)) }
 
     var showCraftStaff by remember { mutableStateOf(false) }
+    var campusBuilding by remember { mutableStateOf<EmpireCampusBuilding?>(null) }
     var showCraftLessons by remember { mutableStateOf(false) }
     fun chooseScript(script: StoryScript) {
         if (save.activeAdaptation(script) != null) return
@@ -402,6 +403,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var clockSpeed by remember { mutableIntStateOf(0) }
     fun openCraftStaff() {
         clockSpeed = 0
+        campusBuilding = null
+        showCraftStaff = true
+    }
+    fun openCampusBuilding(building: EmpireCampusBuilding) {
+        clockSpeed = 0
+        campusBuilding = building
         showCraftStaff = true
     }
     var ottDialogSeed by remember { mutableStateOf<Int?>(null) }
@@ -861,7 +868,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         key(tab) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (tab == "Studio") {
-            EmpireFilmCityCampus(save.studioIdentity.name, "Studio campus")
+            EmpireFilmCityCampus(save.studioIdentity.name, "Tap a building", onBuilding = ::openCampusBuilding)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = ::openCraftStaff, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("All crafts & assets") }
+                TextButton(onClick = { showFinances = true }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Finances") }
+            }
             Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF177D42), contentColor = Color.White)) {
@@ -872,7 +883,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             EmpireStudioOverview(save, visibleDeadlines, ::reviewDeadline, { showFinances = true },
                 { tab = "Assets" }, { tab = "Market" })
         }
-        if (guidedMode && (tab != "Produce" || pending != null)) {
+        if (guidedMode && tab != "Studio" && (tab != "Produce" || pending != null)) {
             EmpirePanel(accent = EmpireMint) {
                 Text("Next step", color = EmpireMint, style = MaterialTheme.typography.titleSmall)
                 Text(beginnerNextAction(tab, save, displayedSpeed, pausedDeadline))
@@ -894,13 +905,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
         }
         if (tab == "Studio") {
-        StudioIdentityHeader(save.studioIdentity)
-        if (pending == null && save.slots.movies.isEmpty()) {
-            OutlinedButton(onClick = ::openCraftStaff, modifier = Modifier.fillMaxWidth()) {
-                Text("Buy or upgrade craft resources")
-            }
-        }
-
         var editIdentity by remember { mutableStateOf(false) }
         OutlinedButton(onClick = { editIdentity = true }) { Text("Edit studio identity") }
         if (editIdentity) {
@@ -966,7 +970,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             save.loans.isEmpty() && save.owned.isEmpty() && save.theaters.isEmpty() &&
             save.contracts.isEmpty() && save.managers.isEmpty() && save.craftStaff.specialists.isEmpty() && save.craftAssets.levels.isEmpty() && save.research.isEmpty()
         Text("Difficulty · ${c.difficulty.playerLabel}")
-        Text(c.difficulty.informationSummary, style = MaterialTheme.typography.bodySmall)
+        EmpireHelpIcon("Economic difficulty", c.difficulty.informationSummary)
         if (save.requiresOwnedCrew) {
             EmpireGameplayAction("Studio setup guide", "Learn which jobs to fund, how to save money for the movie, and how to start your first film.",
                 onClick = { clockSpeed = 0; setupGuide = true })
@@ -1483,12 +1487,24 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 if (save.requiresOwnedCrew) missingCrew.size else 0, FilmCraft.entries.size, estimate.total > baseBudget)
             val scope = rememberCoroutineScope()
             val titleFocus = remember { FocusRequester() }
+            val storyAnchor = remember { BringIntoViewRequester() }
+            val castAnchor = remember { BringIntoViewRequester() }
+            val directorAnchor = remember { BringIntoViewRequester() }
             val budgetAnchor = remember { BringIntoViewRequester() }
             val startAnchor = remember { BringIntoViewRequester() }
-            TextButton(onClick = {
-                guidedMode = !guidedMode
-                guidancePrefs.edit { putBoolean(slot, guidedMode) }
-            }) { Text(if (guidedMode) "Switch to quick management" else "Turn on guided mode") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Film planning", style = MaterialTheme.typography.titleMedium)
+                FilterChip(selected = guidedMode, onClick = {
+                    guidedMode = !guidedMode
+                    guidancePrefs.edit { putBoolean(slot, guidedMode) }
+                }, label = { Text("Guided") })
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Story" to storyAnchor, "Cast" to castAnchor, "Director" to directorAnchor, "Budget" to budgetAnchor, "Start" to startAnchor).forEach { (label, anchor) ->
+                    OutlinedButton(onClick = { scope.launch { anchor.bringIntoView() } }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text(label) }
+                }
+            }
             if (guidedMode) EmpireGuidanceCard(guide) {
                 when (guide.next) {
                     DraftStep.TITLE -> titleFocus.requestFocus()
@@ -1504,8 +1520,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }
             }
             OutlinedTextField(title, { title = it }, label = { Text("Movie title") }, singleLine = true,
-                modifier = Modifier.focusRequester(titleFocus))
-            Text("Story · required", style = MaterialTheme.typography.titleMedium)
+                modifier = Modifier.fillMaxWidth().focusRequester(titleFocus))
+            Text("Story · required", modifier = Modifier.bringIntoViewRequester(storyAnchor), style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selected = originalSelected, onClick = {
                     originalSelected = true
@@ -1525,7 +1541,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 c.difficulty.planningRating(it.scriptQuality)?.let { rating -> Text("Script · $rating") }
             }
             OutlinedButton(onClick = { showScripts = true }) { Text("Browse story rights") }
-            Text("Genre • Audience forecast for ${empireCalendarDate(estimateDay)}")
+            Text("Genre · ${empireCalendarDate(estimateDay)} forecast", style = MaterialTheme.typography.titleSmall)
             val genreSignals = MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 genreSignals.forEach { signal ->
@@ -1540,7 +1556,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }
             }
             val signal = genreSignals.first { it.genre == genre }
-            Text("Today ${signal.demandToday}% of normal • Rival studios focused: ${signal.rivalsFocused}")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                EmpireMetric("Demand today", "${signal.demandToday}%", EmpireMint, Modifier.weight(1f))
+                EmpireMetric("Rival studios", "${signal.rivalsFocused}", EmpireLilac, Modifier.weight(1f))
+            }
             val primaryGenre = StoryGenre.valueOf(genre.name)
             val blend = genrePlan(primaryGenre, secondaryGenres, c.completed, scale)
             val extras = blend?.genres.orEmpty().drop(1)
@@ -1574,7 +1593,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }
             }
             val leadQuoteFor: (Talent) -> Int = { save.marketCost(save.leadRemuneration(it).total,save.gameDay) }
-            Text("Lead actor")
+            Text("Lead actor", modifier = Modifier.bringIntoViewRequester(castAnchor), style = MaterialTheme.typography.titleMedium)
             EmpireCastingCards(castRoster.filter { it.role == LeadRole.ACTOR }, cast, Talent::profile, ::selectLead,
                 Modifier.testTag("lead-cast-roster"), save.slots::bookedProduction, save.gameDay, leadQuoteFor) { selectedCelebrity = it }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1630,7 +1649,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     ) else Text("Screen test and rehearsal booked in the estimate.")
                 }
             }
-            Text("Director")
+            Text("Director", modifier = Modifier.bringIntoViewRequester(directorAnchor), style = MaterialTheme.typography.titleMedium)
             EmpireCastingCards(directorRoster, director, Director::profile, { director = it },
                 booking = save.slots::bookedProduction, gameDay = save.gameDay,
                 quoteFor = creativeControl::directorFee) { selectedCelebrity = it }
@@ -2252,7 +2271,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         true
                     }
                 },
-                onDismiss = { showCraftStaff = false }
+                onDismiss = { showCraftStaff = false; campusBuilding = null },
+                initialBuilding = campusBuilding,
             )
         }
         if (tab == "Career" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing studio finances or staff.") }

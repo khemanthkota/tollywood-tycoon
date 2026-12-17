@@ -38,7 +38,6 @@ internal fun EmpireStudioOverview(
                 EmpireMetric("Parked", "${save.slots.movies.size}", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
             }
             HorizontalDivider()
-            Text("Active production", style = MaterialTheme.typography.labelMedium)
             Text(active?.plan?.title ?: "No active film", style = MaterialTheme.typography.titleMedium)
             if (active != null) {
                 val stage = save.stage.coerceIn(0, 3)
@@ -65,7 +64,6 @@ internal fun EmpireStudioOverview(
             }
             payment?.let { Text("Next receipt · ₹${it.amount}L from ${it.buyer} · ${empireCalendarDate(it.dueDay)}") }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onFinances, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Finances") }
                 TextButton(onClick = onMarket, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Market") }
                 TextButton(onClick = onAssets, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Assets") }
                 TextButton(onClick = { expanded = !expanded }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (expanded) "Less" else "Details") }
