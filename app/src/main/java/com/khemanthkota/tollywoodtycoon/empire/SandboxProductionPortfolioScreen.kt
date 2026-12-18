@@ -44,7 +44,7 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
     LaunchedEffect(running,portfolio,speed) {
         if(running && portfolio.readyCount>0){
             delay(850L/speed)
-            val next=portfolio.tickReady()
+            val next=if(portfolio.calendarEnabled&&schedule.advancing.isEmpty()&&portfolio.nextCalendarEvent!=null)portfolio.jumpToNextEvent() else portfolio.tickReady()
             if(persist(next)&&next.readyCount==0)running=false
         }else if(running)running=false
     }
@@ -63,7 +63,10 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
             Spacer(Modifier.weight(1f));TextButton(enabled=!running&&!settling,onClick={editingLimits=true},modifier=Modifier.testTag("sandbox-resource-limits")){Text("Resources")}
             Text("₹ ∞",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
         }
-        Text("Studio productions",style=MaterialTheme.typography.headlineSmall,color=CinemaPalette.Gold)
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Text("Studio productions",style=MaterialTheme.typography.headlineSmall,color=CinemaPalette.Gold,modifier=Modifier.weight(1f))
+            if(portfolio.calendarEnabled)Text(empireCalendarDate(portfolio.studioDay),color=EmpireMint,modifier=Modifier.testTag("sandbox-studio-date"))
+        }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             EmpireMetric("In progress","${portfolio.projects.size-portfolio.finishedCount}",CinemaPalette.Gold,Modifier.weight(1f))
             EmpireMetric("Completed","${portfolio.finishedCount}",EmpireMint,Modifier.weight(1f))
@@ -72,9 +75,14 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
             Button(onClick={running=!running},enabled=!settling&&(running||portfolio.readyCount>0),
                 modifier=Modifier.weight(1f).testTag("sandbox-portfolio-play")) {Text(if(running)"Pause all" else "Run ready films")}
             OutlinedButton(onClick={speed=if(speed==1)5 else 1},modifier=Modifier.testTag("sandbox-portfolio-speed")){Text("${speed}×")}
-            OutlinedButton(onClick={persist(portfolio.tickReady())},enabled=!settling&&!running&&portfolio.readyCount>0,modifier=Modifier.testTag("sandbox-portfolio-step")){Text("Step all")}
+            OutlinedButton(onClick={persist(portfolio.tickReady())},enabled=!settling&&!running&&(portfolio.readyCount>0||portfolio.calendarEnabled),modifier=Modifier.testTag("sandbox-portfolio-step")){Text(if(portfolio.calendarEnabled)"Step day" else "Step all")}
         }
         Text("${schedule.advancing.size} ready · ${portfolio.waitingCount} decisions"+if(schedule.blocked.isNotEmpty())" · ${schedule.blocked.size} queued" else "",modifier=Modifier.testTag("sandbox-portfolio-status"))
+        if(portfolio.calendarEnabled&&schedule.advancing.isEmpty()&&portfolio.nextCalendarEvent!=null){
+            OutlinedButton(enabled=!running&&!settling,onClick={persist(portfolio.jumpToNextEvent())},modifier=Modifier.fillMaxWidth().testTag("sandbox-calendar-jump")){
+                Text("Jump to ${empireCalendarDate(requireNotNull(portfolio.nextCalendarEvent))}")
+            }
+        }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             if(portfolio.finishedCount>0)item {
                 EmpirePanel(Modifier.fillMaxWidth()) {
@@ -107,14 +115,27 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
             if(portfolio.projects.isEmpty())item { Text("No movies yet. Return to Setup to plan a new film.") }
             items(portfolio.projects,key={it.id}){ project ->
                 val session=project.session
-                val movie=session.movieSpec()
                 EmpirePanel(Modifier.fillMaxWidth()) {
                     Text(session.base.title,style=MaterialTheme.typography.titleLarge)
                     Text(if(session.done)"Released" else session.stage?.title.orEmpty(),color=EmpireMint)
                     val fraction=if(session.done)1f else (session.completed+session.fraction)/SandboxStage.entries.size
                     LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth())
-                    Text("${(fraction*100).toInt()}% · ${empireCalendarDate(movie.releaseDay+movie.additionalDelay+(movie.incident?.delay ?: 0))}",
+                    Text("${(fraction*100).toInt()}% · ${empireCalendarDate(portfolio.expectedReleaseDay(project))}",
                         style=MaterialTheme.typography.labelMedium,modifier=Modifier.testTag("sandbox-project-progress-${project.id}"))
+                    if(portfolio.calendarEnabled&&!session.done){
+                        val hold=portfolio.calendarHold(project)
+                        if(hold!=null)Text(if(session.stage==SandboxStage.RELEASE)"Premiere scheduled · ${empireCalendarDate(portfolio.expectedReleaseDay(project))}" else "Starts ${empireCalendarDate(project.startDay)}",
+                            color=CinemaPalette.Gold,style=MaterialTheme.typography.bodySmall)
+                        if(session.completed==0&&session.progress==0){
+                            val planned=portfolio.plannedStart(session.base)
+                            if(project.startDay>portfolio.studioDay||planned>portfolio.studioDay)
+                                TextButton(enabled=!running&&!settling,onClick={
+                                    persist(portfolio.setStart(project.id,if(project.startDay>portfolio.studioDay)portfolio.studioDay else planned))
+                                },modifier=Modifier.testTag("sandbox-project-schedule-${project.id}")){
+                                    Text(if(project.startDay>portfolio.studioDay)"Start today" else "Schedule to target")
+                                }
+                        }
+                    }
                     val clashes=portfolio.clashes(project.id)
                     schedule.blocked[project.id]?.let { reasons->Text("Waiting: ${reasons.take(3).joinToString()}"+if(reasons.size>3)" +${reasons.size-3} more" else "",color=EmpireCoral,style=MaterialTheme.typography.bodySmall) }
                     val reserved=schedule.campusBookings.filter { it.projectId==project.id }.map{it.craft}.distinct()
@@ -142,8 +163,8 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
             OutlinedButton(enabled=!settling,onClick={running=false;onBack()},modifier=Modifier.weight(1f).testTag("sandbox-portfolio-new")){Text("Plan another movie")}
         }
     }
-    if(editingLimits) SandboxResourceLimitsDialog(portfolio.resourceLimits,onDismiss={editingLimits=false},onApply={limits->
-        if(persist(portfolio.copy(resourceLimits=limits)))editingLimits=false
+    if(editingLimits) SandboxResourceLimitsDialog(portfolio.resourceLimits,portfolio.calendarEnabled,onDismiss={editingLimits=false},onApply={limits,calendar->
+        if(persist(portfolio.copy(resourceLimits=limits,calendarEnabled=calendar)))editingLimits=false
     })
     deleting?.let { project ->
         AlertDialog(onDismissRequest={deleting=null},title={Text("Remove ${project.session.base.title}?")},
@@ -154,8 +175,9 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
 }
 
 @Composable
-private fun SandboxResourceLimitsDialog(initial:SandboxResourceLimits,onDismiss:()->Unit,onApply:(SandboxResourceLimits)->Unit){
+private fun SandboxResourceLimitsDialog(initial:SandboxResourceLimits,initialCalendar:Boolean,onDismiss:()->Unit,onApply:(SandboxResourceLimits,Boolean)->Unit){
     var limits by remember { mutableStateOf(initial) }
+    var calendar by remember { mutableStateOf(initialCalendar) }
     AlertDialog(onDismissRequest=onDismiss,title={Text("Shared resources")},text={
         Column(Modifier.heightIn(max=380.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
             Text("Optional limits per production stage. Money remains unlimited.",style=MaterialTheme.typography.bodySmall)
@@ -167,12 +189,16 @@ private fun SandboxResourceLimitsDialog(initial:SandboxResourceLimits,onDismiss:
                 Text("Reserve owned campus assets",modifier=Modifier.weight(1f))
                 Switch(checked=limits.campusBookings,onCheckedChange={limits=limits.copy(campusBookings=it)},modifier=Modifier.testTag("sandbox-limit-campus"))
             }
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                Text("Studio calendar",modifier=Modifier.weight(1f))
+                Switch(checked=calendar,onCheckedChange={calendar=it},modifier=Modifier.testTag("sandbox-calendar-enabled"))
+            }
             ResourceCapacityRow("Crew teams",limits.crew,"crew"){limits=limits.copy(crew=it)}
             ResourceCapacityRow("Equipment kits",limits.equipment,"equipment"){limits=limits.copy(equipment=it)}
             ResourceCapacityRow("Studio spaces",limits.studio,"studio"){limits=limits.copy(studio=it)}
-            Text("Each queued tick adds a release-delay day. Turn switches off and set capacities to Unlimited for unrestricted play.",style=MaterialTheme.typography.bodySmall)
+            Text("Each queued tick adds a release-delay day. Calendar mode schedules starts and premieres. Turn switches off and set capacities to Unlimited for unrestricted play.",style=MaterialTheme.typography.bodySmall)
         }
-    },confirmButton={TextButton(onClick={onApply(limits)},modifier=Modifier.testTag("sandbox-limit-apply")){Text("Apply")}},
+    },confirmButton={TextButton(onClick={onApply(limits,calendar)},modifier=Modifier.testTag("sandbox-limit-apply")){Text("Apply")}},
         dismissButton={TextButton(onClick=onDismiss){Text("Cancel")}})
 }
 

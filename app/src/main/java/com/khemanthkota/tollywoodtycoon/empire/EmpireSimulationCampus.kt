@@ -126,7 +126,7 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier,s
             EmpireMetric("Equipped departments","${assets.sandboxReadyRoles().size}",EmpireMint,Modifier.weight(1f))
         }
         if(bookingView){
-            Text("${reservedCrafts.size} ${if(reservedCrafts.size==1)"department" else "departments"} reserved for next studio tick",color=EmpireMint,modifier=Modifier.testTag("sandbox-campus-bookings"))
+            Text("${reservedCrafts.size} ${if(reservedCrafts.size==1)"department" else "departments"} reserved for ${if(portfolio.calendarEnabled)empireCalendarDate(portfolio.studioDay) else "next studio tick"}",color=EmpireMint,modifier=Modifier.testTag("sandbox-campus-bookings"))
             if(reservedCrafts.any { it !in assets.sandboxReadyRoles() })Text("Some reservations use older movie snapshots; those assets are not built in the current layout.",style=MaterialTheme.typography.bodySmall,color=CinemaPalette.Gold)
         }
         Text("Tap any plot to build, equip or move it. Changes save automatically.",

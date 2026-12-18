@@ -112,4 +112,30 @@ class SandboxPortfolioDeviceTest {
             assertEquals(1,observed.projects.first{it.id=="new"}.session.resourceWaitDays)
         }
     }
+    @Test fun studioCalendarCanScheduleAndJumpToFutureStart(){
+        val spec=EmpireSimulationSpec("Future film",
+            Talent.entries.first{it.role==LeadRole.ACTOR},Talent.entries.first{it.role==LeadRole.ACTRESS},
+            Director.entries.first(),Genre.ACTION,null,releaseDay=60)
+        val initial=SandboxProductionPortfolio().add(spec,"a")
+        var observed=initial.update("a",initial.projects.single().session.choose(SandboxStageOption.STANDARD))
+        compose.setContent {
+            var slate by remember { mutableStateOf(observed) }
+            MaterialTheme {
+                SandboxProductionPortfolioScreen(slate,onUpdate={next->slate=next;observed=next;true},onOpen={},onBack={})
+            }
+        }
+        compose.onNodeWithTag("sandbox-resource-limits").performClick()
+        compose.onNodeWithTag("sandbox-calendar-enabled").performScrollTo().performClick()
+        compose.onNodeWithTag("sandbox-limit-apply").performClick()
+        compose.onNodeWithTag("sandbox-studio-date").assertTextContains(empireCalendarDate(0))
+        compose.onNodeWithTag("sandbox-project-schedule-a").performScrollTo().performClick()
+        compose.onNodeWithTag("sandbox-calendar-jump").performClick()
+        compose.onNodeWithTag("sandbox-studio-date").assertTextContains(empireCalendarDate(39))
+        compose.onNodeWithTag("sandbox-portfolio-step").performClick()
+        compose.runOnIdle {
+            assertTrue(observed.calendarEnabled)
+            assertEquals(40,observed.studioDay)
+            assertEquals(1,observed.projects.single().session.progress)
+        }
+    }
 }

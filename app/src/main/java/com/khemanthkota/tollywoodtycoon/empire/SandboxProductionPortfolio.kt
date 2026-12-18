@@ -5,15 +5,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-internal data class SandboxMovieProject(val id:String,val session:SandboxProductionSession) {
-    init { require(id.isNotBlank()) }
+internal data class SandboxMovieProject(val id:String,val session:SandboxProductionSession,val startDay:Int=0) {
+    init { require(id.isNotBlank());require(startDay>=0) }
 }
 
 /** Independent unlimited-funding projects, advanced together by the studio clock. */
 internal data class SandboxProductionPortfolio(val projects:List<SandboxMovieProject> = emptyList(),
     val settled:Map<String,EmpireSimulationSample> = emptyMap(),
-    val resourceLimits:SandboxResourceLimits=SandboxResourceLimits()) {
+    val resourceLimits:SandboxResourceLimits=SandboxResourceLimits(),
+    val calendarEnabled:Boolean=false,val studioDay:Int=0) {
     init {
+        require(studioDay>=0)
         require(projects.map { it.id }.distinct().size==projects.size)
         require(settled.keys.all { id -> projects.any { it.id==id && it.session.done } })
     }
@@ -22,12 +24,48 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
         require(results.isNotEmpty() && results.keys==unsettled.map { it.id }.toSet())
         return copy(settled=settled+results)
     }
-    val resourceSchedule get()=scheduleSandboxResources(projects,resourceLimits)
+    // The day represents the beginning of a studio workday. A tick finishes it.
+    fun calendarHold(project:SandboxMovieProject):Int? {
+        if(!calendarEnabled||project.session.done)return null
+        val s=project.session
+        if(s.completed==0&&s.progress==0&&project.startDay>studioDay)return project.startDay
+        val impact=s.currentImpact
+        if(s.stage==SandboxStage.RELEASE&&impact!=null&&s.progress+1==impact.work){
+            val m=s.movieSpec()
+            val release=m.releaseDay+m.additionalDelay+(m.incident?.delay ?: 0)
+            if(release-1>studioDay)return release-1
+        }
+        return null
+    }
+    val resourceSchedule get()=scheduleSandboxResources(projects.filter { calendarHold(it)==null },resourceLimits)
+    val nextCalendarEvent:Int? get()=if(!calendarEnabled)null else projects
+        .filter { it.session.currentImpact!=null }.mapNotNull(::calendarHold).minOrNull()
+    fun jumpToNextEvent():SandboxProductionPortfolio =
+        if(resourceSchedule.advancing.isEmpty())nextCalendarEvent?.let { copy(studioDay=it) } ?: this else this
+    fun setStart(id:String,day:Int):SandboxProductionPortfolio {
+        require(day>=studioDay)
+        return copy(projects=projects.map { p->
+            if(p.id==id&&p.session.completed==0&&p.session.progress==0)p.copy(startDay=day) else p
+        })
+    }
+    fun plannedStart(spec:EmpireSimulationSpec):Int =
+        maxOf(studioDay,spec.releaseDay-SandboxStage.entries.sumOf{it.work})
+    fun expectedReleaseDay(project:SandboxMovieProject):Int {
+        val s=project.session
+        val movie=s.movieSpec()
+        val target=movie.releaseDay+movie.additionalDelay+(movie.incident?.delay ?: 0)
+        if(!calendarEnabled||s.done)return target
+        val remaining=SandboxStage.entries.drop(s.completed).sumOf { stage ->
+            s.decisions.getOrNull(stage.ordinal)?.let { stage.impact(it).work } ?: stage.work
+        }-s.progress
+        val start=if(s.completed==0&&s.progress==0)maxOf(studioDay,project.startDay) else studioDay
+        return maxOf(target,start+remaining)
+    }
     val readyCount:Int get()=projects.count { it.session.currentImpact!=null }
     val finishedCount:Int get()=projects.count { it.session.done }
     val waitingCount:Int get()=projects.size-readyCount-finishedCount
     fun add(spec:EmpireSimulationSpec,id:String=UUID.randomUUID().toString()):SandboxProductionPortfolio =
-        copy(projects=listOf(SandboxMovieProject(id,SandboxProductionSession(spec.copy(repetitions=1))))+projects)
+        copy(projects=listOf(SandboxMovieProject(id,SandboxProductionSession(spec.copy(repetitions=1)),if(calendarEnabled)plannedStart(spec) else 0))+projects)
     fun update(id:String,session:SandboxProductionSession):SandboxProductionPortfolio {
         val old=projects.firstOrNull { it.id==id } ?: return this
         require(old.session.base==session.base) { "Cannot change a project's frozen scenario." }
@@ -37,9 +75,19 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
     fun remove(id:String):SandboxProductionPortfolio=copy(projects=projects.filterNot { it.id==id },settled=settled-id)
     fun tickReady():SandboxProductionPortfolio {
         val schedule=resourceSchedule
-        return copy(projects=projects.map { p->
+        if(readyCount==0&&!calendarEnabled)return this
+        val nextDay=if(calendarEnabled)studioDay+1 else studioDay
+        return copy(studioDay=nextDay,projects=projects.map { p->
             when(p.id){
-                in schedule.advancing ->p.copy(session=p.session.tick())
+                in schedule.advancing -> {
+                    var next=p.session.tick()
+                    if(calendarEnabled&&next.done){
+                        val spec=next.movieSpec()
+                        val floor=(nextDay-spec.additionalDelay-(spec.incident?.delay ?: 0)).coerceIn(0,36500)
+                        next=next.copy(calendarReleaseFloor=floor)
+                    }
+                    p.copy(session=next)
+                }
                 in schedule.blocked ->p.copy(session=p.session.waitForResources())
                 else ->p
             }
@@ -49,7 +97,7 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
     /** Release clashes flag unsettled competing films. Settled trials cannot change. */
     fun clashes(id:String):Int {
         val project=projects.firstOrNull { it.id==id } ?: return 0
-        fun effectiveDay(p:SandboxMovieProject):Int=p.session.movieSpec().let { it.releaseDay+it.additionalDelay+(it.incident?.delay ?: 0) }
+        fun effectiveDay(p:SandboxMovieProject):Int=expectedReleaseDay(p)
         val target=effectiveDay(project)
         if(id in settled || project.session.base.directStreaming)return 0
         return projects.count { other ->
@@ -59,12 +107,12 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
     }
     fun encode():JSONObject=JSONObject().apply {
         put("version",1)
-        put("resourceLimits",resourceLimits.encode())
+        put("resourceLimits",resourceLimits.encode());put("calendarEnabled",calendarEnabled);put("studioDay",studioDay)
         put("settled",JSONObject().apply { settled.forEach { (id,s)->put(id,JSONObject().apply {
             put("quality",s.quality);put("gross",s.gross);put("studioShare",s.studioShare);put("rights",s.rights)
             put("cost",s.cost);put("releaseDay",s.releaseDay);put("dailyGross",JSONArray(s.dailyGross));put("tickets",s.tickets)
         }) } })
-        put("projects",JSONArray().apply { projects.forEach { p->put(JSONObject().put("id",p.id).put("session",p.session.encode())) } })
+        put("projects",JSONArray().apply { projects.forEach { p->put(JSONObject().put("id",p.id).put("session",p.session.encode()).put("startDay",p.startDay)) } })
     }
     companion object {
         fun decode(j:JSONObject):SandboxProductionPortfolio {
@@ -72,14 +120,14 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
             val a=j.getJSONArray("projects")
             return SandboxProductionPortfolio(List(a.length()){index->
                 val item=a.getJSONObject(index)
-                SandboxMovieProject(item.getString("id"),SandboxProductionSession.decode(item.getJSONObject("session")))
+                SandboxMovieProject(item.getString("id"),SandboxProductionSession.decode(item.getJSONObject("session")),item.optInt("startDay"))
             },j.optJSONObject("settled")?.let { saved ->
                 saved.keys().asSequence().associateWith { id ->
                     val s=saved.getJSONObject(id);val daily=s.getJSONArray("dailyGross")
                     EmpireSimulationSample(s.getInt("quality"),s.getInt("gross"),s.getInt("studioShare"),s.getInt("rights"),
                         s.getInt("cost"),s.getInt("releaseDay"),List(daily.length()){daily.getInt(it)},s.getInt("tickets"))
                 }
-            } ?: emptyMap(),SandboxResourceLimits.decode(j.optJSONObject("resourceLimits")))
+            } ?: emptyMap(),SandboxResourceLimits.decode(j.optJSONObject("resourceLimits")),j.optBoolean("calendarEnabled"),j.optInt("studioDay"))
         }
     }
 }

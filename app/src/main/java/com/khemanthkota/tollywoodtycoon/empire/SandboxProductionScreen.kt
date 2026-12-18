@@ -20,7 +20,7 @@ private fun signed(v:Int):String=if(v>0)"+$v" else v.toString()
 
 @Composable
 internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(SandboxProductionSession)->Boolean,
-    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier,settledResult:EmpireSimulationSample?=null,sharedResources:Boolean=false) {
+    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier,settledResult:EmpireSimulationSample?=null,sharedResources:Boolean=false,studioDay:Int?=null,projectedReleaseDay:Int?=null) {
     BackHandler(onBack=onBack)
     var running by remember { mutableStateOf(false) }
     var speed by remember { mutableIntStateOf(1) }
@@ -53,6 +53,7 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             TextButton(onClick=onBack,modifier=Modifier.testTag("sandbox-production-back")){Text("‹ Simulation")}
             Spacer(Modifier.weight(1f))
+            if(studioDay!=null)Text(empireCalendarDate(studioDay),color=EmpireMint,style=MaterialTheme.typography.labelMedium,modifier=Modifier.padding(end=8.dp))
             Text("₹ ∞",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
         }
         Text(session.base.title,style=MaterialTheme.typography.headlineSmall,color=CinemaPalette.Gold)
@@ -111,7 +112,7 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
         }
         EmpirePanel(Modifier.fillMaxWidth()) {
             Text("Production decisions",style=MaterialTheme.typography.titleMedium)
-            Text("Planned release: ${empireCalendarDate(adjusted.releaseDay)}")
+            Text("Planned release: ${empireCalendarDate(projectedReleaseDay ?: adjusted.releaseDay)}")
             if(session.resourceWaitDays>0)Text("Resource delays: +${session.resourceWaitDays} days",color=CinemaPalette.Gold)
             Text("Additional spend ₹${adjusted.extraExpense-session.base.extraExpense}L · Quality ${signed(adjusted.stageQuality-session.base.stageQuality)}")
             Text("Demand adjustment ${signed(adjusted.demandPercent-session.base.demandPercent)} points")

@@ -1,3 +1,11 @@
+## 2026-12-18 | Optional shared studio calendar
+
+- Prior owned campus booking checkpoint 82564e5: Android build #222 and device tests #151 passed.
+- Optional studio calendar advances one day per work tick, including manual idle days. New projects schedule their start at the target release less standard stage work, or today if the target is already close. Unstarted films can switch between today and target-based start. Existing saves default to unrestricted mode and retain their original results.
+- Future starts and the final premiere hold do not reserve resources or incur conflict delays. Run ready films automatically skips periods with no eligible work to the next ready scheduled event; manual step and jump are available. Shared resource queues still accrue delay. Actual completion cannot precede the requested release date and records a release-date floor so a late film's subsequent report uses its actual studio date (subject to the existing engine's release-day bounds).
+- Dashboard, individual production, and 3D campus reservation view show calendar dates. Estimated release accounts for remaining stage work; it excludes unknown future decisions/queues. Individual screens defer work advancement to the dashboard when calendar mode is enabled.
+- Added unit and Compose device tests for date gates, resource availability, idle jumping, late releases, no double-counted delay, and legacy persistence. New CI pending. Continuous theatrical daily collections and simulation calendar integration with career mode are not yet implemented.
+
 ## 2026-12-18 | Owned campus bookings and 3D reservation view
 
 - Previous optional resource scheduling checkpoint 0eb738b: Android build #221 and device tests #150 passed.
