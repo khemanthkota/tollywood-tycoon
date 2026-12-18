@@ -50,4 +50,43 @@ class SandboxPortfolioDeviceTest {
             edit.commit()
         }
     }
+    @Test fun settleTwoCompletedFilmsAndPersistTheirResults(){
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs=context.getSharedPreferences("cinema_empire_sandbox_production_v1",android.content.Context.MODE_PRIVATE)
+        val oldPortfolio=prefs.getString("portfolio",null)
+        val oldLegacy=prefs.getString("session",null)
+        try {
+            val spec=EmpireSimulationSpec("First film",
+                Talent.entries.first{it.role==LeadRole.ACTOR},Talent.entries.first{it.role==LeadRole.ACTRESS},
+                Director.entries.first(),Genre.ACTION,null,availableScreens=0)
+            fun finish(s:EmpireSimulationSpec):SandboxProductionSession {
+                var session=SandboxProductionSession(s)
+                repeat(4){
+                    session=session.choose(SandboxStageOption.STANDARD)
+                    repeat(requireNotNull(session.currentImpact).work){session=session.tick()}
+                }
+                return session
+            }
+            val store=SandboxProductionPortfolioStore(context)
+            assertTrue(store.save(SandboxProductionPortfolio(listOf(
+                SandboxMovieProject("a",finish(spec)),SandboxMovieProject("b",finish(spec.copy(title="Second film")))))))
+            compose.setContent {
+                var slate by remember { mutableStateOf(store.load()) }
+                MaterialTheme {
+                    SandboxProductionPortfolioScreen(slate,onUpdate={next->
+                        if(store.save(next)){slate=next;true}else false
+                    },onOpen={},onBack={})
+                }
+            }
+            compose.onNodeWithTag("sandbox-portfolio-settle").performScrollTo().performClick()
+            compose.waitUntil(timeoutMillis=20000){store.load().settled.size==2}
+            assertEquals(setOf("a","b"),store.load().settled.keys)
+            assertTrue(store.load().unsettled.isEmpty())
+        }finally{
+            val edit=prefs.edit()
+            if(oldPortfolio==null)edit.remove("portfolio")else edit.putString("portfolio",oldPortfolio)
+            if(oldLegacy==null)edit.remove("session")else edit.putString("session",oldLegacy)
+            edit.commit()
+        }
+    }
 }

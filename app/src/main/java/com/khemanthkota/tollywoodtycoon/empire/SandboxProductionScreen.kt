@@ -20,7 +20,7 @@ private fun signed(v:Int):String=if(v>0)"+$v" else v.toString()
 
 @Composable
 internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(SandboxProductionSession)->Boolean,
-    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier) {
+    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier,settledResult:EmpireSimulationSample?=null) {
     BackHandler(onBack=onBack)
     var running by remember { mutableStateOf(false) }
     var speed by remember { mutableIntStateOf(1) }
@@ -41,9 +41,9 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
             commit(next)
         }
     }
-    LaunchedEffect(session.done,session) {
+    LaunchedEffect(session.done,session,settledResult) {
         if(session.done) {
-            try { report=withContext(Dispatchers.Default){EmpireSimulationEngine.run(adjusted)} }
+            try { report=if(settledResult!=null) EmpireSimulationReport(adjusted,listOf(settledResult)) else withContext(Dispatchers.Default){EmpireSimulationEngine.run(adjusted)} }
             catch(e:kotlinx.coroutines.CancellationException){throw e}
             catch(e:Exception){notice=e.message ?: "Unable to calculate release report."}
         }
@@ -95,7 +95,7 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
             Text("Production complete",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.testTag("sandbox-production-complete"))
             report?.samples?.singleOrNull()?.let { movie ->
                 EmpirePanel(Modifier.fillMaxWidth()) {
-                    Text("Release report",style=MaterialTheme.typography.titleLarge)
+                    Text(if(settledResult!=null)"Settled shared release" else "Independent release projection",style=MaterialTheme.typography.titleLarge)
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         EmpireMetric("Quality","${movie.quality}/100",CinemaPalette.Gold,Modifier.weight(1f))
                         EmpireMetric("Profit","₹${movie.profit}L",if(movie.profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))

@@ -14,18 +14,21 @@ import androidx.compose.ui.unit.dp
 import com.khemanthkota.tollywoodtycoon.ui.theme.CinemaPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
 internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfolio,
     onUpdate:(SandboxProductionPortfolio)->Boolean,onOpen:(String)->Unit,onBack:()->Unit,
     modifier:Modifier=Modifier) {
-    BackHandler(onBack=onBack)
+    var settling by remember { mutableStateOf(false) }
+    val scope=rememberCoroutineScope()
+    BackHandler { if(!settling)onBack() }
     var running by remember { mutableStateOf(false) }
     var speed by remember { mutableIntStateOf(1) }
     var deleting by remember { mutableStateOf<SandboxMovieProject?>(null) }
     var notice by remember { mutableStateOf("") }
-    val completed=portfolio.projects.filter { it.session.done }
+    val completed=portfolio.unsettled
     var results by remember { mutableStateOf<Map<String,EmpireSimulationSample>>(emptyMap()) }
     var resultError by remember { mutableStateOf("") }
     fun persist(next:SandboxProductionPortfolio):Boolean {
@@ -52,7 +55,7 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
     }
     Column(modifier.fillMaxSize().background(CinemaPalette.BackgroundBrush).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick=onBack,modifier=Modifier.testTag("sandbox-portfolio-back")){Text("‹ Setup")}
+            TextButton(onClick=onBack,enabled=!settling,modifier=Modifier.testTag("sandbox-portfolio-back")){Text("‹ Setup")}
             Spacer(Modifier.weight(1f));Text("₹ ∞",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
         }
         Text("Studio productions",style=MaterialTheme.typography.headlineSmall,color=CinemaPalette.Gold)
@@ -61,24 +64,39 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
             EmpireMetric("Completed","${portfolio.finishedCount}",EmpireMint,Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            Button(onClick={running=!running},enabled=running||portfolio.readyCount>0,
+            Button(onClick={running=!running},enabled=!settling&&(running||portfolio.readyCount>0),
                 modifier=Modifier.weight(1f).testTag("sandbox-portfolio-play")) {Text(if(running)"Pause all" else "Run ready films")}
             OutlinedButton(onClick={speed=if(speed==1)5 else 1},modifier=Modifier.testTag("sandbox-portfolio-speed")){Text("${speed}×")}
-            OutlinedButton(onClick={persist(portfolio.tickReady())},enabled=!running&&portfolio.readyCount>0,modifier=Modifier.testTag("sandbox-portfolio-step")){Text("Step all")}
+            OutlinedButton(onClick={persist(portfolio.tickReady())},enabled=!settling&&!running&&portfolio.readyCount>0,modifier=Modifier.testTag("sandbox-portfolio-step")){Text("Step all")}
         }
         Text("${portfolio.readyCount} ready · ${portfolio.waitingCount} waiting for decisions",modifier=Modifier.testTag("sandbox-portfolio-status"))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             if(portfolio.finishedCount>0)item {
                 EmpirePanel(Modifier.fillMaxWidth()) {
                     Text("Completed films",style=MaterialTheme.typography.titleMedium)
-                    val currentResults=completed.mapNotNull { results[it.id] }
-                    if(currentResults.size==completed.size){
-                        val profit=currentResults.sumOf{it.profit}
-                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                            EmpireMetric("Studio profit","₹${profit}L",if(profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))
-                            EmpireMetric("Total cost","₹${currentResults.sumOf{it.cost.toLong()}}L",CinemaPalette.Gold,Modifier.weight(1f))
+                    val currentResults=portfolio.settled.values
+                    val profit=currentResults.sumOf{it.profit}
+                    if(currentResults.isNotEmpty()) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        EmpireMetric("Settled profit","₹${profit}L",if(profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))
+                        EmpireMetric("Total cost","₹${currentResults.sumOf{it.cost.toLong()}}L",CinemaPalette.Gold,Modifier.weight(1f))
+                    }
+                    if(completed.isNotEmpty()){
+                        Text("Settle completed films together to share theatre capacity. Finish intended competitors first; settled results will not change.",style=MaterialTheme.typography.bodySmall)
+                        Button(enabled=!running&&!settling,onClick={
+                            settling=true
+                            scope.launch {
+                                try {
+                                    val samples=withContext(Dispatchers.Default){EmpireSimulationEngine.runSlate(completed.map { it.session.movieSpec() })}
+                                    persist(portfolio.settle(completed.map{it.id}.zip(samples).toMap()))
+                                }catch(e:kotlinx.coroutines.CancellationException){throw e}
+                                catch(e:Exception){notice=e.message ?: "Could not settle releases."}
+                                finally{settling=false}
+                            }
+                        },modifier=Modifier.fillMaxWidth().testTag("sandbox-portfolio-settle")){
+                            Text(if(settling)"Settling…" else "Settle shared releases (${completed.size})")
                         }
-                    }else Text(if(resultError.isBlank())"Calculating completed movie results…" else resultError)
+                        if(resultError.isNotBlank())Text(resultError)
+                    }
                 }
             }
             if(portfolio.projects.isEmpty())item { Text("No movies yet. Return to Setup to plan a new film.") }
@@ -94,21 +112,23 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                         style=MaterialTheme.typography.labelMedium,modifier=Modifier.testTag("sandbox-project-progress-${project.id}"))
                     val clashes=portfolio.clashes(project.id)
                     if(clashes>0)Text("Release window overlaps $clashes other film(s)",color=CinemaPalette.Gold,style=MaterialTheme.typography.bodySmall)
-                    results[project.id]?.let { Text("Profit ₹${it.profit}L · Quality ${it.quality}/100") }
+                    (portfolio.settled[project.id] ?: results[project.id])?.let {
+                        Text("${if(project.id in portfolio.settled)"Settled profit" else "Independent projection"} ₹${it.profit}L · Quality ${it.quality}/100")
+                    }
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                        Button(onClick={running=false;onOpen(project.id)},modifier=Modifier.weight(1f).testTag("sandbox-project-open-${project.id}")){
+                        Button(enabled=!settling,onClick={running=false;onOpen(project.id)},modifier=Modifier.weight(1f).testTag("sandbox-project-open-${project.id}")){
                             Text(if(session.done)"Results" else if(session.selected==null)"Choose stage" else "Open production")
                         }
-                        TextButton(onClick={running=false;deleting=project},modifier=Modifier.testTag("sandbox-project-remove-${project.id}")){Text("Remove")}
+                        TextButton(enabled=!settling,onClick={running=false;deleting=project},modifier=Modifier.testTag("sandbox-project-remove-${project.id}")){Text("Remove")}
                     }
                 }
             }
             item{
-                Text("Ready films advance together on this dashboard. Open a film to make decisions, then return here. Results are independent trials; release overlaps are planning warnings, not shared-market competition.",style=MaterialTheme.typography.labelSmall)
+                Text("Ready films advance together on this dashboard. Open a film to make decisions, then return here. Unsettled results are independent projections. Films settled together compete for shared theatre capacity.",style=MaterialTheme.typography.labelSmall)
             }
         }
         if(notice.isNotBlank())Text(notice,color=MaterialTheme.colorScheme.error)
-        OutlinedButton(onClick={running=false;onBack()},modifier=Modifier.fillMaxWidth().testTag("sandbox-portfolio-new")){Text("Plan another movie")}
+        OutlinedButton(enabled=!settling,onClick={running=false;onBack()},modifier=Modifier.fillMaxWidth().testTag("sandbox-portfolio-new")){Text("Plan another movie")}
     }
     deleting?.let { project ->
         AlertDialog(onDismissRequest={deleting=null},title={Text("Remove ${project.session.base.title}?")},

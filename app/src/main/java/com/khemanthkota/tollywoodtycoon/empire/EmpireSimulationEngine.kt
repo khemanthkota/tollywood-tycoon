@@ -73,7 +73,28 @@ internal object EmpireSimulationEngine {
         return EmpireSimulationComparison(run(control),run(challenger.matchMarketFrom(control)))
     }
 
-    fun run(spec: EmpireSimulationSpec): EmpireSimulationReport {
+    private class Prepared(val spec:EmpireSimulationSpec,val day:Int,val plan:FilmPlan,
+        val calendar:ReleaseMarketCalendar,val raw:FilmResult,val cost:Int,val seed:Int) {
+        val picture=raw.picture()
+        val review=kotlin.random.Random(seed xor 0x5A17).let { rng ->
+            (picture.q+rng.nextInt(-20,21)+rng.nextInt(-20,21)).coerceIn(0,100)
+        }
+        var track=Track(Rollout(spec.openingPrice,spec.laterPrice,spec.window,spec.reach),picture.runtime,review=review)
+        val gross=mutableListOf<Int>()
+        var tickets=0
+        fun forecast(date:Int)=calendar.forecast(date,"Telugu",plan.castAppeal,spec.availableScreens,genre=spec.genre)
+        fun order(date:Int):Order {
+            val f=forecast(date)
+            val pressure=f.demandMultiplier*spec.demandPercent/100.0/(1+f.rivals.sumOf { it.appeal/100.0 }*.35)
+            return Order(picture.copy(review=review),track,pressure)
+        }
+        fun sample():EmpireSimulationSample=if(spec.directStreaming)
+            EmpireSimulationSample(raw.quality,0,0,raw.rights,cost,day,emptyList(),0)
+        else EmpireSimulationSample(raw.quality,(track.paid/100000.0).roundToInt(),
+            (track.net/100000.0).roundToInt(),raw.rights,cost,day,gross.toList(),tickets)
+    }
+
+    private fun prepare(spec:EmpireSimulationSpec,index:Int):Prepared {
         require(spec.actor.role == LeadRole.ACTOR && spec.actress.role == LeadRole.ACTRESS)
         require(spec.story == null || spec.story.genre == spec.genre)
         require(spec.title.isNotBlank() && spec.targetBudget in 0..10_000_000)
@@ -109,44 +130,68 @@ internal object EmpireSimulationEngine {
         val rights=if(spec.rightsFee>0 || spec.directStreaming)
             RightsBook().accept(RightsOffer("Scenario streaming deal",RightsCategory.OTT,spec.rightsFee,
                 directStreaming=spec.directStreaming)) else RightsBook()
-        val samples=List(spec.repetitions) { index ->
-            val seed=spec.seed+index*104729
-            val career=Career(cash=100_000_000,completed=maxOf(15,spec.actor.requiredFilms,spec.actress.requiredFilms,spec.director.requiredFilms),
-                seed=seed,rivals=emptyList())
-            val started=EmpireEngine.start(career,plan,script=spec.story,
-                originalPremise=if(spec.story==null) spec.title.take(80) else null).copy(event=spec.incident!=null)
-            val quoteMarket=CraftQuoteMarket.forProduction(day,started)
-            val fees=choices.filterKeys { it !in contractedTalentCrafts }.mapValues { (role,source) ->
-                // No vendor-availability checks: use the engine's indicative rates.
-                quoteMarket.fee(role,source)
-            }
-            val movie=started.copy(craftFees=fees)
-            val raw=EmpireEngine.finishWithRights(career,movie,spec.incident,choices,rights,market,craftAssets=assets,sandboxOperationQuality=operationAdjustment,sandboxStageQuality=spec.stageQuality).second
-            val storyFee=spec.story?.let { Prices.at(it.fee,day) } ?: 0
-            val cost=raw.cost+storyFee+spec.extraExpense
-            if(spec.directStreaming) EmpireSimulationSample(raw.quality,0,0,raw.rights,cost,day,emptyList(),0)
-            else {
-                val picture=raw.picture()
-                val rng=kotlin.random.Random(seed xor 0x5A17)
-                val review=(picture.q+rng.nextInt(-20,21)+rng.nextInt(-20,21)).coerceIn(0,100)
-                var track=Track(Rollout(spec.openingPrice,spec.laterPrice,spec.window,spec.reach),picture.runtime,review=review)
-                val gross=mutableListOf<Int>()
-                var tickets=0
-                repeat(ExhibitionRun.DURATION) { age ->
-                    val date=day+age
-                    val f=forecast(date)
-                    val pressure=f.demandMultiplier*spec.demandPercent/100.0/(1+f.rivals.sumOf { it.appeal/100.0 }*.35)
-                    val book=Circuit.play(date,f.availableScreens,f.holidays.isNotEmpty(),
-                        mapOf(0 to Order(picture.copy(review=review),track,pressure)),rate=Prices.rate).getValue(0)
-                    val previous=(track.paid/100000.0).roundToInt()
-                    track=book.next()
-                    gross+=(track.paid/100000.0).roundToInt()-previous
-                    tickets+=book.sold
-                }
-                EmpireSimulationSample(raw.quality,(track.paid/100000.0).roundToInt(),
-                    (track.net/100000.0).roundToInt(),raw.rights,cost,day,gross,tickets)
-            }
+        val seed=spec.seed+index*104729
+        val career=Career(cash=100_000_000,completed=maxOf(15,spec.actor.requiredFilms,spec.actress.requiredFilms,spec.director.requiredFilms),
+            seed=seed,rivals=emptyList())
+        val started=EmpireEngine.start(career,plan,script=spec.story,
+            originalPremise=if(spec.story==null) spec.title.take(80) else null).copy(event=spec.incident!=null)
+        val quoteMarket=CraftQuoteMarket.forProduction(day,started)
+        val fees=choices.filterKeys { it !in contractedTalentCrafts }.mapValues { (role,source) ->
+            // No vendor-availability checks: use the engine's indicative rates.
+            quoteMarket.fee(role,source)
         }
-        return EmpireSimulationReport(spec,samples)
+        val movie=started.copy(craftFees=fees)
+        val raw=EmpireEngine.finishWithRights(career,movie,spec.incident,choices,rights,market,craftAssets=assets,sandboxOperationQuality=operationAdjustment,sandboxStageQuality=spec.stageQuality).second
+        val storyFee=spec.story?.let { Prices.at(it.fee,day) } ?: 0
+        val cost=raw.cost+storyFee+spec.extraExpense
+        return Prepared(spec,day,plan,calendar,raw,cost,seed)
+    }
+
+    /** Ordinary single-film runs use exactly the same exhibition path as shared slates. */
+    fun run(spec:EmpireSimulationSpec):EmpireSimulationReport =
+        EmpireSimulationReport(spec,List(spec.repetitions.also { require(it in 1..50) }) { i ->
+            play(listOf(prepare(spec,i))).single()
+        })
+
+    /** All overlapping films are orders in one Circuit.play call per day.
+     * Pool size follows the most restrictive active forecast; zero-screen and streaming films never compete. */
+    fun runSlate(specs:List<EmpireSimulationSpec>):List<EmpireSimulationSample> {
+        require(specs.all { it.repetitions==1 })
+        return play(specs.map { prepare(it,0) })
+    }
+
+    private fun play(films:List<Prepared>):List<EmpireSimulationSample> {
+        // Process only actual exhibition dates, even when projects span many years.
+        val dates=films.filterNot { it.spec.directStreaming }.flatMap { movie ->
+            (movie.day until movie.day+ExhibitionRun.DURATION).toList()
+        }.distinct().sorted()
+        for(date in dates){
+            val active=films.indices.filter { index ->
+                val m=films[index]
+                !m.spec.directStreaming && date>=m.day && date<m.day+ExhibitionRun.DURATION
+            }
+            val eligible=active.filter { films[it].spec.availableScreens>0 }
+            val excluded=active.filterNot { it in eligible }
+            fun book(group:List<Int>,screens:Int,holiday:Boolean){
+                if(group.isEmpty())return
+                val orders=group.associateWith { films[it].order(date) }
+                val bookings=Circuit.play(date,screens,holiday,orders,rate=Prices.rate)
+                for(index in group){
+                    val movie=films[index]
+                    val result=bookings.getValue(index)
+                    val previous=(movie.track.paid/100000.0).roundToInt()
+                    movie.track=result.next()
+                    movie.gross+=(movie.track.paid/100000.0).roundToInt()-previous
+                    movie.tickets+=result.sold
+                }
+            }
+            if(eligible.isNotEmpty()){
+                val forecasts=eligible.map { films[it].forecast(date) }
+                book(eligible,forecasts.minOf { it.availableScreens },forecasts.any { it.holidays.isNotEmpty() })
+            }
+            // Preserve the day-by-day track for films with no allocated theatrical screens.
+            for(index in excluded)book(listOf(index),0,films[index].forecast(date).holidays.isNotEmpty())
+        }
+        return films.map { it.sample() }
     }
 }

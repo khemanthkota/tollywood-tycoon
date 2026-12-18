@@ -10,8 +10,17 @@ internal data class SandboxMovieProject(val id:String,val session:SandboxProduct
 }
 
 /** Independent unlimited-funding projects, advanced together by the studio clock. */
-internal data class SandboxProductionPortfolio(val projects:List<SandboxMovieProject> = emptyList()) {
-    init { require(projects.map { it.id }.distinct().size==projects.size) }
+internal data class SandboxProductionPortfolio(val projects:List<SandboxMovieProject> = emptyList(),
+    val settled:Map<String,EmpireSimulationSample> = emptyMap()) {
+    init {
+        require(projects.map { it.id }.distinct().size==projects.size)
+        require(settled.keys.all { id -> projects.any { it.id==id && it.session.done } })
+    }
+    val unsettled get()=projects.filter { it.session.done && it.id !in settled }
+    fun settle(results:Map<String,EmpireSimulationSample>):SandboxProductionPortfolio {
+        require(results.isNotEmpty() && results.keys==unsettled.map { it.id }.toSet())
+        return copy(settled=settled+results)
+    }
     val readyCount:Int get()=projects.count { it.session.currentImpact!=null }
     val finishedCount:Int get()=projects.count { it.session.done }
     val waitingCount:Int get()=projects.size-readyCount-finishedCount
@@ -20,24 +29,29 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
     fun update(id:String,session:SandboxProductionSession):SandboxProductionPortfolio {
         val old=projects.firstOrNull { it.id==id } ?: return this
         require(old.session.base==session.base) { "Cannot change a project's frozen scenario." }
+        require(id !in settled || old.session==session) { "Settled results cannot be changed." }
         return copy(projects=projects.map { if(it.id==id)it.copy(session=session) else it })
     }
-    fun remove(id:String):SandboxProductionPortfolio=copy(projects=projects.filterNot { it.id==id })
+    fun remove(id:String):SandboxProductionPortfolio=copy(projects=projects.filterNot { it.id==id },settled=settled-id)
     fun tickReady():SandboxProductionPortfolio=copy(projects=projects.map { p->p.copy(session=p.session.tick()) })
 
-    /** Release clashes are a planning warning only. Finished trial results are never retroactively changed. */
+    /** Release clashes flag unsettled competing films. Settled trials cannot change. */
     fun clashes(id:String):Int {
         val project=projects.firstOrNull { it.id==id } ?: return 0
         fun effectiveDay(p:SandboxMovieProject):Int=p.session.movieSpec().let { it.releaseDay+it.additionalDelay+(it.incident?.delay ?: 0) }
         val target=effectiveDay(project)
-        if(project.session.done || project.session.base.directStreaming)return 0
+        if(id in settled || project.session.base.directStreaming)return 0
         return projects.count { other ->
-            other.id!=id && !other.session.done && !other.session.base.directStreaming &&
+            other.id!=id && other.id !in settled && !other.session.base.directStreaming &&
                 kotlin.math.abs(effectiveDay(other)-target)<=7
         }
     }
     fun encode():JSONObject=JSONObject().apply {
         put("version",1)
+        put("settled",JSONObject().apply { settled.forEach { (id,s)->put(id,JSONObject().apply {
+            put("quality",s.quality);put("gross",s.gross);put("studioShare",s.studioShare);put("rights",s.rights)
+            put("cost",s.cost);put("releaseDay",s.releaseDay);put("dailyGross",JSONArray(s.dailyGross));put("tickets",s.tickets)
+        }) } })
         put("projects",JSONArray().apply { projects.forEach { p->put(JSONObject().put("id",p.id).put("session",p.session.encode())) } })
     }
     companion object {
@@ -47,7 +61,13 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
             return SandboxProductionPortfolio(List(a.length()){index->
                 val item=a.getJSONObject(index)
                 SandboxMovieProject(item.getString("id"),SandboxProductionSession.decode(item.getJSONObject("session")))
-            })
+            },j.optJSONObject("settled")?.let { saved ->
+                saved.keys().asSequence().associateWith { id ->
+                    val s=saved.getJSONObject(id);val daily=s.getJSONArray("dailyGross")
+                    EmpireSimulationSample(s.getInt("quality"),s.getInt("gross"),s.getInt("studioShare"),s.getInt("rights"),
+                        s.getInt("cost"),s.getInt("releaseDay"),List(daily.length()){daily.getInt(it)},s.getInt("tickets"))
+                }
+            } ?: emptyMap())
         }
     }
 }

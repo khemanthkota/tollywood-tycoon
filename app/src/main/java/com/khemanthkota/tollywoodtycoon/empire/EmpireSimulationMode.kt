@@ -149,7 +149,7 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
             SandboxProductionScreen(active.session,onChange={savePortfolio(portfolio.update(active.id,it))},onBack={activeProjectId=null},
                 onSaveScenario={ spec ->
                     try { if(store.save(spec)){saved=store.list();true}else false }catch(e:Exception){false}
-                },modifier=modifier)
+                },modifier=modifier,settledResult=portfolio.settled[active.id])
         }else{
             SandboxProductionPortfolioScreen(portfolio,onUpdate={savePortfolio(it)},onOpen={activeProjectId=it},
                 onBack={portfolioOpen=false;activeProjectId=null},modifier=modifier)

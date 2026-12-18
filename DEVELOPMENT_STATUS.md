@@ -1,3 +1,10 @@
+## 2026-12-18 | Shared sandbox theatrical releases
+
+- Previous multi-film checkpoint: Android builds #218 and #219 and device tests #147 and #148 passed.
+- Completed sandbox films can be settled together in a shared daily theatrical circuit. Overlapping films compete for the most restrictive active screen forecast, while direct-streaming and zero-screen films do not compete. Nonoverlapping films retain their independent outcome. External rivals and demand remain scenario-specific.
+- The studio dashboard distinguishes independent previews from settled results and aggregates only settled profit and costs. Shared results persist with project IDs and cannot be retroactively changed by future settlement batches. Finish intended competitors before settling; competition is limited to an explicit batch, not between past and future batches. Existing portfolio saves load unchanged.
+- Added regression tests for allocation competition, nonoverlap, streaming/zero-screen isolation, result persistence and immutable settlement. New CI and physical-phone validation pending. Shared crew/asset capacity, continuous calendar and photorealistic 3D remain pending.
+
 ## 2026-12-18 | Multi-film sandbox studio portfolio
 
 - New persistent production dashboard keeps multiple independent movie projects instead of replacing the existing session. Add another movie from current setup, open its interactive stage scene, and return to the dashboard. The accelerated studio clock advances all films with locked stage decisions together until they need a new decision; pause, 1×/5× and manual step-all controls. Returning from a movie or reopening the studio resumes paused.
