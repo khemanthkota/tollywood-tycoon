@@ -20,7 +20,7 @@ private fun signed(v:Int):String=if(v>0)"+$v" else v.toString()
 
 @Composable
 internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(SandboxProductionSession)->Boolean,
-    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier,settledResult:EmpireSimulationSample?=null) {
+    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier,settledResult:EmpireSimulationSample?=null,sharedResources:Boolean=false) {
     BackHandler(onBack=onBack)
     var running by remember { mutableStateOf(false) }
     var speed by remember { mutableIntStateOf(1) }
@@ -34,7 +34,7 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
         else notice=""
     }
     LaunchedEffect(running,session,speed) {
-        if(running && session.currentImpact!=null) {
+        if(!sharedResources && running && session.currentImpact!=null) {
             delay(850L/speed)
             val next=session.tick()
             if(next.completed!=session.completed)running=false
@@ -72,7 +72,7 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
                     if(craft in session.base.campusAssets?.sandboxReadyRoles().orEmpty())"Equipped in-house department" else "External / contracted crew"
                 })
             LinearProgressIndicator(progress={session.fraction},modifier=Modifier.fillMaxWidth())
-            Text(if(session.selected==null)"Choose a production approach" else "${(session.fraction*100).toInt()}% · ${if(running)"Running" else "Paused"}",modifier=Modifier.testTag("sandbox-production-progress"))
+            Text(if(session.selected==null)"Choose a production approach" else "${(session.fraction*100).toInt()}% · ${if(running)"Running" else if(sharedResources)"Studio clock" else "Paused"}",modifier=Modifier.testTag("sandbox-production-progress"))
             if(session.selected==null){
                 SandboxStageOption.entries.forEach { option ->
                     val change=stage.impact(option)
@@ -85,7 +85,9 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
                 }
             } else {
                 Text("Selected: ${session.selected?.title}",color=EmpireMint)
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                if(sharedResources){
+                    Button(onClick=onBack,modifier=Modifier.fillMaxWidth().testTag("sandbox-production-shared-clock")){Text("Run on studio dashboard")}
+                }else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     Button(onClick={running=!running},modifier=Modifier.weight(1f).testTag("sandbox-production-play")) { Text(if(running)"Pause" else "Start stage") }
                     OutlinedButton(onClick={speed=if(speed==1)5 else 1},modifier=Modifier.testTag("sandbox-production-speed")) {Text("${speed}×")}
                     OutlinedButton(onClick={running=false;commit(session.tick())},enabled=!running,modifier=Modifier.testTag("sandbox-production-step")){Text("Step")}
@@ -110,6 +112,7 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
         EmpirePanel(Modifier.fillMaxWidth()) {
             Text("Production decisions",style=MaterialTheme.typography.titleMedium)
             Text("Planned release: ${empireCalendarDate(adjusted.releaseDay)}")
+            if(session.resourceWaitDays>0)Text("Resource delays: +${session.resourceWaitDays} days",color=CinemaPalette.Gold)
             Text("Additional spend ₹${adjusted.extraExpense-session.base.extraExpense}L · Quality ${signed(adjusted.stageQuality-session.base.stageQuality)}")
             Text("Demand adjustment ${signed(adjusted.demandPercent-session.base.demandPercent)} points")
             session.decisions.forEachIndexed { i,option -> Text("${SandboxStage.entries[i].title} · ${option.title}",style=MaterialTheme.typography.bodySmall) }

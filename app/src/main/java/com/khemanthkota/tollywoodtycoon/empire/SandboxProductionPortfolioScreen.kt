@@ -26,6 +26,8 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
     BackHandler { if(!settling)onBack() }
     var running by remember { mutableStateOf(false) }
     var speed by remember { mutableIntStateOf(1) }
+    var editingLimits by remember { mutableStateOf(false) }
+    val schedule=remember(portfolio){portfolio.resourceSchedule}
     var deleting by remember { mutableStateOf<SandboxMovieProject?>(null) }
     var notice by remember { mutableStateOf("") }
     val completed=portfolio.unsettled
@@ -56,7 +58,8 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
     Column(modifier.fillMaxSize().background(CinemaPalette.BackgroundBrush).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             TextButton(onClick=onBack,enabled=!settling,modifier=Modifier.testTag("sandbox-portfolio-back")){Text("‹ Setup")}
-            Spacer(Modifier.weight(1f));Text("₹ ∞",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.weight(1f));TextButton(enabled=!running&&!settling,onClick={editingLimits=true},modifier=Modifier.testTag("sandbox-resource-limits")){Text("Resources")}
+            Text("₹ ∞",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
         }
         Text("Studio productions",style=MaterialTheme.typography.headlineSmall,color=CinemaPalette.Gold)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -69,7 +72,7 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
             OutlinedButton(onClick={speed=if(speed==1)5 else 1},modifier=Modifier.testTag("sandbox-portfolio-speed")){Text("${speed}×")}
             OutlinedButton(onClick={persist(portfolio.tickReady())},enabled=!settling&&!running&&portfolio.readyCount>0,modifier=Modifier.testTag("sandbox-portfolio-step")){Text("Step all")}
         }
-        Text("${portfolio.readyCount} ready · ${portfolio.waitingCount} waiting for decisions",modifier=Modifier.testTag("sandbox-portfolio-status"))
+        Text("${schedule.advancing.size} ready · ${portfolio.waitingCount} decisions"+if(schedule.blocked.isNotEmpty())" · ${schedule.blocked.size} queued" else "",modifier=Modifier.testTag("sandbox-portfolio-status"))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             if(portfolio.finishedCount>0)item {
                 EmpirePanel(Modifier.fillMaxWidth()) {
@@ -111,6 +114,8 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                     Text("${(fraction*100).toInt()}% · ${empireCalendarDate(movie.releaseDay+movie.additionalDelay+(movie.incident?.delay ?: 0))}",
                         style=MaterialTheme.typography.labelMedium,modifier=Modifier.testTag("sandbox-project-progress-${project.id}"))
                     val clashes=portfolio.clashes(project.id)
+                    schedule.blocked[project.id]?.let { reasons->Text("Waiting: ${reasons.joinToString()}",color=EmpireCoral,style=MaterialTheme.typography.bodySmall) }
+                    if(session.resourceWaitDays>0)Text("+${session.resourceWaitDays} days resource delay",color=CinemaPalette.Gold,style=MaterialTheme.typography.labelMedium)
                     if(clashes>0)Text("Release window overlaps $clashes other film(s)",color=CinemaPalette.Gold,style=MaterialTheme.typography.bodySmall)
                     (portfolio.settled[project.id] ?: results[project.id])?.let {
                         Text("${if(project.id in portfolio.settled)"Settled profit" else "Independent projection"} ₹${it.profit}L · Quality ${it.quality}/100")
@@ -124,16 +129,48 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                 }
             }
             item{
-                Text("Ready films advance together on this dashboard. Open a film to make decisions, then return here. Unsettled results are independent projections. Films settled together compete for shared theatre capacity.",style=MaterialTheme.typography.labelSmall)
+                Text("${if(portfolio.resourceLimits.enabled)"Shared limits enabled. Queued films wait for resources." else "Resources unlimited."} Open a film to make decisions. Settle completed films together for shared theatre capacity.",style=MaterialTheme.typography.labelSmall)
             }
         }
         if(notice.isNotBlank())Text(notice,color=MaterialTheme.colorScheme.error)
         OutlinedButton(enabled=!settling,onClick={running=false;onBack()},modifier=Modifier.fillMaxWidth().testTag("sandbox-portfolio-new")){Text("Plan another movie")}
     }
+    if(editingLimits) SandboxResourceLimitsDialog(portfolio.resourceLimits,onDismiss={editingLimits=false},onApply={limits->
+        if(persist(portfolio.copy(resourceLimits=limits)))editingLimits=false
+    })
     deleting?.let { project ->
         AlertDialog(onDismissRequest={deleting=null},title={Text("Remove ${project.session.base.title}?")},
             text={Text("This removes its production and results from this studio. Saved scenarios remain unchanged.")},
             confirmButton={TextButton(onClick={if(persist(portfolio.remove(project.id)))deleting=null}){Text("Remove")}},
             dismissButton={TextButton(onClick={deleting=null}){Text("Cancel")}})
+    }
+}
+
+@Composable
+private fun SandboxResourceLimitsDialog(initial:SandboxResourceLimits,onDismiss:()->Unit,onApply:(SandboxResourceLimits)->Unit){
+    var limits by remember { mutableStateOf(initial) }
+    AlertDialog(onDismissRequest=onDismiss,title={Text("Shared resources")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+            Text("Optional limits per production stage. Money remains unlimited.",style=MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                Text("Cast & director conflicts",modifier=Modifier.weight(1f))
+                Switch(checked=limits.talent,onCheckedChange={limits=limits.copy(talent=it)},modifier=Modifier.testTag("sandbox-limit-talent"))
+            }
+            ResourceCapacityRow("Crew teams",limits.crew,"crew"){limits=limits.copy(crew=it)}
+            ResourceCapacityRow("Equipment kits",limits.equipment,"equipment"){limits=limits.copy(equipment=it)}
+            ResourceCapacityRow("Studio spaces",limits.studio,"studio"){limits=limits.copy(studio=it)}
+            Text("Each queued tick adds a release-delay day. Choose Unlimited for unrestricted play.",style=MaterialTheme.typography.bodySmall)
+        }
+    },confirmButton={TextButton(onClick={onApply(limits)},modifier=Modifier.testTag("sandbox-limit-apply")){Text("Apply")}},
+        dismissButton={TextButton(onClick=onDismiss){Text("Cancel")}})
+}
+
+@Composable
+private fun ResourceCapacityRow(label:String,value:Int,tag:String,onChange:(Int)->Unit){
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+        Text(label,modifier=Modifier.weight(1f))
+        OutlinedButton(onClick={onChange((value+1)%5)},modifier=Modifier.testTag("sandbox-limit-"+tag)){
+            Text(if(value==0)"Unlimited" else value.toString())
+        }
     }
 }

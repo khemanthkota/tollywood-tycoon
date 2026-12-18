@@ -11,7 +11,8 @@ internal data class SandboxMovieProject(val id:String,val session:SandboxProduct
 
 /** Independent unlimited-funding projects, advanced together by the studio clock. */
 internal data class SandboxProductionPortfolio(val projects:List<SandboxMovieProject> = emptyList(),
-    val settled:Map<String,EmpireSimulationSample> = emptyMap()) {
+    val settled:Map<String,EmpireSimulationSample> = emptyMap(),
+    val resourceLimits:SandboxResourceLimits=SandboxResourceLimits()) {
     init {
         require(projects.map { it.id }.distinct().size==projects.size)
         require(settled.keys.all { id -> projects.any { it.id==id && it.session.done } })
@@ -21,6 +22,7 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
         require(results.isNotEmpty() && results.keys==unsettled.map { it.id }.toSet())
         return copy(settled=settled+results)
     }
+    val resourceSchedule get()=scheduleSandboxResources(projects,resourceLimits)
     val readyCount:Int get()=projects.count { it.session.currentImpact!=null }
     val finishedCount:Int get()=projects.count { it.session.done }
     val waitingCount:Int get()=projects.size-readyCount-finishedCount
@@ -33,7 +35,16 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
         return copy(projects=projects.map { if(it.id==id)it.copy(session=session) else it })
     }
     fun remove(id:String):SandboxProductionPortfolio=copy(projects=projects.filterNot { it.id==id },settled=settled-id)
-    fun tickReady():SandboxProductionPortfolio=copy(projects=projects.map { p->p.copy(session=p.session.tick()) })
+    fun tickReady():SandboxProductionPortfolio {
+        val schedule=resourceSchedule
+        return copy(projects=projects.map { p->
+            when(p.id){
+                in schedule.advancing ->p.copy(session=p.session.tick())
+                in schedule.blocked ->p.copy(session=p.session.waitForResources())
+                else ->p
+            }
+        })
+    }
 
     /** Release clashes flag unsettled competing films. Settled trials cannot change. */
     fun clashes(id:String):Int {
@@ -48,6 +59,7 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
     }
     fun encode():JSONObject=JSONObject().apply {
         put("version",1)
+        put("resourceLimits",resourceLimits.encode())
         put("settled",JSONObject().apply { settled.forEach { (id,s)->put(id,JSONObject().apply {
             put("quality",s.quality);put("gross",s.gross);put("studioShare",s.studioShare);put("rights",s.rights)
             put("cost",s.cost);put("releaseDay",s.releaseDay);put("dailyGross",JSONArray(s.dailyGross));put("tickets",s.tickets)
@@ -67,7 +79,7 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
                     EmpireSimulationSample(s.getInt("quality"),s.getInt("gross"),s.getInt("studioShare"),s.getInt("rights"),
                         s.getInt("cost"),s.getInt("releaseDay"),List(daily.length()){daily.getInt(it)},s.getInt("tickets"))
                 }
-            } ?: emptyMap())
+            } ?: emptyMap(),SandboxResourceLimits.decode(j.optJSONObject("resourceLimits")))
         }
     }
 }

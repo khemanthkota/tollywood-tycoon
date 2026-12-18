@@ -1,3 +1,10 @@
+## 2026-12-18 | Optional shared production resources
+
+- Previous shared-release checkpoint 34d6f41: Android build #220 and device tests #149 passed.
+- Sandbox studio dashboard now has optional cast/director conflicts and independent limits for crew teams, equipment kits and studio spaces (unlimited or one to four per stage). Unlimited remains the default, with no wallet restrictions. The capacities represent abstract stage-level pools, not individual inventory items or real-world scheduling.
+- Ready films reserve their full resource bundle atomically each studio tick. In-progress stages take priority, then older films; blocked films wait and accumulate one release-delay day per tick. Distinct stages can use separate pools simultaneously. Completed films and films awaiting decisions hold no resources. Limits and resource delay persist; older saves default to unlimited. With limits enabled, individual film screens defer advancement to the shared dashboard to prevent skipping queues.
+- Added regression tests for unrestricted mode, cast/director bookings, crew/equipment/studio capacities, priority, delay and persistence. New Android CI pending. Exact craft inventory/booking integration, continuous career calendar and photorealistic 3D remain pending.
+
 ## 2026-12-18 | Shared sandbox theatrical releases
 
 - Previous multi-film checkpoint: Android builds #218 and #219 and device tests #147 and #148 passed.

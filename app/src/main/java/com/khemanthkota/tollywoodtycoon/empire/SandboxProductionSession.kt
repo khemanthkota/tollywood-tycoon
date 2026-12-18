@@ -23,12 +23,14 @@ internal data class SandboxProductionSession(
     val base:EmpireSimulationSpec,
     val decisions:List<SandboxStageOption> = emptyList(),
     val completed:Int=0,
-    val progress:Int=0
+    val progress:Int=0,
+    val resourceWaitDays:Int=0
 ) {
     init {
         require(completed in 0..SandboxStage.entries.size)
         require(decisions.size==completed || (completed<SandboxStage.entries.size && decisions.size==completed+1))
         require(progress>=0)
+        require(resourceWaitDays in 0..36500)
         require(if(decisions.size==completed) progress==0 else progress<requireNotNull(currentImpact).work)
     }
     val stage:SandboxStage? get()=SandboxStage.entries.getOrNull(completed)
@@ -43,6 +45,8 @@ internal data class SandboxProductionSession(
     }
     fun choose(option:SandboxStageOption):SandboxProductionSession =
         if(done||selected!=null)this else copy(decisions=decisions+option)
+    fun waitForResources():SandboxProductionSession =
+        if(currentImpact==null)this else copy(resourceWaitDays=(resourceWaitDays+1).coerceAtMost(36500))
     fun tick():SandboxProductionSession {
         val impact=currentImpact ?: return this
         return if(progress+1>=impact.work)copy(completed=completed+1,progress=0) else copy(progress=progress+1)
@@ -50,13 +54,14 @@ internal data class SandboxProductionSession(
     /** Release day is a target, not an earliest permissible date. Market conditions remain those of the frozen scenario. */
     fun movieSpec():EmpireSimulationSpec {
         val impact=totalImpact
-        return base.copy(releaseDay=(base.releaseDay+impact.dateShift).coerceIn(0,36500),
+        return base.copy(releaseDay=(base.releaseDay+impact.dateShift+resourceWaitDays).coerceIn(0,36500),
             extraExpense=(base.extraExpense+impact.extraCost).coerceAtMost(10_000_000),
             demandPercent=(base.demandPercent+impact.demand).coerceIn(0,200),
             stageQuality=(base.stageQuality+impact.quality).coerceIn(-6,6),repetitions=1)
     }
     fun encode():JSONObject=JSONObject().apply {
         put("version",1);put("base",base.encodeScenario());put("completed",completed);put("progress",progress)
+        put("resourceWaitDays",resourceWaitDays)
         put("decisions",JSONArray(decisions.map {it.name}))
     }
     companion object {
@@ -64,7 +69,7 @@ internal data class SandboxProductionSession(
             require(j.getInt("version")==1)
             val a=j.getJSONArray("decisions")
             return SandboxProductionSession(decodeSimulationScenario(j.getJSONObject("base")),
-                List(a.length()){SandboxStageOption.valueOf(a.getString(it))},j.getInt("completed"),j.getInt("progress"))
+                List(a.length()){SandboxStageOption.valueOf(a.getString(it))},j.getInt("completed"),j.getInt("progress"),j.optInt("resourceWaitDays"))
         }
     }
 }

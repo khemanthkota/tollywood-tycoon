@@ -89,4 +89,27 @@ class SandboxPortfolioDeviceTest {
             edit.commit()
         }
     }
+    @Test fun optionalLimitsQueueFilmOnSharedDashboard(){
+        val spec=EmpireSimulationSpec("First",
+            Talent.entries.first{it.role==LeadRole.ACTOR},Talent.entries.first{it.role==LeadRole.ACTRESS},
+            Director.entries.first(),Genre.ACTION,null)
+        val session=SandboxProductionSession(spec).choose(SandboxStageOption.STANDARD)
+        var observed=SandboxProductionPortfolio(listOf(SandboxMovieProject("new",session),SandboxMovieProject("old",session)))
+        compose.setContent {
+            var slate by remember { mutableStateOf(observed) }
+            MaterialTheme {
+                SandboxProductionPortfolioScreen(slate,onUpdate={next->slate=next;observed=next;true},onOpen={},onBack={})
+            }
+        }
+        compose.onNodeWithTag("sandbox-resource-limits").performClick()
+        compose.onNodeWithTag("sandbox-limit-talent").performClick()
+        compose.onNodeWithTag("sandbox-limit-apply").performClick()
+        compose.onNodeWithTag("sandbox-portfolio-status").assertTextContains("1 queued",substring=true)
+        compose.onNodeWithTag("sandbox-portfolio-step").performClick()
+        compose.runOnIdle {
+            assertTrue(observed.resourceLimits.talent)
+            assertEquals(1,observed.projects.first{it.id=="old"}.session.progress)
+            assertEquals(1,observed.projects.first{it.id=="new"}.session.resourceWaitDays)
+        }
+    }
 }
