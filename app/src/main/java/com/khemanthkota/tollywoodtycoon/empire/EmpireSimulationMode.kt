@@ -105,22 +105,23 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
     var baseline by remember { mutableStateOf<SavedSimulationScenario?>(null) }
     var deleting by remember { mutableStateOf<SavedSimulationScenario?>(null) }
     var campusOpen by remember { mutableStateOf(false) }
-    var productionOpen by remember { mutableStateOf(false) }
-    var production by remember { mutableStateOf<SandboxProductionSession?>(null) }
-    var replaceProduction by remember { mutableStateOf(false) }
+    var portfolioOpen by remember { mutableStateOf(false) }
+    var activeProjectId by remember { mutableStateOf<String?>(null) }
+    var portfolio by remember { mutableStateOf(SandboxProductionPortfolio()) }
+    var portfolioLoaded by remember { mutableStateOf(false) }
     var stageQuality by remember { mutableIntStateOf(0) }
     var assetSnapshot by remember { mutableStateOf<CraftAssets?>(null) }
     var equipmentSnapshot by remember { mutableStateOf<Map<FilmCraft,SandboxEquipmentSample>>(emptyMap()) }
     val context=LocalContext.current
     val campusStore=remember(context){EmpireSandboxCampusStore(context)}
-    val productionStore=remember(context){SandboxProductionStore(context)}
+    val productionStore=remember(context){SandboxProductionPortfolioStore(context)}
     val store=remember(context){EmpireSimulationScenarioStore(context)}
     var saved by remember(store){mutableStateOf(emptyList<SavedSimulationScenario>())}
     LaunchedEffect(store) {
         try { saved=store.list() } catch(e:Exception) { error="Could not read saved scenarios: ${e.message}" }
     }
     LaunchedEffect(productionStore) {
-        try { production=productionStore.load() } catch(e:Exception) { error="Could not load production session: ${e.message}" }
+        try { portfolio=productionStore.load();portfolioLoaded=true } catch(e:Exception) { error="Could not load studio productions: ${e.message}" }
     }
     fun snapshot()=EmpireSimulationSpec(title.trim(),actor,actress,director,story?.genre ?: genre,story,
         target,crew,day,screens,rivals,demand,festival,openingPrice,laterPrice,reach,window,response,extra,delay,rights,direct,seed,runs,assetSnapshot,equipmentSnapshot,stageQuality)
@@ -132,20 +133,27 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
         rights=spec.rightsFee;direct=spec.directStreaming;seed=spec.seed;runs=spec.repetitions;assetSnapshot=spec.campusAssets;equipmentSnapshot=spec.equipmentSettings;stageQuality=spec.stageQuality
         report=null;comparison=null;baseline=null;error="";notice="Loaded ${spec.title}";advanced=true
     }
-    fun saveProduction(next:SandboxProductionSession):Boolean=try {
-        if(productionStore.save(next)){production=next;true}else false
+    fun savePortfolio(next:SandboxProductionPortfolio):Boolean=try {
+        if(portfolioLoaded && productionStore.save(next)){portfolio=next;true}else false
     } catch(e:Exception){false}
     fun newProduction() {
-        if(saveProduction(SandboxProductionSession(snapshot().copy(repetitions=1)))) {
-            productionOpen=true;error=""
+        val next=portfolio.add(snapshot())
+        if(savePortfolio(next)) {
+            activeProjectId=next.projects.first().id;portfolioOpen=true;error=""
         } else error="Could not save new production session."
     }
     val scope=rememberCoroutineScope()
-    if(productionOpen && production!=null){
-        SandboxProductionScreen(production!!,onChange={saveProduction(it)},onBack={productionOpen=false},
-            onSaveScenario={ spec ->
-                try { if(store.save(spec)){saved=store.list();true}else false }catch(e:Exception){false}
-            },modifier=modifier)
+    if(portfolioOpen){
+        val active=portfolio.projects.firstOrNull { it.id==activeProjectId }
+        if(active!=null){
+            SandboxProductionScreen(active.session,onChange={savePortfolio(portfolio.update(active.id,it))},onBack={activeProjectId=null},
+                onSaveScenario={ spec ->
+                    try { if(store.save(spec)){saved=store.list();true}else false }catch(e:Exception){false}
+                },modifier=modifier)
+        }else{
+            SandboxProductionPortfolioScreen(portfolio,onUpdate={savePortfolio(it)},onOpen={activeProjectId=it},
+                onBack={portfolioOpen=false;activeProjectId=null},modifier=modifier)
+        }
         return
     }
     if(campusOpen) { EmpireSimulationCampus(onBack={campusOpen=false},modifier=modifier,scenarioGenre=story?.genre ?: genre); return }
@@ -157,10 +165,9 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
             Text("₹ ∞",style=MaterialTheme.typography.headlineSmall,color=EmpireMint)
         }
         Text("All talent and stories unlocked. No career progress, funding or booking limits.",style=MaterialTheme.typography.bodySmall)
-        production?.let { current ->
-            OutlinedButton(onClick={productionOpen=true},enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("simulation-resume-production")){
-                Text(if(current.done)"View completed production · ${current.base.title}" else "Resume production · ${current.base.title}")
-            }
+        OutlinedButton(onClick={portfolioOpen=true;activeProjectId=null},enabled=!busy&&portfolioLoaded,
+            modifier=Modifier.fillMaxWidth().testTag("simulation-resume-production")){
+            Text("Studio productions (${portfolio.projects.size})")
         }
         OutlinedButton(onClick={campusOpen=true},enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("simulation-open-campus")) {Text("3D studio builder")}
         OutlinedButton(onClick={
@@ -235,9 +242,7 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
             Row(verticalAlignment=Alignment.CenterVertically){Checkbox(direct,{direct=it});Text("Direct to streaming (no theatres)")}
             SimulationNumber("Random seed",seed,999_999_999,{seed=it})
         }
-        Button(onClick={
-            if(production==null)newProduction() else replaceProduction=true
-        },enabled=!busy&&title.isNotBlank(),modifier=Modifier.fillMaxWidth().testTag("simulation-play-production")){
+        Button(onClick={newProduction()},enabled=!busy&&portfolioLoaded&&title.isNotBlank(),modifier=Modifier.fillMaxWidth().testTag("simulation-play-production")){
             Text("Play interactive production")
         }
         if(stageQuality!=0)Text("Saved production quality adjustment: ${if(stageQuality>0) "+" else ""}$stageQuality",style=MaterialTheme.typography.bodySmall)
@@ -270,10 +275,6 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
             Text(if(busy) "Simulating…" else if(baseline!=null) "Run matched comparison" else "Run movie simulation")
         }
         if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
-        if(replaceProduction) AlertDialog(onDismissRequest={replaceProduction=false},title={Text("Replace saved production?")},
-            text={Text("You can save a completed production as a scenario before replacing it. The current production session will be overwritten.")},
-            confirmButton={TextButton(onClick={replaceProduction=false;newProduction()}){Text("Start new")}},
-            dismissButton={TextButton(onClick={replaceProduction=false}){Text("Cancel")}})
         comparison?.let { pair ->
             EmpirePanel(Modifier.fillMaxWidth(),accent=CinemaPalette.Gold) {
                 Text("Matched comparison",style=MaterialTheme.typography.titleLarge,modifier=Modifier.testTag("simulation-comparison-result"))

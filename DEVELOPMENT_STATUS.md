@@ -1,3 +1,10 @@
+## 2026-12-18 | Multi-film sandbox studio portfolio
+
+- New persistent production dashboard keeps multiple independent movie projects instead of replacing the existing session. Add another movie from current setup, open its interactive stage scene, and return to the dashboard. The accelerated studio clock advances all films with locked stage decisions together until they need a new decision; pause, 1×/5× and manual step-all controls. Returning from a movie or reopening the studio resumes paused.
+- Existing single-production saves migrate losslessly into the portfolio on first save. Stable project IDs, isolated frozen scenarios, removal confirmation, progress/next-decision status and aggregate completed-film cost/profit. Release dates within seven days warn of a clash (including specified delay); direct streaming is excluded. Films remain independent engine trials, not shared-market competitors, and opening a movie pauses the dashboard clock.
+- Added parallel-tick, waiting/finished isolation, codec, release-clash and legacy migration/device persistence tests. Previous 214e098 build #218 passed, device #147 running at checkpoint. New build/device verification and physical-phone visual/performance QA pending.
+- Remaining: simultaneous shared-theatre competition, calendar-driven career time, real shared crew/asset capacity and photorealistic graphics.
+
 ## 2026-12-18 | Playable sandbox movie production sessions
 
 - New Play interactive production action freezes the current movie scenario (one run) and opens four live illustrated stages: pre-production, shooting, post-production, premiere/release. Choose fast track, standard or extra polish/campaign at each stage. Choices adjust target release date, bounded quality points, additional spending or release demand. Standard reproduces the existing simulation conditions.
