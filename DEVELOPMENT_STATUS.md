@@ -1,3 +1,10 @@
+## 2026-12-17 | Campus lighting and architectural detailing
+
+- Added Daylight, Golden hour and Night visualization modes to shared 3D campus controls, including fullscreen and sandbox. Sun direction, ambient/diffuse face shading, sky gradient, cached world-space building shadow polygons and night window/streetlamp illumination change together. Shadows follow relocated sandbox plots and remain in world coordinates while orbiting.
+- Added recessed glazing, window frames/mullions, side windows, drainage pipes and roof/facade detail to the existing 29 procedural buildings. No gameplay, economy, asset ownership or save schema changes.
+- World-space shadow and surface-normal unit tests plus Android lighting-switch/rotation and existing campus management regression coverage. Previous 1c791d2 build #215 and device #144 passed. New build/device and physical-device visual QA pending.
+- This is improved stylized 3D lighting and architectural detail, not a photorealistic model/physically based renderer. Realistic character rigging and continuous production gameplay remain pending.
+
 ## 2026-12-17 | Equipment operation linked to sandbox movie trials
 
 - Workbench shows illustrative movie-genre director briefs; power on, log settings, then explicitly apply the latest logged sample for that department. Saved settings restore when entering the room again. Attaching the studio freezes eligible owned/equipped settings along with assets; saved scenarios preserve the optional snapshot, and players can ignore it.

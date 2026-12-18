@@ -1,0 +1,48 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import androidx.compose.ui.graphics.Color
+import kotlin.math.sqrt
+
+/** World-space lighting presets; shadows stay fixed when the camera orbits. */
+internal enum class CampusLighting(
+    val label:String,val skyTop:Color,val skyBottom:Color,
+    val sun:CampusPoint,val ambient:Float,val direct:Float,val shadowStrength:Float,val tint:Color
+) {
+    DAY("Daylight",Color(0xFF385A79),Color(0xFF9BBBA9),CampusPoint(-.55f,1f,-.45f),.69f,.34f,.24f,Color(0x00FFFFFF)),
+    GOLDEN("Golden hour",Color(0xFF3E536E),Color(0xFFCB9A73),CampusPoint(-.90f,.54f,.42f),.50f,.46f,.32f,Color(0x24F4BA7F)),
+    NIGHT("Night",Color(0xFF101C33),Color(0xFF263A56),CampusPoint(.35f,1f,-.60f),.38f,.17f,.12f,Color(0x245B7BB7));
+
+    fun next()=entries[(ordinal+1)%entries.size]
+    fun illumination(vertices:List<CampusPoint>):Float {
+        if(vertices.size<3)return ambient
+        val a=vertices[0];val b=vertices[1];val c=vertices[2]
+        val ux=b.x-a.x;val uy=b.y-a.y;val uz=b.z-a.z
+        val vx=c.x-a.x;val vy=c.y-a.y;val vz=c.z-a.z
+        // Campus box faces use inward winding; reverse it for the outward normal.
+        val nx=uz*vy-uy*vz;val ny=ux*vz-uz*vx;val nz=uy*vx-ux*vy
+        val norm=sqrt(nx*nx+ny*ny+nz*nz)
+        val sunNorm=sqrt(sun.x*sun.x+sun.y*sun.y+sun.z*sun.z)
+        if(norm<.00001f)return ambient
+        val diffuse=((nx*sun.x+ny*sun.y+nz*sun.z)/(norm*sunNorm)).coerceIn(0f,1f)
+        return (ambient+direct*diffuse).coerceIn(0f,1f)
+    }
+
+    /** Convex hull of a footprint and the silhouette projected from the roof to the ground. */
+    fun castShadow(x:Float,z:Float,width:Float,depth:Float,height:Float):List<CampusPoint> {
+        val dx=-sun.x/sun.y*height
+        val dz=-sun.z/sun.y*height
+        val corners=listOf(CampusPoint(x-width/2,0f,z-depth/2),CampusPoint(x+width/2,0f,z-depth/2),
+            CampusPoint(x+width/2,0f,z+depth/2),CampusPoint(x-width/2,0f,z+depth/2))
+        val sorted=(corners+corners.map { it.copy(x=it.x+dx,z=it.z+dz) }).distinct().sortedWith(compareBy<CampusPoint>{it.x}.thenBy{it.z})
+        fun cross(a:CampusPoint,b:CampusPoint,c:CampusPoint)=(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x)
+        fun half(points:List<CampusPoint>):List<CampusPoint> {
+            val out=mutableListOf<CampusPoint>()
+            for(p in points){
+                while(out.size>=2&&cross(out[out.size-2],out.last(),p)<=0f)out.removeAt(out.lastIndex)
+                out+=p
+            }
+            return out
+        }
+        return half(sorted).dropLast(1)+half(sorted.asReversed()).dropLast(1)
+    }
+}

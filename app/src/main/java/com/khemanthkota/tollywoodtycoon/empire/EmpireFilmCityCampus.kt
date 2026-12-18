@@ -129,9 +129,9 @@ private class CampusMaterials(atlas: Bitmap) {
         canvas.drawPath(path,paint)
     }
 }
-private data class CampusFace(val vertices: List<CampusPoint>, val color: Color, val material: CampusMaterial? = null)
+private data class CampusFace(val vertices: List<CampusPoint>, val color: Color, val material: CampusMaterial? = null, val emissive:Boolean=false)
 private fun DrawScope.face(camera: CampusCamera, vertices: List<CampusPoint>, color: Color,
-    materials: CampusMaterials? = null, material: CampusMaterial? = null) {
+    materials: CampusMaterials? = null, material: CampusMaterial? = null, lighting:CampusLighting?=null, emissive:Boolean=false) {
     val points = vertices.map(camera::project)
     val path = Path().apply {
         moveTo(points.first().x, points.first().y)
@@ -140,6 +140,14 @@ private fun DrawScope.face(camera: CampusCamera, vertices: List<CampusPoint>, co
     }
     drawPath(path, color)
     if (materials != null && material != null) drawIntoCanvas { materials.draw(it.nativeCanvas, points, material) }
+    if(lighting!=null && color.alpha>=.95f) {
+        if(emissive && lighting==CampusLighting.NIGHT) drawPath(path,Color(0xFFFFC979))
+        else {
+            val brightness=lighting.illumination(vertices)
+            if(brightness<1f)drawPath(path,Color.Black.copy(alpha=1f-brightness))
+            if(lighting.tint.alpha>0f)drawPath(path,lighting.tint)
+        }
+    }
 }
 private fun shade(color: Color, factor: Float) = Color(
     (color.red * factor).coerceIn(0f, 1f), (color.green * factor).coerceIn(0f, 1f), (color.blue * factor).coerceIn(0f, 1f), color.alpha)
@@ -203,9 +211,15 @@ private fun facilityMesh(f: CampusFacility, level: CraftCapability): List<Campus
     val base=districtColor(f.district); val glass=Color(0xFF77BBD3); val dark=Color(0xFF304252)
     fun part(dx:Float,dz:Float,w:Float,d:Float,y0:Float,y1:Float,col:Color,
         wall:CampusMaterial?=null,top:CampusMaterial?=null) {
-        addAll(boxFaces(x+dx,z+dz,w,d,y0,y1,col,wall,top))
+        val pieces=boxFaces(x+dx,z+dz,w,d,y0,y1,col,wall,top)
+        addAll(if(col==glass || col==Color(0xFFFFDF8A))pieces.map { it.copy(emissive=true) } else pieces)
     }
-    fun glassFront(dx:Float,w:Float,y0:Float,y1:Float) = part(dx,.547f,w,.027f,y0,y1,glass)
+    fun glassFront(dx:Float,w:Float,y0:Float,y1:Float) {
+        part(dx,.548f,w+.035f,.028f,y0-.02f,y1+.02f,dark)
+        part(dx,.566f,w,.021f,y0,y1,glass)
+        part(dx,.580f,.013f,.014f,y0,y1,dark)
+        part(dx,.580f,w,.014f,(y0+y1)/2f-.008f,(y0+y1)/2f+.008f,dark)
+    }
     fun door(w:Float=.28f) = part(0f,.559f,w,.032f,.04f,minOf(h*.75f,.55f),dark)
     fun ledge(y:Float) = part(0f,0f,1.18f,1.14f,y,y+.04f,shade(base,.70f))
     fun column(dx:Float) = part(dx,.56f,.09f,.10f,.03f,h,Color(0xFFE3CB9A))
@@ -264,6 +278,15 @@ private fun facilityMesh(f: CampusFacility, level: CraftCapability): List<Campus
             door(.35f)
             for(i in 0..5) part(-.42f+i*.168f,.78f,.055f,.03f,h*.63f,h*.68f,Color(0xFFFFDF8A))
         }
+    }
+    // Recessed side glazing, plinth, rain gutters and rooftop equipment details.
+    if(f.district!=EmpireCampusBuilding.SOUNDSTAGE) {
+        for(dz in listOf(-.28f,.18f)) {
+            part(-.557f,dz,.025f,.24f,h*.44f,h*.78f,dark)
+            part(-.574f,dz,.018f,.205f,h*.47f,h*.75f,glass)
+            part(-.585f,dz,.012f,.012f,h*.47f,h*.75f,dark)
+        }
+        part(.55f,-.47f,.035f,.035f,.10f,h,Color(0xFFB0B4B3))
     }
     // Upgrades visibly add roof plant and ventilation capacity without changing the economics.
     if(level.ordinal>=2 && f.district!=EmpireCampusBuilding.SOUNDSTAGE) {
@@ -346,11 +369,11 @@ private fun cameraRig(x:Float,z:Float): List<CampusFace> = buildList {
     addAll(boxFaces(x+.09f,z+.01f,.022f,.018f,.57f,.588f,Color(0xFFE96C52)))
 }
 private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, active: Set<FilmCraft>, motion: Float,
-    materials: CampusMaterials?, ownedMeshes: Map<FilmCraft,List<CampusFace>>, layout: List<CampusFacility>) {
+    materials: CampusMaterials?, ownedMeshes: Map<FilmCraft,List<CampusFace>>, layout: List<CampusFacility>, lighting:CampusLighting, shadows:List<List<CampusPoint>>) {
     val land = Color(0xFF426F5A)
     fun ground(x:Float,z:Float,w:Float,d:Float,color:Color,mat:CampusMaterial?=null) = face(camera,
         listOf(CampusPoint(x-w/2,0f,z-d/2),CampusPoint(x+w/2,0f,z-d/2),
-            CampusPoint(x+w/2,0f,z+d/2),CampusPoint(x-w/2,0f,z+d/2)),color,materials,mat)
+            CampusPoint(x+w/2,0f,z+d/2),CampusPoint(x-w/2,0f,z+d/2)),color,materials,mat,lighting)
     // Surrounding countryside and public approach road, so the site is not a floating grass tile.
     ground(0f,0f,27f,25f,Color(0xFF385948),CampusMaterial.GRASS)
     ground(0f,0f,18.4f,17.1f,Color(0xFFB1A387))
@@ -402,12 +425,12 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
         faces += boxFaces(6.6f+dx,6.9f,.43f,1.05f,0f,.14f,Color(0xFF987A4A))
         faces += boxFaces(6.6f+dx,6.9f,.36f,.96f,.14f,.35f,Color(0xFF447E45))
     }
+    // Draw all foundations before shadows so a neighboring ground tile cannot erase them.
+    for(f in layout)ground(f.x,f.z,1.27f,1.25f,Color(0xFFB4A88E))
+    for(polygon in shadows)face(camera,polygon,Color(0xFF020C18).copy(alpha=lighting.shadowStrength))
     for (f in layout) {
         val level = assets.level(f.craft,CraftAssetKind.FACILITY)
         val color = districtColor(f.district)
-        ground(f.x,f.z,1.27f,1.25f,Color(0xFFB4A88E))
-        // Cast shadows stay attached to world geometry as the camera rotates.
-        if(level != null) ground(f.x+.16f,f.z+.12f,1.28f+level.ordinal*.04f,1.20f,Color(0xFF283F37))
         if (level == null) {
             faces += boxFaces(f.x,f.z,1.12f,1.08f,0f,.12f,Color(0xFFB7A589))
             // Low colored corner posts outline each construction plot; no fictional owned building.
@@ -424,7 +447,18 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
     }
     for (z in listOf(-6f,-1f,1f,6f)) {
         faces += boxFaces(.75f,z,.065f,.065f,0f,.82f,Color(0xFFB7B9BA))
-        faces += boxFaces(.67f,z,.22f,.12f,.79f,.85f,Color(0xFFF0DEAA))
+        faces += boxFaces(.67f,z,.22f,.12f,.79f,.85f,Color(0xFFF0DEAA)).map { it.copy(emissive=true) }
+        if(lighting==CampusLighting.NIGHT) {
+            // Soft pools on the roadway, projected in world coordinates.
+            for(i in 4 downTo 1) {
+                val radius=i*.19f
+                val ring=(0 until 16).map { k ->
+                    val a=k*2f*PI.toFloat()/16f
+                    CampusPoint(.52f+cos(a)*radius,.001f,z+sin(a)*radius)
+                }
+                face(camera,ring,Color(1f,.76f,.32f,.045f))
+            }
+        }
     }
     // Studio transport follows the road while an in-house production runs.
     if (active.isNotEmpty()) {
@@ -441,7 +475,7 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
         faces += crewMesh(x,z,t,f.craft)
         if(f.craft.stage==CraftStage.SHOOTING) faces += cameraRig(f.x+.48f,f.z+.70f)
     }
-    faces.sortedBy { face -> face.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
+    faces.sortedBy { face -> face.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material,lighting,it.emissive) }
     for(f in layout.filter { it.craft in active }) {
         val p = camera.project(CampusPoint(f.x,facilityHeight(assets.level(f.craft,CraftAssetKind.FACILITY))+.24f,f.z))
         drawCircle(Color(0xFFF8D66C),radius=3.2.dp.toPx(),center=p)
@@ -1072,6 +1106,12 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     var findFacility by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     var facilityQuery by remember { mutableStateOf("") }
+    var lighting by remember { mutableStateOf(CampusLighting.DAY) }
+    val shadows=remember(ownedMeshes,layout,lighting) {
+        layout.mapNotNull { f ->
+            ownedMeshes[f.craft]?.let { mesh -> lighting.castShadow(f.x,f.z,1.24f,1.20f,mesh.maxOf { part -> part.vertices.maxOf { it.y } }) }
+        }
+    }
     val currentOnCraft by rememberUpdatedState(onCraft)
     val currentGroundTap by rememberUpdatedState(onGroundTap)
     LaunchedEffect(placementSelection) { if(placementSelection!=null) facilities=true }
@@ -1095,7 +1135,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     val mapContent: @Composable (Modifier) -> Unit = { mapModifier ->
         val viewZoom=zoom*(if(expanded) 1.30f else 1f)
         BoxWithConstraints(mapModifier.clip(shape).border(2.dp, gold, shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF152C48),Color(0xFF30495B))))) {
+            .background(Brush.verticalGradient(listOf(lighting.skyTop,lighting.skyBottom)))) {
             val camera = CampusCamera(maxWidth.value,maxHeight.value,yaw,viewZoom,panX,panY)
             Canvas(Modifier.matchParentSize()
                 .testTag("campus-3d-map")
@@ -1119,7 +1159,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                     }
                 }) {
                 val pixels=CampusCamera(size.width,size.height,yaw,viewZoom,panX,panY)
-                renderCampus(pixels,assets,activeCrafts,crewFrame.value,materials,ownedMeshes,layout)
+                renderCampus(pixels,assets,activeCrafts,crewFrame.value,materials,ownedMeshes,layout,lighting,shadows)
                 if(facilities && viewZoom>=1.5f) drawFacilityLabels(pixels,assets,layout)
                 layout.firstOrNull { it.craft==placementSelection }?.let { f ->
                     val p=pixels.project(CampusPoint(f.x,facilityHeight(assets.level(f.craft,CraftAssetKind.FACILITY))+.55f,f.z))
@@ -1163,6 +1203,12 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                 style=MaterialTheme.typography.labelSmall)
             TextButton(onClick={panMode=!panMode},modifier=Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-pan-mode"),
                 contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp)) { Text(if(panMode) "Drag: Pan" else "Drag: Orbit") }
+        }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            CampusLighting.entries.forEach { mode ->
+                FilterChip(selected=lighting==mode,onClick={lighting=mode},
+                    label={Text(mode.label,maxLines=1)},modifier=Modifier.weight(1f).testTag("campus-lighting-${mode.name}"))
+            }
         }
         if(expanded && placementFeedback.isNotBlank()) Text(placementFeedback,color=gold,style=MaterialTheme.typography.labelSmall)
     }
