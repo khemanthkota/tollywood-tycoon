@@ -1,3 +1,10 @@
+## 2026-12-17 | Interactive sandbox equipment rooms
+
+- Built, equipped sandbox craft facilities now open full-screen orbitable practice rooms. Five operation types cover camera pan/focal length, lighting intensity/color warmth, audio gain and monitor level, editing timeline/playback speed, and display exposure/saturation.
+- Control changes alter the actual procedural camera mesh, lighting beam/pool, synthetic audio console meters, edit playhead or grading color patches. Worker animation runs during operation; floor and room detailing improved. Start/stop, log control-setting samples, reset, and close. Controls and sample logs are session-local; they are illustrative controls, not calibrated optical/acoustic physics or actual video/audio recording.
+- Added control bounds, power gating, sample snapshot, craft mapping and Android workbench navigation/logging/isolation tests. Prior revision 286e89f passed build #213 and device tests #142; this revision's verification pending.
+- Remaining: photorealistic model assets, physically detailed equipment simulation, additional departments and direct movie-production decisions tied to these operations.
+
 ## 2026-12-17 | Sandbox placement test correction
 
 - Device tests #141 passed; build #212 compiled but reported one failed unit test (280/281 passed). The test's intended free ground at (6.75, -6.75) was inside the 1.38-unit clearance of the camera plot at (5.38, -5.4). The placement rejection was correct.

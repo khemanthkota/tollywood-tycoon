@@ -458,7 +458,8 @@ private fun rememberCampusMaterials(): CampusMaterials? {
 }
 
 /** A rotatable cutaway room with actual equipment ownership reflected in the mesh. */
-private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, planned: Boolean): List<CampusFace> = buildList {
+private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, planned: Boolean,
+    operation: SandboxEquipmentState? = null, type: SandboxEquipmentType? = null): List<CampusFace> = buildList {
     val district=EmpireCampusBuilding.entries.first { craft in it.crafts }
     val paint=districtColor(district)
     val steel=Color(0xFF657582);val dark=Color(0xFF293848);val wood=Color(0xFFC9A578)
@@ -491,7 +492,16 @@ private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, 
             addAll(limb(CampusPoint(x+cos(a)*.14f,0f,z+sin(a)*.14f),CampusPoint(x,.60f,z),.017f,steel))
         }
         part(x,z,.20f,.15f,.57f,.74f,dark)
-        part(x,z+.085f,.15f,.025f,.60f,.71f,Color(0xFFFFE19A))
+        val lamp=if(type==SandboxEquipmentType.LIGHT && operation!=null) {
+            if(operation.running) Color(1f,.96f-operation.second*.28f,1f-operation.second*.62f).let { shade(it,.25f+.75f*operation.first) }
+            else Color(0xFF414653)
+        } else Color(0xFFFFE19A)
+        part(x,z+.085f,.15f,.025f,.60f,.71f,lamp)
+        if(type==SandboxEquipmentType.LIGHT && operation?.running==true) {
+            add(CampusFace(listOf(CampusPoint(x-.08f,.61f,z+.10f),CampusPoint(x+.08f,.61f,z+.10f),
+                CampusPoint(x+.39f,.04f,z+.51f),CampusPoint(x-.39f,.04f,z+.51f)),
+                lamp.copy(alpha=.14f+.25f*operation.first)))
+        }
     }
     fun microphone(x:Float,z:Float) {
         addAll(limb(CampusPoint(x,0f,z),CampusPoint(x,.66f,z),.022f,steel))
@@ -512,6 +522,11 @@ private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, 
     }
     // Cutaway boundary and fixed utility strips; the low walls do not obscure the machinery during orbit.
     part(0f,0f,2.25f,1.75f,0f,.035f,Color(0xFFC6BAA6))
+    if(operation!=null) {
+        for(i in -4..4)part(i*.24f,0f,.012f,1.69f,.035f,.039f,Color(0xFF9C9585))
+        for(i in -3..3)part(0f,i*.24f,2.18f,.012f,.035f,.039f,Color(0xFF9C9585))
+        part(0f,-.83f,2.17f,.04f,.035f,.11f,steel)
+    }
     part(0f,-.86f,2.25f,.045f,.035f,.28f,paint)
     part(-1.10f,0f,.045f,1.70f,.035f,.28f,paint)
     part(1.10f,0f,.045f,1.70f,.035f,.17f,paint)
@@ -542,7 +557,18 @@ private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, 
         FilmCraft.CINEMATOGRAPHY, FilmCraft.CAMERA_OPERATIONS, FilmCraft.LIGHTING -> {
             rack(-.73f,-.42f);rack(.73f,-.42f)
             for(dx in listOf(-.73f,.73f))for(y in listOf(.20f,.45f,.72f))part(dx,-.42f,.26f,.19f,y,y+.13f,dark)
-            addAll(cameraRig(-.35f,.35f));stageLight(.46f,.35f)
+            val rig=cameraRig(-.35f,.35f)
+            if(type==SandboxEquipmentType.CAMERA && operation!=null) {
+                val a=(operation.first-.5f)*PI.toFloat()
+                val lens=.75f+operation.second*.65f
+                addAll(rig.map { face -> face.copy(vertices=face.vertices.map { p ->
+                    if(p.y<.43f) p else {
+                        val x=p.x+.35f; val z=(p.z-.35f)*lens
+                        CampusPoint(-.35f+x*cos(a)-z*sin(a),p.y,.35f+x*sin(a)+z*cos(a))
+                    }
+                }) })
+            } else addAll(rig)
+            stageLight(.46f,.35f)
         }
         FilmCraft.MUSIC, FilmCraft.SINGING, FilmCraft.DUBBING, FilmCraft.PRODUCTION_SOUND, FilmCraft.SOUND_DESIGN -> {
             console(-.65f,-.32f);microphone(.58f,.12f)
@@ -916,6 +942,79 @@ internal fun EmpireFacilityModelPreview(craft: FilmCraft, ownedLevel: CraftCapab
             TextButton(onClick={yaw += PI.toFloat()/4f},modifier=Modifier.align(Alignment.BottomEnd).testTag("facility-model-rotate")) {
                 Text("Rotate ↷",color=Color(0xFFFFDC91))
             }
+        }
+    }
+}
+
+/** A dedicated practice room: control changes move actual mesh parts or update physical displays.
+ * Only sandbox users with a built and equipped department can open it. */
+@Composable
+internal fun EmpireSandboxEquipmentScene(craft:FilmCraft,level:CraftCapability,type:SandboxEquipmentType,
+    operation:SandboxEquipmentState,modifier:Modifier=Modifier) {
+    val materials=rememberCampusMaterials()
+    var yaw by remember(craft){mutableFloatStateOf(.45f)}
+    var zoom by remember(craft){mutableFloatStateOf(6.6f)}
+    val mesh=remember(craft,level,type,operation.first,operation.second,operation.running){
+        facilityInteriorMesh(craft,level,false,operation,type)
+    }
+    val animation=if(operation.running) rememberInfiniteTransition(label="Equipment practice").animateFloat(
+        0f,1f,infiniteRepeatable(tween(3200,easing=LinearEasing)),label="Equipment cycle") else null
+    val phase=remember(animation){derivedStateOf { ((animation?.value ?: 0f)*48).toInt()/48f }}
+    Box(modifier.clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(
+        listOf(Color(0xFF15283D),Color(0xFF365461))))) {
+        Canvas(Modifier.matchParentSize().testTag("sandbox-equipment-scene").pointerInput(craft){
+            detectTransformGestures { _,pan,pinch,rotation ->
+                yaw+=pan.x*.012f+rotation*PI.toFloat()/180f
+                zoom=(zoom*pinch).coerceIn(3.5f,9f)
+            }
+        }) {
+            val camera=CampusCamera(size.width,size.height,yaw,zoom,targetY=.40f)
+            val t=phase.value
+            val extras=buildList {
+                if(operation.running) addAll(crewMesh(.12f,.43f,t,craft))
+                when(type) {
+                    SandboxEquipmentType.CAMERA -> {
+                        val a=(operation.first-.5f)*PI.toFloat()
+                        val x=-.35f-.28f*sin(a);val z=.35f+.28f*cos(a)
+                        val color=if(operation.running)Color(0xFFFF5252) else Color(0xFF5E7488)
+                        addAll(boxFaces(x,z,.06f,.06f,.51f,.57f,color))
+                    }
+                    SandboxEquipmentType.LIGHT -> {
+                        if(operation.running) {
+                            val pool=Color(1f,.96f-operation.second*.28f,1f-operation.second*.62f,.15f+.28f*operation.first)
+                            addAll(boxFaces(.46f,.69f,.70f,.29f,.036f,.041f,pool))
+                        }
+                    }
+                    SandboxEquipmentType.AUDIO -> {
+                        // The animated synthetic signal is attenuated by monitor level.
+                        for(i in 0..6) {
+                            val signal=(operation.signal(t+i*.07f)*operation.second).coerceIn(0f,1f)
+                            addAll(boxFaces(-.87f+i*.065f,-.31f,.037f,.055f,.52f,.53f+signal*.22f,
+                                if(signal>.85f)Color(0xFFFF7C67) else Color(0xFF79E6AD)))
+                        }
+                    }
+                    SandboxEquipmentType.EDIT -> {
+                        val position=if(operation.running)(operation.first+t*(.5f+1.5f*operation.second))%1f else operation.first
+                        for(i in 0..5) addAll(boxFaces(-.24f+i*.096f,-.642f,.083f,.016f,.52f,.60f,
+                            if(i%2==0)Color(0xFFD7AC68) else Color(0xFF488EAA)))
+                        addAll(boxFaces(-.27f+position*.54f,-.624f,.016f,.023f,.49f,.84f,Color(0xFFFFE9AA)))
+                    }
+                    SandboxEquipmentType.GRADE -> {
+                        for(i in 0..4) {
+                            val hues=listOf(Color(0xFFE35573),Color(0xFFE6B55E),Color(0xFF6CCE9B),Color(0xFF6CA9D5),Color(0xFFAB78DD))
+                            val h=hues[i];val sat=operation.second;val exposure=.35f+operation.first
+                            val color=Color(((.50f+(h.red-.5f)*sat)*exposure).coerceIn(0f,1f),
+                                ((.50f+(h.green-.5f)*sat)*exposure).coerceIn(0f,1f),
+                                ((.50f+(h.blue-.5f)*sat)*exposure).coerceIn(0f,1f))
+                            addAll(boxFaces(-.23f+i*.115f,-.641f,.104f,.018f,.52f,.82f,color))
+                        }
+                    }
+                }
+            }
+            (mesh+extras).sortedBy { face -> face.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
+        }
+        TextButton(onClick={yaw+=PI.toFloat()/4f},modifier=Modifier.align(Alignment.BottomEnd).testTag("sandbox-equipment-orbit")){
+            Text("Rotate ↷",color=Color(0xFFFFD891))
         }
     }
 }

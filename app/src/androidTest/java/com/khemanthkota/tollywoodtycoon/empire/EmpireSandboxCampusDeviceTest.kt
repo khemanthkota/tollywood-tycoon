@@ -52,4 +52,24 @@ class EmpireSandboxCampusDeviceTest {
             assertEquals(initial,store.loadLayout())
         } finally { store.saveLayout(original) }
     }
+    @Test fun cameraWorkbenchControlsLogSettingsWithoutChangingAssets() {
+        val store=EmpireSandboxCampusStore(InstrumentationRegistry.getInstrumentation().targetContext)
+        val original=store.load()
+        try {
+            val equipped=sandboxFullCampus(CraftCapability.BASIC)
+            assertTrue(store.save(equipped))
+            compose.setContent { MaterialTheme { EmpireSimulationCampus(onBack={}) } }
+            compose.onNodeWithTag("campus-find-facility").performScrollTo().performClick()
+            compose.onNodeWithTag("campus-facility-CINEMATOGRAPHY").performScrollTo().performClick()
+            compose.onNodeWithTag("sandbox-open-equipment").performScrollTo().performClick()
+            compose.onNodeWithTag("sandbox-equipment-scene").assertExists()
+            compose.onNodeWithTag("sandbox-equipment-capture").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("sandbox-equipment-power").performScrollTo().performClick()
+            compose.onNodeWithTag("sandbox-equipment-capture").performScrollTo().performClick()
+            compose.onNodeWithTag("sandbox-equipment-power").performScrollTo().performClick()
+            compose.onNodeWithTag("sandbox-equipment-samples").performScrollTo().assertTextContains("Samples logged: 1")
+            compose.onNodeWithTag("sandbox-equipment-close").performScrollTo().performClick()
+            assertEquals(equipped,store.load())
+        } finally {store.save(original)}
+    }
 }

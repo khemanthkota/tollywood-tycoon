@@ -60,6 +60,7 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
     var resetLayout by remember { mutableStateOf(false) }
     var layoutNotice by remember { mutableStateOf(loadedLayout.exceptionOrNull()?.message ?: "") }
     var role by remember { mutableStateOf<FilmCraft?>(null) }
+    var operating by remember { mutableStateOf<FilmCraft?>(null) }
     var district by remember { mutableStateOf<EmpireCampusBuilding?>(null) }
     var preset by remember { mutableStateOf(false) }
     var clear by remember { mutableStateOf(false) }
@@ -143,6 +144,10 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
         AlertDialog(onDismissRequest={role=null},title={Text(craft.campusLabel)},text={
             Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(7.dp)) {
                 OutlinedButton(onClick={role=null;moving=craft;layoutNotice=""},modifier=Modifier.fillMaxWidth().testTag("sandbox-move-facility")){Text("Move / swap plot")}
+                if(craft.sandboxEquipmentType()!=null) {
+                    Button(onClick={role=null;operating=craft},enabled=facility!=null&&equipment!=null,
+                        modifier=Modifier.fillMaxWidth().testTag("sandbox-open-equipment")){Text("Operate equipment")}
+                }
                 EmpireFacilityModelPreview(craft,facility,equipment,active=animate&&craft in assets.sandboxReadyRoles())
                 SandboxTierPicker(craft,CraftAssetKind.FACILITY,assets){update(assets.sandboxSetTier(craft,CraftAssetKind.FACILITY,it))}
                 HorizontalDivider()
@@ -151,6 +156,11 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
                 if(error.isNotBlank())Text(error,color=MaterialTheme.colorScheme.error)
             }
         },confirmButton={TextButton(onClick={role=null},modifier=Modifier.testTag("sandbox-close-facility")){Text("Done")}})
+    }
+    operating?.let { craft ->
+        val level=assets.level(craft,CraftAssetKind.EQUIPMENT)
+        if(level!=null && assets.level(craft,CraftAssetKind.FACILITY)!=null)
+            SandboxEquipmentWorkbench(craft,level,onClose={operating=null})
     }
     if(preset) AlertDialog(onDismissRequest={preset=false},title={Text("Build and equip all 29 departments")},
         text={Column {
