@@ -325,31 +325,68 @@ private fun limb(a:CampusPoint,b:CampusPoint,r:Float,color:Color): List<CampusFa
         CampusFace(listOf(first[i],first[j],second[j],second[i]),shade(color,.72f+i*.075f))
     }+CampusFace(second,color)
 }
-private fun crewMesh(x:Float,z:Float,phase:Float,craft:FilmCraft): List<CampusFace> = buildList {
-    val wave=sin(phase*2f*PI.toFloat()*4f)*.09f
-    val skin=Color(0xFFC98F62)
+/** Rounded torso and head meshes with an economical polygon count for phone rendering. */
+private fun crewEllipsoid(center:CampusPoint,rx:Float,ry:Float,rz:Float,color:Color,sides:Int=8,
+    hair:Color?=null):List<CampusFace> = buildList {
+    val bands=if(sides>6)4 else 3
+    fun ring(i:Int,j:Int):CampusPoint {
+        val latitude=-PI.toFloat()/2f+i*PI.toFloat()/bands
+        val theta=j*2f*PI.toFloat()/sides
+        // A small radius at the poles avoids degenerate coincident vertices.
+        val r=cos(latitude).coerceAtLeast(.015f)
+        return CampusPoint(center.x+rx*r*cos(theta),center.y+ry*sin(latitude),center.z+rz*r*sin(theta))
+    }
+    for(i in 0 until bands)for(j in 0 until sides){
+        val k=(j+1)%sides
+        val col=if(hair!=null&&i==bands-1)hair else shade(color,.81f+.19f*(.5f+.5f*sin(j*2f*PI.toFloat()/sides)))
+        add(CampusFace(listOf(ring(i,j),ring(i,k),ring(i+1,k),ring(i+1,j)),col))
+    }
+}
+
+private fun crewMesh(x:Float,z:Float,phase:Float,craft:FilmCraft,
+    action:CrewAction=CrewAction.WALK,yaw:Float=0f,variant:Int=0,detailed:Boolean=false):List<CampusFace> {
+    val pose=crewPose(action,phase)
+    val skin=listOf(Color(0xFFAB7048),Color(0xFFD5A078),Color(0xFF875638),Color(0xFFC18B61))[Math.floorMod(craft.ordinal+variant,4)]
+    val hair=listOf(Color(0xFF292321),Color(0xFF47352C),Color(0xFF232733))[Math.floorMod(craft.ordinal+variant,3)]
     val shirt=when(craft.stage) {
         CraftStage.PRE_PRODUCTION -> Color(0xFFDBDEE4)
-        CraftStage.SHOOTING -> Color(0xFFF4C15D)
+        CraftStage.SHOOTING -> if(variant%2==0)Color(0xFFF4C15D) else Color(0xFF9D677E)
         CraftStage.POST_PRODUCTION -> Color(0xFF62B8CE)
-        CraftStage.RELEASE -> Color(0xFFD88BA8)
+        CraftStage.RELEASE -> if(variant%2==0)Color(0xFFD88BA8) else Color(0xFF586B9E)
     }
     val trousers=Color(0xFF34445E)
-    for(side in listOf(-1f,1f)) {
-        val hip=CampusPoint(x+side*.045f,.23f,z)
-        val knee=CampusPoint(x+side*.049f,.12f,z+side*wave*.6f)
-        val foot=CampusPoint(x+side*.052f,.025f,z+side*wave)
-        addAll(limb(hip,knee,.036f,trousers));addAll(limb(knee,foot,.032f,trousers))
-        addAll(boxFaces(foot.x,foot.z,.07f,.10f,0f,.035f,Color(0xFF2B303A)))
-        val shoulder=CampusPoint(x+side*.088f,.39f,z)
-        val elbow=CampusPoint(x+side*.11f,.30f,z-side*wave*.5f)
-        val hand=CampusPoint(x+side*.10f,.23f,z-side*wave)
-        addAll(limb(shoulder,elbow,.032f,shirt));addAll(limb(elbow,hand,.025f,skin))
+    val shoes=Color(0xFF252B34)
+    val mesh=buildList {
+        for(leg in pose.legs) {
+            addAll(limb(leg.upper,leg.joint,.034f,trousers))
+            addAll(limb(leg.joint,leg.end,.027f,trousers))
+            addAll(boxFaces(leg.end.x,leg.end.z+.021f,.059f,.089f,leg.end.y-.025f,leg.end.y+.010f,shoes))
+        }
+        for(arm in pose.arms) {
+            addAll(limb(arm.upper,arm.joint,.029f,shirt))
+            addAll(limb(arm.joint,arm.end,.022f,skin))
+            if(detailed)addAll(crewEllipsoid(arm.end,.021f,.027f,.019f,skin,6))
+        }
+        val torso=CampusPoint(0f,(pose.hips.y+pose.chest.y)/2f+.011f,pose.chest.z*.5f)
+        addAll(crewEllipsoid(torso,.090f,.090f,.054f,shirt,if(detailed)8 else 6))
+        addAll(limb(pose.chest,pose.neck,.025f,skin))
+        addAll(crewEllipsoid(pose.head,.047f,.062f,.047f,skin,if(detailed)8 else 6,hair))
+        if(detailed){
+            val hy=pose.head.y;val hz=pose.head.z
+            // Face and wardrobe detail only in close-up scenes; distant workers remain lightweight.
+            for(side in listOf(-1f,1f)){
+                addAll(boxFaces(side*.018f,hz+.043f,.012f,.009f,hy+.005f,hy+.014f,Color(0xFF302722)))
+                addAll(crewEllipsoid(CampusPoint(side*.047f,hy-.008f,hz),.010f,.016f,.013f,skin,6))
+            }
+            addAll(boxFaces(0f,hz+.049f,.011f,.013f,hy-.013f,hy+.004f,shade(skin,1.08f)))
+            addAll(boxFaces(0f,hz+.042f,.023f,.007f,hy-.029f,hy-.024f,shade(skin,.64f)))
+            addAll(boxFaces(0f,pose.chest.z+.048f,.017f,.010f,pose.chest.y-.065f,pose.chest.y-.014f,shade(shirt,.66f)))
+        }
     }
-    addAll(boxFaces(x,z,.15f,.105f,.225f,.40f,shirt))
-    addAll(limb(CampusPoint(x,.40f,z),CampusPoint(x,.445f,z),.026f,skin))
-    addAll(limb(CampusPoint(x,.44f,z),CampusPoint(x,.52f,z),.057f,skin))
-    addAll(limb(CampusPoint(x,.515f,z),CampusPoint(x,.542f,z),.061f,Color(0xFF352D2A)))
+    val co=cos(yaw);val si=sin(yaw)
+    return mesh.map { face -> face.copy(vertices=face.vertices.map { p ->
+        CampusPoint(x+p.x*co+p.z*si,p.y,z-p.x*si+p.z*co)
+    }) }
 }
 private fun cameraRig(x:Float,z:Float): List<CampusFace> = buildList {
     val dark=Color(0xFF2C3644)
@@ -367,6 +404,13 @@ private fun cameraRig(x:Float,z:Float): List<CampusFace> = buildList {
     addAll(boxFaces(x,z,.12f,.045f,.60f,.66f,dark))
     addAll(boxFaces(x,z-.04f,.18f,.14f,.65f,.68f,dark))
     addAll(boxFaces(x+.09f,z+.01f,.022f,.018f,.57f,.588f,Color(0xFFE96C52)))
+    // Shoulder pad, mounting bracket, viewfinder frame and lens focus grip.
+    addAll(boxFaces(x,z-.11f,.18f,.16f,.405f,.434f,Color(0xFF191F27)))
+    addAll(boxFaces(x-.14f,z-.055f,.024f,.03f,.46f,.60f,Color(0xFF30363B)))
+    for(i in 0..3) addAll(limb(CampusPoint(x,.515f,z+.104f+i*.013f),
+        CampusPoint(x,.515f,z+.111f+i*.013f),.071f,Color(0xFF303B45)))
+    addAll(limb(CampusPoint(x-.10f,.53f,z-.08f),CampusPoint(x-.19f,.63f,z-.17f),.015f,dark))
+    addAll(boxFaces(x-.19f,z-.17f,.062f,.085f,.60f,.655f,Color(0xFF172331)))
 }
 private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, active: Set<FilmCraft>, motion: Float,
     materials: CampusMaterials?, ownedMeshes: Map<FilmCraft,List<CampusFace>>, layout: List<CampusFacility>, lighting:CampusLighting, shadows:List<List<CampusPoint>>) {
@@ -406,7 +450,23 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
         faces += boxFaces(x,7.75f,.45f,.60f,0f,1.65f,Color(0xFFD6B274),CampusMaterial.WALL)
         faces += boxFaces(x,7.75f,.55f,.70f,1.65f,1.82f,Color(0xFFEDCB8C))
     }
-    faces += boxFaces(0f,7.75f,2.20f,.48f,1.50f,1.88f,Color(0xFFB67B49))
+    // Segment-built sandstone entrance arch with bevelled alternating voussoirs.
+    for(i in 0 until 12) {
+        val a=i*PI.toFloat()/12f;val b=(i+1)*PI.toFloat()/12f
+        fun archPoint(angle:Float,r:Float,z:Float)=CampusPoint(cos(angle)*r,1.43f+sin(angle)*r,z)
+        val p=listOf(archPoint(a,.68f,7.47f),archPoint(b,.68f,7.47f),
+            archPoint(b,.96f,7.47f),archPoint(a,.96f,7.47f))
+        val q=p.map { it.copy(z=8.03f) }
+        val col=if(i%2==0)Color(0xFFD4AD70)else Color(0xFFE3C18A)
+        faces+=CampusFace(p,col,CampusMaterial.WALL)
+        faces+=CampusFace(q.reversed(),shade(col,.88f),CampusMaterial.WALL)
+        for(k in 0..3) {
+            val next=(k+1)%4
+            faces+=CampusFace(listOf(p[k],q[k],q[next],p[next]),shade(col,if(k==2)1.08f else .78f))
+        }
+    }
+    faces += boxFaces(0f,7.42f,.50f,.11f,2.17f,2.36f,Color(0xFFA77542))
+    faces += boxFaces(0f,7.35f,.38f,.035f,2.20f,2.32f,Color(0xFFFFD894))
     // Shared entry plaza and reception kiosks are campus scenery, not additional owned assets.
     for(x in listOf(-2.1f,2.1f)) {
         ground(x,6.95f,1.6f,1.35f,Color(0xFFC7B89D))
@@ -470,9 +530,9 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
     }
     for ((index, f) in layout.filter { it.craft in active }.withIndex()) {
         val t = (motion + index * .19f) % 1f
-        val x = f.x - .46f + t * .92f
+        val x = f.x + crewWalkOffset(t,.42f)
         val z = f.z + .72f
-        faces += crewMesh(x,z,t,f.craft)
+        faces += crewMesh(x,z,t,f.craft,CrewAction.WALK,crewWalkYaw(t),index)
         if(f.craft.stage==CraftStage.SHOOTING) faces += cameraRig(f.x+.48f,f.z+.70f)
     }
     faces.sortedBy { face -> face.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material,lighting,it.emissive) }
@@ -875,13 +935,24 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
         } else Modifier
         Canvas(Modifier.matchParentSize().then(drag).testTag("live-production-scene")) {
             val camera=CampusCamera(size.width,size.height,yaw,zoom,targetY=.48f,panY=if(interactive) -.04f else -.04f)
-            val t=phase.value
+            val t=if(reducedMotion)0f else phase.value
             val craft=when(stage){0->FilmCraft.PRODUCTION_MANAGEMENT;1->FilmCraft.ACTING;2->FilmCraft.EDITING;else->FilmCraft.PUBLICITY}
             val actors=when(stage) {
-                0 -> crewMesh(-.70f,.34f,t,craft)+crewMesh(.70f,.29f,1f-t,craft)+crewMesh(-.18f+t*.32f,.73f,t,FilmCraft.WRITING)
-                1 -> crewMesh(-.30f+t*.55f,.0f,t,craft)+crewMesh(.50f-t*.40f,-.25f,1f-t,craft)+crewMesh(-.82f,.72f,t,FilmCraft.CINEMATOGRAPHY)
-                2 -> crewMesh(-.77f,.35f,t,craft)+crewMesh(.77f,.35f,1f-t,craft)+crewMesh(t*.45f-.22f,.80f,t,FilmCraft.COLOR_GRADING)
-                else -> crewMesh(-.16f,-.10f+t*.57f,t,craft)+crewMesh(.18f,.73f-t*.42f,1f-t,craft)+crewMesh(-.88f,.34f,t,craft)+crewMesh(.88f,.10f,1f-t,craft)
+                0 -> crewMesh(-.70f,.03f,t,craft,CrewAction.DESK,PI.toFloat(),0,true)+
+                    crewMesh(.70f,.03f,t+.5f,craft,CrewAction.DESK,PI.toFloat(),1,true)+
+                    crewMesh(crewWalkOffset(t,.25f),.72f,t,FilmCraft.WRITING,CrewAction.WALK,crewWalkYaw(t),2,true)
+                1 -> crewMesh(-.30f+crewWalkOffset(t,.16f),.02f,t,craft,CrewAction.PERFORM,.3f,0,true)+
+                    crewMesh(.48f+crewWalkOffset(t+.5f,.12f),-.23f,t+.5f,craft,CrewAction.PERFORM,-.3f,1,true)+
+                    crewMesh(-.83f,.72f,t,FilmCraft.CINEMATOGRAPHY,CrewAction.CAMERA,PI.toFloat()/2f,2,true)
+                2 -> crewMesh(-.77f,.04f,t,craft,CrewAction.DESK,PI.toFloat(),0,true)+
+                    crewMesh(.77f,.04f,t+.5f,craft,CrewAction.DESK,PI.toFloat(),1,true)+
+                    crewMesh(crewWalkOffset(t,.20f),.79f,t,FilmCraft.COLOR_GRADING,CrewAction.WALK,crewWalkYaw(t),2,true)
+                else -> crewMesh(-.16f,.25f+crewWalkOffset(t,.35f),t,craft,CrewAction.WALK,
+                    if(cos(t*2f*PI.toFloat())>=0f)0f else PI.toFloat(),0,true)+
+                    crewMesh(.18f,.48f+crewWalkOffset(t+.5f,.23f),t+.5f,craft,CrewAction.WALK,
+                    if(cos((t+.5f)*2f*PI.toFloat())>=0f)0f else PI.toFloat(),1,true)+
+                    crewMesh(-.88f,.34f,t,craft,CrewAction.GREET,PI.toFloat()/2f,2,true)+
+                    crewMesh(.88f,.10f,t+.5f,craft,CrewAction.GREET,-PI.toFloat()/2f,3,true)
             }
             (mesh+actors).sortedBy { it.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
         }
@@ -966,7 +1037,7 @@ internal fun EmpireFacilityModelPreview(craft: FilmCraft, ownedLevel: CraftCapab
                     targetY=if(interior) .38f else facilityHeight(plannedLevel)*.43f)
                 if(!interior) face(camera,listOf(CampusPoint(-.82f,0f,-.82f),CampusPoint(.82f,0f,-.82f),
                     CampusPoint(.82f,0f,.82f),CampusPoint(-.82f,0f,.82f)),Color(0xFF487557),materials,CampusMaterial.GRASS)
-                val visibleMesh=if(interior) interiorMesh+(if(active && ownedLevel!=null) crewMesh(0f,.48f,.35f,craft) else emptyList()) else mesh
+                val visibleMesh=if(interior) interiorMesh+(if(active && ownedLevel!=null) crewMesh(0f,.48f,.35f,craft,CrewAction.IDLE,detailed=true) else emptyList()) else mesh
                 visibleMesh.sortedBy { it.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
             }
             Text(if(interior) {
@@ -1012,7 +1083,21 @@ internal fun EmpireSandboxEquipmentScene(craft:FilmCraft,level:CraftCapability,t
             val camera=CampusCamera(size.width,size.height,yaw,zoom,targetY=.40f)
             val t=phase.value
             val extras=buildList {
-                if(operation.running) addAll(crewMesh(.12f,.43f,t,craft))
+                if(operation.running) {
+                    val action=when(type) {
+                        SandboxEquipmentType.CAMERA -> CrewAction.CAMERA
+                        SandboxEquipmentType.AUDIO,SandboxEquipmentType.EDIT,SandboxEquipmentType.GRADE -> CrewAction.DESK
+                        SandboxEquipmentType.LIGHT -> CrewAction.PERFORM
+                    }
+                    val atX=when(type) {
+                        SandboxEquipmentType.CAMERA -> -.65f
+                        SandboxEquipmentType.AUDIO -> -.65f
+                        SandboxEquipmentType.EDIT,SandboxEquipmentType.GRADE -> -.55f
+                        SandboxEquipmentType.LIGHT -> .16f
+                    }
+                    val atZ=if(action==CrewAction.DESK).05f else .37f
+                    addAll(crewMesh(atX,atZ,t,craft,action,if(action==CrewAction.CAMERA) PI.toFloat()/2f else PI.toFloat(),detailed=true))
+                }
                 when(type) {
                     SandboxEquipmentType.CAMERA -> {
                         val a=(operation.first-.5f)*PI.toFloat()

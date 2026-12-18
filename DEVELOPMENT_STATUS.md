@@ -1,3 +1,10 @@
+## 2026-12-17 | Articulated character activity and higher-detail models
+
+- Replaced simple box-bodied workers with rounded torso/head geometry, joint-based limb poses, varied skin/hair/clothing palettes, and close-up eyes, ears, nose, shoes and clothing details. Six activities (walk, seated desk work, camera operation, acting, greeting, idle) reuse continuous poses; campus walking now follows a bounded loop without endpoint teleporting.
+- Stage scenes feature seated office/editing workers, camera operator, expressive performers, and premiere guests. Equipment workbenches use matching poses; reduced-motion production scenes keep a fixed pose. Lower polygon counts for distant campus workers.
+- Improved camera rig geometry with focus rings, shoulder pad, mount and viewfinder detail; replaced the rectangular entry beam with a segmented sandstone arch. No production costs, saves or ownership changes.
+- Added joint motion cycle, ground clearance, distinct pose and path tests. Prior dee3efe build #216/device #145 passed; new build/device and physical-phone visual/performance verification pending. Still procedural stylized models, not scanned photorealistic human meshes or motion capture.
+
 ## 2026-12-17 | Campus lighting and architectural detailing
 
 - Added Daylight, Golden hour and Night visualization modes to shared 3D campus controls, including fullscreen and sandbox. Sun direction, ambient/diffuse face shading, sky gradient, cached world-space building shadow polygons and night window/streetlamp illumination change together. Shadows follow relocated sandbox plots and remain in world coordinates while orbiting.
