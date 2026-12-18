@@ -18,6 +18,7 @@ internal fun EmpireSimulationSpec.encodeScenario():JSONObject = JSONObject().app
     put("direct",directStreaming);put("seed",seed);put("runs",repetitions)
     campusAssets?.let { put("campusAssets",it.encode()) }
     if(equipmentSettings.isNotEmpty())put("equipmentSettings",encodeSandboxEquipmentSettings(equipmentSettings))
+    if(stageQuality!=0)put("stageQuality",stageQuality)
 }
 
 internal fun decodeSimulationScenario(j:JSONObject):EmpireSimulationSpec {
@@ -35,7 +36,8 @@ internal fun decodeSimulationScenario(j:JSONObject):EmpireSimulationSpec {
         extraExpense=j.getInt("extra"),additionalDelay=j.getInt("delay"),rightsFee=j.getInt("rights"),
         directStreaming=j.getBoolean("direct"),seed=j.getInt("seed"),repetitions=j.getInt("runs"),
         campusAssets=j.optJSONObject("campusAssets")?.let { CraftAssets.decode(it) },
-        equipmentSettings=decodeSandboxEquipmentSettings(j.optJSONObject("equipmentSettings")))
+        equipmentSettings=decodeSandboxEquipmentSettings(j.optJSONObject("equipmentSettings")),
+        stageQuality=j.optInt("stageQuality",0))
 }
 
 /** Separate preferences file, no modification of career slots or studio saves. */

@@ -1,0 +1,120 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.khemanthkota.tollywoodtycoon.ui.theme.CinemaPalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+private fun signed(v:Int):String=if(v>0)"+$v" else v.toString()
+
+@Composable
+internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(SandboxProductionSession)->Boolean,
+    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier) {
+    BackHandler(onBack=onBack)
+    var running by remember { mutableStateOf(false) }
+    var speed by remember { mutableIntStateOf(1) }
+    var notice by remember { mutableStateOf("") }
+    var report by remember { mutableStateOf<EmpireSimulationReport?>(null) }
+    val stage=session.stage
+    val impact=session.totalImpact
+    val adjusted=session.movieSpec()
+    fun commit(next:SandboxProductionSession) {
+        if(!onChange(next)){running=false;notice="Unable to save progress. Try again."}
+        else notice=""
+    }
+    LaunchedEffect(running,session,speed) {
+        if(running && session.currentImpact!=null) {
+            delay(850L/speed)
+            val next=session.tick()
+            if(next.completed!=session.completed)running=false
+            commit(next)
+        }
+    }
+    LaunchedEffect(session.done,session) {
+        if(session.done) {
+            try { report=withContext(Dispatchers.Default){EmpireSimulationEngine.run(adjusted)} }
+            catch(e:kotlinx.coroutines.CancellationException){throw e}
+            catch(e:Exception){notice=e.message ?: "Unable to calculate release report."}
+        }
+    }
+    Column(modifier.fillMaxSize().background(CinemaPalette.BackgroundBrush)
+        .verticalScroll(rememberScrollState()).padding(12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            TextButton(onClick=onBack,modifier=Modifier.testTag("sandbox-production-back")){Text("‹ Simulation")}
+            Spacer(Modifier.weight(1f))
+            Text("₹ ∞",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
+        }
+        Text(session.base.title,style=MaterialTheme.typography.headlineSmall,color=CinemaPalette.Gold)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+            SandboxStage.entries.forEachIndexed { index,s ->
+                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Box(Modifier.fillMaxWidth().height(6.dp).background(if(index<session.completed)EmpireMint else if(index==session.completed)CinemaPalette.Gold else MaterialTheme.colorScheme.surfaceVariant))
+                    Text(listOf("Plan","Shoot","Edit","Release")[index],style=MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+        if(stage!=null){
+            Text(stage.title,style=MaterialTheme.typography.titleLarge,modifier=Modifier.testTag("sandbox-production-stage"))
+            EmpireLiveProductionScene(stage.ordinal,session.base.genre,session.fraction,running,false,
+                Modifier.fillMaxWidth().height(274.dp),interactive=true,
+                craftStatus={ craft ->
+                    if(craft in session.base.campusAssets?.sandboxReadyRoles().orEmpty())"Equipped in-house department" else "External / contracted crew"
+                })
+            LinearProgressIndicator(progress={session.fraction},modifier=Modifier.fillMaxWidth())
+            Text(if(session.selected==null)"Choose a production approach" else "${(session.fraction*100).toInt()}% · ${if(running)"Running" else "Paused"}",modifier=Modifier.testTag("sandbox-production-progress"))
+            if(session.selected==null){
+                SandboxStageOption.entries.forEach { option ->
+                    val change=stage.impact(option)
+                    OutlinedButton(onClick={commit(session.choose(option))},modifier=Modifier.fillMaxWidth().testTag("sandbox-production-option-${option.name}")) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(if(stage==SandboxStage.RELEASE && option==SandboxStageOption.POLISH)"Expanded campaign" else option.title,style=MaterialTheme.typography.titleMedium)
+                            Text("₹${change.extraCost}L extra · ${signed(change.dateShift)} release days · "+if(stage==SandboxStage.RELEASE)"${signed(change.demand)} demand points" else "${signed(change.quality)} quality",style=MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            } else {
+                Text("Selected: ${session.selected?.title}",color=EmpireMint)
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    Button(onClick={running=!running},modifier=Modifier.weight(1f).testTag("sandbox-production-play")) { Text(if(running)"Pause" else "Start stage") }
+                    OutlinedButton(onClick={speed=if(speed==1)5 else 1},modifier=Modifier.testTag("sandbox-production-speed")) {Text("${speed}×")}
+                    OutlinedButton(onClick={running=false;commit(session.tick())},enabled=!running,modifier=Modifier.testTag("sandbox-production-step")){Text("Step")}
+                }
+            }
+        }else{
+            Text("Production complete",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.testTag("sandbox-production-complete"))
+            report?.samples?.singleOrNull()?.let { movie ->
+                EmpirePanel(Modifier.fillMaxWidth()) {
+                    Text("Release report",style=MaterialTheme.typography.titleLarge)
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        EmpireMetric("Quality","${movie.quality}/100",CinemaPalette.Gold,Modifier.weight(1f))
+                        EmpireMetric("Profit","₹${movie.profit}L",if(movie.profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))
+                    }
+                    Text("Gross ₹${movie.gross}L · Studio share ₹${movie.studioShare}L")
+                    Text("Total cost ₹${movie.cost}L · Streaming rights ₹${movie.rights}L")
+                    Text("Release ${empireCalendarDate(movie.releaseDay)}")
+                    Button(onClick={notice=if(onSaveScenario(adjusted))"Final scenario saved" else "Could not save scenario"},modifier=Modifier.fillMaxWidth().testTag("sandbox-production-save-result")){Text("Save final scenario")}
+                }
+            } ?: Text(if(notice.isBlank())"Calculating release results…" else notice)
+        }
+        EmpirePanel(Modifier.fillMaxWidth()) {
+            Text("Production decisions",style=MaterialTheme.typography.titleMedium)
+            Text("Planned release: ${empireCalendarDate(adjusted.releaseDay)}")
+            Text("Additional spend ₹${adjusted.extraExpense-session.base.extraExpense}L · Quality ${signed(adjusted.stageQuality-session.base.stageQuality)}")
+            Text("Demand adjustment ${signed(adjusted.demandPercent-session.base.demandPercent)} points")
+            session.decisions.forEachIndexed { i,option -> Text("${SandboxStage.entries[i].title} · ${option.title}",style=MaterialTheme.typography.bodySmall) }
+        }
+        if(notice.isNotBlank())Text(notice,color=EmpireMint)
+        Text("Independent sandbox movie. Progress saves automatically; resume paused. Stage time is accelerated and does not change career saves.",style=MaterialTheme.typography.labelSmall)
+    }
+}

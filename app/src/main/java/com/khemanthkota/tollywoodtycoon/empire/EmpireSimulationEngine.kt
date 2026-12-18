@@ -30,6 +30,7 @@ internal data class EmpireSimulationSpec(
     val repetitions: Int = 1,
     val campusAssets: CraftAssets? = null,
     val equipmentSettings: Map<FilmCraft,SandboxEquipmentSample> = emptyMap(),
+    val stageQuality: Int = 0,
 )
 
 internal data class EmpireSimulationSample(
@@ -79,6 +80,7 @@ internal object EmpireSimulationEngine {
         require(spec.repetitions in 1..50 && spec.releaseDay in 0..36_500)
         require(spec.availableScreens in 0..100 && spec.competitors in 0..8 && spec.demandPercent in 0..200)
         require(spec.extraExpense in 0..10_000_000 && spec.rightsFee in 0..10_000_000 && spec.additionalDelay in 0..3650)
+        require(spec.stageQuality in -6..6)
         require(spec.crew == CraftInvestment.FREELANCE || spec.crew == CraftInvestment.OUTSOURCED)
         val day = spec.releaseDay + spec.additionalDelay + (spec.incident?.delay ?: 0)
         val base = FilmPlan(spec.title.take(80), spec.genre, spec.actor, spec.director, 500,
@@ -119,7 +121,7 @@ internal object EmpireSimulationEngine {
                 quoteMarket.fee(role,source)
             }
             val movie=started.copy(craftFees=fees)
-            val raw=EmpireEngine.finishWithRights(career,movie,spec.incident,choices,rights,market,craftAssets=assets,sandboxOperationQuality=operationAdjustment).second
+            val raw=EmpireEngine.finishWithRights(career,movie,spec.incident,choices,rights,market,craftAssets=assets,sandboxOperationQuality=operationAdjustment,sandboxStageQuality=spec.stageQuality).second
             val storyFee=spec.story?.let { Prices.at(it.fee,day) } ?: 0
             val cost=raw.cost+storyFee+spec.extraExpense
             if(spec.directStreaming) EmpireSimulationSample(raw.quality,0,0,raw.rights,cost,day,emptyList(),0)

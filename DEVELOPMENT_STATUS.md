@@ -1,3 +1,10 @@
+## 2026-12-18 | Playable sandbox movie production sessions
+
+- New Play interactive production action freezes the current movie scenario (one run) and opens four live illustrated stages: pre-production, shooting, post-production, premiere/release. Choose fast track, standard or extra polish/campaign at each stage. Choices adjust target release date, bounded quality points, additional spending or release demand. Standard reproduces the existing simulation conditions.
+- Stage progress is accelerated, with play/pause, 1×/5× and manual step; choices lock once per stage. The active session auto-persists separately from career/scenario saves, resumes paused after leaving, and can be explicitly replaced. Completed sessions calculate a real movie-engine report; their final conditions can be saved as a scenario. Stage-time progress is illustrative, not real elapsed production days.
+- Optional stage quality term (±6) applies only to sandbox scenario engine calls, independent of equipment adjustment. Backward-compatible saved scenario codec; existing career defaults unchanged. The current interactive session handles one film at a time, not a continuous multi-movie studio career.
+- Added unit tests for session/codec/persistence, deterministic standard outcome, accumulated impact and device stage choice/step/resume state. Previous e2eca62 build #217/device #146 passed; new build/device verification and physical-phone visual QA pending.
+
 ## 2026-12-17 | Articulated character activity and higher-detail models
 
 - Replaced simple box-bodied workers with rounded torso/head geometry, joint-based limb poses, varied skin/hair/clothing palettes, and close-up eyes, ears, nose, shoes and clothing details. Six activities (walk, seated desk work, camera operation, acting, greeting, idle) reuse continuous poses; campus walking now follows a bounded loop without endpoint teleporting.
