@@ -51,12 +51,12 @@ class EarlyCareerEconomyTest {
                     }
                 }
             }
-            if (includeRivalBids) println("Bids · ₹${budget}L · $rejected/120 budgets blocked by minimum")
+            if (includeRivalBids) println("Bids · ${CineCredits.lakh(budget)} · $rejected/120 budgets blocked by minimum")
             outcomes.forEach { (name, films) ->
                 val profitable = films.count { it.profit > 0 }
                 assertEquals(120 - rejected, films.size)
                 assertTrue(films.all { it.cost <= EconomicDifficulty.STANDARD.openingCash })
-                println("${if (includeRivalBids) "With bids" else "First film"} ₹${budget}L · $name · $profitable/${films.size} profitable · mean P/L ₹${films.map { it.profit }.average().toInt()}L")
+                println("${if (includeRivalBids) "With bids" else "First film"} ${CineCredits.lakh(budget)} · $name · $profitable/${films.size} profitable · mean P/L ${CineCredits.lakh(films.map { it.profit }.average().toInt())}")
             }
         }
     }

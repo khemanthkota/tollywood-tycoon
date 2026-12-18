@@ -131,21 +131,21 @@ internal fun StoryMarketplaceDialog(
                                 if (current == null) {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         if (onUse != null) TextButton(onClick = { onUse(script) }) { Text("Use ${script.title}") }
-                                        TextButton(onClick = { sale = script }) { Text("Sell rights · ₹${rightsPrice(script)/2}L") }
+                                        TextButton(onClick = { sale = script }) { Text("Sell rights · ${CineCredits.lakh(rightsPrice(script)/2)}") }
                                     }
                                 }
                             } else if (script in live) {
                                 OutlinedButton(enabled = spendableCash >= rightsPrice(script), onClick = { onBuy(script) }) {
-                                    Text("Buy rights · ₹${rightsPrice(script)}L")
+                                    Text("Buy rights · ${CineCredits.lakh(rightsPrice(script))}")
                                 }
                                 if (spendableCash < rightsPrice(script)) {
-                                    Text("Requires ₹${rightsPrice(script) - spendableCash.coerceAtLeast(0)}L more available cash.",
+                                    Text("Requires ${CineCredits.lakh(rightsPrice(script) - spendableCash.coerceAtLeast(0))} more available cash.",
                                         style = MaterialTheme.typography.bodySmall)
                                 }
                             } else {
                                 val offer = remember(script, day) { StoryMarketplace.nextOfferDay(script, day) }
-                                Text(offer?.let { "Returns ${empireCalendarDate(it)} · Rights ₹${rightsPrice(script)}L" }
-                                    ?: "Unavailable for purchase · Rights ₹${rightsPrice(script)}L",
+                                Text(offer?.let { "Returns ${empireCalendarDate(it)} · Rights ${CineCredits.lakh(rightsPrice(script))}" }
+                                    ?: "Unavailable for purchase · Rights ${CineCredits.lakh(rightsPrice(script))}",
                                     style = MaterialTheme.typography.bodySmall)
                             }
                             HorizontalDivider()
@@ -160,7 +160,7 @@ internal fun StoryMarketplaceDialog(
         AlertDialog(
             onDismissRequest = { sale = null },
             title = { Text("Sell rights to ${script.title}?") },
-            text = { Text("Your studio receives ₹${rightsPrice(script)/2}L. Buy the rights again before starting another movie based on this story.") },
+            text = { Text("Your studio receives ${CineCredits.lakh(rightsPrice(script)/2)}. Buy the rights again before starting another movie based on this story.") },
             confirmButton = { TextButton(onClick = { sale = null; onSell(script) }) { Text("Sell rights") } },
             dismissButton = { TextButton(onClick = { sale = null }) { Text("Keep story") } },
         )

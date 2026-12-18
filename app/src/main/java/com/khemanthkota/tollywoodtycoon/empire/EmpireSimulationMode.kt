@@ -167,7 +167,7 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
         TextButton(onClick=onBack){Text("‹ Cinema Empire")}
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Text("Simulation Mode",style=MaterialTheme.typography.headlineMedium,color=CinemaPalette.Gold,modifier=Modifier.weight(1f))
-            Text("₹ ∞",style=MaterialTheme.typography.headlineSmall,color=EmpireMint)
+            Text("∞ CC",style=MaterialTheme.typography.headlineSmall,color=EmpireMint)
         }
         Text("All talent and stories unlocked. No career progress, funding or booking limits.",style=MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick={portfolioOpen=true;activeProjectId=null},enabled=!busy&&portfolioLoaded,
@@ -220,11 +220,11 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
                 Text(story?.title ?: "Choose any story · ${stories.size}")
             }
             if(story!=null) {
-                Text("${story!!.genre.name.lowercase()} · ₹${story!!.fee}L rights",style=MaterialTheme.typography.bodySmall)
+                Text("${story!!.genre.name.lowercase()} · ${CineCredits.lakh(story!!.fee)} rights",style=MaterialTheme.typography.bodySmall)
                 TextButton(onClick={story=null}){Text("Use original story")}
             } else SimulationChoices("Original story genre",Genre.entries.toList(),genre,{it.name.lowercase().replaceFirstChar(Char::titlecase)}){genre=it}
             SimulationChoices("Crew",listOf(CraftInvestment.FREELANCE,CraftInvestment.OUTSOURCED),crew,{it.sourceLabel}){crew=it}
-            SimulationNumber("Budget target (₹L) · comparison only",target,10_000_000,{target=it})
+            SimulationNumber("Budget target (K CC) · comparison only",target,10_000_000,{target=it})
         }
         TextButton(onClick={advanced=!advanced},modifier=Modifier.fillMaxWidth().testTag("simulation-conditions")){
             Text(if(advanced) "Hide scenario conditions" else "Additional conditions ▾")
@@ -241,9 +241,9 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
             SimulationChoices("Premium opening window",listOf(3,7),window,{"$it days"}){window=it}
             SimulationChoices("Release reach",Reach.entries.toList(),reach,{it.name}){reach=it}
             SimulationChoices<Response?>("Forced production incident",listOf<Response?>(null)+Response.entries,response,{it?.name?.lowercase() ?: "None"}){response=it}
-            SimulationNumber("Additional expense (₹L)",extra,10_000_000,{extra=it})
+            SimulationNumber("Additional expense (K CC)",extra,10_000_000,{extra=it})
             SimulationNumber("Additional release delay (days)",delay,3650,{delay=it})
-            SimulationNumber("Guaranteed streaming rights (₹L)",rights,10_000_000,{rights=it})
+            SimulationNumber("Guaranteed streaming rights (K CC)",rights,10_000_000,{rights=it})
             Row(verticalAlignment=Alignment.CenterVertically){Checkbox(direct,{direct=it});Text("Direct to streaming (no theatres)")}
             if(rights>0&&!direct)SimulationChoices("Streaming payment after release",listOf(0,28,56,90),streamingWindow,{if(it==0)"Premiere" else "$it days"}){streamingWindow=it}
             SimulationNumber("Random seed",seed,999_999_999,{seed=it})
@@ -289,18 +289,18 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
                     Column(Modifier.weight(1f)) {
                         Text(pair.baseline.spec.title,style=MaterialTheme.typography.titleMedium,maxLines=2)
                         Text("Baseline profit",style=MaterialTheme.typography.labelSmall)
-                        Text("₹${pair.baseline.meanProfit}L",color=CinemaPalette.Gold,style=MaterialTheme.typography.headlineSmall)
+                        Text("${CineCredits.lakh(pair.baseline.meanProfit)}",color=CinemaPalette.Gold,style=MaterialTheme.typography.headlineSmall)
                         Text("Avg quality ${pair.baseline.samples.map { it.quality }.average().toInt()}")
                     }
                     Column(Modifier.weight(1f)) {
                         Text(pair.challenger.spec.title,style=MaterialTheme.typography.titleMedium,maxLines=2)
                         Text("Challenger profit",style=MaterialTheme.typography.labelSmall)
-                        Text("₹${pair.challenger.meanProfit}L",color=CinemaPalette.Gold,style=MaterialTheme.typography.headlineSmall)
+                        Text("${CineCredits.lakh(pair.challenger.meanProfit)}",color=CinemaPalette.Gold,style=MaterialTheme.typography.headlineSmall)
                         Text("Avg quality ${pair.challenger.samples.map { it.quality }.average().toInt()}")
                     }
                 }
                 HorizontalDivider()
-                EmpireMetric("Average profit difference","₹${pair.averageDelta}L",
+                EmpireMetric("Average profit difference","${CineCredits.lakh(pair.averageDelta)}",
                     if(pair.averageDelta>=0) EmpireMint else EmpireCoral,Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth().height(12.dp)) {
                     if(pair.wins>0)Box(Modifier.weight(pair.wins.toFloat()).fillMaxHeight().background(EmpireMint))
@@ -322,18 +322,18 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
                     Text("Equipment brief match · ${if(adjustment>0) "+" else ""}$adjustment quality points",color=EmpireMint)
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    EmpireMetric("Average profit","₹${result.meanProfit}L",if(result.meanProfit>=0) EmpireMint else EmpireCoral,Modifier.weight(1f))
+                    EmpireMetric("Average profit","${CineCredits.lakh(result.meanProfit)}",if(result.meanProfit>=0) EmpireMint else EmpireCoral,Modifier.weight(1f))
                     EmpireMetric("Profitable","${result.profitable}/${result.samples.size}",EmpireMint,Modifier.weight(1f))
                 }
-                Text("Within target: ${result.withinTarget}/${result.samples.size} · Range ₹${result.samples.minOf { it.profit }}L to ₹${result.samples.maxOf { it.profit }}L")
+                Text("Within target: ${result.withinTarget}/${result.samples.size} · Range ${CineCredits.lakh(result.samples.minOf { it.profit })} to ${CineCredits.lakh(result.samples.maxOf { it.profit })}")
                 HorizontalDivider()
                 Text("Run 1 · ${empireCalendarDate(one.releaseDay)}",style=MaterialTheme.typography.titleMedium)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     EmpireMetric("Quality","${one.quality}/100",CinemaPalette.Gold,Modifier.weight(1f))
-                    EmpireMetric("Gross","₹${one.gross}L",CinemaPalette.Gold,Modifier.weight(1f))
+                    EmpireMetric("Gross","${CineCredits.lakh(one.gross)}",CinemaPalette.Gold,Modifier.weight(1f))
                 }
-                Text("Studio share ₹${one.studioShare}L · Rights ₹${one.rights}L")
-                Text("Movie costs ₹${one.cost}L · Profit ₹${one.profit}L")
+                Text("Studio share ${CineCredits.lakh(one.studioShare)} · Rights ${CineCredits.lakh(one.rights)}")
+                Text("Movie costs ${CineCredits.lakh(one.cost)} · Profit ${CineCredits.lakh(one.profit)}")
                 if(one.dailyGross.isNotEmpty()) {
                     Text("28-day theatrical collections · ${one.tickets} admissions",style=MaterialTheme.typography.labelMedium)
                     val maxGross=one.dailyGross.maxOrNull()?.coerceAtLeast(1) ?: 1
@@ -385,9 +385,9 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
             }){Text("Delete")}},dismissButton={TextButton(onClick={deleting=null}){Text("Cancel")}})
     }
     when(picker) {
-        "actor" -> SimulationPicker("All actors",actors,{"${it.displayName} · ₹${it.fee}L"},{actor=it},{picker=""})
-        "actress" -> SimulationPicker("All actresses",actresses,{"${it.displayName} · ₹${it.fee}L"},{actress=it},{picker=""})
-        "director" -> SimulationPicker("All directors",directors,{"${it.displayName} · ₹${it.fee}L"},{director=it},{picker=""})
-        "story" -> SimulationPicker("All stories",stories,{"${it.title} · ${it.genre.name.lowercase()} · ₹${it.fee}L"},{story=it;genre=it.genre},{picker=""})
+        "actor" -> SimulationPicker("All actors",actors,{"${it.displayName} · ${CineCredits.lakh(it.fee)}"},{actor=it},{picker=""})
+        "actress" -> SimulationPicker("All actresses",actresses,{"${it.displayName} · ${CineCredits.lakh(it.fee)}"},{actress=it},{picker=""})
+        "director" -> SimulationPicker("All directors",directors,{"${it.displayName} · ${CineCredits.lakh(it.fee)}"},{director=it},{picker=""})
+        "story" -> SimulationPicker("All stories",stories,{"${it.title} · ${it.genre.name.lowercase()} · ${CineCredits.lakh(it.fee)}"},{story=it;genre=it.genre},{picker=""})
     }
 }

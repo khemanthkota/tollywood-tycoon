@@ -29,7 +29,7 @@ internal fun EmpirePortfolioProject(
                 }
             }
         }
-        Text("Budget ₹${production.plan.budget}L", style = MaterialTheme.typography.bodyMedium)
+        Text("Budget ${CineCredits.lakh(production.plan.budget)}", style = MaterialTheme.typography.bodyMedium)
         if (readyDay > gameDay) Text("Stage ready ${empireCalendarDate(readyDay)}", style = MaterialTheme.typography.labelSmall)
         releaseDay?.let { Text("Target release ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelMedium) }
     }

@@ -61,8 +61,8 @@ internal fun Production.crewReaction(before: CraftSourcingPlan, after: CraftSour
     if (count == 0) return null
     val difference = after.cost.toLong() - before.cost
     val cost = when {
-        difference > 0 -> "That raises the quoted crew total by ₹${difference}L."
-        difference < 0 -> "That brings the quoted crew total down by ₹${-difference}L."
+        difference > 0 -> "That raises the quoted crew total by ${CineCredits.lakh(difference)}."
+        difference < 0 -> "That brings the quoted crew total down by ${CineCredits.lakh(-difference)}."
         else -> "The quoted crew total stays the same."
     }
     val confirmation = if (count == 1) "I’ve updated one crew choice." else "I’ve updated $count crew choices."
@@ -123,7 +123,7 @@ internal fun Production.eventReaction(difficulty: EconomicDifficulty): StudioEve
     return StudioEventReaction(
         eventDialogue(event).speaker,
         choice.label,
-        listOfNotNull("₹${decision.cost}L committed", time, difficulty.eventQuality(decision.quality)),
+        listOfNotNull("${CineCredits.lakh(decision.cost)} committed", time, difficulty.eventQuality(decision.quality)),
     )
 }
 

@@ -123,7 +123,7 @@ internal fun Save.quoteSupportingCast(role: SupportingRole, talent: Talent): Sup
     val form = talentCareerForm(talent)
     val quote = supportingRemuneration(role, talent, leadRemuneration(talent, form), form, leadFeeInBaseYear(talent))
     if (!marketEconomy) return quote
-    // The legacy one-third ceiling rounds a positive fee below ₹3L down to zero.
+    // The legacy one-third ceiling rounds a positive fee below 3K CC down to zero.
     // Apply the quote-year index once, respecting the saved contract's existing price range.
     val basis = Prices.basis(gameDay)
     return quote.copy(feeLakh=Prices.cash(quote.feeLakh.coerceAtLeast(1),basis),priceBasis=basis)

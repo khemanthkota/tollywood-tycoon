@@ -25,6 +25,7 @@ internal fun EmpireBeginnerHelp(
                     Text("Try this next", color = EmpireMint, style = MaterialTheme.typography.titleSmall)
                     Text(beginnerNextAction(tab, save, speed, pausedDeadline))
                 }
+                Text("Your studio uses fictional Cine Credits (CC). 1K CC equals 1,000 credits. Enter 150 for a budget of 150K CC.")
                 val definitions = when (tab) {
                     "Produce" -> listOf(
                         "Greenlight" to "Set a spending target and book the cast. Leave spare cash for payroll and decisions.",
@@ -40,7 +41,7 @@ internal fun EmpireBeginnerHelp(
                         "Available cash" to "Studio cash you can spend after setting aside money for films and business commitments."
                     )
                     "Career" -> listOf(
-                        "ROI" to "Profit as a share of cost. Spending ₹100L and earning ₹120L gives you 20% ROI.",
+                        "ROI" to "Profit as a share of cost. Spending 100K CC and earning 120K CC gives you 20% ROI.",
                         "Commercial result" to "A return-based result appears after the theatrical run closes."
                     )
                     else -> listOf(

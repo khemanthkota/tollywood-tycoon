@@ -10,7 +10,7 @@ class BeginnerGuidanceTest {
         val movie = Production(FilmPlan("Debut", Genre.ROMANCE, Talent.NEWCOMER, Director.DEBUT, 250), false, 42)
         val studio = Save(career = Career(cash = 220), pending = movie, stage = 3, gameDay = 100, stageReadyDay = 110)
         val message = beginnerNextAction("Produce", studio)
-        assertTrue(message.contains("₹30L"))
+        assertTrue(message.contains("30K CC"))
         assertTrue(message.contains("financing or asset sales"))
     }
 

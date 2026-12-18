@@ -110,7 +110,7 @@ internal fun EmpireMarketDashboard(day: Int, career: Career, history: List<FilmR
         EmpirePanel(Modifier.fillMaxWidth(), accent = if (targetDay == estimateDay) EmpireCoral else EmpireLilac) {
             Text(rival.name, style = MaterialTheme.typography.titleSmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                EmpireMetric("Available cash", "₹${rival.cash}L", EmpireMint, Modifier.weight(1f))
+                EmpireMetric("Available cash", "${CineCredits.lakh(rival.cash)}", EmpireMint, Modifier.weight(1f))
                 EmpireMetric("Specialty", performanceLabel(rival.preferredGenre.name), EmpireLilac, Modifier.weight(1f))
             }
             Text("Target release · ${empireCalendarDate(targetDay)}", style = MaterialTheme.typography.labelMedium)

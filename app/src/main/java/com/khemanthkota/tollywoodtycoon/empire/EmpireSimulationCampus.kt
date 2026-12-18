@@ -100,7 +100,7 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier,s
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             TextButton(onClick=onBack,modifier=Modifier.testTag("sandbox-back")){Text("‹ Simulation")}
             Spacer(Modifier.weight(1f))
-            Text("₹ ∞",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
+            Text("∞ CC",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
         }
         if(moving!=null) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {

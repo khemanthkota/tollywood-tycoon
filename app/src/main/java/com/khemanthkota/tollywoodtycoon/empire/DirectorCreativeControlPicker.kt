@@ -26,7 +26,7 @@ internal fun DirectorCreativeControlPicker(
         }
     }
     val preproduction = ProductionEventSchedule.plannedStageDuration(0, selected)
-    Text("Director fee ₹${selected.directorFee(director)}L · $preproduction pre-production days")
+    Text("Director fee ${CineCredits.lakh(selected.directorFee(director))} · $preproduction pre-production days")
     if (difficulty != EconomicDifficulty.EXPERT) {
         Text(selected.approach(director, genre), style = MaterialTheme.typography.bodySmall)
     }

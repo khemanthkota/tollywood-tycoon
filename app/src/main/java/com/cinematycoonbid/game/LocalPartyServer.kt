@@ -1,5 +1,7 @@
 package com.cinematycoonbid.game
 
+import com.khemanthkota.tollywoodtycoon.empire.CineCredits
+
 import android.content.Context
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
@@ -345,6 +347,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 "/trivia-lan.html" -> "trivia-lan.html"
                 "/cinema-ui.css" -> "cinema-ui.css"
                 "/cinema-feedback.js" -> "cinema-feedback.js"
+                "/cine-credits.js" -> "cine-credits.js"
                 "/cinema-rules.js" -> "cinema-rules.js"
                 "/organizer-dashboard.js" -> "organizer-dashboard.js"
                 "/industries.js" -> "industries.js"
@@ -490,7 +493,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         if(lot==null)return
         var outcome="Unsold"
         val p=highId?.let{players[it]}
-        if(p!=null && p.budget>=highAmount) {p.budget-=highAmount;p.contracts.put(JSONObject(lot.toString()).put("price",highAmount));outcome=p.name+" · ₹"+highAmount+" Cr"}
+        if(p!=null && p.budget>=highAmount) {p.budget-=highAmount;p.contracts.put(JSONObject(lot.toString()).put("price",highAmount));outcome=p.name+" · "+CineCredits.crore(highAmount)}
         history.put(JSONObject().put("lot",lot!!.getString("name")).put("outcome",outcome))
         if(outcome=="Unsold")usedLots.remove(lot!!.getString("kind")+"|"+lot!!.getString("name"))
         lot=null;highId=null;highAmount=0;deadline=0;broadcast()

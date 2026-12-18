@@ -56,7 +56,7 @@ internal fun StudioSetupGuide(onOpenCrafts: (() -> Unit)? = null, onClose: () ->
                         TextButton(onClick = onOpenCrafts) { Text("Open craft shop") }
                     }
                     if (page == 2) {
-                        Text("Practice only · ₹300L cash · ₹70L base cost per film")
+                        Text("Practice only · 300K CC cash · 70K CC base cost per film")
                         Text("Crew option", style = MaterialTheme.typography.labelLarge)
                         Column {
                             PracticeCrew.entries.forEach { option ->
@@ -69,11 +69,11 @@ internal fun StudioSetupGuide(onOpenCrafts: (() -> Unit)? = null, onClose: () ->
                                 FilterChip(films == count, { films = count }, { Text(count.toString()) })
                             }
                         }
-                        Text("Setup cost ₹${crew.setupCost}L · Crew cost ₹${crew.perFilm}L per film")
+                        Text("Setup cost ${CineCredits.lakh(crew.setupCost)} · Crew cost ${CineCredits.lakh(crew.perFilm)} per film")
                         val remaining = practiceSetupCash(crew, films)
                         Text(
-                            if (remaining < 0) "Short by ₹${-remaining}L. Reduce the film count or raise more cash."
-                            else "Cash remaining ₹${remaining}L",
+                            if (remaining < 0) "Short by ${CineCredits.lakh(-remaining)}. Reduce the film count or raise more cash."
+                            else "Cash remaining ${CineCredits.lakh(remaining)}",
                             color = if (remaining < 0) MaterialTheme.colorScheme.error else EmpireMint
                         )
                     }

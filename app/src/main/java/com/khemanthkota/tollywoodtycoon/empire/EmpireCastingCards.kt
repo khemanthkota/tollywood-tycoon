@@ -87,7 +87,7 @@ internal fun <T : Enum<T>> EmpireCastingCards(
                         CelebrityCastingPortrait(profile, gameDay)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(profile.name, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 2)
-                            Text("₹${quoteFor(person) ?: profile.fee}L", color = Color(0xFFFFD88A), style = MaterialTheme.typography.titleSmall)
+                            Text("${CineCredits.lakh(quoteFor(person) ?: profile.fee)}", color = Color(0xFFFFD88A), style = MaterialTheme.typography.titleSmall)
                             Text(if (selected) "✓ Selected" else if (assigned != null) "Booked" else "Available", color = if (assigned != null && !selected) Color(0xFFFFB5A4) else Color(0xFFA3E8BC), style = MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -170,11 +170,11 @@ internal fun EmpireCelebrityProfile(
                             specialties.getOrNull(0)?.let { Text("Primary strength · ${performanceLabel(it.name)}") }
                             specialties.getOrNull(1)?.let { Text("Secondary strength · ${performanceLabel(it.name)}") }
                             difficulty.planningRating(profile.skill)?.let { Text("Overall skill · $it") }
-                            if (roleFees.isEmpty() && profile.director != null) Text("Booking fee ₹${profile.fee}L")
+                            if (roleFees.isEmpty() && profile.director != null) Text("Booking fee ${CineCredits.lakh(profile.fee)}")
                             roleFees.forEach { Text(it) }
                             profile.appeal?.let { ProfileBar("Public popularity", it, EmpireMint) }
                             trust?.let { ProfileBar("Studio trust", it, EmpireMint) }
-                            activeAgreement?.let { Text("Agreement: ${it.remainingFilms} films left · ₹${it.fee}L each") }
+                            activeAgreement?.let { Text("Agreement: ${it.remainingFilms} films left · ${CineCredits.lakh(it.fee)} each") }
                         }
                     }
                 }
@@ -240,7 +240,7 @@ private fun CelebrityFilmography(films: List<CelebrityFilmCredit>) {
                 Text(listOfNotNull(film.studio, film.genre?.name?.lowercase(), film.role).joinToString(" · "))
                 Text(listOfNotNull(film.verdict?.label, film.reception, film.recognition).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall)
-                val finances = listOfNotNull(film.budget?.let { "Budget ₹${it}L" }, film.gross?.let { "Box office ₹${it}L" })
+                val finances = listOfNotNull(film.budget?.let { "Budget ${CineCredits.lakh(it)}" }, film.gross?.let { "Box office ${CineCredits.lakh(it)}" })
                 if (finances.isNotEmpty()) Text(finances.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
             }
         }

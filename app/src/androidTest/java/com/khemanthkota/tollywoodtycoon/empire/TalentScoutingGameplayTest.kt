@@ -35,7 +35,7 @@ class TalentScoutingGameplayTest {
             assertTrue(store.write(Save(career = Career(seed = seed))))
             compose.setContent { EmpireScreen(onBack = {}) }
             compose.onNode(hasText("Market") and isSelectable()).performClick()
-            compose.onNodeWithText("Scout ${prospect.displayName} • ₹12L").performScrollTo().performClick()
+            compose.onNodeWithText("Scout ${prospect.displayName} • 12K CC").performScrollTo().performClick()
             compose.waitForIdle()
             assertEquals(setOf(prospect), store.load().talentRoster.discovered)
             assertEquals(988, store.load().career.cash)
@@ -43,7 +43,7 @@ class TalentScoutingGameplayTest {
 
             compose.onNode(hasText("Produce") and isSelectable()).performClick()
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Scouted debut")
-            compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("350")
+            compose.onNodeWithText("Total budget (K CC)").performScrollTo().performTextReplacement("350")
             val recruited = store.load()
             val castIndex = recruited.generationalRoster().performers.filter { candidate ->
                 candidate.role == prospect.role && recruited.talentRoster.isAvailable(candidate, recruited.career.completed)

@@ -27,9 +27,9 @@ import androidx.compose.ui.unit.dp
 
 internal enum class BudgetProductionScale(val label: String, val target: Int, val guidance: String) {
     MICRO("Micro-budget", 0, "Use the story quote and available crew"),
-    INDEPENDENT("Independent", 150, "₹75–200L · Emerging talent and selective outsourcing"),
-    COMMERCIAL("Commercial", 500, "₹200–1000L · Larger crew and wider release"),
-    LARGE("Large-scale", 1500, "₹1000L+ · Major talent and complex production");
+    INDEPENDENT("Independent", 150, "75–200K CC · Emerging talent and selective outsourcing"),
+    COMMERCIAL("Commercial", 500, "200–1000K CC · Larger crew and wider release"),
+    LARGE("Large-scale", 1500, "1000K CC+ · Major talent and complex production");
 
     companion object {
         fun forBudget(lakh: Int) = when {
@@ -73,43 +73,43 @@ internal fun EmpireBudgetPlanner(
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Movie budget", style = MaterialTheme.typography.titleMedium)
-            Text(if (completeQuote) "₹${estimate.total}L estimated total" else "₹${estimate.total}L partial estimate · crew unconfirmed", style = MaterialTheme.typography.headlineSmall)
+            Text(if (completeQuote) "${CineCredits.lakh(estimate.total)} estimated total" else "${CineCredits.lakh(estimate.total)} partial estimate · crew unconfirmed", style = MaterialTheme.typography.headlineSmall)
             if(compact) {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    EmpireMetric("Target","₹${film.budget}L",colors.primary,Modifier.weight(1f))
-                    EmpireMetric("Break-even","₹${estimate.committed}L",EmpireMint,Modifier.weight(1f))
+                    EmpireMetric("Target","${CineCredits.lakh(film.budget)}",colors.primary,Modifier.weight(1f))
+                    EmpireMetric("Break-even","${CineCredits.lakh(estimate.committed)}",EmpireMint,Modifier.weight(1f))
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    EmpireMetric("Est. commitments*","₹${estimate.remaining}L",colors.onSurface,Modifier.weight(1f))
-                    EmpireMetric("Story rights paid","₹${estimate.paidRights}L",colors.onSurface,Modifier.weight(1f))
+                    EmpireMetric("Est. commitments*","${CineCredits.lakh(estimate.remaining)}",colors.onSurface,Modifier.weight(1f))
+                    EmpireMetric("Story rights paid","${CineCredits.lakh(estimate.paidRights)}",colors.onSurface,Modifier.weight(1f))
                 }
-                if(estimate.buffer>0) Text("Optional cushion ₹${estimate.buffer}L · not yet spent",style=MaterialTheme.typography.labelSmall)
+                if(estimate.buffer>0) Text("Optional cushion ${CineCredits.lakh(estimate.buffer)} · not yet spent",style=MaterialTheme.typography.labelSmall)
             }
             if(!compact || expanded) {
                 film.ensemble?.let { q ->
-                    Text("Ensemble · ${q.named} supporting + ${q.background} background · ₹${q.fee}L")
+                    Text("Ensemble · ${q.named} supporting + ${q.background} background · ${CineCredits.lakh(q.fee)}")
                 }
                 if(!compact) {
-                    if(estimate.buffer>0) Text("Optional cushion ₹${estimate.buffer}L · not yet spent")
-                    Text("₹${estimate.remaining}L estimated commitments excluding paid story rights")
-                    Text("₹${estimate.paidRights}L story rights paid")
-                    Text("₹${film.budget}L target · ${BudgetProductionScale.forBudget(film.budget).label}", style=MaterialTheme.typography.labelLarge)
-                    if(completeQuote) Text("Break-even · ₹${estimate.committed}L in studio revenue")
+                    if(estimate.buffer>0) Text("Optional cushion ${CineCredits.lakh(estimate.buffer)} · not yet spent")
+                    Text("${CineCredits.lakh(estimate.remaining)} estimated commitments excluding paid story rights")
+                    Text("${CineCredits.lakh(estimate.paidRights)} story rights paid")
+                    Text("${CineCredits.lakh(film.budget)} target · ${BudgetProductionScale.forBudget(film.budget).label}", style=MaterialTheme.typography.labelLarge)
+                    if(completeQuote) Text("Break-even · ${CineCredits.lakh(estimate.committed)} in studio revenue")
                 }
-                if(film.originalBudget!=film.budget) Text("Original target · ₹${film.originalBudget}L")
-                Text("Studio cash available after other commitments · ₹${(financingRoom + estimate.remaining).coerceAtLeast(0)}L")
+                if(film.originalBudget!=film.budget) Text("Original target · ${CineCredits.lakh(film.originalBudget)}")
+                Text("Studio cash available after other commitments · ${CineCredits.lakh((financingRoom + estimate.remaining).coerceAtLeast(0))}")
                 if(!completeQuote) Text("Review missing crews or wait for availability before setting the budget.")
             }
             forecast?.let { range ->
                 val profit = range.profitRange(estimate.committed)
                 EmpirePanel(Modifier.fillMaxWidth()) {
                     Text("Theatrical outlook", style = MaterialTheme.typography.titleMedium)
-                    Text("Estimated studio receipts · ₹${range.low}L–₹${range.high}L",
+                    Text("Estimated studio receipts · ${CineCredits.lakh(range.low)}–${CineCredits.lakh(range.high)}",
                         style = MaterialTheme.typography.bodySmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        EmpireMetric("Lower estimate", "${if (profit.first < 0) "−" else "+"}₹${kotlin.math.abs(profit.first)}L",
+                        EmpireMetric("Lower estimate", "${if (profit.first < 0) "−" else "+"}${CineCredits.lakh(kotlin.math.abs(profit.first))}",
                             if (profit.first < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
-                        EmpireMetric("Upper estimate", "${if (profit.last < 0) "−" else "+"}₹${kotlin.math.abs(profit.last)}L",
+                        EmpireMetric("Upper estimate", "${if (profit.last < 0) "−" else "+"}${CineCredits.lakh(kotlin.math.abs(profit.last))}",
                             if (profit.last < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
                     }
                     Text(when {
@@ -136,33 +136,33 @@ internal fun EmpireBudgetPlanner(
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.padding(top=4.dp).height(9.dp).weight(.05f).background(color,RoundedCornerShape(3.dp)))
                         Text(label,Modifier.weight(.75f),style=MaterialTheme.typography.labelSmall)
-                        Text("₹${amount}L",style=MaterialTheme.typography.labelMedium)
+                        Text("${CineCredits.lakh(amount)}",style=MaterialTheme.typography.labelMedium)
                     }
                 }
                 Text("*Excludes paid story rights; not a cash-payment ledger.",style=MaterialTheme.typography.labelSmall)
             }
             Text(
-                if (difference < 0) "₹${-difference}L over target" else "₹${difference}L within target",
+                if (difference < 0) "${CineCredits.lakh(-difference)} over target" else "${CineCredits.lakh(difference)} within target",
                 color = if (difference < 0) colors.error else colors.primary,
             )
             if (financingRoom < 0) {
-                Text("Studio cash falls short by ₹${-financingRoom}L after other commitments.", color = colors.error)
+                Text("Studio cash falls short by ${CineCredits.lakh(-financingRoom)} after other commitments.", color = colors.error)
             }
             if (draftBudget != null && onBudget != null) {
                 Text("Choose a starting budget or enter your own.")
                 BudgetProductionScale.entries.filter { it.target>0 }.forEach { scale ->
                     TextButton(onClick = { onBudget(scale.target.toString()) }) {
-                        Text("${scale.label} · ₹${scale.target}L")
+                        Text("${scale.label} · ${CineCredits.lakh(scale.target)}")
                     }
                     Text(scale.guidance, style = MaterialTheme.typography.bodySmall)
                 }
                 OutlinedTextField(draftBudget, { onBudget(it.filter(Char::isDigit).take(8)) },
-                    label = { Text("Total budget (lakh)") }, singleLine = true,
+                    label = { Text("Total budget (K CC)") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth())
             }
             if (completeQuote && difference < 0 && onAdoptEstimate != null && financingRoom >= 0) {
-                TextButton(onClick = onAdoptEstimate) { Text("Set target to ₹${estimate.total}L") }
+                TextButton(onClick = onAdoptEstimate) { Text("Set target to ${CineCredits.lakh(estimate.total)}") }
             }
             if (onOptimize != null) TextButton(onClick = onOptimize) { Text("Review crew savings") }
             TextButton(onClick = { expanded = !expanded }) {
@@ -172,11 +172,11 @@ internal fun EmpireBudgetPlanner(
                 if(!compact) rows.forEach { (label, amount, color) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("●", color = color)
-                        Text("$label · ₹${amount}L")
+                        Text("$label · ${CineCredits.lakh(amount)}")
                     }
                 }
                 Text("The reserve covers possible production costs. Studio payroll and other bills are separate.")
-                if (onBudget != null) Text("Minimum before crew and reserve · ₹${film.minimumCost.toLong() + estimate.paidRights}L")
+                if (onBudget != null) Text("Minimum before crew and reserve · ${CineCredits.lakh(film.minimumCost.toLong() + estimate.paidRights)}")
             }
         }
     }

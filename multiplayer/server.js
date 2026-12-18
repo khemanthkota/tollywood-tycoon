@@ -1,3 +1,4 @@
+const CineCredits = require('../app/src/main/assets/cine-credits.js');
 // Optional Cinema Tycoon Bid WebSocket server. Node 20+, npm install, npm start.
 const http = require('node:http');
 const crypto = require('node:crypto');
@@ -41,7 +42,7 @@ function endLot(room) {
   if (player && player.budget >= room.high.amount) {
     player.budget -= room.high.amount;
     player.contracts.push({...room.lot, price: room.high.amount});
-    outcome = player.name + ' · ₹' + room.high.amount + ' Cr';
+    outcome = player.name + ' · ' + CineCredits.format(room.high.amount);
   } else {
     room.usedLots.delete(room.lot.kind + '|' + room.lot.name);
   }

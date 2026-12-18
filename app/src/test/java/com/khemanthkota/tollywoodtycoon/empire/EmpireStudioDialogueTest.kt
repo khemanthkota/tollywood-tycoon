@@ -31,7 +31,7 @@ class EmpireStudioDialogueTest {
         val after = CraftSourcingPlan(mapOf(role to CraftInvestment.FREELANCE), mapOf(role to 6))
         assertNull(movie.crewReaction(before, before.copy()))
         assertEquals(listOf(role), after.changedJobsSince(before))
-        assertTrue(movie.crewReaction(before, after)?.line.orEmpty().contains("down by ₹8L"))
+        assertTrue(movie.crewReaction(before, after)?.line.orEmpty().contains("down by 8K CC"))
     }
 
     @Test fun eventBeatsUseRelevantCharactersAndReactionsReadTheStoredDecision() {
@@ -48,7 +48,7 @@ class EmpireStudioDialogueTest {
         val updated = movie.copy(eventLedger = choices)
         val easy = requireNotNull(updated.eventReaction(EconomicDifficulty.ACCESSIBLE))
         assertEquals(camera.choices.single { it.id == "adapt" }.label, easy.decision)
-        assertEquals(listOf("₹3L committed", "2 days added", "Quality +1"), easy.effects)
-        assertEquals(listOf("₹3L committed", "2 days added"), updated.eventReaction(EconomicDifficulty.EXPERT)?.effects)
+        assertEquals(listOf("3K CC committed", "2 days added", "Quality +1"), easy.effects)
+        assertEquals(listOf("3K CC committed", "2 days added"), updated.eventReaction(EconomicDifficulty.EXPERT)?.effects)
     }
 }

@@ -224,7 +224,6 @@ private fun CareerDifficultyCard(option: EconomicDifficulty, selected: Boolean, 
         EconomicDifficulty.EXPERT -> "Expert" to "Less cash and a smaller share of ticket sales."
     }
     val cash = option.newStudioCash
-    val crore = if (cash % 100 == 0) "${cash / 100}" else "${cash / 100}.${(cash % 100) / 10}"
     Surface(
         modifier = Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onChoose),
         color = if (selected) when (option) {
@@ -238,7 +237,7 @@ private fun CareerDifficultyCard(option: EconomicDifficulty, selected: Boolean, 
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected, onClick = null, modifier = Modifier.padding(end = 10.dp))
             Column {
-                Text("$label · ₹$crore crore", color = CinemaPalette.Gold, style = MaterialTheme.typography.titleSmall)
+                Text("$label · ${CineCredits.lakh(cash)}", color = CinemaPalette.Gold, style = MaterialTheme.typography.titleSmall)
                 Text(explanation, color = CinemaPalette.Text, style = MaterialTheme.typography.bodySmall)
                 Text(option.informationSummary, color = CinemaPalette.Muted, style = MaterialTheme.typography.bodySmall)
             }

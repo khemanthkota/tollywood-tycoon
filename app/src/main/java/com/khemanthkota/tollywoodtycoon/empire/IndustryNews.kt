@@ -7,7 +7,7 @@ internal object IndustryNews {
             forecast.holidays.forEach { add("Holiday market: $it") }
             forecast.rivals.forEach { add("Release watch: ${it.title} • Appeal ${it.appeal}") }
             history.filter { it.actualReleaseDay >= 0 && day-it.actualReleaseDay in 0..7 }.takeLast(3).reversed().forEach {
-                add("Box office: ${it.title} • ${if(it.profit >= 0) "Profitable" else "Loss-making"} • ₹${it.gross}L gross")
+                add("Box office: ${it.title} • ${if(it.profit >= 0) "Profitable" else "Loss-making"} • ${CineCredits.lakh(it.gross)} gross")
             }
             val market = EmpireMarket.round(career.seed xor (day/7),career.rivals)
             market.rivals.take(2).forEach { add("Industry watch: ${it.studio} targets ${it.genre.name}") }

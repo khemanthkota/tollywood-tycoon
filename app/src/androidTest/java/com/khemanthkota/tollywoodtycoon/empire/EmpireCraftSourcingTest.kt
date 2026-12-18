@@ -32,7 +32,7 @@ class EmpireCraftSourcingTest {
             }
         }
 
-        compose.onNodeWithText("Crew target ₹500L · Cash limit ₹800L").assertIsDisplayed()
+        compose.onNodeWithText("Crew target 500K CC · Cash limit 800K CC").assertIsDisplayed()
         compose.onNodeWithText("Auto-plan open roles").performScrollTo().performClick()
         compose.onNodeWithText("Review quote details").performScrollTo().performClick()
         assertNull(applied)

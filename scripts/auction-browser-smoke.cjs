@@ -24,7 +24,7 @@ const snap = async (page, name) => {
   await page.screenshot({path:path.join(output,name+'.png'),animations:'disabled'});
 };
 const textOf = (page, selector) => page.locator(selector).innerText();
-const money = (s) => Number(s.replace(/[^0-9.]/g,''));
+const money = (s) => Number(s.replace(/[^0-9.]/g,'')) / 100;
 async function contextFor(browser, origin, size, count) {
   const context = await browser.newContext({viewport:size,deviceScaleFactor:1,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   await context.route('**/*', route => route.request().url().startsWith(origin+'/') ? route.continue() : route.abort());
@@ -242,7 +242,7 @@ async function playStudioAndAwards(browser,origin,size) {
       await page.locator('[data-director]').selectOption({index:1});
       await page.locator('[data-cast$=":h"]').first().check();
       await page.locator('[data-cast$=":f"]').first().check();
-      await page.locator('[data-production]').fill('10');
+      await page.locator('[data-production]').fill('1000');
       await page.locator('[data-production]').press('Tab');
       assert.match(await page.locator('.studio-result-title').innerText(),/Movie results/);
       const expected=await page.evaluate(()=>money(evaluate(state.players[state.activeProducer].movies[0],state.activeProducer).gross));

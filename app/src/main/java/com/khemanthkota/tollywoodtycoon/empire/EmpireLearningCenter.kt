@@ -102,9 +102,9 @@ private fun LearningPractice(scenario: PracticeScenario) {
         Text(scenario.title, style = MaterialTheme.typography.headlineSmall)
         Text(scenario.goal)
         Text("Goals · Quality ${scenario.minimumQuality}+ · Reach ${scenario.minimumReach}+ · ${scenario.deadline} days or less")
-        Text("Mock cash ₹${run.cash}L of ₹${scenario.budget}L · Day ${run.days}")
+        Text("Mock cash ${CineCredits.lakh(run.cash)} of ${CineCredits.lakh(scenario.budget)} · Day ${run.days}")
         Text("Quality ${run.quality}/100 · Audience reach ${run.reach}/100")
-        if (run.guarantee > 0) Text("Streaming guarantee at delivery ₹${run.guarantee}L")
+        if (run.guarantee > 0) Text("Streaming guarantee at delivery ${CineCredits.lakh(run.guarantee)}")
         HorizontalDivider()
         val response = feedback
         val step = run.currentStep
@@ -152,11 +152,11 @@ private fun LearningPractice(scenario: PracticeScenario) {
 }
 
 private fun PracticeChoice.effects(): String = buildList {
-    add(if (cost == 0) "No cost" else "₹${cost}L")
+    add(if (cost == 0) "No cost" else "${CineCredits.lakh(cost)}")
     if (quality != 0) add("${if (quality > 0) "+" else ""}$quality quality")
     if (reach != 0) add("${if (reach > 0) "+" else ""}$reach reach")
     if (days > 0) add("$days days")
-    if (guarantee > 0) add("₹${guarantee}L at delivery")
+    if (guarantee > 0) add("${CineCredits.lakh(guarantee)} at delivery")
 }.joinToString(" · ")
 
 @Composable

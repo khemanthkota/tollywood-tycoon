@@ -67,7 +67,7 @@ class ExpandedRosterGameplayTest {
             compose.onNodeWithText("Search by name").performTextReplacement(Director.SUMAN_PATURI.displayName)
             selectSearchResult(Director.SUMAN_PATURI)
             Log.i("CinemaCastingTest", "Greenlighting with all three selections")
-            compose.onNodeWithText("Total budget (lakh)").performScrollTo().performTextReplacement("300")
+            compose.onNodeWithText("Total budget (K CC)").performScrollTo().performTextReplacement("300")
             compose.onNodeWithText("Start Production").performScrollTo().performClick()
             val overrun = compose.onAllNodesWithText("Start anyway")
             if (overrun.fetchSemanticsNodes().isNotEmpty()) overrun[0].performClick()

@@ -23,7 +23,7 @@ internal fun Save.premiereAt(p:Production,response:Response?,strategy:Rollout?):
     if (pending != p || stage != 3 || !productionStageReady(p) || releaseDay?.let { it <= gameDay } != true) return null
     val parkedReserve = parkedCommitments()
     val gap = premiereFundingGap(career.cash, p.commitment("active", crafts, response).total, parkedReserve)
-    require(gap == 0L) { "Premiere needs ₹${gap}L more to settle the film and protect other productions." }
+    require(gap == 0L) { "Premiere needs ${CineCredits.lakh(gap)} more to settle the film and protect other productions." }
     val screens = StudioExhibition.availableScreens(gameDay, theaters, history, ottDeal?.directStreaming == true)
     val forecast = ReleaseSeasonPlanner.around(gameDay, "Telugu", 0)
         .forecast(gameDay, "Telugu", p.releaseAppeal(), 100, screens, p.plan.genre)

@@ -20,7 +20,7 @@ internal fun StreamingComparisonCard(
     EmpirePanel(Modifier.fillMaxWidth(), accent = if (negotiation.isOpenOn(day)) EmpireMint else EmpireLilac) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(offer.buyer, style = MaterialTheme.typography.titleMedium)
-            Text("₹${offer.guaranteedLakh}L", color = if (negotiation.isOpenOn(day)) EmpireMint else MaterialTheme.colorScheme.onSurface,
+            Text("${CineCredits.lakh(offer.guaranteedLakh)}", color = if (negotiation.isOpenOn(day)) EmpireMint else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.headlineMedium)
             Text("Guaranteed if signed", style = MaterialTheme.typography.labelMedium)
             Text(
@@ -29,7 +29,7 @@ internal fun StreamingComparisonCard(
                 style = MaterialTheme.typography.bodySmall
             )
             if (offer.bonusLakh > 0) {
-                Text("Additional ₹${offer.bonusLakh}L if theatrical gross reaches ₹${offer.grossThresholdLakh}L", style = MaterialTheme.typography.bodySmall)
+                Text("Additional ${CineCredits.lakh(offer.bonusLakh)} if theatrical gross reaches ${CineCredits.lakh(offer.grossThresholdLakh)}", style = MaterialTheme.typography.bodySmall)
             }
             if (negotiation.isOpenOn(day)) {
                 negotiation.expiresDay?.let { Text("Expires ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelMedium) }

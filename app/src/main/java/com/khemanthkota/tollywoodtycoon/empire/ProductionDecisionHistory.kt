@@ -28,7 +28,7 @@ internal fun ProductionDecisionHistory(film: FilmResult, difficulty: EconomicDif
         title = { Text(film.title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${history.size} decisions · ₹${history.sumOf { it.cost.toLong() }}L · ${history.sumOf { it.delay.toLong() }} days added")
+                Text("${history.size} decisions · ${CineCredits.lakh(history.sumOf { it.cost.toLong() })} · ${history.sumOf { it.delay.toLong() }} days added")
                 for ((stage, decisions) in stages) {
                     val heading = when (stage) {
                         EventStage.PREPRODUCTION -> "Pre-production"
@@ -47,7 +47,7 @@ internal fun ProductionDecisionHistory(film: FilmResult, difficulty: EconomicDif
                                 Text(event?.title ?: decision.eventId, style = MaterialTheme.typography.titleSmall)
                                 Text(empireCalendarDate(decision.day), style = MaterialTheme.typography.labelMedium)
                                 Text(choice?.label ?: decision.choiceId, style = MaterialTheme.typography.bodyMedium)
-                                val effects = listOfNotNull("₹${decision.cost}L", difficulty.eventQuality(decision.quality),
+                                val effects = listOfNotNull("${CineCredits.lakh(decision.cost)}", difficulty.eventQuality(decision.quality),
                                     "${decision.delay}d delay")
                                 Text(effects.joinToString(" · "), style = MaterialTheme.typography.labelMedium)
                             }

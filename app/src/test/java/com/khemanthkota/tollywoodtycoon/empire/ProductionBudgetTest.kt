@@ -173,7 +173,7 @@ class ProductionBudgetTest {
         )
         for (stage in 0..3) {
             val atStage = save.copy(stage = stage)
-            // ₹31L of underwriting less ₹25L remaining mortgage principal.
+            // 31K CC of underwriting less 25K CC remaining mortgage principal.
             assertEquals(6, requireNotNull(atStage.bridgeLoan("bridge")).loans.single().principal)
             assertEquals(20, requireNotNull(atStage.copy(owned = listOf(facility.copy(owner = "rival")))
                 .bridgeLoan("bridge")).loans.single().principal)

@@ -62,7 +62,7 @@ internal fun EmpireStudioOverview(
                     Text("${it.title} · Due ${empireCalendarDate(it.expiresDay)}")
                 }
             }
-            payment?.let { Text("Next receipt · ₹${it.amount}L from ${it.buyer} · ${empireCalendarDate(it.dueDay)}") }
+            payment?.let { Text("Next receipt · ${CineCredits.lakh(it.amount)} from ${it.buyer} · ${empireCalendarDate(it.dueDay)}") }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onMarket, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Market") }
                 TextButton(onClick = onAssets, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Assets") }

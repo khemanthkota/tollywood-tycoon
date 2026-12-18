@@ -61,13 +61,13 @@ internal fun StudioCraftStaffDialog(
                     assets.level(it,CraftAssetKind.EQUIPMENT), it in activeCrafts) }
                 EmpirePanel(accent = EmpireMint) {
                     Text("Craft shopping budget", style = MaterialTheme.typography.labelMedium)
-                    Text("₹${availableCash}L", style = MaterialTheme.typography.headlineMedium, color = EmpireMint)
+                    Text("${CineCredits.lakh(availableCash)}", style = MaterialTheme.typography.headlineMedium, color = EmpireMint)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        EmpireMetric("Monthly wages", "₹${staff.salaries}L", EmpireLilac, Modifier.weight(1f))
-                        EmpireMetric("Monthly upkeep", "₹${assets.upkeep}L", EmpireCoral, Modifier.weight(1f))
+                        EmpireMetric("Monthly wages", "${CineCredits.lakh(staff.salaries)}", EmpireLilac, Modifier.weight(1f))
+                        EmpireMetric("Monthly upkeep", "${CineCredits.lakh(assets.upkeep)}", EmpireCoral, Modifier.weight(1f))
                     }
                     if (firstFilmReserve > 0) {
-                        Text("First film reserve · ₹${firstFilmReserve}L", style = MaterialTheme.typography.labelSmall)
+                        Text("First film reserve · ${CineCredits.lakh(firstFilmReserve)}", style = MaterialTheme.typography.labelSmall)
                     }
                     if (canChange && availableCash == 0L && assets.liquidationValue > 0) {
                         Text("You can sell unused equipment or facilities to raise cash.")
@@ -120,7 +120,7 @@ internal fun StudioCraftStaffDialog(
                         val offer = rentalOffer(item, kind)
                         if (offer != null) {
                             EmpireGameplayAction(
-                                "Rent to ${offer.renter} · ₹${offer.fee}L",
+                                "Rent to ${offer.renter} · ${CineCredits.lakh(offer.fee)}",
                                 "Collect the rent now. The craft is unavailable in-house for 30 days. You still pay monthly upkeep.",
                                 onClick = { saveError = !onRent(item, kind) },
                             )
@@ -134,7 +134,7 @@ internal fun StudioCraftStaffDialog(
                                 Text("Auto-rent ${kind.label.lowercase()}")
                             }
                             EmpireGameplayAction(
-                                "Sell ${kind.label.lowercase()} · ₹${assets.resale(item, kind)}L",
+                                "Sell ${kind.label.lowercase()} · ${CineCredits.lakh(assets.resale(item, kind))}",
                                 "Gives you cash and removes this asset’s upkeep and craft quality bonus. Your employees keep their jobs.",
                                 enabled = canChange && booking == null,
                                 onClick = { sale = item to kind },
@@ -144,8 +144,8 @@ internal fun StudioCraftStaffDialog(
                             val price = kind.investment(item, next)
                             val extraUpkeep = kind.upkeep(next) - (level?.let(kind::upkeep) ?: 0)
                             EmpireGameplayAction(
-                                "${if (level == null) "Buy" else "Upgrade to"} ${next.label} ${kind.label.lowercase()} · ₹${price}L",
-                                "Adds ₹${extraUpkeep}L in monthly upkeep. Your first studio asset may also start a ₹1L monthly utility bill. Each purchased level adds one craft quality point when your studio crew does the work.",
+                                "${if (level == null) "Buy" else "Upgrade to"} ${next.label} ${kind.label.lowercase()} · ${CineCredits.lakh(price)}",
+                                "Adds ${CineCredits.lakh(extraUpkeep)} in monthly upkeep. Your first studio asset may also start a 1K CC monthly utility bill. Each purchased level adds one craft quality point when your studio crew does the work.",
                                 enabled = canInvest(item, kind),
                                 onClick = { saveError = !onInvest(item, kind) },
                             )
@@ -155,28 +155,28 @@ internal fun StudioCraftStaffDialog(
                     Text(role.purpose, style = MaterialTheme.typography.bodySmall)
                     val specialist = staff.specialists[role]
                     if (specialist == null) {
-                        Text("₹${role.salary}L per month")
+                        Text("${CineCredits.lakh(role.salary)} per month")
                         val hire = staff.recruit(role, availableCash, managerSalaries, gameDay)
                         TextButton(enabled = canChange && hire != null, onClick = { hire?.let(::apply) }) {
-                            Text("Recruit · ₹${role.hiringCost}L")
+                            Text("Recruit · ${CineCredits.lakh(role.hiringCost)}")
                         }
                         val end = staff.contractEnds[role]?.takeIf { gameDay < it }
                         if (end != null) Text("Contract ends ${empireCalendarDate(end)}")
                         else {
                             val agreement = staff.contract(role, gameDay, availableCash)
                             EmpireGameplayAction(
-                                "Contract for $CRAFT_CONTRACT_DAYS days · ₹${role.salary * 5}L",
+                                "Contract for $CRAFT_CONTRACT_DAYS days · ${CineCredits.lakh(role.salary * 5)}",
                                 "Pay once for a temporary specialist. They can cover planned work before the end date, with no monthly salary or film rental charge.",
                                 enabled = canChange && agreement != null,
                                 onClick = { agreement?.let(::apply) },
                             )
                         }
                     } else {
-                        Text("Skill ${specialist.skill} · Films ${specialist.filmCredits} · ₹${role.salary}L/month")
+                        Text("Skill ${specialist.skill} · Films ${specialist.filmCredits} · ${CineCredits.lakh(role.salary)}/month")
                         Row {
                             val training = staff.train(role, availableCash)
                             TextButton(enabled = canChange && training != null, onClick = { training?.let(::apply) }) {
-                                Text("Train · ₹${role.trainingCost}L")
+                                Text("Train · ${CineCredits.lakh(role.trainingCost)}")
                             }
                             TextButton(enabled = canChange, onClick = { apply(staff.dismiss(role)) }) { Text("Dismiss") }
                         }
@@ -193,7 +193,7 @@ internal fun StudioCraftStaffDialog(
         if (level != null) AlertDialog(
             onDismissRequest = { sale = null },
             title = { Text("Sell ${kind.label.lowercase()}?") },
-            text = { Text("The studio receives ₹${assets.resale(role, kind)}L and loses this asset's craft bonus.") },
+            text = { Text("The studio receives ${CineCredits.lakh(assets.resale(role, kind))} and loses this asset's craft bonus.") },
             confirmButton = { TextButton(onClick = { sale = null; saveError = !onSell(role, kind) }) { Text("Sell asset") } },
             dismissButton = { TextButton(onClick = { sale = null }) { Text("Cancel") } },
         )

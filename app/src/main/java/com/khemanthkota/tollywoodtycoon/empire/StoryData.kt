@@ -37,7 +37,7 @@ internal class CatalogStory(row: JSONObject) {
     val background = row.getInt("support") - roles.size
     val brief get() = "${days[0]} days prep · ${days[1]} shooting · ${days[2]} post · $locations locations\n" +
         "${roles.size} named supporting · $background background performers\n" +
-        "Budget guide in ₹L · $minimum minimum · $recommended recommended · $premium premium"
+        "Budget guide in K CC · $minimum minimum · $recommended recommended · $premium premium"
 
     // Do not pay rebates against an unknown or already-discounted invoice.
     private val incidents = row.getJSONArray("events").let { a ->

@@ -55,7 +55,7 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
             TextButton(onClick=onBack,modifier=Modifier.testTag("sandbox-production-back")){Text("‹ Simulation")}
             Spacer(Modifier.weight(1f))
             if(studioDay!=null)Text(empireCalendarDate(studioDay),color=EmpireMint,style=MaterialTheme.typography.labelMedium,modifier=Modifier.padding(end=8.dp))
-            Text("₹ ∞",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
+            Text("∞ CC",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
         }
         Text(session.base.title,style=MaterialTheme.typography.headlineSmall,color=CinemaPalette.Gold)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -81,7 +81,7 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
                     OutlinedButton(onClick={commit(session.choose(option))},modifier=Modifier.fillMaxWidth().testTag("sandbox-production-option-${option.name}")) {
                         Column(Modifier.fillMaxWidth()) {
                             Text(if(stage==SandboxStage.RELEASE && option==SandboxStageOption.POLISH)"Expanded campaign" else option.title,style=MaterialTheme.typography.titleMedium)
-                            Text("₹${change.extraCost}L extra · ${signed(change.dateShift)} release days · "+if(stage==SandboxStage.RELEASE)"${signed(change.demand)} demand points" else "${signed(change.quality)} quality",style=MaterialTheme.typography.labelMedium)
+                            Text("${CineCredits.lakh(change.extraCost)} extra · ${signed(change.dateShift)} release days · "+if(stage==SandboxStage.RELEASE)"${signed(change.demand)} demand points" else "${signed(change.quality)} quality",style=MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -102,10 +102,10 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
                     Text(if(liveRelease!=null)if(liveRelease.complete)"Final box office" else "Box office to date" else if(settledResult!=null)"Settled shared release" else "Independent release projection",style=MaterialTheme.typography.titleLarge)
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         EmpireMetric("Quality","${movie.quality}/100",CinemaPalette.Gold,Modifier.weight(1f))
-                        EmpireMetric(if(liveRelease!=null&&!liveRelease.complete)"Cash result" else "Profit","₹${movie.profit}L",if(movie.profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))
+                        EmpireMetric(if(liveRelease!=null&&!liveRelease.complete)"Cash result" else "Profit","${CineCredits.lakh(movie.profit)}",if(movie.profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))
                     }
-                    Text("Gross ₹${movie.gross}L · Studio share ₹${movie.studioShare}L")
-                    Text("Total cost ₹${movie.cost}L · Streaming rights ₹${movie.rights}L")
+                    Text("Gross ${CineCredits.lakh(movie.gross)} · Studio share ${CineCredits.lakh(movie.studioShare)}")
+                    Text("Total cost ${CineCredits.lakh(movie.cost)} · Streaming rights ${CineCredits.lakh(movie.rights)}")
                     Text("Release ${empireCalendarDate(movie.releaseDay)}")
                     if(liveRelease!=null){
                         if(studioDay!=null&&!liveRelease.theatricalComplete&&onManageDistribution!=null)
@@ -122,7 +122,7 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
             Text("Production decisions",style=MaterialTheme.typography.titleMedium)
             Text("Planned release: ${empireCalendarDate(projectedReleaseDay ?: adjusted.releaseDay)}")
             if(session.resourceWaitDays>0)Text("Resource delays: +${session.resourceWaitDays} days",color=CinemaPalette.Gold)
-            Text("Additional spend ₹${adjusted.extraExpense-session.base.extraExpense}L · Quality ${signed(adjusted.stageQuality-session.base.stageQuality)}")
+            Text("Additional spend ${CineCredits.lakh(adjusted.extraExpense-session.base.extraExpense)} · Quality ${signed(adjusted.stageQuality-session.base.stageQuality)}")
             Text("Demand adjustment ${signed(adjusted.demandPercent-session.base.demandPercent)} points")
             session.decisions.forEachIndexed { i,option -> Text("${SandboxStage.entries[i].title} · ${option.title}",style=MaterialTheme.typography.bodySmall) }
         }
@@ -143,13 +143,14 @@ private fun SandboxLiveReleaseDetails(release:SandboxLiveRelease){
         rows.asReversed().forEach { row->
             HorizontalDivider()
             Text(empireCalendarDate(row.day),color=CinemaPalette.Gold,style=MaterialTheme.typography.labelMedium)
-            Text("₹${java.lang.String.format(java.util.Locale.US,"%.1f",row.gross/100000.0)}L · ${row.tickets} tickets")
+            Text("${CineCredits.lakh(kotlin.math.round(row.gross / 10000.0) / 10.0)} · ${row.tickets} tickets" +
+                if (row.tickets > 0) " · Average ticket ${CineCredits.ticket(row.gross.toDouble() / row.tickets)}" else "")
             Text("${row.occupancy}% occupancy · ${row.screens} screens · ${row.shows} shows",style=MaterialTheme.typography.labelSmall)
             row.ticketPrice?.let{Text("${it.name} price · ${row.screenRequest}% screen cap"+if(row.promoted)" · Promoted" else "",style=MaterialTheme.typography.labelSmall)}
         }
         if(release.days.size>7)TextButton(onClick={showAll=!showAll}){Text(if(showAll)"Show recent days" else "Show all daily collections")}
     }else Text("Direct streaming · no theatrical run")
-    if(release.rights>0)Text(if(release.rightsPaid)"${release.ottBuyer ?: "Streaming"} payment received: ₹${release.rights}L" else "${release.ottBuyer ?: "Streaming"} payment due: ₹${release.rights}L · ${empireCalendarDate(release.rightsDueDay)}",
+    if(release.rights>0)Text(if(release.rightsPaid)"${release.ottBuyer ?: "Streaming"} payment received: ${CineCredits.lakh(release.rights)}" else "${release.ottBuyer ?: "Streaming"} payment due: ${CineCredits.lakh(release.rights)} · ${empireCalendarDate(release.rightsDueDay)}",
         color=if(release.rightsPaid)EmpireMint else CinemaPalette.Gold)
 }
 
@@ -187,16 +188,16 @@ private fun SandboxDistributionControls(release:SandboxLiveRelease,day:Int,spec:
     if(release.promotedOn(day))Text("Campaign active · through ${empireCalendarDate(release.promotionUntil-1)}",color=EmpireMint)
     Button(enabled=release.canPromote(day),onClick={onAction(SandboxDistributionAction.Promote)},
         modifier=Modifier.fillMaxWidth().testTag("sandbox-dist-promote")){
-        Text("Promote · ₹${LiveDistribution.PROMOTION_COST}L / ${LiveDistribution.PROMOTION_DAYS} days")
+        Text("Promote · ${CineCredits.lakh(LiveDistribution.PROMOTION_COST)} / ${LiveDistribution.PROMOTION_DAYS} days")
     }
-    if(release.promotionSpend>0)Text("Campaign spending: ₹${release.promotionSpend}L (included in cost)",style=MaterialTheme.typography.labelSmall)
+    if(release.promotionSpend>0)Text("Campaign spending: ${CineCredits.lakh(release.promotionSpend)} (included in cost)",style=MaterialTheme.typography.labelSmall)
     if(release.rights==0&&!release.direct){
         HorizontalDivider()
         Text("Streaming offers",style=MaterialTheme.typography.titleMedium,color=CinemaPalette.Gold)
         val deals=release.ottOffers(spec,day)
         if(deals.isEmpty())Text(if(day-release.releaseDay<7)"Offers open after 7 collection days." else "No offers available yet.",style=MaterialTheme.typography.bodySmall)
         for(deal in deals){
-            Text("${deal.offer.buyer} · ₹${deal.offer.guaranteedLakh}L",style=MaterialTheme.typography.titleSmall)
+            Text("${deal.offer.buyer} · ${CineCredits.lakh(deal.offer.guaranteedLakh)}",style=MaterialTheme.typography.titleSmall)
             Text("Payment: ${empireCalendarDate(maxOf(day,release.releaseDay+deal.offer.theatricalWindowDays))}",style=MaterialTheme.typography.labelSmall)
             if(deal.status==DealStatus.WALKED_AWAY)Text("Offer withdrawn",color=EmpireCoral)
             else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){

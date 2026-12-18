@@ -82,7 +82,7 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             TextButton(onClick=onBack,enabled=!settling,modifier=Modifier.testTag("sandbox-portfolio-back")){Text("‹ Setup")}
             Spacer(Modifier.weight(1f));TextButton(enabled=!running&&!settling,onClick={editingLimits=true},modifier=Modifier.testTag("sandbox-resource-limits")){Text("Resources")}
-            Text("₹ ∞",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
+            Text("∞ CC",color=EmpireMint,style=MaterialTheme.typography.titleLarge)
         }
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Text("Studio productions",style=MaterialTheme.typography.headlineSmall,color=CinemaPalette.Gold,modifier=Modifier.weight(1f))
@@ -111,15 +111,15 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                     portfolio.activeStudios.forEach { studio ->
                         HorizontalDivider()
                         Text(studio.profile.name, style = MaterialTheme.typography.titleSmall)
-                        Text("Cash ₹${studio.cash / LAKH}L · ${studio.completed} completed")
-                        Text("Lifetime gross ₹${studio.gross / LAKH}L · Studio receipts ₹${studio.earnings / LAKH}L",
+                        Text("Cash ${CineCredits.lakh(studio.cash / LAKH)} · ${studio.completed} completed")
+                        Text("Lifetime gross ${CineCredits.lakh(studio.gross / LAKH)} · Studio receipts ${CineCredits.lakh(studio.earnings / LAKH)}",
                             style = MaterialTheme.typography.labelSmall)
                         val film = studio.film
                         if (film == null) Text("Waiting for financing") else {
                             val phase = if (film.daysToOpen > 0)
                                 "In production · Opens ${empireCalendarDate(portfolio.studioDay + film.daysToOpen)}"
-                                else "In cinemas · Day ${film.track.age + 1} · ₹${film.track.paid / LAKH}L gross"
-                            Text("${film.genre.name.lowercase().replaceFirstChar { it.uppercase() }} · ₹${film.budget}L · $phase")
+                                else "In cinemas · Day ${film.track.age + 1} · ${CineCredits.lakh(film.track.paid / LAKH)} gross"
+                            Text("${film.genre.name.lowercase().replaceFirstChar { it.uppercase() }} · ${CineCredits.lakh(film.budget)} · $phase")
                             Text("${film.actor.displayName} and ${film.actress.displayName} · Dir. ${film.director.displayName}",
                                 style = MaterialTheme.typography.bodySmall)
                             Text("${film.track.plan.reach} · ${film.track.plan.price(film.track.age)} tickets · ${film.screenCap}% screen cap",
@@ -134,8 +134,8 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                     val currentResults=portfolio.settled.values
                     val profit=currentResults.sumOf{it.profit}
                     if(currentResults.isNotEmpty()) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        EmpireMetric("Settled profit","₹${profit}L",if(profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))
-                        EmpireMetric("Total cost","₹${currentResults.sumOf{it.cost.toLong()}}L",CinemaPalette.Gold,Modifier.weight(1f))
+                        EmpireMetric("Settled profit","${CineCredits.lakh(profit)}",if(profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))
+                        EmpireMetric("Total cost","${CineCredits.lakh(currentResults.sumOf{it.cost.toLong()})}",CinemaPalette.Gold,Modifier.weight(1f))
                     }
                     if(portfolio.livePending>0)Text("${portfolio.livePending} release(s) collecting revenue or awaiting payment",color=EmpireMint,modifier=Modifier.testTag("sandbox-live-pending"))
                     if(completed.isNotEmpty()){
@@ -189,13 +189,13 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                     if(session.resourceWaitDays>0)Text("+${session.resourceWaitDays} days resource delay",color=CinemaPalette.Gold,style=MaterialTheme.typography.labelMedium)
                     if(clashes>0)Text("Release window overlaps $clashes other film(s)",color=CinemaPalette.Gold,style=MaterialTheme.typography.bodySmall)
                     if(live!=null){
-                        Text("Gross ₹${live.grossLakh}L · ${live.totalTickets} tickets",modifier=Modifier.testTag("sandbox-live-film-${project.id}"))
+                        Text("Gross ${CineCredits.lakh(live.grossLakh)} · ${live.totalTickets} tickets",modifier=Modifier.testTag("sandbox-live-film-${project.id}"))
                         live.days.lastOrNull()?.let{Text("Latest day · ${it.occupancy}% occupancy · ${it.screens} screens",style=MaterialTheme.typography.labelSmall)}
                         if(!live.theatricalComplete)Text("Next: ${live.effectivePrice()?.name} · ${live.screenRequest}% screen cap"+if(live.promotedOn(portfolio.studioDay))" · Promoted" else "",style=MaterialTheme.typography.labelSmall)
-                        if(!live.rightsPaid&&live.rights>0)Text("₹${live.rights}L streaming due ${empireCalendarDate(live.rightsDueDay)}",color=CinemaPalette.Gold,style=MaterialTheme.typography.bodySmall)
-                        Text("${if(live.complete)"Final profit" else "Cash result"} ₹${live.profit}L",color=if(live.profit>=0)EmpireMint else EmpireCoral)
+                        if(!live.rightsPaid&&live.rights>0)Text("${CineCredits.lakh(live.rights)} streaming due ${empireCalendarDate(live.rightsDueDay)}",color=CinemaPalette.Gold,style=MaterialTheme.typography.bodySmall)
+                        Text("${if(live.complete)"Final profit" else "Cash result"} ${CineCredits.lakh(live.profit)}",color=if(live.profit>=0)EmpireMint else EmpireCoral)
                     }else (portfolio.settled[project.id] ?: results[project.id])?.let {
-                        Text("${if(project.id in portfolio.settled)"Settled profit" else "Independent projection"} ₹${it.profit}L · Quality ${it.quality}/100")
+                        Text("${if(project.id in portfolio.settled)"Settled profit" else "Independent projection"} ${CineCredits.lakh(it.profit)} · Quality ${it.quality}/100")
                     }
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                         Button(enabled=!settling,onClick={running=false;onOpen(project.id)},modifier=Modifier.weight(1f).testTag("sandbox-project-open-${project.id}")){

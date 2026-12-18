@@ -24,7 +24,7 @@ function loadPage(name) {
         toggle(name, on) { if (on) classes.add(name); else classes.delete(name); },
         contains(name) { return classes.has(name); },
       },
-      addEventListener() {}, focus() {}, setAttribute() {},
+      addEventListener() {}, focus() {}, setAttribute() {}, removeAttribute() {},
       replaceChildren() { node.children = []; },
       appendChild(child) { node.children.push(child); },
       append(...children) { node.children.push(...children); },
@@ -46,6 +46,7 @@ function loadPage(name) {
   }
 
   runInNewContext(script, {
+    CineCredits: require('../app/src/main/assets/cine-credits.js'),
     document: {
       getElementById: element,
       createElement: () => element(Symbol()),
@@ -107,6 +108,7 @@ test('phone confirms the displayed price for the active lot and disables self-bi
   const state = auctionState('auction', {lot: {id: 'lot-id', kind: 'director', name: 'Director'}});
   page.receive({type: 'state', state, you: 'one'});
   assert.equal(page.element('bid').disabled, false);
+  assert.equal(page.element('partyNext').textContent, '100K CC');
   page.element('bid').onclick();
   assert.deepEqual(page.sent(), [{type: 'bid', lotId: 'lot-id', amount: 1}]);
 
@@ -125,6 +127,9 @@ test('TV uses a local join QR and updates the auction timer without new packets'
 
   const state = auctionState('auction', {lot: {kind: 'director', name: 'Director'}, remaining: 5, remainingMillis: 5000});
   page.receive({type: 'state', state});
+  state.high = {id: 'one', name: 'Maya', amount: 2};
+  page.receive({type: 'state', state});
+  assert.equal(page.element('bid').textContent, '200K CC · Maya');
   page.adjustWallClock(3_600_000);
   page.advance(2000);
   assert.match(page.element('clock').textContent, /\b3 seconds\b/);
@@ -154,3 +159,14 @@ for (const [name, prefix, hideClass, state] of [
     assert.equal(page.element('game').classList.contains(hideClass), true);
   });
 }
+
+test('Cine Credits display auction amounts without changing saved crore values', () => {
+  const credits = require('../app/src/main/assets/cine-credits.js');
+  assert.equal(credits.format(0.01), '1K CC');
+  assert.equal(credits.format(1), '100K CC');
+  assert.equal(credits.format(100), '10,000K CC');
+  assert.equal(credits.format(-0.25), '-25K CC');
+  for (const price of [0, 0.01, 0.29, 1, 25.75, 100]) {
+    assert.equal(credits.crores(credits.thousands(price)), price);
+  }
+});

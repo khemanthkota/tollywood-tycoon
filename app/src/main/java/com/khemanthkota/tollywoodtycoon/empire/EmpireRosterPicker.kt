@@ -130,7 +130,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                                     item.bookedTitle != null -> "Assigned to ${item.bookedTitle}"
                                     item.details != null -> item.details
                                     else -> listOfNotNull(
-                                        "₹${quoteFor(item.person) ?: item.profile.fee}L",
+                                        "${CineCredits.lakh(quoteFor(item.person) ?: item.profile.fee)}",
                                         difficulty.planningRating(item.profile.skill)?.let { "Skill $it" }
                                     ).joinToString(" · ")
                                 }

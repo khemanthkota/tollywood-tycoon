@@ -280,11 +280,11 @@ internal class CareerStore(context: Context, slot: String = "legacy") {
                 amount != 0L && (label.startsWith("Streaming") || label.startsWith("Salaries") || label.startsWith("Annual tax"))
             }
             if (keyItems.isNotEmpty()) {
-                notice = keyItems.joinToString(" · ") { (label, amount) -> "$label ₹${kotlin.math.abs(amount)}L" }
+                notice = keyItems.joinToString(" · ") { (label, amount) -> "$label ${CineCredits.lakh(kotlin.math.abs(amount))}" }
             } else if (restarting) {
                 notice = ""
             } else if (kotlin.math.abs(change) >= 25 && known.none { it.first == "Theater operations" }) {
-                notice = "$reason · ${if (change > 0) "+" else "−"}₹${kotlin.math.abs(change)}L"
+                notice = "$reason · ${if (change > 0) "+" else "−"}${CineCredits.lakh(kotlin.math.abs(change))}"
             }
             lastCash = s.career.cash
             journal = nextJournal
@@ -523,7 +523,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (store.writeFinancialTransition(before, daily.save, daily.cashMovements)) {
                 save = daily.save
                 val rentalIncome = daily.cashMovements.filter { it.first == "Automatic asset rentals" }.sumOf { it.second }
-                if (rentalIncome > 0) android.widget.Toast.makeText(context, "Studio rental income: +₹${rentalIncome}L", android.widget.Toast.LENGTH_SHORT).show()
+                if (rentalIncome > 0) android.widget.Toast.makeText(context, "Studio rental income: +${CineCredits.lakh(rentalIncome)}", android.widget.Toast.LENGTH_SHORT).show()
                 val completedRuns = before.history.indices.mapNotNull { index ->
                     save.history[index].takeIf {
                         before.history[index].exhibition?.complete == false && it.exhibition?.complete == true
@@ -567,7 +567,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     showCinematicCue(EmpireCinematicCue.LOAN)
                 } else error = "Loan save failed. Please retry."
             }
-        }) { Text("Borrow ₹${quote.principal}L · 12 months · ${quote.annualRateBps / 100.0}% APR") }
+        }) { Text("Borrow ${CineCredits.lakh(quote.principal)} · 12 months · ${quote.annualRateBps / 100.0}% APR") }
     }
     if (queuedEvent != null && tab == "Produce") {
         val movie = save.pending
@@ -609,7 +609,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         EmpireStageScene(queuedEvent.stage.ordinal.coerceAtMost(3), reducedMotion = deadlineReducedMotion)
                     }
                     EmpireProductionEventBrief(movie, queuedEvent)
-                    Text("Clock paused · ₹${available}L available")
+                    Text("Clock paused · ${CineCredits.lakh(available)} available")
                     if (blockedIncident) {
                         ProductionBridge(incidentCost.toLong())
                         TextButton(onClick = { tab = "Studio" }) { Text("Open studio recovery options") }
@@ -621,7 +621,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                                 Text(choice.label)
                                 Text(
-                                    listOfNotNull("₹${choice.cost}L", save.career.difficulty.eventQuality(choice.quality),
+                                    listOfNotNull("${CineCredits.lakh(choice.cost)}", save.career.difficulty.eventQuality(choice.quality),
                                         "${choice.delay} days").joinToString(" · "),
                                     style = MaterialTheme.typography.labelSmall
                                 )
@@ -782,11 +782,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val roleFees = if (talent == null) emptyList() else buildList {
                 if (talent in generation.performers) {
                     val quote = save.leadRemuneration(talent)
-                    add("${if (quote.comeback) "Comeback lead" else "Lead"} estimate · ₹${save.marketCost(quote.total,save.gameDay)}L")
+                    add("${if (quote.comeback) "Comeback lead" else "Lead"} estimate · ${CineCredits.lakh(save.marketCost(quote.total,save.gameDay))}")
                 }
                 if (talent in generation.supportingPerformers) {
                     val quote = save.quoteSupportingCast(SupportingRole.SUPPORTING, talent)
-                    add("${if (talent in generation.specialAppearances) "Special appearance" else "Supporting"} estimate · ₹${quote.feeLakh}L")
+                    add("${if (talent in generation.specialAppearances) "Special appearance" else "Supporting"} estimate · ${CineCredits.lakh(quote.feeLakh)}")
                 }
             }
             val trust = (talent?.name ?: profile.director?.name)?.let(save.relationships::score)
@@ -823,7 +823,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                 run != null -> "Collections to date"
                                 else -> "Box office"
                             }, style = MaterialTheme.typography.labelMedium)
-                            Text(if(pendingCollections) "Awaiting collections" else "₹${animatedGross}L",
+                            Text(if(pendingCollections) "Awaiting collections" else "${CineCredits.lakh(animatedGross)}",
                                 style = MaterialTheme.typography.headlineMedium,color = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -838,12 +838,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     EmpirePanel(Modifier.fillMaxWidth(), accent = resultColor) {
                         Text(if (closedRun) "Movie result after costs" else "Cash result to date",
                             style = MaterialTheme.typography.labelMedium)
-                        Text("${if (displayedResult < 0) "−" else "+"}₹${kotlin.math.abs(displayedResult)}L",
+                        Text("${if (displayedResult < 0) "−" else "+"}${CineCredits.lakh(kotlin.math.abs(displayedResult))}",
                             style = MaterialTheme.typography.headlineMedium, color = resultColor)
                         if (closedRun) {
                             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                EmpireMetric("Studio revenue","₹${film.revenue}L",EmpireMint,Modifier.weight(1f))
-                                EmpireMetric("Movie costs","₹${film.fullMovieCost}L",EmpireCoral,Modifier.weight(1f))
+                                EmpireMetric("Studio revenue","${CineCredits.lakh(film.revenue)}",EmpireMint,Modifier.weight(1f))
+                                EmpireMetric("Movie costs","${CineCredits.lakh(film.fullMovieCost)}",EmpireCoral,Modifier.weight(1f))
                             }
                             Text(when {
                                 allIn > 0 -> "Movie costs recovered"
@@ -857,14 +857,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         if (payment != null && payment.amount > 0) {
                             Text(payment.buyer, style = MaterialTheme.typography.titleMedium)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                EmpireMetric("Payment due", "₹${payment.amount}L", EmpireLilac, Modifier.weight(1f))
-                                EmpireMetric("Recognized result", "₹${film.profit}L", if (film.profit < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
+                                EmpireMetric("Payment due", "${CineCredits.lakh(payment.amount)}", EmpireLilac, Modifier.weight(1f))
+                                EmpireMetric("Recognized result", "${CineCredits.lakh(film.profit)}", if (film.profit < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
                             }
                             Text("Due ${empireCalendarDate(payment.dueDay)}", style = MaterialTheme.typography.labelMedium)
                         } else if (!film.ottSold) {
                             Text("OTT rights available to sell after release")
                         } else if (film.rights > 0) {
-                            Text("₹${film.rights}L", style = MaterialTheme.typography.headlineSmall, color = EmpireMint)
+                            Text("${CineCredits.lakh(film.rights)}", style = MaterialTheme.typography.headlineSmall, color = EmpireMint)
                             Text("Recognized rights revenue", style = MaterialTheme.typography.labelMedium)
                         } else {
                             Text("Rights sold", style = MaterialTheme.typography.labelMedium)
@@ -998,7 +998,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
         },confirmButton={TextButton(onClick={showMilestones=false}) { Text("Close") }})
         StudioEvents.birthdays(save.gameDay).filter { it in castRoster }.forEach { Text("Birthday today: ${it.displayName}") }
-        Text("Business arrears: ₹${save.accounts.arrears}L • Last annual tax: ₹${save.accounts.lastTax}L")
+        Text("Business arrears: ${CineCredits.lakh(save.accounts.arrears)} • Last annual tax: ${CineCredits.lakh(save.accounts.lastTax)}")
         fun openingFunds(difficulty: EconomicDifficulty) = if (save.requiresOwnedCrew) difficulty.newStudioCash else difficulty.openingCash
         val canSelectDifficulty = save.gameDay == 0 && c.completed == 0 &&
             c.cash == openingFunds(c.difficulty) && save.pending == null && save.slots.movies.isEmpty() &&
@@ -1029,7 +1029,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                     } else error = "Difficulty save failed."
                                 }) { Text(difficulty.playerLabel) }
                                 Text(difficulty.informationSummary, style = MaterialTheme.typography.bodySmall)
-                                Text("₹${openingFunds(difficulty)}L starting cash • ${difficulty.boxOfficeSharePercent}% of box office")
+                                Text("${CineCredits.lakh(openingFunds(difficulty))} starting cash • ${difficulty.boxOfficeSharePercent}% of box office")
                                 Text("Yearly loan rate at current credibility • ${difficulty.loanRateBps(c.credibility) / 100.0}%")
                             }
                         }
@@ -1043,8 +1043,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             EmpirePanel {
                 Text("Financial recovery", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                 Text("Save your studio before closing it. Your films and career history remain intact while you recover.")
-                Text("Cash ₹${c.cash}L · Overdue bills ₹${save.accounts.arrears + save.overdue.toLong()}L")
-                Text("Production funding gap ₹${save.productionFundingGap()}L")
+                Text("Cash ${CineCredits.lakh(c.cash)} · Overdue bills ${CineCredits.lakh(save.accounts.arrears + save.overdue.toLong())}")
+                Text("Production funding gap ${CineCredits.lakh(save.productionFundingGap())}")
                 Button(onClick = { tab = "Assets" }) { Text("Sell or mortgage assets") }
                 OutlinedButton(onClick = { tab = "Studio"; openCraftStaff() }) { Text("Review staffing and operating costs") }
                 OutlinedButton(onClick = { showFinances = true }) { Text("Review debts and upcoming bills") }
@@ -1074,9 +1074,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             }
                         }) { Text("Remaining shows · $price → "+price.nextPrice()) }
                     }
-                    Text("Theatrical run · Day ${liveRun.daysCollected}/${ExhibitionRun.DURATION} · Box office to date ₹${last.gross}L")
+                    Text("Theatrical run · Day ${liveRun.daysCollected}/${ExhibitionRun.DURATION} · Box office to date ${CineCredits.lakh(last.gross)}")
                 } else {
-                    Text("Box office ₹${last.gross}L · Studio profit ₹${last.profit}L",
+                    Text("Box office ${CineCredits.lakh(last.gross)} · Studio profit ${CineCredits.lakh(last.profit)}",
                         color = if (last.profit >= 0) EmpireMint else EmpireCoral)
                 }
             }
@@ -1104,7 +1104,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         EmpirePanel(Modifier.width(200.dp)) {
                             Text(slot.production.plan.title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
                             Text(stages[slot.stage.coerceIn(0, 3)], style = MaterialTheme.typography.bodySmall)
-                            Text("Budget ₹${slot.production.plan.budget}L", style = MaterialTheme.typography.labelMedium)
+                            Text("Budget ${CineCredits.lakh(slot.production.plan.budget)}", style = MaterialTheme.typography.labelMedium)
                             slot.releaseDay?.let { Text("Release ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelSmall) }
                             OutlinedButton(onClick = { activateSlot(slot) }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Resume")
@@ -1158,7 +1158,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                     val facility=save.craftAssets.level(craft,CraftAssetKind.FACILITY)
                                     buildString {
                                         append(source?.sourceLabel ?: "Not assigned")
-                                        if(source!=null)append(" · ₹${p.payableCraftFee(craft,source)}L booked")
+                                        if(source!=null)append(" · ${CineCredits.lakh(p.payableCraftFee(craft,source))} booked")
                                         append("\nEquipment: ${equipment?.label ?: "Not owned"} · Facility: ${facility?.label ?: "Not owned"}")
                                     }
                                 },
@@ -1247,10 +1247,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             if(showFilmDetails) {
                 EmpirePanel(Modifier.fillMaxWidth()) {
-                    Text("Approved budget: ₹${p.plan.budget}L")
-                    Text("Cast and director fees · ₹${p.plan.remuneration}L")
-                    if(p.plan.chemistryTest) Text("Screen test and rehearsal · ₹${p.plan.chemistryTestCost}L")
-                    Text("${p.plan.creativeControl.label} · Director fee ₹${p.plan.directorFee}L")
+                    Text("Approved budget: ${CineCredits.lakh(p.plan.budget)}")
+                    Text("Cast and director fees · ${CineCredits.lakh(p.plan.remuneration)}")
+                    if(p.plan.chemistryTest) Text("Screen test and rehearsal · ${CineCredits.lakh(p.plan.chemistryTestCost)}")
+                    Text("${p.plan.creativeControl.label} · Director fee ${CineCredits.lakh(p.plan.directorFee)}")
                     p.script?.let { Text("Story · ${it.title}") }
                     p.script?.detail?.let { Text(it.brief) }
                     p.originalPremise?.let { Text("Original story · $it") }
@@ -1333,7 +1333,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         }
                     }
                     if (plan != craftPlan) applyCraftPlan(plan)
-                }) { Text("Apply manager recommendations • max ₹30L each") }
+                }) { Text("Apply manager recommendations • max 30K CC each") }
             }
             val stageRoleCount = FilmCraft.entries.count { it.stage.ordinal >= craftStage.ordinal }
             val assignedRoleCount = save.crafts.keys.count { it.stage.ordinal >= craftStage.ordinal }
@@ -1365,11 +1365,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         EmpireInfo("OTT exclusivity", "A streaming-only agreement replaces theatrical revenue. A 28-day theatrical window keeps cinemas first and schedules payment after release.")
                         if (signed != null) {
-                            Text("${signed.buyer} · Signed guarantee ₹${signed.guaranteedLakh}L")
+                            Text("${signed.buyer} · Signed guarantee ${CineCredits.lakh(signed.guaranteedLakh)}")
                             Text(if (signed.directStreaming) "Streaming exclusive · Pays at release"
                                 else "Theatrical-first · Pays ${signed.theatricalWindowDays} days after release")
                             if (signed.bonusLakh > 0) {
-                                Text("Additional ₹${signed.bonusLakh}L if theatrical gross reaches ₹${signed.grossThresholdLakh}L.")
+                                Text("Additional ${CineCredits.lakh(signed.bonusLakh)} if theatrical gross reaches ${CineCredits.lakh(signed.grossThresholdLakh)}.")
                             }
                         }
                         else {
@@ -1447,7 +1447,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             }
                             Response.entries.forEach { response ->
                                 Button(enabled = responseCash >= p.plan.lock(response.cost), onClick = { advanceStage(p, response) }) {
-                                    Text("${response.name} • ₹${p.plan.lock(response.cost)}L • Left ₹${responseCash - p.plan.lock(response.cost)}L")
+                                    Text("${response.name} • ${CineCredits.lakh(p.plan.lock(response.cost))} • Left ${CineCredits.lakh(responseCash - p.plan.lock(response.cost))}")
                                 }
                             }
                             Text("Your decision is saved and affects the final film.")
@@ -1483,11 +1483,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val gap = save.productionFundingGap()
                 save.releaseDay?.takeIf { it > save.gameDay }?.let { day ->
                     val projected = save.projectedCashAtPremiere(day, save.activeCommitment())
-                    Text("Projected cash after commitments and scheduled bills · ₹${projected}L")
+                    Text("Projected cash after commitments and scheduled bills · ${CineCredits.lakh(projected)}")
                     if (projected < 0) Text("Some bills may go unpaid by this date. Check the finance dashboard.")
                 }
                 if (gap > 0) {
-                    Text("Premiere funding shortfall · ₹${gap}L", color = MaterialTheme.colorScheme.error)
+                    Text("Premiere funding shortfall · ${CineCredits.lakh(gap)}", color = MaterialTheme.colorScheme.error)
                     ProductionBridge()
                     TextButton(onClick = { tab = "Assets" }) { Text("Sell or mortgage a facility") }
                     TextButton(onClick = { tab = "Studio" }) { Text("Open studio recovery options") }
@@ -1721,7 +1721,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     director, supportingFeePool, onProfile = { selectedCelebrity = it }, quote = save::quoteSupportingCast, profileOpen = selectedCelebrity != null
                 ) { supportingSelection = it }
                 FilterChip(selected = chemistryTest, onClick = { chemistryTest = !chemistryTest },
-                    label = { Text("Test lead chemistry · ₹${CHEMISTRY_TEST_COST}L") })
+                    label = { Text("Test lead chemistry · ${CineCredits.lakh(CHEMISTRY_TEST_COST)}") })
                 if (chemistryTest) {
                     val chemistry = castChemistry(cast, leadActress, genre, script)
                     if (c.difficulty != EconomicDifficulty.EXPERT) Text(
@@ -1800,7 +1800,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 director !in directorRoster -> "Choose a director who can work with your studio."
                 castConflicts.isNotEmpty() || directorConflict != null ->
                     "Choose people who aren’t booked on another movie."
-                baseBudget < draft.minimumCost -> "Set a target of at least ₹${draft.minimumCost}L for the booked cast and core operations."
+                baseBudget < draft.minimumCost -> "Set a target of at least ${CineCredits.lakh(draft.minimumCost)} for the booked cast and core operations."
                 save.requiresOwnedCrew && missingCrew.isNotEmpty() ->
                     "${missingCrew.size} crew assignments are missing. Open Plan film crew to see which jobs need people."
                 financingRoom < 0 -> "The studio cannot fund the remaining payments after other commitments. Review crew savings or change the cast."
@@ -1814,7 +1814,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             val remaining = baseBudget.toLong() - estimate.total
             val projected = save.projectedCashAtPremiere(estimateDay, estimate.remaining)
-            if (projected < 0) Text("Projected cash after premiere and scheduled bills: ₹${projected}L. Review crew or cast costs.")
+            if (projected < 0) Text("Projected cash after premiere and scheduled bills: ${CineCredits.lakh(projected)}. Review crew or cast costs.")
             var confirmOverrun by remember(draft, sourcing) { mutableStateOf(false) }
             fun startProduction(approved: FilmPlan = draft) {
                 val updated = save.greenlight(approved, script, premise, estimateDay, sourcing)
@@ -1840,7 +1840,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (confirmOverrun) AlertDialog(
                 onDismissRequest = { confirmOverrun = false },
                 title = { Text("Start over budget?") },
-                text = { Text("Estimated total ₹${estimate.total}L. ₹${estimate.remaining}L remains to fund, and ₹${estimate.paidRights}L was paid. Starting approves this total as the revised target. You can review crew savings first.") },
+                text = { Text("Estimated total ${CineCredits.lakh(estimate.total)}. ${CineCredits.lakh(estimate.remaining)} remains to fund, and ${CineCredits.lakh(estimate.paidRights)} was paid. Starting approves this total as the revised target. You can review crew savings first.") },
                 confirmButton = {
                     Button(enabled = estimate.total <= Int.MAX_VALUE, onClick = {
                         confirmOverrun = false
@@ -1930,7 +1930,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             else if (save.gameDay < roster.nextScoutingDay) Text("Next scouting session opens ${empireCalendarDate(roster.nextScoutingDay)}.")
             else {
                 Text("${prospect.displayName} • Skill ${prospect.skill} • Audience appeal ${prospect.appeal}")
-                Text("Casting fee ₹${prospect.fee}L. Scouting adds this person to your casting roster.")
+                Text("Casting fee ${CineCredits.lakh(prospect.fee)}. Scouting adds this person to your casting roster.")
                 Button(enabled = scoutingCash >= TalentRoster.SCOUT_COST, onClick = {
                     val updatedRoster = save.talentRoster.discover(prospect, save.rosterSeed, save.gameDay, scoutingCash, save.career.completed)
                     if (updatedRoster != null) {
@@ -1941,7 +1941,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         )
                         if (store.write(updated)) { save = updated; error = "" } else error = "Save failed."
                     }
-                }) { Text("Scout ${prospect.displayName} • ₹${TalentRoster.SCOUT_COST}L") }
+                }) { Text("Scout ${prospect.displayName} • ${CineCredits.lakh(TalentRoster.SCOUT_COST)}") }
             }
         }
         if (tab == "Assets" && productionBooked) {
@@ -1969,11 +1969,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             Text(performanceLabel(t.acquisition.name), style = MaterialTheme.typography.labelMedium)
             Text(if (t.operating(save.gameDay)) "Open" else "Opens ${empireCalendarDate(t.openingDay)}",
                 color = if (t.operating(save.gameDay)) EmpireMint else MaterialTheme.colorScheme.primary)
-            Text("Exit value · ₹${save.marketCost(StudioEvents.resale(t),save.gameDay)}L", style = MaterialTheme.typography.bodySmall)
+            Text("Exit value · ${CineCredits.lakh(save.marketCost(StudioEvents.resale(t),save.gameDay))}", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick={
                 val updated=save.copy(theaters=save.theaters.filterNot { it.id==t.id },career=c.copy(cash=Math.addExact(c.cash,save.marketCost(StudioEvents.resale(t),save.gameDay))))
                 if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("Sell / exit • ₹${save.marketCost(StudioEvents.resale(t),save.gameDay)}L") }
+            }) { Text("Sell / exit • ${CineCredits.lakh(save.marketCost(StudioEvents.resale(t),save.gameDay))}") }
             }
         }
         TheaterAcquisition.values().forEach { mode ->
@@ -1981,7 +1981,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val theater=StudioTheater("Cinema ${java.util.UUID.randomUUID().toString().take(8)}",mode,save.gameDay+mode.buildDays)
                 val updated=save.copy(theaters=save.theaters+theater,career=c.copy(cash=c.cash-save.marketCost(mode.upfront,save.gameDay)))
                 if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("${mode.name} theater • ₹${save.marketCost(mode.upfront,save.gameDay)}L") }
+            }) { Text("${mode.name} theater • ${CineCredits.lakh(save.marketCost(mode.upfront,save.gameDay))}") }
         }
         Text("Celebrity relationships", style = MaterialTheme.typography.titleLarge)
         EmpireRosterPages(castRoster) { talent ->
@@ -1989,7 +1989,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             OutlinedButton(enabled=studioSpendingCash>=5,onClick={
                 val updated=save.copy(relationships=save.relationships.gift(talent.name,5),career=c.copy(cash=c.cash-5))
                 if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("Gift ${talent.displayName} • ₹5L • Trust ${save.relationships.score(talent.name)}") }
+            }) { Text("Gift ${talent.displayName} • 5K CC • Trust ${save.relationships.score(talent.name)}") }
         }
         Text("Asset marketplace", style = MaterialTheme.typography.titleLarge)
         val year = empireCalendarYear(save.gameDay)
@@ -2060,7 +2060,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             }
                             if (quote == null) Text("No rival can fund these terms today.")
                             else {
-                                Text("${quote.renter} offers ₹${quote.fee}L up front.")
+                                Text("${quote.renter} offers ${CineCredits.lakh(quote.fee)} up front.")
                                 Text("${empireCalendarDate(quote.startDay)} to ${empireCalendarDate(quote.endDay)}")
                                 Text("Regular maintenance continues while the asset is booked.")
                             }
@@ -2088,7 +2088,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val cost = v.generation.crewTraining * 20
             val qualified = c.completed >= v.technology.requiredFilms &&
                 achievements.containsAll(v.technology.requiredAchievements)
-            Text(v.technology.name + " • Research ₹$cost lakh")
+            Text(v.technology.name + " • Research ${CineCredits.lakh(cost)}")
             Button(enabled = !productionBooked && qualified && c.cash >= cost, onClick = {
                 val result = EmpireTechnologyRoadmap.discover(industry,v.technology.id,v.generation.crewTraining*100)
                 val updated = save.copy(career = c.copy(cash = c.cash-cost), research = save.research + (result.discovered-discovered))
@@ -2113,15 +2113,15 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             AlertDialog(onDismissRequest = { auctionAsset = null },
                 title = { Text("Sealed auction • ${technology.name}") },
                 text = { Column {
-                    Text("Reserve ₹${technology.price} lakh • Rival bids are hidden")
-                    OutlinedTextField(bidText,{ bidText = it.filter(Char::isDigit).take(8) },label = { Text("Your bid (lakh)") })
+                    Text("Reserve ${CineCredits.lakh(technology.price)} • Rival bids are hidden")
+                    OutlinedTextField(bidText,{ bidText = it.filter(Char::isDigit).take(8) },label = { Text("Your bid (K CC)") })
                 } },
                 confirmButton = { Button(enabled = amount in technology.price..c.cash && !productionBooked,
                     onClick = {
                         val bids = bidders.drop(1).mapNotNull { EmpireAssetCompetition.rivalBid(economy,asset,it,industry) } + AssetBid("player",amount)
                         val result = EmpireAssetCompetition.settle(economy,asset.id,bidders,bids,industry,technology.price)
                         transact { result.economy }
-                        error = result.winner?.let { "Auction winner: ${it.studio} • ₹${it.amount} lakh" } ?: "No qualifying bids"
+                        error = result.winner?.let { "Auction winner: ${it.studio} • ${CineCredits.lakh(it.amount)}" } ?: "No qualifying bids"
                         auctionAsset = null
                     }) { Text("Submit bid") } },
                 dismissButton = { TextButton(onClick = { auctionAsset = null }) { Text("Cancel") } })
@@ -2137,7 +2137,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val eligible = AssetEconomy.eligible(t,eligibility,industry)
             Card { Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Text(t.name, style = MaterialTheme.typography.titleMedium)
-                Text("₹${t.price}L", style = MaterialTheme.typography.headlineSmall)
+                Text("${CineCredits.lakh(t.price)}", style = MaterialTheme.typography.headlineSmall)
                 Text(when {
                     !eligible -> "Locked · Requirements below"
                     available.isEmpty() -> "Out of stock"
@@ -2180,9 +2180,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 text = { Column {
                     if (asset == null) Text("No eligible funded bid, or the asset is needed for production.")
                     else {
-                        Text("Winning offer: ${asset.owner} · ₹${asset.value}L")
-                        Text("Secured debt settled: ₹${economy.assets.first { it.id == id }.debt}L")
-                        Text("Cash received: ₹${result.balances.getValue("player").toLong() - c.cash}L")
+                        Text("Winning offer: ${asset.owner} · ${CineCredits.lakh(asset.value)}")
+                        Text("Secured debt settled: ${CineCredits.lakh(economy.assets.first { it.id == id }.debt)}")
+                        Text("Cash received: ${CineCredits.lakh(result.balances.getValue("player").toLong() - c.cash)}")
                         Text("You permanently transfer ownership if you accept.")
                     }
                 } }, confirmButton = {
@@ -2196,8 +2196,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             EmpirePanel(Modifier.fillMaxWidth(), accent = if (a.debt > 0) EmpireCoral else EmpireMint) {
             Text(EmpireAssetCatalog.allTechnologies.first { it.id == a.technologyId }.name, style = MaterialTheme.typography.titleMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                EmpireMetric("Asset value", "₹${a.value}L", EmpireLilac, Modifier.weight(1f))
-                EmpireMetric("Secured debt", "₹${a.debt}L", if (a.debt > 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
+                EmpireMetric("Asset value", "${CineCredits.lakh(a.value)}", EmpireLilac, Modifier.weight(1f))
+                EmpireMetric("Secured debt", "${CineCredits.lakh(a.debt)}", if (a.debt > 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
             }
             Text(when {
                 a.auction -> "In auction"
@@ -2212,16 +2212,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 OutlinedButton(onClick = { clockSpeed = 0; rentalsOpen = true }) { Text("Review rental terms") }
                 Button(enabled = a.value >= 2, onClick = {
                     transact { economy.mortgage(a.id,"player",a.value/2) }
-                }) { Text("Borrow ₹${a.value/2} lakh") }
+                }) { Text("Borrow ${CineCredits.lakh(a.value/2)}") }
                 Button(onClick = {
                     // Dealer buyback at a discount; returned stock is available for repurchase.
                     transact { economy.copy(assets = economy.assets.map { if (it.id == a.id) it.copy(owner = null) else it },
                         balances = economy.balances + ("player" to (c.cash + a.value*70/100))) }
-                }) { Text("Sell to dealer ₹${a.value*70/100} lakh") }
+                }) { Text("Sell to dealer ${CineCredits.lakh(a.value*70/100)}") }
             } else {
                 Button(enabled = pending == null && save.slots.movies.isEmpty() && c.cash >= a.debt, onClick = {
                     transact { economy.repay(a.id,"player",a.debt) }
-                }) { Text("Repay principal ₹${a.debt} lakh") }
+                }) { Text("Repay principal ${CineCredits.lakh(a.debt)}") }
             }
             }
         }
@@ -2285,7 +2285,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         val offer = negotiation.offer
                         EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireMint) {
                         Text(offer.buyer, style = MaterialTheme.typography.titleMedium)
-                        Text("₹${offer.guaranteedLakh}L", color = EmpireMint, style = MaterialTheme.typography.headlineSmall)
+                        Text("${CineCredits.lakh(offer.guaranteedLakh)}", color = EmpireMint, style = MaterialTheme.typography.headlineSmall)
                         Text("Guaranteed offer", style = MaterialTheme.typography.labelMedium)
                         negotiation.expiresDay?.let { Text("Expires ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelSmall) }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -2299,7 +2299,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                     showCinematicCue(EmpireCinematicCue.OTT)
                                 } else error = "Save failed."
                             }
-                        }) { Text("Sell OTT: ${offer.buyer} • ₹${offer.guaranteedLakh}L") }
+                        }) { Text("Sell OTT: ${offer.buyer} • ${CineCredits.lakh(offer.guaranteedLakh)}") }
                         }
                     }
                 }
@@ -2307,7 +2307,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             Text("Upcoming streaming payments", style = MaterialTheme.typography.titleMedium)
             if (save.streamingPayments.isEmpty()) Text("No outstanding streaming payments")
             save.streamingPayments.sortedBy { it.dueDay }.forEach {
-                Text("${it.film} • ${it.buyer} • ₹${it.amount}L • ${empireCalendarDate(it.dueDay)}")
+                Text("${it.film} • ${it.buyer} • ${CineCredits.lakh(it.amount)} • ${empireCalendarDate(it.dueDay)}")
             }
         }
         if (tab == "Assets" || tab == "Career") {
@@ -2370,9 +2370,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if(manager==null) Button(enabled=pending==null && studioSpendingCash>=20,onClick={
                 val updated=save.copy(career=c.copy(cash=c.cash-20),managers=save.managers+StudioManager(department.name,department,75,80,5))
                 if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("Hire ${department.name} • ₹20L") }
+            }) { Text("Hire ${department.name} • 20K CC") }
             else Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                Text("${department.name} • Skill ${manager.skill} • ₹${manager.salary}L/month",modifier=Modifier.weight(1f))
+                Text("${department.name} • Skill ${manager.skill} • ${CineCredits.lakh(manager.salary)}/month",modifier=Modifier.weight(1f))
                 TextButton(enabled=pending==null && studioSpendingCash>=manager.salary*2,onClick={
                     val (trained,cash)=EmpireManagers.train(manager,c.cash)
                     val updated=save.copy(career=c.copy(cash=cash),managers=save.managers.map { if(it.id==manager.id) trained else it })
@@ -2385,9 +2385,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
         }
         Text("Studio financing",style=MaterialTheme.typography.titleLarge)
-        Text("Outstanding: ₹${save.loans.sumOf { it.outstanding }} lakh • Unpaid interest: ₹${save.overdue} lakh")
+        Text("Outstanding: ${CineCredits.lakh(save.loans.sumOf { it.outstanding })} • Unpaid interest: ${CineCredits.lakh(save.overdue)}")
         save.loans.forEach { loan ->
-            Text("₹${loan.outstanding} lakh • ${loan.annualRateBps/100.0}% APR • ${loan.monthsRemaining} months")
+            Text("${CineCredits.lakh(loan.outstanding)} • ${loan.annualRateBps/100.0}% APR • ${loan.monthsRemaining} months")
             val ledger = FinanceLedger(c.cash, save.loans, save.overdue)
             var extensionOpen by remember(loan.id) { mutableStateOf(false) }
             val offers = listOf(6, 12, 24).mapNotNull { months ->
@@ -2398,7 +2398,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 onDismissRequest = { extensionOpen = false },
                 title = { Text("Extend bank loan") },
                 text = { Column {
-                    Text("Current next bank bill: ₹${ledger.nextPaymentDue()}L")
+                    Text("Current next bank bill: ${CineCredits.lakh(ledger.nextPaymentDue())}")
                     Text("Interest rises by 2 percentage points. Total interest may increase. Existing overdue bills remain due.")
                     offers.forEach { (months, revised) ->
                         TextButton(onClick = {
@@ -2407,7 +2407,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                 save = updated
                                 extensionOpen = false
                             } else error = "Save failed."
-                        }) { Text("+$months months · Next bank bill ₹${revised.nextPaymentDue()}L") }
+                        }) { Text("+$months months · Next bank bill ${CineCredits.lakh(revised.nextPaymentDue())}") }
                     }
                 } },
                 confirmButton = { TextButton(onClick = { extensionOpen = false }) { Text("Cancel") } }
@@ -2422,7 +2422,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         save = updated
                         showCinematicCue(EmpireCinematicCue.LOAN)
                     } else error = "Save failed."
-                }) { Text("₹$amount L") }
+                }) { Text("${CineCredits.lakh(amount)}") }
             }
         }
         DeadlineAnchor(deadlineJump?.takeIf { it.destination == DeadlineDestination.CONTRACTS }) { deadlineJump = null }
@@ -2432,7 +2432,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             EmpireRosterPages(castRoster) { talent ->
                 val existing = save.contracts.firstOrNull { it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
                 if (existing != null) {
-                    Text("${talent.displayName} · ${existing.remainingFilms} films left · ₹${existing.fee}L per film")
+                    Text("${talent.displayName} · ${existing.remainingFilms} films left · ${CineCredits.lakh(existing.fee)} per film")
                 } else {
                     val signingFee = talent.fee / 2
                     val feePerFilm = talent.fee * 80 / 100
@@ -2445,7 +2445,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             save = updated
                             error = ""
                         } else error = "Save failed."
-                    }) { Text("Sign ${talent.displayName} · ₹${signingFee}L now · ₹${feePerFilm}L per film") }
+                    }) { Text("Sign ${talent.displayName} · ${CineCredits.lakh(signingFee)} now · ${CineCredits.lakh(feePerFilm)} per film") }
                 }
             }
         }

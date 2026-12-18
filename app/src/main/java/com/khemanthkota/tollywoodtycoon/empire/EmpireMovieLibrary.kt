@@ -70,7 +70,7 @@ internal fun EmpireMovieLibrary(
             EmpireMetric("Hits", "$hits", EmpireMint, Modifier.weight(1f))
         }
         Text("Recognized portfolio result", style = MaterialTheme.typography.labelMedium)
-        Text("₹${portfolioProfit}L", color = if (portfolioProfit < 0) EmpireCoral else EmpireMint,
+        Text("${CineCredits.lakh(portfolioProfit)}", color = if (portfolioProfit < 0) EmpireCoral else EmpireMint,
             style = MaterialTheme.typography.headlineSmall)
         if (finishedFilms < history.size) Text("Includes theatrical runs still in progress.", style = MaterialTheme.typography.bodySmall)
     }
@@ -138,8 +138,8 @@ internal fun EmpireMovieLibrary(
                 Text(if (promotionLive) "Campaign active · until ${empireCalendarDate(distribution.promotionThrough ?: gameDay)}"
                     else "Boost theatrical exposure for ${LiveDistribution.PROMOTION_DAYS} days.", style = MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val label = if (promotionLive) "Promotion running" else "Promote · ₹${LiveDistribution.PROMOTION_COST}L"
-                    EmpireGameplayAction(label, "Charge the movie ₹${LiveDistribution.PROMOTION_COST}L for three days of higher theatrical exposure. Results depend on the screens you receive.",
+                    val label = if (promotionLive) "Promotion running" else "Promote · ${CineCredits.lakh(LiveDistribution.PROMOTION_COST)}"
+                    EmpireGameplayAction(label, "Charge the movie ${CineCredits.lakh(LiveDistribution.PROMOTION_COST)} for three days of higher theatrical exposure. Results depend on the screens you receive.",
                         enabled = !promotionLive && availableCash >= LiveDistribution.PROMOTION_COST &&
                             ExhibitionRun.DURATION - run.daysCollected >= LiveDistribution.PROMOTION_DAYS) {
                         onDistribution(index, DistributionAction.PROMOTE)
@@ -220,7 +220,7 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
                     style = MaterialTheme.typography.titleSmall)
                 LinearProgressIndicator(progress = { (liveRun.daysCollected.toFloat() / ExhibitionRun.DURATION).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(), color = EmpireLilac)
-                Text("Studio result to date ₹${finances.profitAfterRights}L",
+                Text("Studio result to date ${CineCredits.lakh(finances.profitAfterRights)}",
                     color = if (finances.profitAfterRights < 0) EmpireCoral else EmpireMint,
                     style = MaterialTheme.typography.titleMedium)
             } else {
@@ -228,8 +228,8 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
                     style = MaterialTheme.typography.titleMedium,
                     color = if (film.commercialOutcome?.isHit == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                 val result = if (finances.profitAfterRights < 0) {
-                    "Loss ₹${-finances.profitAfterRights}L"
-                } else if (finances.profitAfterRights == 0L) "Break-even" else "Profit ₹${finances.profitAfterRights}L"
+                    "Loss ${CineCredits.lakh(-finances.profitAfterRights)}"
+                } else if (finances.profitAfterRights == 0L) "Break-even" else "Profit ${CineCredits.lakh(finances.profitAfterRights)}"
                 Text(result + (finances.roiAfterRightsPercent?.let { " · $it% ROI" } ?: ""),
                     color = if (finances.profitAfterRights < 0) EmpireCoral else EmpireMint,
                     style = MaterialTheme.typography.titleMedium)
@@ -262,11 +262,11 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, d
                 FilmShowcaseFinances(film, finances)
                 FilmPerformanceSummary(film, finances, difficulty)
                 HorizontalDivider()
-                Text("Theatrical gross ₹${finances.theatricalGross}L")
-                Text("Studio share of box office ₹${finances.studioBoxOfficeShare}L")
-                Text("Recognized OTT and rights ₹${finances.recognizedRights}L")
-                Text("Total recognized revenue ₹${finances.recognizedRevenue}L")
-                Text("Production cost ₹${finances.productionCost}L")
+                Text("Theatrical gross ${CineCredits.lakh(finances.theatricalGross)}")
+                Text("Studio share of box office ${CineCredits.lakh(finances.studioBoxOfficeShare)}")
+                Text("Recognized OTT and rights ${CineCredits.lakh(finances.recognizedRights)}")
+                Text("Total recognized revenue ${CineCredits.lakh(finances.recognizedRevenue)}")
+                Text("Production cost ${CineCredits.lakh(finances.productionCost)}")
                 val invoice = film.performance?.costItems.orEmpty().filterValues { it != 0 }
                 if (invoice.isNotEmpty()) {
                     var showInvoice by remember(film.title, film.actualReleaseDay) { mutableStateOf(false) }
@@ -274,16 +274,16 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, d
                         Text(if (showInvoice) "Hide production invoice" else "Show production invoice")
                     }
                     if (showInvoice) invoice.forEach { (item, cost) ->
-                        Text("$item · ₹${cost}L", style = MaterialTheme.typography.bodySmall)
+                        Text("$item · ${CineCredits.lakh(cost)}", style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 if (finances.prepaidStoryRights > 0) {
-                    Text("Story rights paid earlier · ₹${finances.prepaidStoryRights}L")
-                    Text("Total movie cost including rights · ₹${finances.fullCost}L")
-                    Text("Result including rights · ₹${finances.profitAfterRights}L")
+                    Text("Story rights paid earlier · ${CineCredits.lakh(finances.prepaidStoryRights)}")
+                    Text("Total movie cost including rights · ${CineCredits.lakh(finances.fullCost)}")
+                    Text("Result including rights · ${CineCredits.lakh(finances.profitAfterRights)}")
                     finances.roiAfterRightsPercent?.let { Text("Return including rights · $it%") }
                 }
-                Text("Recognized operating profit/loss ₹${finances.recognizedProfit}L")
+                Text("Recognized operating profit/loss ${CineCredits.lakh(finances.recognizedProfit)}")
                 finances.roiPercent?.let { Text("Return on production cost $it%") }
                 EmpireInfo("Revenue and ROI", "During a theatrical run these figures reflect collections to date. The commercial result uses recognized profit as a share of production cost after the run closes.")
                 HorizontalDivider()
@@ -291,9 +291,9 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, d
                 if (outstanding == null) {
                     Text("Cash breakdown unavailable for films with overlapping payment records. See upcoming streaming payments.")
                 } else {
-                    Text("Outstanding rights payments ₹${outstanding}L")
-                    Text("Revenue collected ₹${finances.collectedRevenue}L")
-                    Text("Cash net after production cost ₹${finances.collectedNet}L")
+                    Text("Outstanding rights payments ${CineCredits.lakh(outstanding)}")
+                    Text("Revenue collected ${CineCredits.lakh(finances.collectedRevenue)}")
+                    Text("Cash net after production cost ${CineCredits.lakh(finances.collectedNet)}")
                 }
             }
         },
@@ -304,15 +304,15 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, d
 @Composable
 private fun FilmShowcaseFinances(film: FilmResult, finances: FilmProfitAndLoss) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        EmpireMetric("Studio revenue", "₹${finances.recognizedRevenue}L", EmpireMint, Modifier.weight(1f))
-        EmpireMetric("Total cost", "₹${finances.fullCost}L", EmpireLilac, Modifier.weight(1f))
+        EmpireMetric("Studio revenue", "${CineCredits.lakh(finances.recognizedRevenue)}", EmpireMint, Modifier.weight(1f))
+        EmpireMetric("Total cost", "${CineCredits.lakh(finances.fullCost)}", EmpireLilac, Modifier.weight(1f))
     }
     film.performance?.let { info ->
         val largest = maxOf(info.originalApprovedBudget.toLong(), info.approvedBudget.toLong(), finances.fullCost, 1L)
-        Text("Original target · ₹${info.originalApprovedBudget}L")
+        Text("Original target · ${CineCredits.lakh(info.originalApprovedBudget)}")
         LinearProgressIndicator(progress = { info.originalApprovedBudget.toFloat() / largest }, modifier = Modifier.fillMaxWidth())
-        if (info.originalApprovedBudget != info.approvedBudget) Text("Revised target · ₹${info.approvedBudget}L")
-        Text("Movie cost · ₹${finances.fullCost}L")
+        if (info.originalApprovedBudget != info.approvedBudget) Text("Revised target · ${CineCredits.lakh(info.approvedBudget)}")
+        Text("Movie cost · ${CineCredits.lakh(finances.fullCost)}")
         LinearProgressIndicator(progress = { finances.fullCost.toFloat() / largest }, modifier = Modifier.fillMaxWidth())
     }
     val run = film.exhibition ?: return
@@ -327,6 +327,6 @@ private fun FilmShowcaseFinances(film: FilmResult, finances: FilmProfitAndLoss) 
                 .background(MaterialTheme.colorScheme.primary))
         }
     }
-    Text("Latest day ₹${daily.last()}L · Highest recorded day ₹${daily.maxOrNull()}L",
+    Text("Latest day ${CineCredits.lakh(daily.last())} · Highest recorded day ${CineCredits.lakh(daily.maxOrNull())}",
         style = MaterialTheme.typography.bodySmall)
 }

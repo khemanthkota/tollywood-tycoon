@@ -61,7 +61,7 @@ internal fun EmpireSupportingCastPicker(
                     CelebrityCastingPortrait(profile)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(talent.displayName, style = MaterialTheme.typography.titleMedium)
-                        Text(listOfNotNull(status, career.difficulty.castingFit(character.suitability(talent)), "₹${fee}L").joinToString(" · "),
+                        Text(listOfNotNull(status, career.difficulty.castingFit(character.suitability(talent)), "${CineCredits.lakh(fee)}").joinToString(" · "),
                             color = Color(0xFFFFD88A), style = MaterialTheme.typography.bodySmall)
                         CelebrityStrengthSummary(profile)
                         slots.bookedProduction(talent)?.let { booking -> Text("Assigned to ${booking.production.plan.title}", style = MaterialTheme.typography.bodySmall) }
@@ -91,7 +91,7 @@ internal fun EmpireSupportingCastPicker(
                 val talent = quote.talent
                 val appearance = "Retired · Special appearance".takeIf { talent in generation.specialAppearances }
                 val details = listOfNotNull(appearance, career.difficulty.castingFit(character.suitability(talent)),
-                    "₹${quote.feeLakh}L").joinToString(" · ")
+                    "${CineCredits.lakh(quote.feeLakh)}").joinToString(" · ")
                 RosterPickerEntry(
                     person = talent,
                     profile = talent.profile(),

@@ -107,13 +107,13 @@ internal fun EmpireCraftSourcing(
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(review?.label ?: openRole?.crewLabel() ?: openDepartment?.crewLabel() ?: "Department sourcing",
                         style = MaterialTheme.typography.titleLarge)
-                    Text("$covered / ${remainingRoles.size} covered · ₹${plan.cost}L booked",
+                    Text("$covered / ${remainingRoles.size} covered · ${CineCredits.lakh(plan.cost)} booked",
                         style = MaterialTheme.typography.bodyMedium)
                     LinearProgressIndicator(
                         progress = { covered.toFloat() / remainingRoles.size.coerceAtLeast(1) },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text("Crew target ₹${planningBudget.coerceAtLeast(0)}L · Cash limit ₹${craftBudget.coerceAtLeast(0)}L",
+                    Text("Crew target ${CineCredits.lakh(planningBudget.coerceAtLeast(0))} · Cash limit ${CineCredits.lakh(craftBudget.coerceAtLeast(0))}",
                         style = MaterialTheme.typography.bodySmall)
                 }
                 HorizontalDivider()
@@ -122,8 +122,8 @@ internal fun EmpireCraftSourcing(
                         .padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val fundingNote = when {
                             craftBudget < 0 -> "The film and studio bills already exceed available cash. Reduce the film cost or arrange financing."
-                            plan.cost > craftBudget -> "Crew commitments exceed the cash limit by ₹${plan.cost - craftBudget}L."
-                            plan.cost > planningBudget -> "Crew commitments exceed your target by ₹${plan.cost - planningBudget}L."
+                            plan.cost > craftBudget -> "Crew commitments exceed the cash limit by ${CineCredits.lakh(plan.cost - craftBudget)}."
+                            plan.cost > planningBudget -> "Crew commitments exceed your target by ${CineCredits.lakh(plan.cost - planningBudget)}."
                             else -> null
                         }
                         fundingNote?.let {
@@ -246,7 +246,7 @@ private fun crewBookingStatus(role: FilmCraft, plan: CraftSourcingPlan, market: 
         ?: return if (market.requiresOwnedCrew) "Assignment missing" else "Base production crew"
     if (isBlockedInHouse(role, plan, market)) return "In-house crew unavailable · change booking"
     val quote = plan.quote(role, source, market)
-    return "${quote?.supplier ?: source.sourceLabel} · ₹${quote?.fee ?: 0}L"
+    return "${quote?.supplier ?: source.sourceLabel} · ${CineCredits.lakh(quote?.fee ?: 0)}"
 }
 
 private fun isBlockedInHouse(role: FilmCraft, plan: CraftSourcingPlan, market: CraftQuoteMarket): Boolean =
@@ -270,13 +270,13 @@ private fun CrewPlanPreview(
             else "Review open jobs, switch to cheaper suppliers, or increase your production target within the cash limit.")
     } else {
         val difference = proposed.cost.toLong() - current.cost
-        Text("₹${current.cost}L → ₹${proposed.cost}L total crew cost", style = MaterialTheme.typography.titleMedium)
+        Text("${CineCredits.lakh(current.cost)} → ${CineCredits.lakh(proposed.cost)} total crew cost", style = MaterialTheme.typography.titleMedium)
         Text(when {
-            difference > 0 -> "Adds ₹${difference}L to the current plan."
-            difference < 0 -> "Reduces commitments by ₹${-difference}L."
+            difference > 0 -> "Adds ${CineCredits.lakh(difference)} to the current plan."
+            difference < 0 -> "Reduces commitments by ${CineCredits.lakh(-difference)}."
             else -> "The total commitment stays the same."
         })
-        if (proposed.cost > target) Text("This lowers the cost. It remains ₹${proposed.cost - target}L above target.",
+        if (proposed.cost > target) Text("This lowers the cost. It remains ${CineCredits.lakh(proposed.cost - target)} above target.",
             color = MaterialTheme.colorScheme.error)
         Text("${changed.size} booking changes · ${open.size} jobs still open", style = MaterialTheme.typography.titleSmall)
         TextButton(onClick = { showDetails = !showDetails }) {
@@ -317,11 +317,11 @@ private fun CraftSourceChoices(
             enabled = roles.any { plan.assignments[it] != source } &&
                 plan.assign(stage, roles, source, craftBudget, market) != null,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Use signed contract · ₹0L") }
+        ) { Text("Use signed contract · 0K CC") }
         return
     }
     if (!market.requiresOwnedCrew && roles.any { it in plan.assignments }) {
-        OutlinedButton(onClick = { onAssign(roles, null) }, modifier = Modifier.fillMaxWidth()) { Text("Use base crew · ₹0L") }
+        OutlinedButton(onClick = { onAssign(roles, null) }, modifier = Modifier.fillMaxWidth()) { Text("Use base crew · 0K CC") }
         Text("Release the current booking and use the film's base crew.", style = MaterialTheme.typography.bodySmall)
     }
     if (market.requiresOwnedCrew && roles.size == 1 && roles.single() in market.exemptions) {
@@ -329,7 +329,7 @@ private fun CraftSourceChoices(
         OutlinedButton(onClick = { onAssign(roles, source) },
             enabled = plan.assign(stage, roles, source, craftBudget, market) != null,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Skip for this story · ₹0L") }
+        ) { Text("Skip for this story · 0K CC") }
         Text("This story and its genres do not require this craft.", style = MaterialTheme.typography.bodySmall)
     }
     Text("Choose how to get the crew", style = MaterialTheme.typography.titleSmall)
@@ -349,7 +349,7 @@ private fun CraftSourceChoices(
         val supplier = quotes.singleOrNull()?.supplier
         FilterChip(selected = selected, onClick = { onAssign(roles, investment) }, enabled = allowed && !selected,
             modifier = Modifier.fillMaxWidth(), label = {
-                Text(if (allAvailable) listOfNotNull(investment.sourceLabel, "₹${amount}L", rate, supplier).joinToString(" · ")
+                Text(if (allAvailable) listOfNotNull(investment.sourceLabel, "${CineCredits.lakh(amount)}", rate, supplier).joinToString(" · ")
                     else investment.sourceLabel)
             })
         val reason = when {
@@ -359,10 +359,10 @@ private fun CraftSourceChoices(
             !allowed -> {
                 val withoutCashLimit = plan.assign(stage, roles, investment, Long.MAX_VALUE, market)
                 if (withoutCashLimit == null) "Not enough crew capacity for this stage."
-                else "Exceeds available cash by ₹${(withoutCashLimit.cost - craftBudget).coerceAtLeast(0)}L."
+                else "Exceeds available cash by ${CineCredits.lakh((withoutCashLimit.cost - craftBudget).coerceAtLeast(0))}."
             }
             revised.cost > planningBudget && revised.cost > plan.cost ->
-                "Would put the crew plan ₹${revised.cost - planningBudget}L above target."
+                "Would put the crew plan ${CineCredits.lakh(revised.cost - planningBudget)} above target."
             investment == CraftInvestment.IN_HOUSE -> "Use available studio staff. Wages are paid through studio payroll, not a separate supplier fee."
             else -> "Pay the quoted supplier fee for this film without hiring permanent staff. Compare the displayed quality and budget impact."
         }

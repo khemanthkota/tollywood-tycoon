@@ -1,3 +1,9 @@
+## 2026-12-18 | Cine Credits
+
+- Android, auction, multiplayer and TV now show fictional Cine Credits. Each lakh displays as 1K CC and each crore as 100K CC. Auction fields accept K CC and convert back to the original crore values. Daily ticket averages use CC.
+- The Kotlin and JavaScript formatters leave economic formulas, network amounts and save formats unchanged. No migration is needed.
+- Passed 329 Android unit tests, 54 API 35 emulator tests, 32 Node tests and the auction browser suite. Debug and release lint each reported 49 warnings and no errors. The gameplay test uses the crew button's semantics action while the budget keyboard is open.
+
 ## 2026-12-18 | Autonomous rival studios in Simulation Mode
 
 - Enable Studio calendar and AI studio competition in Studio productions. Five studios now finance and cast films, select opening dates and ticket strategies, share the daily Circuit with player titles, and reinvest producer receipts after each 28-day run. The dashboard shows cast, dates, budgets, cash, releases and earnings. Calendar jumps simulate intervening days in the background.

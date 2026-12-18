@@ -48,7 +48,7 @@ internal fun EmpireToolbar(
             Text(empireCalendarDate(day), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
             TextButton(onClick = onFinances, contentPadding = PaddingValues(horizontal = 6.dp),
                 modifier = Modifier.testTag("studio-cash")) {
-                Text("₹${availableCash.coerceAtLeast(0)}L", maxLines = 1)
+                Text("${CineCredits.lakh(availableCash.coerceAtLeast(0))}", maxLines = 1)
             }
             Box {
                 TextButton(onClick = { speedMenu = true }, contentPadding = PaddingValues(horizontal = 6.dp), modifier = Modifier.testTag("clock-speed")) {

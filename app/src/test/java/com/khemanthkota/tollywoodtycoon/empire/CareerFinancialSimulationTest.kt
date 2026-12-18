@@ -32,8 +32,8 @@ class CareerFinancialSimulationTest {
                     val completedRuns = studio.history.filter { it.exhibition?.complete != false }
                     val profits = completedRuns.map { it.profit }.sorted()
                     println("$difficulty year ${studio.gameDay / 365}: $premiered releases, " +
-                        "${completedRuns.count { it.profit > 0 }} profitable, median ₹${profits[profits.size / 2]}L, " +
-                        "cash ₹${studio.career.cash}L, $fundingWaits funding waits, $positiveCashFlow cash-positive premieres")
+                        "${completedRuns.count { it.profit > 0 }} profitable, median ${CineCredits.lakh(profits[profits.size / 2])}, " +
+                        "cash ${CineCredits.lakh(studio.career.cash)}, $fundingWaits funding waits, $positiveCashFlow cash-positive premieres")
                     val roi = completedRuns.map { 100.0 * it.profit / it.cost.coerceAtLeast(1) }
                     var streak = 0
                     var longestLossStreak = 0

@@ -13,7 +13,7 @@ fun EmpirePortfolioDashboard(portfolio:FilmPortfolio,day:Int,onAdvance:(String)-
     Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text("Production slate",style=MaterialTheme.typography.titleLarge)
         Text("${portfolio.active.size}/$limit active • Day $day")
-        Text("Reserved ₹${portfolio.reserved} lakh • Available ₹${portfolio.availableCash} lakh")
+        Text("Reserved ${CineCredits.lakh(portfolio.reserved)} • Available ${CineCredits.lakh(portfolio.availableCash)}")
         Button(onClick=onLaunch,enabled=portfolio.active.size<limit && portfolio.availableCash>=145) { Text("New production") }
         portfolio.active.forEach { film ->
             Card(Modifier.fillMaxWidth()) {
@@ -21,7 +21,7 @@ fun EmpirePortfolioDashboard(portfolio:FilmPortfolio,day:Int,onAdvance:(String)-
                     Text(film.production.plan.title,style=MaterialTheme.typography.titleMedium)
                     Text(stages[film.stage.coerceIn(0,3)])
                     LinearProgressIndicator(progress=(film.stage+1)/4f,modifier=Modifier.fillMaxWidth())
-                    Text("Reserved ₹${film.booking.reservedBudget} lakh • Release day ${film.booking.end}")
+                    Text("Reserved ${CineCredits.lakh(film.booking.reservedBudget)} • Release day ${film.booking.end}")
                     if(film.stage<3) Button(onClick={onAdvance(film.id)}) { Text("Advance production") }
                     else if(film.production.event) Response.values().forEach { response ->
                         Button(enabled=day>=film.booking.end,onClick={onRelease(film.id,response)}) { Text("Release • ${response.name}") }
