@@ -1,3 +1,11 @@
+## 2026-12-18 | Autonomous rival studios in Simulation Mode
+
+- Enable Studio calendar and AI studio competition in Studio productions. Five studios now finance and cast films, select opening dates and ticket strategies, share the daily Circuit with player titles, and reinvest producer receipts after each 28-day run. The dashboard shows cast, dates, budgets, cash, releases and earnings. Calendar jumps simulate intervening days in the background.
+- Each studio spends its ambition percentage of available cash, bounded to 115–2,500 lakh with no borrowing. A studio below 115 lakh stops commissioning films. Each runs one film at a time. Casting uses sandbox talent without reserving career actors. Rival earnings are theatrical only.
+- The existing sandbox v1 portfolio stores optional studio ledgers, production countdowns and theatre tracks. Disabling competition freezes them. Old enabled portfolios start fresh studios on their current date. No retroactive changes to player receipts, career storage, base prices, distribution formulas or standalone simulation.
+- Local verification before pushing source: 328 unit tests passed, Android test sources compiled, release lint passed with 0 errors and 49 existing warnings. Regression coverage includes shared screens, independent financing, cast affordability, reinvestment, old saves, mid-run reload, pause and calendar jumps. Previous commit 32107e6 passed build and device CI.
+- Pending verification: run the dashboard on phone and TV, including long jumps, relaunch and toggle behavior. No Google Play publication.
+
 ## 2026-12-18 | Sandbox distributor contracts, OTT negotiations and AI market
 
 - Prior interactive distribution checkpoint b7fd9cb: Android build #225 and device tests #154 passed.

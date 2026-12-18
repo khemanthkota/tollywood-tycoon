@@ -43,8 +43,23 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
 
     fun advanceStudio(auto:Boolean=false) {
         try {
-            val next=if(auto&&portfolio.calendarEnabled&&schedule.advancing.isEmpty()&&portfolio.nextCalendarEvent!=null)portfolio.jumpToNextEvent() else portfolio.tickReady()
-            if(persist(next)&&!next.clockHasWork)running=false
+            if (auto && portfolio.calendarEnabled && schedule.advancing.isEmpty() && portfolio.nextCalendarEvent != null) {
+                settling = true
+                scope.launch {
+                    try {
+                        val next = withContext(Dispatchers.Default) { portfolio.jumpToNextEvent() }
+                        if (persist(next) && !next.clockHasWork) running = false
+                    } catch (e: Exception) {
+                        running = false
+                        notice = e.message ?: "Unable to advance the calendar."
+                    } finally {
+                        settling = false
+                    }
+                }
+            } else {
+                val next = portfolio.tickReady()
+                if (persist(next) && !next.clockHasWork) running = false
+            }
         }catch(e:Exception){running=false;notice=e.message ?: "Unable to advance studio day."}
     }
 
@@ -85,21 +100,32 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
         }
         Text("${schedule.advancing.size} ready · ${portfolio.waitingCount} decisions"+if(schedule.blocked.isNotEmpty())" · ${schedule.blocked.size} queued" else "",modifier=Modifier.testTag("sandbox-portfolio-status"))
         if(portfolio.calendarEnabled&&schedule.advancing.isEmpty()&&portfolio.nextCalendarEvent!=null){
-            OutlinedButton(enabled=!running&&!settling,onClick={persist(portfolio.jumpToNextEvent())},modifier=Modifier.fillMaxWidth().testTag("sandbox-calendar-jump")){
-                Text("Jump to ${empireCalendarDate(requireNotNull(portfolio.nextCalendarEvent))}")
+            OutlinedButton(enabled=!running&&!settling,onClick={advanceStudio(auto=true)},modifier=Modifier.fillMaxWidth().testTag("sandbox-calendar-jump")){
+                Text(if (settling) "Advancing calendar…" else "Jump to ${empireCalendarDate(requireNotNull(portfolio.nextCalendarEvent))}")
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             if(portfolio.calendarEnabled&&portfolio.aiCompetition)item{
                 EmpirePanel(Modifier.fillMaxWidth()){
                     Text("Rival studio releases",style=MaterialTheme.typography.titleMedium)
-                    val active=SandboxAiMarket.active(portfolio.studioDay)
-                    val later=SandboxAiMarket.upcoming(portfolio.studioDay).filter{it.release.day>portfolio.studioDay}
-                    (active+later).take(4).forEach{film->
-                        Text("${film.studio} · ${film.genre.name.lowercase().replaceFirstChar{it.uppercase()}}",style=MaterialTheme.typography.titleSmall)
-                        Text("${empireCalendarDate(film.release.day)} · ₹${film.budget}L budget · ${film.release.requestedScreens}% market request",style=MaterialTheme.typography.labelSmall)
+                    portfolio.activeStudios.forEach { studio ->
+                        HorizontalDivider()
+                        Text(studio.profile.name, style = MaterialTheme.typography.titleSmall)
+                        Text("Cash ₹${studio.cash / LAKH}L · ${studio.completed} completed")
+                        Text("Lifetime gross ₹${studio.gross / LAKH}L · Studio receipts ₹${studio.earnings / LAKH}L",
+                            style = MaterialTheme.typography.labelSmall)
+                        val film = studio.film
+                        if (film == null) Text("Waiting for financing") else {
+                            val phase = if (film.daysToOpen > 0)
+                                "In production · Opens ${empireCalendarDate(portfolio.studioDay + film.daysToOpen)}"
+                                else "In cinemas · Day ${film.track.age + 1} · ₹${film.track.paid / LAKH}L gross"
+                            Text("${film.genre.name.lowercase().replaceFirstChar { it.uppercase() }} · ₹${film.budget}L · $phase")
+                            Text("${film.actor.displayName} and ${film.actress.displayName} · Dir. ${film.director.displayName}",
+                                style = MaterialTheme.typography.bodySmall)
+                            Text("${film.track.plan.reach} · ${film.track.plan.price(film.track.age)} tickets · ${film.screenCap}% screen cap",
+                                style = MaterialTheme.typography.labelSmall)
+                        }
                     }
-                    if(active.isEmpty()&&later.isEmpty())Text("No competing releases announced.")
                 }
             }
             if(portfolio.finishedCount>0)item {
@@ -191,7 +217,11 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
     }
     if(editingLimits) SandboxResourceLimitsDialog(portfolio.resourceLimits,portfolio.calendarEnabled,portfolio.aiCompetition,onDismiss={editingLimits=false},onApply={limits,calendar,ai->
         if(!calendar&&portfolio.livePending>0){notice="Complete active releases before disabling the studio calendar.";editingLimits=false}
-        else if(persist(portfolio.copy(resourceLimits=limits,calendarEnabled=calendar,aiCompetition=ai)))editingLimits=false
+        else {
+            val configured = portfolio.copy(resourceLimits=limits, calendarEnabled=calendar, aiCompetition=ai)
+            val next = if (ai) configured.copy(studios = configured.activeStudios) else configured
+            if (persist(next)) editingLimits = false
+        }
     })
     deleting?.let { project ->
         AlertDialog(onDismissRequest={deleting=null},title={Text("Remove ${project.session.base.title}?")},
@@ -225,6 +255,7 @@ private fun SandboxResourceLimitsDialog(initial:SandboxResourceLimits,initialCal
                 Text("AI studio competition",modifier=Modifier.weight(1f))
                 Switch(checked=ai,onCheckedChange={ai=it},enabled=calendar,modifier=Modifier.testTag("sandbox-ai-enabled"))
             }
+            if (ai && calendar) Text("Rivals finance films and share cinema screens. Switching off pauses their studios.", style = MaterialTheme.typography.bodySmall)
             ResourceCapacityRow("Crew teams",limits.crew,"crew"){limits=limits.copy(crew=it)}
             ResourceCapacityRow("Equipment kits",limits.equipment,"equipment"){limits=limits.copy(equipment=it)}
             ResourceCapacityRow("Studio spaces",limits.studio,"studio"){limits=limits.copy(studio=it)}
