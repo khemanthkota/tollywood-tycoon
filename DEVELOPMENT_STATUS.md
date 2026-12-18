@@ -1,3 +1,10 @@
+## 2026-12-18 | Owned campus bookings and 3D reservation view
+
+- Previous optional resource scheduling checkpoint 0eb738b: Android build #221 and device tests #150 passed.
+- Optional "Reserve owned campus assets" condition uses the same fully equipped craft departments as the movie's frozen campus snapshot and the engine's in-house sourcing. Each craft has one exclusive facility and equipment package, reserved atomically for the current stage. Films using distinct departments, outsourcing partial builds, or using different stages can proceed together; queued films advance when the bundle frees and accumulate existing delay days. Capability tiers affect quality/cost as before, not duplication of inventory. Unrestricted play remains default.
+- Studio productions link directly to the editable 3D campus. The campus highlights current-layout departments reserved for the next studio tick, displays the assigned movie when a plot is opened, and flags reservations from older snapshots if their buildings were removed from the current layout. This is a next-tick reservation preview when paused, not background real-time activity. Existing frozen movie conditions and career inventory remain unchanged.
+- Added tests for same-asset contention, distinct/partial ownership, stage separation, unlimited mode, atomic reservation and persistence. New build/device verification pending. Exact live career rental/inventory scheduling, calendar integration and further 3D visual fidelity remain pending.
+
 ## 2026-12-18 | Optional shared production resources
 
 - Previous shared-release checkpoint 34d6f41: Android build #220 and device tests #149 passed.

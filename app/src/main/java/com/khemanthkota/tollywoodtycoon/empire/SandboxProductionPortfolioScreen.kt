@@ -2,6 +2,8 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,7 +22,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfolio,
     onUpdate:(SandboxProductionPortfolio)->Boolean,onOpen:(String)->Unit,onBack:()->Unit,
-    modifier:Modifier=Modifier) {
+    modifier:Modifier=Modifier,onCampus:(()->Unit)?=null) {
     var settling by remember { mutableStateOf(false) }
     val scope=rememberCoroutineScope()
     BackHandler { if(!settling)onBack() }
@@ -114,7 +116,9 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                     Text("${(fraction*100).toInt()}% · ${empireCalendarDate(movie.releaseDay+movie.additionalDelay+(movie.incident?.delay ?: 0))}",
                         style=MaterialTheme.typography.labelMedium,modifier=Modifier.testTag("sandbox-project-progress-${project.id}"))
                     val clashes=portfolio.clashes(project.id)
-                    schedule.blocked[project.id]?.let { reasons->Text("Waiting: ${reasons.joinToString()}",color=EmpireCoral,style=MaterialTheme.typography.bodySmall) }
+                    schedule.blocked[project.id]?.let { reasons->Text("Waiting: ${reasons.take(3).joinToString()}"+if(reasons.size>3)" +${reasons.size-3} more" else "",color=EmpireCoral,style=MaterialTheme.typography.bodySmall) }
+                    val reserved=schedule.campusBookings.filter { it.projectId==project.id }.map{it.craft}.distinct()
+                    if(reserved.isNotEmpty())Text("${reserved.size} campus ${if(reserved.size==1)"department" else "departments"} reserved",color=EmpireMint,style=MaterialTheme.typography.labelMedium)
                     if(session.resourceWaitDays>0)Text("+${session.resourceWaitDays} days resource delay",color=CinemaPalette.Gold,style=MaterialTheme.typography.labelMedium)
                     if(clashes>0)Text("Release window overlaps $clashes other film(s)",color=CinemaPalette.Gold,style=MaterialTheme.typography.bodySmall)
                     (portfolio.settled[project.id] ?: results[project.id])?.let {
@@ -133,7 +137,10 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
             }
         }
         if(notice.isNotBlank())Text(notice,color=MaterialTheme.colorScheme.error)
-        OutlinedButton(enabled=!settling,onClick={running=false;onBack()},modifier=Modifier.fillMaxWidth().testTag("sandbox-portfolio-new")){Text("Plan another movie")}
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            if(onCampus!=null)OutlinedButton(enabled=!settling,onClick={running=false;onCampus()},modifier=Modifier.weight(1f).testTag("sandbox-portfolio-campus")){Text("3D campus")}
+            OutlinedButton(enabled=!settling,onClick={running=false;onBack()},modifier=Modifier.weight(1f).testTag("sandbox-portfolio-new")){Text("Plan another movie")}
+        }
     }
     if(editingLimits) SandboxResourceLimitsDialog(portfolio.resourceLimits,onDismiss={editingLimits=false},onApply={limits->
         if(persist(portfolio.copy(resourceLimits=limits)))editingLimits=false
@@ -150,16 +157,20 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
 private fun SandboxResourceLimitsDialog(initial:SandboxResourceLimits,onDismiss:()->Unit,onApply:(SandboxResourceLimits)->Unit){
     var limits by remember { mutableStateOf(initial) }
     AlertDialog(onDismissRequest=onDismiss,title={Text("Shared resources")},text={
-        Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+        Column(Modifier.heightIn(max=380.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
             Text("Optional limits per production stage. Money remains unlimited.",style=MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                 Text("Cast & director conflicts",modifier=Modifier.weight(1f))
                 Switch(checked=limits.talent,onCheckedChange={limits=limits.copy(talent=it)},modifier=Modifier.testTag("sandbox-limit-talent"))
             }
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                Text("Reserve owned campus assets",modifier=Modifier.weight(1f))
+                Switch(checked=limits.campusBookings,onCheckedChange={limits=limits.copy(campusBookings=it)},modifier=Modifier.testTag("sandbox-limit-campus"))
+            }
             ResourceCapacityRow("Crew teams",limits.crew,"crew"){limits=limits.copy(crew=it)}
             ResourceCapacityRow("Equipment kits",limits.equipment,"equipment"){limits=limits.copy(equipment=it)}
             ResourceCapacityRow("Studio spaces",limits.studio,"studio"){limits=limits.copy(studio=it)}
-            Text("Each queued tick adds a release-delay day. Choose Unlimited for unrestricted play.",style=MaterialTheme.typography.bodySmall)
+            Text("Each queued tick adds a release-delay day. Turn switches off and set capacities to Unlimited for unrestricted play.",style=MaterialTheme.typography.bodySmall)
         }
     },confirmButton={TextButton(onClick={onApply(limits)},modifier=Modifier.testTag("sandbox-limit-apply")){Text("Apply")}},
         dismissButton={TextButton(onClick=onDismiss){Text("Cancel")}})

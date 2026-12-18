@@ -51,7 +51,7 @@ private fun SandboxTierPicker(role:FilmCraft,kind:CraftAssetKind,assets:CraftAss
 }
 
 @Composable
-internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier,scenarioGenre:Genre=Genre.DRAMA) {
+internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier,scenarioGenre:Genre=Genre.DRAMA,portfolio:SandboxProductionPortfolio=SandboxProductionPortfolio()) {
     BackHandler(onBack=onBack)
     val context=LocalContext.current
     val store=remember(context){EmpireSandboxCampusStore(context)}
@@ -71,6 +71,11 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier,s
     var preset by remember { mutableStateOf(false) }
     var clear by remember { mutableStateOf(false) }
     var animate by remember { mutableStateOf(false) }
+    val reservations=remember(portfolio){portfolio.resourceSchedule.campusBookings}
+    val reservedCrafts=reservations.map { it.craft }.toSet()
+    val titles=portfolio.projects.associate { it.id to it.session.base.title }
+    val bookingView=portfolio.resourceLimits.campusBookings
+    val visibleActive=if(bookingView) reservedCrafts.intersect(assets.sandboxReadyRoles()) else if(animate)assets.sandboxReadyRoles() else emptySet()
     fun update(next:CraftAssets) {
         if(loaded.isFailure){error="Existing sandbox could not be loaded. No changes saved.";return}
         try {
@@ -113,12 +118,16 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier,s
                     else applyLayout(next)
                 }
             },
-            animateActivity=animate,activeCrafts=if(animate) assets.sandboxReadyRoles() else emptySet())
+            animateActivity=animate,activeCrafts=visibleActive)
         if(layoutNotice.isNotBlank()) Text(layoutNotice,color=EmpireMint,style=MaterialTheme.typography.labelSmall)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             EmpireMetric("Facilities","${FilmCraft.entries.count { assets.level(it,CraftAssetKind.FACILITY)!=null }}/${FilmCraft.entries.size}",
                 CinemaPalette.Gold,Modifier.weight(1f))
             EmpireMetric("Equipped departments","${assets.sandboxReadyRoles().size}",EmpireMint,Modifier.weight(1f))
+        }
+        if(bookingView){
+            Text("${reservedCrafts.size} ${if(reservedCrafts.size==1)"department" else "departments"} reserved for next studio tick",color=EmpireMint,modifier=Modifier.testTag("sandbox-campus-bookings"))
+            if(reservedCrafts.any { it !in assets.sandboxReadyRoles() })Text("Some reservations use older movie snapshots; those assets are not built in the current layout.",style=MaterialTheme.typography.bodySmall,color=CinemaPalette.Gold)
         }
         Text("Tap any plot to build, equip or move it. Changes save automatically.",
             style=MaterialTheme.typography.bodySmall)
@@ -129,9 +138,9 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier,s
         TextButton(onClick={resetLayout=true},enabled=moving==null,modifier=Modifier.testTag("sandbox-reset-layout")){Text("Reset layout")}
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
             Switch(checked=animate,onCheckedChange={animate=it})
-            Text("Preview studio activity",Modifier.padding(start=8.dp))
+            Text(if(bookingView)"Animate reserved teams" else "Preview studio activity",Modifier.padding(start=8.dp))
         }
-        Text("Use this campus in movie simulations to test the savings and quality effects of in-house facilities. Career funds and saves are unaffected.",
+        Text("Movies use the campus snapshot selected during planning. Changes only affect future snapshots; career saves are unaffected.",
             style=MaterialTheme.typography.bodySmall)
         if(error.isNotBlank())Text(error,color=MaterialTheme.colorScheme.error)
     }
@@ -139,7 +148,7 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier,s
         AlertDialog(onDismissRequest={district=null},title={Text(item.title)},text={
             Column(Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState())) {
                 item.crafts.sortedBy { it.ordinal }.forEach { craft ->
-                    TextButton(onClick={district=null;choosePlot(craft)},modifier=Modifier.fillMaxWidth()){Text(craft.campusLabel)}
+                    TextButton(onClick={district=null;choosePlot(craft)},modifier=Modifier.fillMaxWidth()){Text(craft.campusLabel+if(craft in reservedCrafts)" · Reserved" else "")}
                 }
             }
         },confirmButton={TextButton(onClick={district=null}){Text("Close")}})
@@ -154,7 +163,11 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier,s
                     Button(onClick={role=null;operating=craft},enabled=facility!=null&&equipment!=null,
                         modifier=Modifier.fillMaxWidth().testTag("sandbox-open-equipment")){Text("Operate equipment")}
                 }
-                EmpireFacilityModelPreview(craft,facility,equipment,active=animate&&craft in assets.sandboxReadyRoles())
+                if(bookingView){
+                    val owner=reservations.firstOrNull { it.craft==craft }?.projectId
+                    Text(if(owner!=null)"Reserved: ${titles[owner] ?: owner}" else if(craft in assets.sandboxReadyRoles())"Available for next tick" else "Not equipped for in-house production",color=EmpireMint,modifier=Modifier.testTag("sandbox-campus-booking-detail"))
+                }
+                EmpireFacilityModelPreview(craft,facility,equipment,active=craft in visibleActive)
                 SandboxTierPicker(craft,CraftAssetKind.FACILITY,assets){update(assets.sandboxSetTier(craft,CraftAssetKind.FACILITY,it))}
                 HorizontalDivider()
                 SandboxTierPicker(craft,CraftAssetKind.EQUIPMENT,assets){update(assets.sandboxSetTier(craft,CraftAssetKind.EQUIPMENT,it))}

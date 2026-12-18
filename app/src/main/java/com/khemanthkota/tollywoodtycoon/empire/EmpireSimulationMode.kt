@@ -143,6 +143,7 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
         } else error="Could not save new production session."
     }
     val scope=rememberCoroutineScope()
+    if(campusOpen) { EmpireSimulationCampus(onBack={campusOpen=false},modifier=modifier,scenarioGenre=story?.genre ?: genre,portfolio=portfolio); return }
     if(portfolioOpen){
         val active=portfolio.projects.firstOrNull { it.id==activeProjectId }
         if(active!=null){
@@ -152,11 +153,10 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
                 },modifier=modifier,settledResult=portfolio.settled[active.id],sharedResources=portfolio.resourceLimits.enabled)
         }else{
             SandboxProductionPortfolioScreen(portfolio,onUpdate={savePortfolio(it)},onOpen={activeProjectId=it},
-                onBack={portfolioOpen=false;activeProjectId=null},modifier=modifier)
+                onBack={portfolioOpen=false;activeProjectId=null},modifier=modifier,onCampus={campusOpen=true})
         }
         return
     }
-    if(campusOpen) { EmpireSimulationCampus(onBack={campusOpen=false},modifier=modifier,scenarioGenre=story?.genre ?: genre); return }
     Column(modifier.fillMaxSize().background(CinemaPalette.BackgroundBrush).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         TextButton(onClick=onBack){Text("‹ Cinema Empire")}

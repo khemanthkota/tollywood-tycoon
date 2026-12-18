@@ -80,4 +80,24 @@ class EmpireSandboxCampusDeviceTest {
             assertEquals(equipped,store.load())
         } finally {store.save(original);store.saveEquipmentSettings(originalSettings)}
     }
+    @Test fun reservedDepartmentShowsAssignedMovie(){
+        val store=EmpireSandboxCampusStore(InstrumentationRegistry.getInstrumentation().targetContext)
+        val original=store.load()
+        try {
+            val campus=CraftAssets().sandboxSetTier(FilmCraft.WRITING,CraftAssetKind.EQUIPMENT,CraftCapability.BASIC)
+                .sandboxSetTier(FilmCraft.WRITING,CraftAssetKind.FACILITY,CraftCapability.BASIC)
+            assertTrue(store.save(campus))
+            val spec=EmpireSimulationSpec("Booked movie",
+                Talent.entries.first{it.role==LeadRole.ACTOR},Talent.entries.first{it.role==LeadRole.ACTRESS},
+                Director.entries.first(),Genre.ACTION,null,campusAssets=campus)
+            val session=SandboxProductionSession(spec).choose(SandboxStageOption.STANDARD)
+            val portfolio=SandboxProductionPortfolio(listOf(SandboxMovieProject("movie",session)),
+                resourceLimits=SandboxResourceLimits(campusBookings=true))
+            compose.setContent { MaterialTheme { EmpireSimulationCampus(onBack={},portfolio=portfolio) } }
+            compose.onNodeWithTag("sandbox-campus-bookings").performScrollTo().assertTextContains("1 department reserved",substring=true)
+            compose.onNodeWithTag("campus-find-facility").performScrollTo().performClick()
+            compose.onNodeWithTag("campus-facility-WRITING").performScrollTo().performClick()
+            compose.onNodeWithTag("sandbox-campus-booking-detail").performScrollTo().assertTextContains("Reserved: Booked movie")
+        }finally{store.save(original)}
+    }
 }
