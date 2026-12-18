@@ -90,6 +90,18 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            if(portfolio.calendarEnabled&&portfolio.aiCompetition)item{
+                EmpirePanel(Modifier.fillMaxWidth()){
+                    Text("Rival studio releases",style=MaterialTheme.typography.titleMedium)
+                    val active=SandboxAiMarket.active(portfolio.studioDay)
+                    val later=SandboxAiMarket.upcoming(portfolio.studioDay).filter{it.release.day>portfolio.studioDay}
+                    (active+later).take(4).forEach{film->
+                        Text("${film.studio} · ${film.genre.name.lowercase().replaceFirstChar{it.uppercase()}}",style=MaterialTheme.typography.titleSmall)
+                        Text("${empireCalendarDate(film.release.day)} · ₹${film.budget}L budget · ${film.release.requestedScreens}% market request",style=MaterialTheme.typography.labelSmall)
+                    }
+                    if(active.isEmpty()&&later.isEmpty())Text("No competing releases announced.")
+                }
+            }
             if(portfolio.finishedCount>0)item {
                 EmpirePanel(Modifier.fillMaxWidth()) {
                     Text("Released films",style=MaterialTheme.typography.titleMedium)
@@ -177,9 +189,9 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
             OutlinedButton(enabled=!settling,onClick={running=false;onBack()},modifier=Modifier.weight(1f).testTag("sandbox-portfolio-new")){Text("Plan another movie")}
         }
     }
-    if(editingLimits) SandboxResourceLimitsDialog(portfolio.resourceLimits,portfolio.calendarEnabled,onDismiss={editingLimits=false},onApply={limits,calendar->
+    if(editingLimits) SandboxResourceLimitsDialog(portfolio.resourceLimits,portfolio.calendarEnabled,portfolio.aiCompetition,onDismiss={editingLimits=false},onApply={limits,calendar,ai->
         if(!calendar&&portfolio.livePending>0){notice="Complete active releases before disabling the studio calendar.";editingLimits=false}
-        else if(persist(portfolio.copy(resourceLimits=limits,calendarEnabled=calendar)))editingLimits=false
+        else if(persist(portfolio.copy(resourceLimits=limits,calendarEnabled=calendar,aiCompetition=ai)))editingLimits=false
     })
     deleting?.let { project ->
         AlertDialog(onDismissRequest={deleting=null},title={Text("Remove ${project.session.base.title}?")},
@@ -190,9 +202,10 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
 }
 
 @Composable
-private fun SandboxResourceLimitsDialog(initial:SandboxResourceLimits,initialCalendar:Boolean,onDismiss:()->Unit,onApply:(SandboxResourceLimits,Boolean)->Unit){
+private fun SandboxResourceLimitsDialog(initial:SandboxResourceLimits,initialCalendar:Boolean,initialAi:Boolean,onDismiss:()->Unit,onApply:(SandboxResourceLimits,Boolean,Boolean)->Unit){
     var limits by remember { mutableStateOf(initial) }
     var calendar by remember { mutableStateOf(initialCalendar) }
+    var ai by remember{mutableStateOf(initialAi)}
     AlertDialog(onDismissRequest=onDismiss,title={Text("Shared resources")},text={
         Column(Modifier.heightIn(max=380.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
             Text("Optional limits per production stage. Money remains unlimited.",style=MaterialTheme.typography.bodySmall)
@@ -208,12 +221,16 @@ private fun SandboxResourceLimitsDialog(initial:SandboxResourceLimits,initialCal
                 Text("Studio calendar",modifier=Modifier.weight(1f))
                 Switch(checked=calendar,onCheckedChange={calendar=it},modifier=Modifier.testTag("sandbox-calendar-enabled"))
             }
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                Text("AI studio competition",modifier=Modifier.weight(1f))
+                Switch(checked=ai,onCheckedChange={ai=it},enabled=calendar,modifier=Modifier.testTag("sandbox-ai-enabled"))
+            }
             ResourceCapacityRow("Crew teams",limits.crew,"crew"){limits=limits.copy(crew=it)}
             ResourceCapacityRow("Equipment kits",limits.equipment,"equipment"){limits=limits.copy(equipment=it)}
             ResourceCapacityRow("Studio spaces",limits.studio,"studio"){limits=limits.copy(studio=it)}
             Text("Each queued tick adds a release-delay day. Calendar mode schedules starts and premieres. Turn switches off and set capacities to Unlimited for unrestricted play.",style=MaterialTheme.typography.bodySmall)
         }
-    },confirmButton={TextButton(onClick={onApply(limits,calendar)},modifier=Modifier.testTag("sandbox-limit-apply")){Text("Apply")}},
+    },confirmButton={TextButton(onClick={onApply(limits,calendar,ai&&calendar)},modifier=Modifier.testTag("sandbox-limit-apply")){Text("Apply")}},
         dismissButton={TextButton(onClick=onDismiss){Text("Cancel")}})
 }
 

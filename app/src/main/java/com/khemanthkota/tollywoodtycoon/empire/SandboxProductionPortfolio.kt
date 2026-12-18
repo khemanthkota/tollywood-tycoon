@@ -14,7 +14,7 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
     val settled:Map<String,EmpireSimulationSample> = emptyMap(),
     val resourceLimits:SandboxResourceLimits=SandboxResourceLimits(),
     val calendarEnabled:Boolean=false,val studioDay:Int=0,
-    val liveReleases:Map<String,SandboxLiveRelease> = emptyMap()) {
+    val liveReleases:Map<String,SandboxLiveRelease> = emptyMap(),val aiCompetition:Boolean=false) {
     init {
         require(studioDay>=0)
         require(projects.map { it.id }.distinct().size==projects.size)
@@ -79,7 +79,19 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
     fun manageDistribution(id:String,action:SandboxDistributionAction):SandboxProductionPortfolio? {
         val r=liveReleases[id] ?: return null
         if(!calendarEnabled||r.theatricalComplete||id in settled||studioDay!=r.releaseDay+r.days.size)return null
+        val spec=projects.first{it.id==id}.session.movieSpec()
         val next=when(action){
+            is SandboxDistributionAction.SetDistributor -> if(r.days.isEmpty())r.copy(distributor=action.distributor) else return null
+            is SandboxDistributionAction.CounterOtt -> {
+                val deal=r.ottOffers(spec,studioDay).firstOrNull{it.offer.buyer==action.buyer&&it.status==DealStatus.OPEN} ?: return null
+                val counter=PostReleaseStreaming.counter(deal,r.ottFilm(spec),50,spec.competitors,studioDay-r.releaseDay)
+                r.copy(ottQuotes=r.ottQuotes+(action.buyer to SandboxOttQuote((studioDay-r.releaseDay-7)/14,counter)))
+            }
+            is SandboxDistributionAction.AcceptOtt -> {
+                val deal=r.ottOffers(spec,studioDay).firstOrNull{it.offer.buyer==action.buyer&&it.status==DealStatus.OPEN} ?: return null
+                val payment=PostReleaseStreaming.payment(r.ottFilm(spec),deal.offer,r.releaseDay,studioDay)
+                r.copy(rights=payment.amount,rightsDueDay=payment.dueDay,rightsPaid=payment.dueDay<=studioDay,ottBuyer=deal.offer.buyer,ottQuotes=emptyMap())
+            }
             is SandboxDistributionAction.SetPrice -> r.copy(priceOverride=action.price)
             is SandboxDistributionAction.SetScreens -> if(action.percent in 0..100)r.copy(screenRequest=action.percent) else return null
             SandboxDistributionAction.Promote -> if(r.canPromote(studioDay))r.copy(
@@ -112,7 +124,7 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
         val entries=liveReleases.filterValues{!it.complete}.mapValues { (id,r)->
             projects.first{it.id==id}.session.movieSpec() to r
         }
-        val collected=liveReleases+EmpireSimulationEngine.collectLiveDay(studioDay,entries)
+        val collected=liveReleases+EmpireSimulationEngine.collectLiveDay(studioDay,entries,if(aiCompetition)SandboxAiMarket.active(studioDay).map{it.release} else emptyList())
         val opened=changed.filter { p->p.session.done&&projects.first{it.id==p.id}.session.done.not() }
             .filter { p->expectedReleaseDay(p)==nextDay }
             .associate { p->p.id to EmpireSimulationEngine.openLive(p.session.movieSpec()) }
@@ -133,7 +145,7 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
         }
     }
     fun encode():JSONObject=JSONObject().apply {
-        put("version",1)
+        put("version",1);put("aiCompetition",aiCompetition)
         put("liveReleases",JSONObject().apply{liveReleases.forEach{(id,r)->put(id,r.encode())}})
         put("resourceLimits",resourceLimits.encode());put("calendarEnabled",calendarEnabled);put("studioDay",studioDay)
         put("settled",JSONObject().apply { settled.forEach { (id,s)->put(id,JSONObject().apply {
@@ -156,7 +168,7 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
                         s.getInt("cost"),s.getInt("releaseDay"),List(daily.length()){daily.getInt(it)},s.getInt("tickets"))
                 }
             } ?: emptyMap(),SandboxResourceLimits.decode(j.optJSONObject("resourceLimits")),j.optBoolean("calendarEnabled"),j.optInt("studioDay"),
-                j.optJSONObject("liveReleases")?.let { rows->rows.keys().asSequence().associateWith { id->SandboxLiveRelease.decode(rows.getJSONObject(id)) } } ?: emptyMap())
+                j.optJSONObject("liveReleases")?.let { rows->rows.keys().asSequence().associateWith { id->SandboxLiveRelease.decode(rows.getJSONObject(id)) } } ?: emptyMap(),j.optBoolean("aiCompetition"))
         }
     }
 }

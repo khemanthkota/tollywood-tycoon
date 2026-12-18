@@ -109,7 +109,7 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
                     Text("Release ${empireCalendarDate(movie.releaseDay)}")
                     if(liveRelease!=null){
                         if(studioDay!=null&&!liveRelease.theatricalComplete&&onManageDistribution!=null)
-                            SandboxDistributionControls(liveRelease,studioDay){ action->
+                            SandboxDistributionControls(liveRelease,studioDay,adjusted){ action->
                                 notice=if(onManageDistribution(action))"Distribution saved for next collection day" else "Unable to change distribution."
                             }
                         SandboxLiveReleaseDetails(liveRelease)
@@ -149,15 +149,24 @@ private fun SandboxLiveReleaseDetails(release:SandboxLiveRelease){
         }
         if(release.days.size>7)TextButton(onClick={showAll=!showAll}){Text(if(showAll)"Show recent days" else "Show all daily collections")}
     }else Text("Direct streaming · no theatrical run")
-    if(release.rights>0)Text(if(release.rightsPaid)"Streaming payment received: ₹${release.rights}L" else "Streaming payment due: ₹${release.rights}L · ${empireCalendarDate(release.rightsDueDay)}",
+    if(release.rights>0)Text(if(release.rightsPaid)"${release.ottBuyer ?: "Streaming"} payment received: ₹${release.rights}L" else "${release.ottBuyer ?: "Streaming"} payment due: ₹${release.rights}L · ${empireCalendarDate(release.rightsDueDay)}",
         color=if(release.rightsPaid)EmpireMint else CinemaPalette.Gold)
 }
 
 @Composable
-private fun SandboxDistributionControls(release:SandboxLiveRelease,day:Int,onAction:(SandboxDistributionAction)->Unit){
+private fun SandboxDistributionControls(release:SandboxLiveRelease,day:Int,spec:EmpireSimulationSpec,onAction:(SandboxDistributionAction)->Unit){
     HorizontalDivider()
     Text("Manage distribution",style=MaterialTheme.typography.titleMedium,color=CinemaPalette.Gold)
     Text("Next collection · ${empireCalendarDate(day)}",style=MaterialTheme.typography.labelMedium)
+    Text("Distributor · ${release.distributor.label}",style=MaterialTheme.typography.titleSmall)
+    if(release.days.isEmpty()){
+        SandboxDistributor.entries.forEach{deal->
+            FilterChip(selected=release.distributor==deal,onClick={onAction(SandboxDistributionAction.SetDistributor(deal))},
+                modifier=Modifier.fillMaxWidth().testTag("sandbox-dist-contract-${deal.name}"),label={
+                    Text("${deal.label} · ${deal.share ?: release.picture.share}% share · ${deal.screenCap}% reach")
+                })
+        }
+    }else Text("Contract locked · ${release.distributionPicture().share}% studio share",style=MaterialTheme.typography.labelSmall)
     Text("Ticket price · ${release.effectivePrice()?.name.orEmpty()}",style=MaterialTheme.typography.titleSmall)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
         FilterChip(selected=release.priceOverride==null,onClick={onAction(SandboxDistributionAction.SetPrice(null))},
@@ -174,11 +183,28 @@ private fun SandboxDistributionControls(release:SandboxLiveRelease,day:Int,onAct
                 modifier=Modifier.testTag("sandbox-dist-screens-$percent"),label={Text("$percent%")})
         }
     }
-    Text("Actual screens depend on demand and market availability.",style=MaterialTheme.typography.labelSmall)
+    Text("Effective cap ${release.effectiveScreenCap}% · actual screens depend on demand and market availability.",style=MaterialTheme.typography.labelSmall)
     if(release.promotedOn(day))Text("Campaign active · through ${empireCalendarDate(release.promotionUntil-1)}",color=EmpireMint)
     Button(enabled=release.canPromote(day),onClick={onAction(SandboxDistributionAction.Promote)},
         modifier=Modifier.fillMaxWidth().testTag("sandbox-dist-promote")){
         Text("Promote · ₹${LiveDistribution.PROMOTION_COST}L / ${LiveDistribution.PROMOTION_DAYS} days")
     }
     if(release.promotionSpend>0)Text("Campaign spending: ₹${release.promotionSpend}L (included in cost)",style=MaterialTheme.typography.labelSmall)
+    if(release.rights==0&&!release.direct){
+        HorizontalDivider()
+        Text("Streaming offers",style=MaterialTheme.typography.titleMedium,color=CinemaPalette.Gold)
+        val deals=release.ottOffers(spec,day)
+        if(deals.isEmpty())Text(if(day-release.releaseDay<7)"Offers open after 7 collection days." else "No offers available yet.",style=MaterialTheme.typography.bodySmall)
+        for(deal in deals){
+            Text("${deal.offer.buyer} · ₹${deal.offer.guaranteedLakh}L",style=MaterialTheme.typography.titleSmall)
+            Text("Payment: ${empireCalendarDate(maxOf(day,release.releaseDay+deal.offer.theatricalWindowDays))}",style=MaterialTheme.typography.labelSmall)
+            if(deal.status==DealStatus.WALKED_AWAY)Text("Offer withdrawn",color=EmpireCoral)
+            else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                OutlinedButton(enabled=deal.status==DealStatus.OPEN,onClick={onAction(SandboxDistributionAction.CounterOtt(deal.offer.buyer))},
+                    modifier=Modifier.weight(1f).testTag("sandbox-ott-counter-${deal.offer.buyer}")){Text("Counter +20%")}
+                Button(enabled=deal.status==DealStatus.OPEN,onClick={onAction(SandboxDistributionAction.AcceptOtt(deal.offer.buyer))},
+                    modifier=Modifier.weight(1f).testTag("sandbox-ott-accept-${deal.offer.buyer}")){Text("Accept")}
+            }
+        }
+    }
 }

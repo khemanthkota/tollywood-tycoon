@@ -1,3 +1,11 @@
+## 2026-12-18 | Sandbox distributor contracts, OTT negotiations and AI market
+
+- Prior interactive distribution checkpoint b7fd9cb: Android build #225 and device tests #154 passed.
+- Before opening-day collections, choose one distributor: existing standard-wide terms, regional (50% producer share/75% market request cap), or independent (55%/50%). Terms lock after the first collection; existing price and screen controls still apply below contract cap. Circuit receipts use negotiated share and saved daily rows retain contract identity; legacy default is unchanged.
+- Unsold theatrical films can negotiate StreamVista/CinemaPlus deals after seven collection days and before day-28 settlement. Offers use existing performance-based OTT valuation and counter-offer risk; negotiated/withdrawn offers persist for the current quote round. Accepted rights pay at the existing 28/56-day window, or acceptance if already due. Guaranteed/direct-streaming or settled films cannot sell twice. Post-settlement negotiation is intentionally excluded to preserve immutable results.
+- Optional AI market switch in calendar mode uses existing EmpireMarket rounds to generate deterministic named rivals, genres, budgets and staggered releases; active announcements subtract market screen availability and audience pressure through the existing forecast. Upcoming rivals are visible on the studio dashboard. Rival finances and complete independent rival production/exhibition runs are not yet simulated; these are market-level competing announcements, not a persistent rival career.
+- Added contract, negotiation, payment, double-sale, AI competition and persistence tests. Latest CI pending.
+
 ## 2026-12-18 | Interactive sandbox distribution management
 
 - Prior live-release checkpoint 8d291a9: Android build #224 and device tests #153 passed.

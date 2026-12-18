@@ -115,7 +115,7 @@ internal object EmpireSimulationEngine {
     }
 
     /** Process a single day using one common cinema circuit. Past rows are never recalculated. */
-    fun collectLiveDay(date:Int,entries:Map<String,Pair<EmpireSimulationSpec,SandboxLiveRelease>>):Map<String,SandboxLiveRelease> {
+    fun collectLiveDay(date:Int,entries:Map<String,Pair<EmpireSimulationSpec,SandboxLiveRelease>>,aiRivals:List<AnnouncedRelease> = emptyList()):Map<String,SandboxLiveRelease> {
         val result=entries.mapValues { (_,pair)->
             val r=pair.second
             if(!r.rightsPaid&&date+1>=r.rightsDueDay)r.copy(rightsPaid=true) else r
@@ -128,7 +128,7 @@ internal object EmpireSimulationEngine {
         require(entries.values.none { (_,r)->!r.theatricalComplete&&date>r.releaseDay+r.days.size })
         val forecasts=active.associateWith { id->
             val (spec,r)=entries.getValue(id)
-            marketCalendar(spec,r.releaseDay).forecast(date,"Telugu",r.castAppeal,spec.availableScreens,genre=spec.genre)
+            marketCalendar(spec,r.releaseDay).let{it.copy(releases=it.releases+aiRivals)}.forecast(date,"Telugu",r.castAppeal,spec.availableScreens,genre=spec.genre)
         }
         fun collect(group:List<String>,screens:Int,holiday:Boolean){
             if(group.isEmpty())return
@@ -136,16 +136,16 @@ internal object EmpireSimulationEngine {
                 val (spec,r)=entries.getValue(id)
                 val f=forecasts.getValue(id)
                 val pressure=f.demandMultiplier*spec.demandPercent/100.0/(1+f.rivals.sumOf { it.appeal/100.0 }*.35)
-                index to Order(r.picture,requireNotNull(r.track),pressure,promo=r.promotedOn(date),screenLimit=r.screenRequest,priceOverride=r.priceOverride)
+                index to Order(r.distributionPicture(),requireNotNull(r.track),pressure,promo=r.promotedOn(date),screenLimit=r.effectiveScreenCap,priceOverride=r.priceOverride)
             }.toMap()
             val bookings=Circuit.play(date,screens,holiday,orders,rate=Prices.rate)
             group.forEachIndexed { index,id->
                 val b=bookings.getValue(index)
                 val r=result.getValue(id)
-                result[id]=r.copy(track=b.next(),days=r.days+SandboxBoxOfficeDay(date,b.gross,b.producer,b.sold,b.capacity,b.screens,b.shows,r.effectivePrice(),r.screenRequest,r.promotedOn(date)))
+                result[id]=r.copy(track=b.next(),days=r.days+SandboxBoxOfficeDay(date,b.gross,b.producer,b.sold,b.capacity,b.screens,b.shows,r.effectivePrice(),r.effectiveScreenCap,r.promotedOn(date),r.distributor))
             }
         }
-        val eligible=active.filter { entries.getValue(it).let{(spec,r)->spec.availableScreens>0&&r.screenRequest>0} }
+        val eligible=active.filter { entries.getValue(it).let{(spec,r)->spec.availableScreens>0&&r.effectiveScreenCap>0} }
         if(eligible.isNotEmpty())collect(eligible,eligible.minOf{forecasts.getValue(it).availableScreens},eligible.any{forecasts.getValue(it).holidays.isNotEmpty()})
         active.filterNot{it in eligible}.forEach{collect(listOf(it),0,forecasts.getValue(it).holidays.isNotEmpty())}
         return result
