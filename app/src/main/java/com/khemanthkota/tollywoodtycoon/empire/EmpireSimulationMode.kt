@@ -152,7 +152,10 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
                 onSaveScenario={ spec ->
                     try { if(store.save(spec)){saved=store.list();true}else false }catch(e:Exception){false}
                 },modifier=modifier,settledResult=portfolio.settled[active.id],sharedResources=portfolio.resourceLimits.enabled||portfolio.calendarEnabled,
-                studioDay=portfolio.studioDay.takeIf { portfolio.calendarEnabled },projectedReleaseDay=portfolio.expectedReleaseDay(active),liveRelease=portfolio.liveReleases[active.id])
+                studioDay=portfolio.studioDay.takeIf { portfolio.calendarEnabled },projectedReleaseDay=portfolio.expectedReleaseDay(active),liveRelease=portfolio.liveReleases[active.id],onManageDistribution={action->
+                    val next=portfolio.manageDistribution(active.id,action)
+                    if(next==null)false else savePortfolio(next)
+                })
         }else{
             SandboxProductionPortfolioScreen(portfolio,onUpdate={savePortfolio(it)},onOpen={activeProjectId=it},
                 onBack={portfolioOpen=false;activeProjectId=null},modifier=modifier,onCampus={campusOpen=true})

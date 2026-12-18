@@ -2,6 +2,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,7 +21,7 @@ private fun signed(v:Int):String=if(v>0)"+$v" else v.toString()
 
 @Composable
 internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(SandboxProductionSession)->Boolean,
-    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier,settledResult:EmpireSimulationSample?=null,sharedResources:Boolean=false,studioDay:Int?=null,projectedReleaseDay:Int?=null,liveRelease:SandboxLiveRelease?=null) {
+    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier,settledResult:EmpireSimulationSample?=null,sharedResources:Boolean=false,studioDay:Int?=null,projectedReleaseDay:Int?=null,liveRelease:SandboxLiveRelease?=null,onManageDistribution:((SandboxDistributionAction)->Boolean)?=null) {
     BackHandler(onBack=onBack)
     var running by remember { mutableStateOf(false) }
     var speed by remember { mutableIntStateOf(1) }
@@ -106,7 +107,13 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
                     Text("Gross ₹${movie.gross}L · Studio share ₹${movie.studioShare}L")
                     Text("Total cost ₹${movie.cost}L · Streaming rights ₹${movie.rights}L")
                     Text("Release ${empireCalendarDate(movie.releaseDay)}")
-                    if(liveRelease!=null)SandboxLiveReleaseDetails(liveRelease)
+                    if(liveRelease!=null){
+                        if(studioDay!=null&&!liveRelease.theatricalComplete&&onManageDistribution!=null)
+                            SandboxDistributionControls(liveRelease,studioDay){ action->
+                                notice=if(onManageDistribution(action))"Distribution saved for next collection day" else "Unable to change distribution."
+                            }
+                        SandboxLiveReleaseDetails(liveRelease)
+                    }
                     Button(onClick={notice=if(onSaveScenario(adjusted))"Final scenario saved" else "Could not save scenario"},modifier=Modifier.fillMaxWidth().testTag("sandbox-production-save-result")){Text("Save final scenario")}
                 }
             } ?: Text(if(notice.isBlank())"Calculating release results…" else notice)
@@ -138,9 +145,40 @@ private fun SandboxLiveReleaseDetails(release:SandboxLiveRelease){
             Text(empireCalendarDate(row.day),color=CinemaPalette.Gold,style=MaterialTheme.typography.labelMedium)
             Text("₹${java.lang.String.format(java.util.Locale.US,"%.1f",row.gross/100000.0)}L · ${row.tickets} tickets")
             Text("${row.occupancy}% occupancy · ${row.screens} screens · ${row.shows} shows",style=MaterialTheme.typography.labelSmall)
+            row.ticketPrice?.let{Text("${it.name} price · ${row.screenRequest}% screen cap"+if(row.promoted)" · Promoted" else "",style=MaterialTheme.typography.labelSmall)}
         }
         if(release.days.size>7)TextButton(onClick={showAll=!showAll}){Text(if(showAll)"Show recent days" else "Show all daily collections")}
     }else Text("Direct streaming · no theatrical run")
     if(release.rights>0)Text(if(release.rightsPaid)"Streaming payment received: ₹${release.rights}L" else "Streaming payment due: ₹${release.rights}L · ${empireCalendarDate(release.rightsDueDay)}",
         color=if(release.rightsPaid)EmpireMint else CinemaPalette.Gold)
+}
+
+@Composable
+private fun SandboxDistributionControls(release:SandboxLiveRelease,day:Int,onAction:(SandboxDistributionAction)->Unit){
+    HorizontalDivider()
+    Text("Manage distribution",style=MaterialTheme.typography.titleMedium,color=CinemaPalette.Gold)
+    Text("Next collection · ${empireCalendarDate(day)}",style=MaterialTheme.typography.labelMedium)
+    Text("Ticket price · ${release.effectivePrice()?.name.orEmpty()}",style=MaterialTheme.typography.titleSmall)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
+        FilterChip(selected=release.priceOverride==null,onClick={onAction(SandboxDistributionAction.SetPrice(null))},
+            modifier=Modifier.testTag("sandbox-dist-price-plan"),label={Text("Use plan")})
+        Price.entries.forEach{price->
+            FilterChip(selected=release.priceOverride==price,onClick={onAction(SandboxDistributionAction.SetPrice(price))},
+                modifier=Modifier.testTag("sandbox-dist-price-${price.name}"),label={Text(price.name)})
+        }
+    }
+    Text("Screen request cap · ${release.screenRequest}%",style=MaterialTheme.typography.titleSmall)
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
+        listOf(0,25,50,75,100).forEach{percent->
+            FilterChip(selected=release.screenRequest==percent,onClick={onAction(SandboxDistributionAction.SetScreens(percent))},
+                modifier=Modifier.testTag("sandbox-dist-screens-$percent"),label={Text("$percent%")})
+        }
+    }
+    Text("Actual screens depend on demand and market availability.",style=MaterialTheme.typography.labelSmall)
+    if(release.promotedOn(day))Text("Campaign active · through ${empireCalendarDate(release.promotionUntil-1)}",color=EmpireMint)
+    Button(enabled=release.canPromote(day),onClick={onAction(SandboxDistributionAction.Promote)},
+        modifier=Modifier.fillMaxWidth().testTag("sandbox-dist-promote")){
+        Text("Promote · ₹${LiveDistribution.PROMOTION_COST}L / ${LiveDistribution.PROMOTION_DAYS} days")
+    }
+    if(release.promotionSpend>0)Text("Campaign spending: ₹${release.promotionSpend}L (included in cost)",style=MaterialTheme.typography.labelSmall)
 }

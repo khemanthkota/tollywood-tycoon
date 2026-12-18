@@ -31,7 +31,7 @@ data class Track(val plan:Rollout,val runtime:Int,val age:Int=0,val rooms:List<R
  }
  }
 }
-data class Order(val movie:Picture,val track:Track,val pressure:Double=1.0,val promo:Boolean=false,val screenLimit:Int=100)
+data class Order(val movie:Picture,val track:Track,val pressure:Double=1.0,val promo:Boolean=false,val screenLimit:Int=100,val priceOverride:Price?=null)
 internal class DayBook(val before:Track){
  val rooms=before.rooms.toMutableList()
  var sold=0;var screens=0;var shows=0;var capacity=0;var advanced=0
@@ -65,7 +65,7 @@ internal object Circuit{
  val limit=min(minutes/(m.runtime+25),listOf(5,4,6,6)[j])
  val show=when{a==0->min(4,limit);last.cap<=0->min(3,limit);last.sales>=last.cap*.85->limit;last.sales<last.cap*.25->min(2,limit);else->min(limit,4)}
  val interest=if(a==0)pool*seats*4*m.aware*affinity*affinity else last.intent
- val priceClass=o.track.plan.price(a)
+ val priceClass=o.priceOverride ?: o.track.plan.price(a)
  val extra=when(i){1->base/4;2->base/2;else->0}
  val regular=base+extra
  val change=when{z==4&&dow==1->-base/2;dow<4&&!holiday&&a>0->-base/6;else->0}

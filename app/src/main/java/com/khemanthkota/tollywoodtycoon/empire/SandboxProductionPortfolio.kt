@@ -76,6 +76,18 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
         require(id !in settled || old.session==session) { "Settled results cannot be changed." }
         return copy(projects=projects.map { if(it.id==id)it.copy(session=session) else it })
     }
+    fun manageDistribution(id:String,action:SandboxDistributionAction):SandboxProductionPortfolio? {
+        val r=liveReleases[id] ?: return null
+        if(!calendarEnabled||r.theatricalComplete||id in settled||studioDay!=r.releaseDay+r.days.size)return null
+        val next=when(action){
+            is SandboxDistributionAction.SetPrice -> r.copy(priceOverride=action.price)
+            is SandboxDistributionAction.SetScreens -> if(action.percent in 0..100)r.copy(screenRequest=action.percent) else return null
+            SandboxDistributionAction.Promote -> if(r.canPromote(studioDay))r.copy(
+                promotionUntil=studioDay+LiveDistribution.PROMOTION_DAYS,
+                promotionSpend=Math.addExact(r.promotionSpend,LiveDistribution.PROMOTION_COST)) else return null
+        }
+        return copy(liveReleases=liveReleases+(id to next))
+    }
     fun remove(id:String):SandboxProductionPortfolio=copy(projects=projects.filterNot { it.id==id },settled=settled-id,liveReleases=liveReleases-id)
     fun tickReady():SandboxProductionPortfolio {
         val schedule=resourceSchedule

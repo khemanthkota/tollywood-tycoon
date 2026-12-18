@@ -153,6 +153,7 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                     if(live!=null){
                         Text("Gross ₹${live.grossLakh}L · ${live.totalTickets} tickets",modifier=Modifier.testTag("sandbox-live-film-${project.id}"))
                         live.days.lastOrNull()?.let{Text("Latest day · ${it.occupancy}% occupancy · ${it.screens} screens",style=MaterialTheme.typography.labelSmall)}
+                        if(!live.theatricalComplete)Text("Next: ${live.effectivePrice()?.name} · ${live.screenRequest}% screen cap"+if(live.promotedOn(portfolio.studioDay))" · Promoted" else "",style=MaterialTheme.typography.labelSmall)
                         if(!live.rightsPaid&&live.rights>0)Text("₹${live.rights}L streaming due ${empireCalendarDate(live.rightsDueDay)}",color=CinemaPalette.Gold,style=MaterialTheme.typography.bodySmall)
                         Text("${if(live.complete)"Final profit" else "Cash result"} ₹${live.profit}L",color=if(live.profit>=0)EmpireMint else EmpireCoral)
                     }else (portfolio.settled[project.id] ?: results[project.id])?.let {
@@ -160,7 +161,7 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                     }
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                         Button(enabled=!settling,onClick={running=false;onOpen(project.id)},modifier=Modifier.weight(1f).testTag("sandbox-project-open-${project.id}")){
-                            Text(if(session.done)"Results" else if(session.selected==null)"Choose stage" else "Open production")
+                            Text(if(live!=null&&!live.theatricalComplete)"Manage release" else if(session.done)"Results" else if(session.selected==null)"Choose stage" else "Open production")
                         }
                         TextButton(enabled=!settling,onClick={running=false;deleting=project},modifier=Modifier.testTag("sandbox-project-remove-${project.id}")){Text("Remove")}
                     }

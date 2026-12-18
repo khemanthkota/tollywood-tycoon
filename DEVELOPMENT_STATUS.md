@@ -1,3 +1,10 @@
+## 2026-12-18 | Interactive sandbox distribution management
+
+- Prior live-release checkpoint 8d291a9: Android build #224 and device tests #153 passed.
+- Calendar film results now include next-day distribution controls: use planned opening/later price or select an explicit price class; cap screen requests at 0/25/50/75/100% of market capacity; and buy a three-day promotion for ₹6L (existing Circuit 25% demand uplift). Screen cap is a request, not guaranteed allocation; scenario market supply and competition remain in force. Zero request releases the film's claim on the shared pool.
+- Changes save immediately and apply to the next calendar collection day, never to past records. Campaigns cannot overlap or start with fewer than three days remaining. Campaign costs are included in cash result and final settlement, with no wallet restriction. Completed and streaming-only runs cannot be edited.
+- New daily ledger rows record price class, requested cap and promotion status; old saved rows and runs load with compatible defaults. Existing career and independent-simulation behavior unchanged. Added engine/model regression tests for pricing, zero screens/reopening, campaign duration/cost, finalization and migration. New CI pending.
+
 ## 2026-12-18 | Calendar-driven theatrical and streaming receipts
 
 - Prior studio-calendar checkpoint c6eb002: Android build #223 and device tests #152 passed.
