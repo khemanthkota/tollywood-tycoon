@@ -20,7 +20,7 @@ private fun signed(v:Int):String=if(v>0)"+$v" else v.toString()
 
 @Composable
 internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(SandboxProductionSession)->Boolean,
-    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier,settledResult:EmpireSimulationSample?=null,sharedResources:Boolean=false,studioDay:Int?=null,projectedReleaseDay:Int?=null) {
+    onBack:()->Unit,onSaveScenario:(EmpireSimulationSpec)->Boolean,modifier:Modifier=Modifier,settledResult:EmpireSimulationSample?=null,sharedResources:Boolean=false,studioDay:Int?=null,projectedReleaseDay:Int?=null,liveRelease:SandboxLiveRelease?=null) {
     BackHandler(onBack=onBack)
     var running by remember { mutableStateOf(false) }
     var speed by remember { mutableIntStateOf(1) }
@@ -41,9 +41,9 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
             commit(next)
         }
     }
-    LaunchedEffect(session.done,session,settledResult) {
+    LaunchedEffect(session.done,session,settledResult,liveRelease) {
         if(session.done) {
-            try { report=if(settledResult!=null) EmpireSimulationReport(adjusted,listOf(settledResult)) else withContext(Dispatchers.Default){EmpireSimulationEngine.run(adjusted)} }
+            try { report=if(liveRelease!=null) EmpireSimulationReport(adjusted,listOf(liveRelease.sample())) else if(settledResult!=null) EmpireSimulationReport(adjusted,listOf(settledResult)) else withContext(Dispatchers.Default){EmpireSimulationEngine.run(adjusted)} }
             catch(e:kotlinx.coroutines.CancellationException){throw e}
             catch(e:Exception){notice=e.message ?: "Unable to calculate release report."}
         }
@@ -98,14 +98,15 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
             Text("Production complete",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.testTag("sandbox-production-complete"))
             report?.samples?.singleOrNull()?.let { movie ->
                 EmpirePanel(Modifier.fillMaxWidth()) {
-                    Text(if(settledResult!=null)"Settled shared release" else "Independent release projection",style=MaterialTheme.typography.titleLarge)
+                    Text(if(liveRelease!=null)if(liveRelease.complete)"Final box office" else "Box office to date" else if(settledResult!=null)"Settled shared release" else "Independent release projection",style=MaterialTheme.typography.titleLarge)
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         EmpireMetric("Quality","${movie.quality}/100",CinemaPalette.Gold,Modifier.weight(1f))
-                        EmpireMetric("Profit","₹${movie.profit}L",if(movie.profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))
+                        EmpireMetric(if(liveRelease!=null&&!liveRelease.complete)"Cash result" else "Profit","₹${movie.profit}L",if(movie.profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))
                     }
                     Text("Gross ₹${movie.gross}L · Studio share ₹${movie.studioShare}L")
                     Text("Total cost ₹${movie.cost}L · Streaming rights ₹${movie.rights}L")
                     Text("Release ${empireCalendarDate(movie.releaseDay)}")
+                    if(liveRelease!=null)SandboxLiveReleaseDetails(liveRelease)
                     Button(onClick={notice=if(onSaveScenario(adjusted))"Final scenario saved" else "Could not save scenario"},modifier=Modifier.fillMaxWidth().testTag("sandbox-production-save-result")){Text("Save final scenario")}
                 }
             } ?: Text(if(notice.isBlank())"Calculating release results…" else notice)
@@ -121,4 +122,25 @@ internal fun SandboxProductionScreen(session:SandboxProductionSession,onChange:(
         if(notice.isNotBlank())Text(notice,color=EmpireMint)
         Text("Independent sandbox movie. Progress saves automatically; resume paused. Stage time is accelerated and does not change career saves.",style=MaterialTheme.typography.labelSmall)
     }
+}
+
+@Composable
+private fun SandboxLiveReleaseDetails(release:SandboxLiveRelease){
+    if(!release.direct){
+        var showAll by remember { mutableStateOf(false) }
+        Text("Theatrical run · ${release.days.size}/${ExhibitionRun.DURATION} days")
+        LinearProgressIndicator(progress={release.days.size.toFloat()/ExhibitionRun.DURATION},modifier=Modifier.fillMaxWidth())
+        Text("${release.totalTickets} tickets sold")
+        if(release.days.isEmpty())Text("Opening day collections arrive after the next studio day.")
+        val rows=if(showAll)release.days else release.days.takeLast(7)
+        rows.asReversed().forEach { row->
+            HorizontalDivider()
+            Text(empireCalendarDate(row.day),color=CinemaPalette.Gold,style=MaterialTheme.typography.labelMedium)
+            Text("₹${java.lang.String.format(java.util.Locale.US,"%.1f",row.gross/100000.0)}L · ${row.tickets} tickets")
+            Text("${row.occupancy}% occupancy · ${row.screens} screens · ${row.shows} shows",style=MaterialTheme.typography.labelSmall)
+        }
+        if(release.days.size>7)TextButton(onClick={showAll=!showAll}){Text(if(showAll)"Show recent days" else "Show all daily collections")}
+    }else Text("Direct streaming · no theatrical run")
+    if(release.rights>0)Text(if(release.rightsPaid)"Streaming payment received: ₹${release.rights}L" else "Streaming payment due: ₹${release.rights}L · ${empireCalendarDate(release.rightsDueDay)}",
+        color=if(release.rightsPaid)EmpireMint else CinemaPalette.Gold)
 }

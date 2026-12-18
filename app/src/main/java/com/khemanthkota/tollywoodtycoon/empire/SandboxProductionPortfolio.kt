@@ -13,13 +13,15 @@ internal data class SandboxMovieProject(val id:String,val session:SandboxProduct
 internal data class SandboxProductionPortfolio(val projects:List<SandboxMovieProject> = emptyList(),
     val settled:Map<String,EmpireSimulationSample> = emptyMap(),
     val resourceLimits:SandboxResourceLimits=SandboxResourceLimits(),
-    val calendarEnabled:Boolean=false,val studioDay:Int=0) {
+    val calendarEnabled:Boolean=false,val studioDay:Int=0,
+    val liveReleases:Map<String,SandboxLiveRelease> = emptyMap()) {
     init {
         require(studioDay>=0)
         require(projects.map { it.id }.distinct().size==projects.size)
         require(settled.keys.all { id -> projects.any { it.id==id && it.session.done } })
+        require(liveReleases.keys.all { id->projects.any{it.id==id&&it.session.done} })
     }
-    val unsettled get()=projects.filter { it.session.done && it.id !in settled }
+    val unsettled get()=projects.filter { it.session.done && it.id !in settled && it.id !in liveReleases }
     fun settle(results:Map<String,EmpireSimulationSample>):SandboxProductionPortfolio {
         require(results.isNotEmpty() && results.keys==unsettled.map { it.id }.toSet())
         return copy(settled=settled+results)
@@ -38,7 +40,9 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
         return null
     }
     val resourceSchedule get()=scheduleSandboxResources(projects.filter { calendarHold(it)==null },resourceLimits)
-    val nextCalendarEvent:Int? get()=if(!calendarEnabled)null else projects
+    val livePending get()=liveReleases.values.count{!it.complete}
+    val clockHasWork get()=readyCount>0||(calendarEnabled&&livePending>0)
+    val nextCalendarEvent:Int? get()=if(!calendarEnabled||livePending>0)null else projects
         .filter { it.session.currentImpact!=null }.mapNotNull(::calendarHold).minOrNull()
     fun jumpToNextEvent():SandboxProductionPortfolio =
         if(resourceSchedule.advancing.isEmpty())nextCalendarEvent?.let { copy(studioDay=it) } ?: this else this
@@ -72,12 +76,12 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
         require(id !in settled || old.session==session) { "Settled results cannot be changed." }
         return copy(projects=projects.map { if(it.id==id)it.copy(session=session) else it })
     }
-    fun remove(id:String):SandboxProductionPortfolio=copy(projects=projects.filterNot { it.id==id },settled=settled-id)
+    fun remove(id:String):SandboxProductionPortfolio=copy(projects=projects.filterNot { it.id==id },settled=settled-id,liveReleases=liveReleases-id)
     fun tickReady():SandboxProductionPortfolio {
         val schedule=resourceSchedule
         if(readyCount==0&&!calendarEnabled)return this
         val nextDay=if(calendarEnabled)studioDay+1 else studioDay
-        return copy(studioDay=nextDay,projects=projects.map { p->
+        val changed=projects.map { p->
             when(p.id){
                 in schedule.advancing -> {
                     var next=p.session.tick()
@@ -91,7 +95,18 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
                 in schedule.blocked ->p.copy(session=p.session.waitForResources())
                 else ->p
             }
-        })
+        }
+        if(!calendarEnabled)return copy(projects=changed)
+        val entries=liveReleases.filterValues{!it.complete}.mapValues { (id,r)->
+            projects.first{it.id==id}.session.movieSpec() to r
+        }
+        val collected=liveReleases+EmpireSimulationEngine.collectLiveDay(studioDay,entries)
+        val opened=changed.filter { p->p.session.done&&projects.first{it.id==p.id}.session.done.not() }
+            .filter { p->expectedReleaseDay(p)==nextDay }
+            .associate { p->p.id to EmpireSimulationEngine.openLive(p.session.movieSpec()) }
+        val live=collected+opened
+        val finals=live.filter { (id,r)->r.complete&&id !in settled }.mapValues { it.value.sample() }
+        return copy(studioDay=nextDay,projects=changed,liveReleases=live,settled=settled+finals)
     }
 
     /** Release clashes flag unsettled competing films. Settled trials cannot change. */
@@ -107,6 +122,7 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
     }
     fun encode():JSONObject=JSONObject().apply {
         put("version",1)
+        put("liveReleases",JSONObject().apply{liveReleases.forEach{(id,r)->put(id,r.encode())}})
         put("resourceLimits",resourceLimits.encode());put("calendarEnabled",calendarEnabled);put("studioDay",studioDay)
         put("settled",JSONObject().apply { settled.forEach { (id,s)->put(id,JSONObject().apply {
             put("quality",s.quality);put("gross",s.gross);put("studioShare",s.studioShare);put("rights",s.rights)
@@ -127,7 +143,8 @@ internal data class SandboxProductionPortfolio(val projects:List<SandboxMoviePro
                     EmpireSimulationSample(s.getInt("quality"),s.getInt("gross"),s.getInt("studioShare"),s.getInt("rights"),
                         s.getInt("cost"),s.getInt("releaseDay"),List(daily.length()){daily.getInt(it)},s.getInt("tickets"))
                 }
-            } ?: emptyMap(),SandboxResourceLimits.decode(j.optJSONObject("resourceLimits")),j.optBoolean("calendarEnabled"),j.optInt("studioDay"))
+            } ?: emptyMap(),SandboxResourceLimits.decode(j.optJSONObject("resourceLimits")),j.optBoolean("calendarEnabled"),j.optInt("studioDay"),
+                j.optJSONObject("liveReleases")?.let { rows->rows.keys().asSequence().associateWith { id->SandboxLiveRelease.decode(rows.getJSONObject(id)) } } ?: emptyMap())
         }
     }
 }

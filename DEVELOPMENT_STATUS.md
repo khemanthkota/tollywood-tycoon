@@ -1,3 +1,11 @@
+## 2026-12-18 | Calendar-driven theatrical and streaming receipts
+
+- Prior studio-calendar checkpoint c6eb002: Android build #223 and device tests #152 passed.
+- New calendar premieres initialize a persistent live release and advance one theatrical day per studio tick (28 days). Overlapping live movies share the existing Circuit allocation, with saved ticket, seat capacity, screen, show, exact rupee gross and producer receipt records. New releases affect only future booking days. Clock jumps are disabled while a live release is collecting or awaiting payment. Prior independent/legacy results remain unchanged.
+- Guaranteed OTT payment timing is configurable at premiere or 28/56/90 days after theatrical release (28 default); direct streaming pays at premiere with no theatrical booking. Cash result includes only received rights. Calendar films auto-settle when collection and payment finish; date, daily ledger and settlement persist without replaying past days.
+- Dashboard and film results show current gross, admissions, occupancy, screens, daily receipts and streaming due/received status; detailed history expands to all collection days. Calendar mode cannot be switched off during an active live release from the dashboard. Movie costs remain the sandbox engine's final cost, not a daily cash wallet. Guaranteed rights only; negotiated offers, contractual bonuses and career integration remain future work.
+- Added unit coverage for single-film parity, staggered shared slate parity, exact ledger persistence, 28-day completion, delayed rights and direct streaming. New CI pending.
+
 ## 2026-12-18 | Optional shared studio calendar
 
 - Prior owned campus booking checkpoint 82564e5: Android build #222 and device tests #151 passed.

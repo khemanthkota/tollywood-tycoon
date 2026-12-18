@@ -31,6 +31,7 @@ internal data class EmpireSimulationSpec(
     val campusAssets: CraftAssets? = null,
     val equipmentSettings: Map<FilmCraft,SandboxEquipmentSample> = emptyMap(),
     val stageQuality: Int = 0,
+    val streamingWindowDays:Int=28,
 )
 
 internal data class EmpireSimulationSample(
@@ -94,6 +95,62 @@ internal object EmpireSimulationEngine {
             (track.net/100000.0).roundToInt(),raw.rights,cost,day,gross.toList(),tickets)
     }
 
+    private fun marketCalendar(spec:EmpireSimulationSpec,day:Int):ReleaseMarketCalendar {
+        val rivals=List(spec.competitors) { i ->
+            AnnouncedRelease("sandbox-$i","Rival ${i+1}",day,"Telugu",70,8)
+        }
+        return ReleaseMarketCalendar(
+            holidays=if(spec.holiday) List(3) { MarketHoliday(day+it,"Scenario festival","Telugu",.55) } else emptyList(),
+            releases=rivals,startWeekday=3)
+
+    }
+
+    /** Initialize the immutable release conditions exactly once when a calendar film premieres. */
+    fun openLive(spec:EmpireSimulationSpec):SandboxLiveRelease {
+        require(spec.repetitions==1)
+        val p=prepare(spec,0)
+        val due=p.day+if(spec.directStreaming)0 else spec.streamingWindowDays
+        return SandboxLiveRelease(p.day,p.raw.quality,p.cost,p.raw.rights,due,p.raw.rights==0||due==p.day,
+            p.picture.copy(review=p.review),p.plan.castAppeal,if(spec.directStreaming)null else p.track)
+    }
+
+    /** Process a single day using one common cinema circuit. Past rows are never recalculated. */
+    fun collectLiveDay(date:Int,entries:Map<String,Pair<EmpireSimulationSpec,SandboxLiveRelease>>):Map<String,SandboxLiveRelease> {
+        val result=entries.mapValues { (_,pair)->
+            val r=pair.second
+            if(!r.rightsPaid&&date+1>=r.rightsDueDay)r.copy(rightsPaid=true) else r
+        }.toMutableMap()
+        val active=entries.keys.filter { id->
+            val r=entries.getValue(id).second
+            !r.theatricalComplete&&date==r.releaseDay+r.days.size
+        }
+        // Refuse a skipped collection day rather than silently changing past revenue.
+        require(entries.values.none { (_,r)->!r.theatricalComplete&&date>r.releaseDay+r.days.size })
+        val forecasts=active.associateWith { id->
+            val (spec,r)=entries.getValue(id)
+            marketCalendar(spec,r.releaseDay).forecast(date,"Telugu",r.castAppeal,spec.availableScreens,genre=spec.genre)
+        }
+        fun collect(group:List<String>,screens:Int,holiday:Boolean){
+            if(group.isEmpty())return
+            val orders=group.mapIndexed { index,id->
+                val (spec,r)=entries.getValue(id)
+                val f=forecasts.getValue(id)
+                val pressure=f.demandMultiplier*spec.demandPercent/100.0/(1+f.rivals.sumOf { it.appeal/100.0 }*.35)
+                index to Order(r.picture,requireNotNull(r.track),pressure)
+            }.toMap()
+            val bookings=Circuit.play(date,screens,holiday,orders,rate=Prices.rate)
+            group.forEachIndexed { index,id->
+                val b=bookings.getValue(index)
+                val r=result.getValue(id)
+                result[id]=r.copy(track=b.next(),days=r.days+SandboxBoxOfficeDay(date,b.gross,b.producer,b.sold,b.capacity,b.screens,b.shows))
+            }
+        }
+        val eligible=active.filter { entries.getValue(it).first.availableScreens>0 }
+        if(eligible.isNotEmpty())collect(eligible,eligible.minOf{forecasts.getValue(it).availableScreens},eligible.any{forecasts.getValue(it).holidays.isNotEmpty()})
+        active.filterNot{it in eligible}.forEach{collect(listOf(it),0,forecasts.getValue(it).holidays.isNotEmpty())}
+        return result
+    }
+
     private fun prepare(spec:EmpireSimulationSpec,index:Int):Prepared {
         require(spec.actor.role == LeadRole.ACTOR && spec.actress.role == LeadRole.ACTRESS)
         require(spec.story == null || spec.story.genre == spec.genre)
@@ -102,6 +159,7 @@ internal object EmpireSimulationEngine {
         require(spec.availableScreens in 0..100 && spec.competitors in 0..8 && spec.demandPercent in 0..200)
         require(spec.extraExpense in 0..10_000_000 && spec.rightsFee in 0..10_000_000 && spec.additionalDelay in 0..3650)
         require(spec.stageQuality in -6..6)
+        require(spec.streamingWindowDays in listOf(0,28,56,90))
         require(spec.crew == CraftInvestment.FREELANCE || spec.crew == CraftInvestment.OUTSOURCED)
         val day = spec.releaseDay + spec.additionalDelay + (spec.incident?.delay ?: 0)
         val base = FilmPlan(spec.title.take(80), spec.genre, spec.actor, spec.director, 500,
@@ -119,12 +177,7 @@ internal object EmpireSimulationEngine {
                 else -> spec.crew
             }
         }
-        val rivals=List(spec.competitors) { i ->
-            AnnouncedRelease("sandbox-$i","Rival ${i+1}",day,"Telugu",70,8)
-        }
-        val calendar=ReleaseMarketCalendar(
-            holidays=if(spec.holiday) List(3) { MarketHoliday(day+it,"Scenario festival","Telugu",.55) } else emptyList(),
-            releases=rivals,startWeekday=3)
+        val calendar=marketCalendar(spec,day)
         fun forecast(date:Int)=calendar.forecast(date,"Telugu",plan.castAppeal,spec.availableScreens,genre=spec.genre)
         val market=forecast(day)
         val rights=if(spec.rightsFee>0 || spec.directStreaming)

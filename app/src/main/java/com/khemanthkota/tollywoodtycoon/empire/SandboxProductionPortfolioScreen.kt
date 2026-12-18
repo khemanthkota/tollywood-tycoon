@@ -41,11 +41,17 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
         return ok
     }
 
+    fun advanceStudio(auto:Boolean=false) {
+        try {
+            val next=if(auto&&portfolio.calendarEnabled&&schedule.advancing.isEmpty()&&portfolio.nextCalendarEvent!=null)portfolio.jumpToNextEvent() else portfolio.tickReady()
+            if(persist(next)&&!next.clockHasWork)running=false
+        }catch(e:Exception){running=false;notice=e.message ?: "Unable to advance studio day."}
+    }
+
     LaunchedEffect(running,portfolio,speed) {
-        if(running && portfolio.readyCount>0){
+        if(running && portfolio.clockHasWork){
             delay(850L/speed)
-            val next=if(portfolio.calendarEnabled&&schedule.advancing.isEmpty()&&portfolio.nextCalendarEvent!=null)portfolio.jumpToNextEvent() else portfolio.tickReady()
-            if(persist(next)&&next.readyCount==0)running=false
+            advanceStudio(auto=true)
         }else if(running)running=false
     }
     LaunchedEffect(completed) {
@@ -72,10 +78,10 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
             EmpireMetric("Completed","${portfolio.finishedCount}",EmpireMint,Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            Button(onClick={running=!running},enabled=!settling&&(running||portfolio.readyCount>0),
-                modifier=Modifier.weight(1f).testTag("sandbox-portfolio-play")) {Text(if(running)"Pause all" else "Run ready films")}
+            Button(onClick={running=!running},enabled=!settling&&(running||portfolio.clockHasWork),
+                modifier=Modifier.weight(1f).testTag("sandbox-portfolio-play")) {Text(if(running)"Pause all" else if(portfolio.calendarEnabled)"Run studio" else "Run ready films")}
             OutlinedButton(onClick={speed=if(speed==1)5 else 1},modifier=Modifier.testTag("sandbox-portfolio-speed")){Text("${speed}×")}
-            OutlinedButton(onClick={persist(portfolio.tickReady())},enabled=!settling&&!running&&(portfolio.readyCount>0||portfolio.calendarEnabled),modifier=Modifier.testTag("sandbox-portfolio-step")){Text(if(portfolio.calendarEnabled)"Step day" else "Step all")}
+            OutlinedButton(onClick={advanceStudio()},enabled=!settling&&!running&&(portfolio.readyCount>0||portfolio.calendarEnabled),modifier=Modifier.testTag("sandbox-portfolio-step")){Text(if(portfolio.calendarEnabled)"Step day" else "Step all")}
         }
         Text("${schedule.advancing.size} ready · ${portfolio.waitingCount} decisions"+if(schedule.blocked.isNotEmpty())" · ${schedule.blocked.size} queued" else "",modifier=Modifier.testTag("sandbox-portfolio-status"))
         if(portfolio.calendarEnabled&&schedule.advancing.isEmpty()&&portfolio.nextCalendarEvent!=null){
@@ -86,13 +92,14 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
         LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
             if(portfolio.finishedCount>0)item {
                 EmpirePanel(Modifier.fillMaxWidth()) {
-                    Text("Completed films",style=MaterialTheme.typography.titleMedium)
+                    Text("Released films",style=MaterialTheme.typography.titleMedium)
                     val currentResults=portfolio.settled.values
                     val profit=currentResults.sumOf{it.profit}
                     if(currentResults.isNotEmpty()) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         EmpireMetric("Settled profit","₹${profit}L",if(profit>=0)EmpireMint else EmpireCoral,Modifier.weight(1f))
                         EmpireMetric("Total cost","₹${currentResults.sumOf{it.cost.toLong()}}L",CinemaPalette.Gold,Modifier.weight(1f))
                     }
+                    if(portfolio.livePending>0)Text("${portfolio.livePending} release(s) collecting revenue or awaiting payment",color=EmpireMint,modifier=Modifier.testTag("sandbox-live-pending"))
                     if(completed.isNotEmpty()){
                         Text("Settle completed films together to share theatre capacity. Finish intended competitors first; settled results will not change.",style=MaterialTheme.typography.bodySmall)
                         Button(enabled=!running&&!settling,onClick={
@@ -117,7 +124,8 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                 val session=project.session
                 EmpirePanel(Modifier.fillMaxWidth()) {
                     Text(session.base.title,style=MaterialTheme.typography.titleLarge)
-                    Text(if(session.done)"Released" else session.stage?.title.orEmpty(),color=EmpireMint)
+                    val live=portfolio.liveReleases[project.id]
+                    Text(if(live!=null&&!live.complete)if(live.theatricalComplete)"Awaiting streaming payment" else "In theatres · Day ${live.days.size}/${ExhibitionRun.DURATION}" else if(session.done)"Released" else session.stage?.title.orEmpty(),color=EmpireMint)
                     val fraction=if(session.done)1f else (session.completed+session.fraction)/SandboxStage.entries.size
                     LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth())
                     Text("${(fraction*100).toInt()}% · ${empireCalendarDate(portfolio.expectedReleaseDay(project))}",
@@ -142,7 +150,12 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
                     if(reserved.isNotEmpty())Text("${reserved.size} campus ${if(reserved.size==1)"department" else "departments"} reserved",color=EmpireMint,style=MaterialTheme.typography.labelMedium)
                     if(session.resourceWaitDays>0)Text("+${session.resourceWaitDays} days resource delay",color=CinemaPalette.Gold,style=MaterialTheme.typography.labelMedium)
                     if(clashes>0)Text("Release window overlaps $clashes other film(s)",color=CinemaPalette.Gold,style=MaterialTheme.typography.bodySmall)
-                    (portfolio.settled[project.id] ?: results[project.id])?.let {
+                    if(live!=null){
+                        Text("Gross ₹${live.grossLakh}L · ${live.totalTickets} tickets",modifier=Modifier.testTag("sandbox-live-film-${project.id}"))
+                        live.days.lastOrNull()?.let{Text("Latest day · ${it.occupancy}% occupancy · ${it.screens} screens",style=MaterialTheme.typography.labelSmall)}
+                        if(!live.rightsPaid&&live.rights>0)Text("₹${live.rights}L streaming due ${empireCalendarDate(live.rightsDueDay)}",color=CinemaPalette.Gold,style=MaterialTheme.typography.bodySmall)
+                        Text("${if(live.complete)"Final profit" else "Cash result"} ₹${live.profit}L",color=if(live.profit>=0)EmpireMint else EmpireCoral)
+                    }else (portfolio.settled[project.id] ?: results[project.id])?.let {
                         Text("${if(project.id in portfolio.settled)"Settled profit" else "Independent projection"} ₹${it.profit}L · Quality ${it.quality}/100")
                     }
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -164,7 +177,8 @@ internal fun SandboxProductionPortfolioScreen(portfolio:SandboxProductionPortfol
         }
     }
     if(editingLimits) SandboxResourceLimitsDialog(portfolio.resourceLimits,portfolio.calendarEnabled,onDismiss={editingLimits=false},onApply={limits,calendar->
-        if(persist(portfolio.copy(resourceLimits=limits,calendarEnabled=calendar)))editingLimits=false
+        if(!calendar&&portfolio.livePending>0){notice="Complete active releases before disabling the studio calendar.";editingLimits=false}
+        else if(persist(portfolio.copy(resourceLimits=limits,calendarEnabled=calendar)))editingLimits=false
     })
     deleting?.let { project ->
         AlertDialog(onDismissRequest={deleting=null},title={Text("Remove ${project.session.base.title}?")},

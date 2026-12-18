@@ -93,6 +93,7 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
     var extra by remember { mutableIntStateOf(0) }
     var delay by remember { mutableIntStateOf(0) }
     var rights by remember { mutableIntStateOf(0) }
+    var streamingWindow by remember { mutableIntStateOf(28) }
     var direct by remember { mutableStateOf(false) }
     var seed by remember { mutableIntStateOf(1) }
     var runs by remember { mutableIntStateOf(1) }
@@ -124,13 +125,13 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
         try { portfolio=productionStore.load();portfolioLoaded=true } catch(e:Exception) { error="Could not load studio productions: ${e.message}" }
     }
     fun snapshot()=EmpireSimulationSpec(title.trim(),actor,actress,director,story?.genre ?: genre,story,
-        target,crew,day,screens,rivals,demand,festival,openingPrice,laterPrice,reach,window,response,extra,delay,rights,direct,seed,runs,assetSnapshot,equipmentSnapshot,stageQuality)
+        target,crew,day,screens,rivals,demand,festival,openingPrice,laterPrice,reach,window,response,extra,delay,rights,direct,seed,runs,assetSnapshot,equipmentSnapshot,stageQuality,streamingWindow)
     fun restore(spec:EmpireSimulationSpec) {
         title=spec.title;actor=spec.actor;actress=spec.actress;director=spec.director;story=spec.story;genre=spec.genre
         target=spec.targetBudget;crew=spec.crew;day=spec.releaseDay;screens=spec.availableScreens;rivals=spec.competitors
         demand=spec.demandPercent;festival=spec.holiday;openingPrice=spec.openingPrice;laterPrice=spec.laterPrice
         reach=spec.reach;window=spec.window;response=spec.incident;extra=spec.extraExpense;delay=spec.additionalDelay
-        rights=spec.rightsFee;direct=spec.directStreaming;seed=spec.seed;runs=spec.repetitions;assetSnapshot=spec.campusAssets;equipmentSnapshot=spec.equipmentSettings;stageQuality=spec.stageQuality
+        rights=spec.rightsFee;streamingWindow=spec.streamingWindowDays;direct=spec.directStreaming;seed=spec.seed;runs=spec.repetitions;assetSnapshot=spec.campusAssets;equipmentSnapshot=spec.equipmentSettings;stageQuality=spec.stageQuality
         report=null;comparison=null;baseline=null;error="";notice="Loaded ${spec.title}";advanced=true
     }
     fun savePortfolio(next:SandboxProductionPortfolio):Boolean=try {
@@ -151,7 +152,7 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
                 onSaveScenario={ spec ->
                     try { if(store.save(spec)){saved=store.list();true}else false }catch(e:Exception){false}
                 },modifier=modifier,settledResult=portfolio.settled[active.id],sharedResources=portfolio.resourceLimits.enabled||portfolio.calendarEnabled,
-                studioDay=portfolio.studioDay.takeIf { portfolio.calendarEnabled },projectedReleaseDay=portfolio.expectedReleaseDay(active))
+                studioDay=portfolio.studioDay.takeIf { portfolio.calendarEnabled },projectedReleaseDay=portfolio.expectedReleaseDay(active),liveRelease=portfolio.liveReleases[active.id])
         }else{
             SandboxProductionPortfolioScreen(portfolio,onUpdate={savePortfolio(it)},onOpen={activeProjectId=it},
                 onBack={portfolioOpen=false;activeProjectId=null},modifier=modifier,onCampus={campusOpen=true})
@@ -241,6 +242,7 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
             SimulationNumber("Additional release delay (days)",delay,3650,{delay=it})
             SimulationNumber("Guaranteed streaming rights (₹L)",rights,10_000_000,{rights=it})
             Row(verticalAlignment=Alignment.CenterVertically){Checkbox(direct,{direct=it});Text("Direct to streaming (no theatres)")}
+            if(rights>0&&!direct)SimulationChoices("Streaming payment after release",listOf(0,28,56,90),streamingWindow,{if(it==0)"Premiere" else "$it days"}){streamingWindow=it}
             SimulationNumber("Random seed",seed,999_999_999,{seed=it})
         }
         Button(onClick={newProduction()},enabled=!busy&&portfolioLoaded&&title.isNotBlank(),modifier=Modifier.fillMaxWidth().testTag("simulation-play-production")){

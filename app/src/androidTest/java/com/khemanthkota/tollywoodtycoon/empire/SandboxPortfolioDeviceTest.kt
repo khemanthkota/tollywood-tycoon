@@ -138,4 +138,28 @@ class SandboxPortfolioDeviceTest {
             assertEquals(1,observed.projects.single().session.progress)
         }
     }
+    @Test fun studioStepCollectsOneLiveExhibitionDay(){
+        val spec=EmpireSimulationSpec("Opening day",
+            Talent.entries.first{it.role==LeadRole.ACTOR},Talent.entries.first{it.role==LeadRole.ACTRESS},
+            Director.entries.first(),Genre.ACTION,null,releaseDay=60,availableScreens=1,rightsFee=100)
+        var session=SandboxProductionSession(spec)
+        repeat(4){
+            session=session.choose(SandboxStageOption.STANDARD)
+            repeat(requireNotNull(session.currentImpact).work){session=session.tick()}
+        }
+        var observed=SandboxProductionPortfolio(listOf(SandboxMovieProject("a",session)),calendarEnabled=true,studioDay=60,
+            liveReleases=mapOf("a" to EmpireSimulationEngine.openLive(spec)))
+        compose.setContent {
+            var slate by remember { mutableStateOf(observed) }
+            MaterialTheme {
+                SandboxProductionPortfolioScreen(slate,onUpdate={next->slate=next;observed=next;true},onOpen={},onBack={})
+            }
+        }
+        compose.onNodeWithTag("sandbox-portfolio-step").performClick()
+        compose.onNodeWithTag("sandbox-studio-date").assertTextContains(empireCalendarDate(61))
+        compose.runOnIdle {
+            assertEquals(1,observed.liveReleases.getValue("a").days.size)
+            assertFalse(observed.liveReleases.getValue("a").rightsPaid)
+        }
+    }
 }
