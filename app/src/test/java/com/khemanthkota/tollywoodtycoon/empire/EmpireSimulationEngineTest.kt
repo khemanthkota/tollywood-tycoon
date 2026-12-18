@@ -77,4 +77,25 @@ class EmpireSimulationEngineTest {
         assertTrue(owned.cost < plain.cost)
         assertTrue(owned.quality >= plain.quality)
     }
+    @Test fun equipmentBriefAffectsMovieQualityOnlyForOwnedDepartments() {
+        val full=sandboxFullCampus(CraftCapability.BASIC)
+        val settings=mapOf(FilmCraft.CINEMATOGRAPHY to SandboxEquipmentType.CAMERA.brief(Genre.ACTION),
+            FilmCraft.CAMERA_OPERATIONS to SandboxEquipmentType.CAMERA.brief(Genre.ACTION),
+            FilmCraft.LIGHTING to SandboxEquipmentType.LIGHT.brief(Genre.ACTION))
+        assertEquals(2,sandboxEquipmentQualityAdjustment(settings,full,Genre.ACTION))
+        assertEquals(0,sandboxEquipmentQualityAdjustment(settings,null,Genre.ACTION))
+        val poor=settings.mapValues { (_,v) -> SandboxEquipmentSample(if(v.first>.5f)0f else 1f,if(v.second>.5f)0f else 1f) }
+        assertEquals(-2,sandboxEquipmentQualityAdjustment(poor,full,Genre.ACTION))
+        val scenario=base.copy(actor=Talent.entries.filter{it.role==LeadRole.ACTOR}.minBy{it.skill},
+            actress=Talent.entries.filter{it.role==LeadRole.ACTRESS}.minBy{it.skill},
+            director=Director.entries.minBy{it.skill},story=null,campusAssets=full,availableScreens=0,repetitions=1)
+        val neutral=EmpireSimulationEngine.run(scenario).samples.single()
+        val configured=scenario.copy(equipmentSettings=settings)
+        val good=EmpireSimulationEngine.run(configured).samples.single()
+        val bad=EmpireSimulationEngine.run(scenario.copy(equipmentSettings=poor)).samples.single()
+        assertEquals(neutral.quality+2,good.quality)
+        assertEquals(neutral.quality-2,bad.quality)
+        assertEquals(neutral.cost,good.cost)
+        assertEquals(configured,decodeSimulationScenario(org.json.JSONObject(configured.encodeScenario().toString())))
+    }
 }

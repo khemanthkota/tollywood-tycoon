@@ -1,3 +1,10 @@
+## 2026-12-17 | Equipment operation linked to sandbox movie trials
+
+- Workbench shows illustrative movie-genre director briefs; power on, log settings, then explicitly apply the latest logged sample for that department. Saved settings restore when entering the room again. Attaching the studio freezes eligible owned/equipped settings along with assets; saved scenarios preserve the optional snapshot, and players can ignore it.
+- Shared movie engine accepts a sandbox-only bounded quality adjustment: one point per equipment category for close brief match, minus one for distant match, averaged within each category to prevent stacking. At most ±5 points; no change to career saves, costs or budget. The quality adjustment is visible before the run and in reports. These are game-design parameters, not real technical exposure or audio standards.
+- Improved interiors with textured floor/wall surfaces, more detailed desk edges, display stands, and monitor interface details using existing material atlas. Procedural render remains stylized; photorealistic geometry and physically based lighting are still outstanding.
+- Added deterministic quality/ownership/codec checks and device application persistence assertions. Build #214/device #143 still running when preparing this checkpoint; new verification pending.
+
 ## 2026-12-17 | Interactive sandbox equipment rooms
 
 - Built, equipped sandbox craft facilities now open full-screen orbitable practice rooms. Five operation types cover camera pan/focal length, lighting intensity/color warmth, audio gain and monitor level, editing timeline/playback speed, and display exposure/saturation.

@@ -55,9 +55,13 @@ internal data class SandboxEquipmentState(
 }
 
 @Composable
-internal fun SandboxEquipmentWorkbench(craft:FilmCraft,level:CraftCapability,onClose:()->Unit) {
+internal fun SandboxEquipmentWorkbench(craft:FilmCraft,level:CraftCapability,onClose:()->Unit,
+    genre:Genre=Genre.DRAMA,saved:SandboxEquipmentSample?=null,
+    onApply:((SandboxEquipmentSample)->Boolean)?=null) {
     val type=craft.sandboxEquipmentType() ?: return
-    var state by remember(craft){mutableStateOf(SandboxEquipmentState())}
+    val brief=type.brief(genre)
+    var state by remember(craft){mutableStateOf(saved?.let { SandboxEquipmentState(first=it.first,second=it.second) } ?: SandboxEquipmentState())}
+    var notice by remember(craft){mutableStateOf("")}
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)) {
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -67,6 +71,7 @@ internal fun SandboxEquipmentWorkbench(craft:FilmCraft,level:CraftCapability,onC
                 }
                 Text("${level.label} · ${if(state.running) "Running" else "Standby"}",color=EmpireMint,modifier=Modifier.testTag("sandbox-equipment-status"))
                 EmpireSandboxEquipmentScene(craft,level,type,state,Modifier.fillMaxWidth().height(238.dp))
+                Text("${genre.name.lowercase().replaceFirstChar { it.titlecase() }} director brief: ${type.firstLabel(brief.first)} · ${type.secondLabel(brief.second)}",style=MaterialTheme.typography.labelMedium)
                 Text("${type.first} · ${type.firstLabel(state.first)}")
                 Slider(value=state.first,onValueChange={state=state.adjustFirst(it)},modifier=Modifier.testTag("sandbox-equipment-first"))
                 Text("${type.second} · ${type.secondLabel(state.second)}")
@@ -82,7 +87,15 @@ internal fun SandboxEquipmentWorkbench(craft:FilmCraft,level:CraftCapability,onC
                 Text("Samples logged: ${state.samples}",modifier=Modifier.testTag("sandbox-equipment-samples"))
                 state.lastSample?.let { Text("Last: ${type.firstLabel(it.first)} · ${type.secondLabel(it.second)}",style=MaterialTheme.typography.labelMedium) }
                 TextButton(onClick={state=SandboxEquipmentState()},modifier=Modifier.testTag("sandbox-equipment-reset")){Text("Reset controls")}
-                Text("Practice session only. Changes don't alter movie quality, finances or career saves.",style=MaterialTheme.typography.bodySmall)
+                if(onApply!=null) {
+                    Button(onClick={
+                        state.lastSample?.let { sample ->
+                            notice=if(onApply(sample))"Applied to sandbox studio" else "Could not save equipment setup"
+                        }
+                    },enabled=state.lastSample!=null,modifier=Modifier.fillMaxWidth().testTag("sandbox-equipment-apply")){Text("Use logged settings in movie")}
+                    if(notice.isNotBlank())Text(notice,modifier=Modifier.testTag("sandbox-equipment-applied"),color=EmpireMint)
+                    Text("Log settings while equipment is running. A close match to the illustrative director brief adds one quality point for this equipment type; a distant match subtracts one. Attach the campus to use the saved setup.",style=MaterialTheme.typography.bodySmall)
+                } else Text("Practice session only. Changes don't alter career saves.",style=MaterialTheme.typography.bodySmall)
             }
         }
     }

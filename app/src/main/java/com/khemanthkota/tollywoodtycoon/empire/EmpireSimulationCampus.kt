@@ -28,6 +28,10 @@ internal class EmpireSandboxCampusStore(context:Context) {
     fun loadLayout():SandboxCampusLayout = prefs.getString("layout",null)?.let {
         SandboxCampusLayout.decode(JSONObject(it))
     } ?: SandboxCampusLayout()
+    fun loadEquipmentSettings():Map<FilmCraft,SandboxEquipmentSample> =
+        decodeSandboxEquipmentSettings(prefs.getString("equipmentSettings",null)?.let(::JSONObject))
+    fun saveEquipmentSettings(settings:Map<FilmCraft,SandboxEquipmentSample>):Boolean =
+        prefs.edit().putString("equipmentSettings",encodeSandboxEquipmentSettings(settings).toString()).commit()
     fun saveLayout(layout:SandboxCampusLayout):Boolean = prefs.edit().putString("layout",layout.encode().toString()).commit()
     fun save(assets:CraftAssets):Boolean = prefs.edit().putString("campus",
         JSONObject().put("version",1).put("assets",assets.encode()).toString()).commit()
@@ -47,7 +51,7 @@ private fun SandboxTierPicker(role:FilmCraft,kind:CraftAssetKind,assets:CraftAss
 }
 
 @Composable
-internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) {
+internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier,scenarioGenre:Genre=Genre.DRAMA) {
     BackHandler(onBack=onBack)
     val context=LocalContext.current
     val store=remember(context){EmpireSandboxCampusStore(context)}
@@ -61,6 +65,8 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
     var layoutNotice by remember { mutableStateOf(loadedLayout.exceptionOrNull()?.message ?: "") }
     var role by remember { mutableStateOf<FilmCraft?>(null) }
     var operating by remember { mutableStateOf<FilmCraft?>(null) }
+    val equipmentLoaded=remember(store){runCatching { store.loadEquipmentSettings() }}
+    var equipmentSettings by remember(store){mutableStateOf(equipmentLoaded.getOrDefault(emptyMap()))}
     var district by remember { mutableStateOf<EmpireCampusBuilding?>(null) }
     var preset by remember { mutableStateOf(false) }
     var clear by remember { mutableStateOf(false) }
@@ -160,7 +166,13 @@ internal fun EmpireSimulationCampus(onBack:()->Unit,modifier:Modifier=Modifier) 
     operating?.let { craft ->
         val level=assets.level(craft,CraftAssetKind.EQUIPMENT)
         if(level!=null && assets.level(craft,CraftAssetKind.FACILITY)!=null)
-            SandboxEquipmentWorkbench(craft,level,onClose={operating=null})
+            SandboxEquipmentWorkbench(craft,level,onClose={operating=null},genre=scenarioGenre,saved=equipmentSettings[craft],
+                onApply={ sample ->
+                    if(equipmentLoaded.isFailure) false else runCatching {
+                        val next=equipmentSettings+(craft to sample)
+                        if(store.saveEquipmentSettings(next)){equipmentSettings=next;true}else false
+                    }.getOrDefault(false)
+                })
     }
     if(preset) AlertDialog(onDismissRequest={preset=false},title={Text("Build and equip all 29 departments")},
         text={Column {

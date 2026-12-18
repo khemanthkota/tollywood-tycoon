@@ -464,15 +464,22 @@ private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, 
     val paint=districtColor(district)
     val steel=Color(0xFF657582);val dark=Color(0xFF293848);val wood=Color(0xFFC9A578)
     val glass=Color(0xFF75BBD0);val white=Color(0xFFE8E8DF)
-    fun part(x:Float,z:Float,w:Float,d:Float,y0:Float,y1:Float,color:Color) {
-        addAll(boxFaces(x,z,w,d,y0,y1,color))
+    fun part(x:Float,z:Float,w:Float,d:Float,y0:Float,y1:Float,color:Color,
+        wall:CampusMaterial?=null,top:CampusMaterial?=null) {
+        addAll(boxFaces(x,z,w,d,y0,y1,color,wall,top))
     }
     fun desk(x:Float,z:Float,computer:Boolean=true) {
-        part(x,z,.62f,.36f,.36f,.42f,wood)
+        part(x,z,.64f,.38f,.355f,.374f,shade(wood,.62f))
+        part(x,z,.62f,.36f,.374f,.42f,wood)
+        part(x,z+.184f,.61f,.018f,.395f,.420f,shade(wood,1.12f))
         for(dx in listOf(-.25f,.25f))for(dz in listOf(-.13f,.13f))part(x+dx,z+dz,.055f,.055f,0f,.36f,steel)
         if(computer) {
+            part(x,z-.10f,.12f,.12f,.42f,.435f,steel)
+            part(x,z-.10f,.045f,.045f,.435f,.49f,dark)
             part(x,z-.10f,.30f,.035f,.44f,.65f,dark)
             part(x,z-.075f,.24f,.012f,.47f,.62f,glass)
+            for(i in 0..2)part(x-.035f,z-.065f,.15f,.009f,.49f+i*.035f,.502f+i*.035f,shade(glass,.65f+i*.12f))
+            part(x+.095f,z-.064f,.035f,.010f,.49f,.61f,Color(0xFFD3C685))
             part(x,z+.09f,.25f,.12f,.42f,.445f,steel)
         } else {
             part(x-.10f,z,.22f,.18f,.42f,.46f,white)
@@ -521,15 +528,15 @@ private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, 
         for(i in 0..3)part(x-.21f+i*.14f,z,.11f,.13f,.20f,.76f,colors[i])
     }
     // Cutaway boundary and fixed utility strips; the low walls do not obscure the machinery during orbit.
-    part(0f,0f,2.25f,1.75f,0f,.035f,Color(0xFFC6BAA6))
+    part(0f,0f,2.25f,1.75f,0f,.035f,Color(0xFFC6BAA6),top=CampusMaterial.WALL)
     if(operation!=null) {
         for(i in -4..4)part(i*.24f,0f,.012f,1.69f,.035f,.039f,Color(0xFF9C9585))
         for(i in -3..3)part(0f,i*.24f,2.18f,.012f,.035f,.039f,Color(0xFF9C9585))
         part(0f,-.83f,2.17f,.04f,.035f,.11f,steel)
     }
-    part(0f,-.86f,2.25f,.045f,.035f,.28f,paint)
-    part(-1.10f,0f,.045f,1.70f,.035f,.28f,paint)
-    part(1.10f,0f,.045f,1.70f,.035f,.17f,paint)
+    part(0f,-.86f,2.25f,.045f,.035f,.28f,paint,wall=CampusMaterial.WALL)
+    part(-1.10f,0f,.045f,1.70f,.035f,.28f,paint,wall=CampusMaterial.WALL)
+    part(1.10f,0f,.045f,1.70f,.035f,.17f,paint,wall=CampusMaterial.WALL)
     part(0f,.86f,2.25f,.035f,.035f,.11f,paint)
     if(equipment==null && !planned) return@buildList
     when(craft) {

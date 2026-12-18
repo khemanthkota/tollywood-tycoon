@@ -106,6 +106,7 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
     var deleting by remember { mutableStateOf<SavedSimulationScenario?>(null) }
     var campusOpen by remember { mutableStateOf(false) }
     var assetSnapshot by remember { mutableStateOf<CraftAssets?>(null) }
+    var equipmentSnapshot by remember { mutableStateOf<Map<FilmCraft,SandboxEquipmentSample>>(emptyMap()) }
     val context=LocalContext.current
     val campusStore=remember(context){EmpireSandboxCampusStore(context)}
     val store=remember(context){EmpireSimulationScenarioStore(context)}
@@ -114,17 +115,17 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
         try { saved=store.list() } catch(e:Exception) { error="Could not read saved scenarios: ${e.message}" }
     }
     fun snapshot()=EmpireSimulationSpec(title.trim(),actor,actress,director,story?.genre ?: genre,story,
-        target,crew,day,screens,rivals,demand,festival,openingPrice,laterPrice,reach,window,response,extra,delay,rights,direct,seed,runs,assetSnapshot)
+        target,crew,day,screens,rivals,demand,festival,openingPrice,laterPrice,reach,window,response,extra,delay,rights,direct,seed,runs,assetSnapshot,equipmentSnapshot)
     fun restore(spec:EmpireSimulationSpec) {
         title=spec.title;actor=spec.actor;actress=spec.actress;director=spec.director;story=spec.story;genre=spec.genre
         target=spec.targetBudget;crew=spec.crew;day=spec.releaseDay;screens=spec.availableScreens;rivals=spec.competitors
         demand=spec.demandPercent;festival=spec.holiday;openingPrice=spec.openingPrice;laterPrice=spec.laterPrice
         reach=spec.reach;window=spec.window;response=spec.incident;extra=spec.extraExpense;delay=spec.additionalDelay
-        rights=spec.rightsFee;direct=spec.directStreaming;seed=spec.seed;runs=spec.repetitions;assetSnapshot=spec.campusAssets
+        rights=spec.rightsFee;direct=spec.directStreaming;seed=spec.seed;runs=spec.repetitions;assetSnapshot=spec.campusAssets;equipmentSnapshot=spec.equipmentSettings
         report=null;comparison=null;baseline=null;error="";notice="Loaded ${spec.title}";advanced=true
     }
     val scope=rememberCoroutineScope()
-    if(campusOpen) { EmpireSimulationCampus(onBack={campusOpen=false},modifier=modifier); return }
+    if(campusOpen) { EmpireSimulationCampus(onBack={campusOpen=false},modifier=modifier,scenarioGenre=story?.genre ?: genre); return }
     Column(modifier.fillMaxSize().background(CinemaPalette.BackgroundBrush).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement=Arrangement.spacedBy(10.dp)) {
         TextButton(onClick=onBack){Text("‹ Cinema Empire")}
@@ -135,13 +136,22 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
         Text("All talent and stories unlocked. No career progress, funding or booking limits.",style=MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick={campusOpen=true},enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("simulation-open-campus")) {Text("3D studio builder")}
         OutlinedButton(onClick={
-            try {assetSnapshot=campusStore.load();report=null;comparison=null;notice="Campus snapshot attached";error=""}
+            try {
+                val current=campusStore.load()
+                val setup=campusStore.loadEquipmentSettings().filterKeys { it in current.sandboxReadyRoles() }
+                assetSnapshot=current;equipmentSnapshot=setup;report=null;comparison=null;notice="Campus snapshot attached";error=""
+            }
             catch(e:Exception){error="Could not load sandbox campus: ${e.message}"}
         },enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("simulation-use-campus")) {Text("Use current campus assets")}
         assetSnapshot?.let { assets ->
             Text("Campus snapshot · ${assets.sandboxReadyRoles().size} in-house departments",color=EmpireMint)
+            if(equipmentSnapshot.isNotEmpty()){
+                val adjustment=sandboxEquipmentQualityAdjustment(equipmentSnapshot,assets,story?.genre ?: genre)
+                Text("${equipmentSnapshot.size} equipment setups · Quality adjustment ${if(adjustment>0) "+" else ""}$adjustment",color=EmpireMint,modifier=Modifier.testTag("simulation-equipment-fit"))
+                TextButton(onClick={equipmentSnapshot=emptyMap();report=null;comparison=null},enabled=!busy){Text("Ignore equipment settings")}
+            }
             Text("Film costs exclude sandbox construction and upkeep. Unequipped departments use your selected external crew. Saved scenarios preserve this snapshot.",style=MaterialTheme.typography.bodySmall)
-            TextButton(onClick={assetSnapshot=null;report=null;comparison=null;notice="Campus snapshot removed"},enabled=!busy){Text("Detach campus snapshot")}
+            TextButton(onClick={assetSnapshot=null;equipmentSnapshot=emptyMap();report=null;comparison=null;notice="Campus snapshot removed"},enabled=!busy){Text("Detach campus snapshot")}
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick={
@@ -261,6 +271,10 @@ internal fun EmpireSimulationMode(onBack:()->Unit,modifier:Modifier=Modifier) {
             EmpirePanel(Modifier.fillMaxWidth(),accent=EmpireMint) {
                 Text(result.spec.title,style=MaterialTheme.typography.titleLarge)
                 Text("${result.samples.size} run(s) · Seed ${result.spec.seed}",style=MaterialTheme.typography.labelMedium)
+                if(result.spec.equipmentSettings.isNotEmpty()){
+                    val adjustment=sandboxEquipmentQualityAdjustment(result.spec.equipmentSettings,result.spec.campusAssets,result.spec.genre)
+                    Text("Equipment brief match · ${if(adjustment>0) "+" else ""}$adjustment quality points",color=EmpireMint)
+                }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     EmpireMetric("Average profit","₹${result.meanProfit}L",if(result.meanProfit>=0) EmpireMint else EmpireCoral,Modifier.weight(1f))
                     EmpireMetric("Profitable","${result.profitable}/${result.samples.size}",EmpireMint,Modifier.weight(1f))

@@ -29,6 +29,7 @@ internal data class EmpireSimulationSpec(
     val seed: Int = 1,
     val repetitions: Int = 1,
     val campusAssets: CraftAssets? = null,
+    val equipmentSettings: Map<FilmCraft,SandboxEquipmentSample> = emptyMap(),
 )
 
 internal data class EmpireSimulationSample(
@@ -87,6 +88,7 @@ internal object EmpireSimulationEngine {
         val plan=base.copy(budget=base.minimumCost,originalBudget=base.minimumCost)
         val assets=spec.campusAssets ?: CraftAssets()
         val ready=assets.sandboxReadyRoles()
+        val operationAdjustment=sandboxEquipmentQualityAdjustment(spec.equipmentSettings,spec.campusAssets,spec.genre)
         val choices=FilmCraft.entries.associateWith { role ->
             when {
                 role in contractedTalentCrafts -> CraftInvestment.CONTRACTED_TALENT
@@ -117,7 +119,7 @@ internal object EmpireSimulationEngine {
                 quoteMarket.fee(role,source)
             }
             val movie=started.copy(craftFees=fees)
-            val raw=EmpireEngine.finishWithRights(career,movie,spec.incident,choices,rights,market,craftAssets=assets).second
+            val raw=EmpireEngine.finishWithRights(career,movie,spec.incident,choices,rights,market,craftAssets=assets,sandboxOperationQuality=operationAdjustment).second
             val storyFee=spec.story?.let { Prices.at(it.fee,day) } ?: 0
             val cost=raw.cost+storyFee+spec.extraExpense
             if(spec.directStreaming) EmpireSimulationSample(raw.quality,0,0,raw.rights,cost,day,emptyList(),0)
