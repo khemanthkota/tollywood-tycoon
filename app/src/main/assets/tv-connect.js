@@ -14,12 +14,12 @@
  const response=JSON.parse(bridge.discoverTvs()), devices=response.devices||[];
  status.textContent=response.error||(devices.length?'Select a compatible TV.':'No devices found. Use the browser link.');
  devices.forEach(function(device){
- const row=document.createElement('p');row.textContent=(device.description||'Potential TV')+' — '+device.address;results.appendChild(row);
+ const row=document.createElement('p');row.textContent=(device.description||'Potential TV')+(device.address?' — '+device.address:'');results.appendChild(row);
  if(device.platform==='lg'){
  const launch=document.createElement('button');launch.type='button';launch.textContent='Connect LG TV (experimental)';
  launch.onclick=function(){const match=room();if(!match)return;launch.disabled=true;button.disabled=true;status.textContent='Approve pairing on the TV if prompted…';
  setTimeout(function(){try{status.textContent=bridge.launchLgTv(device.address,match[2],match[1]);}catch(e){status.textContent='Launch failed. Use the browser link.';}finally{launch.disabled=false;button.disabled=false;}},50);};results.appendChild(launch);
- }else{const hint=document.createElement('p');hint.textContent='Use TV browser link for now; direct launch not supported.';results.appendChild(hint);}
+ }else{const hint=document.createElement('p');hint.textContent=device.platform==='googlecast'?'Google Cast detected. Dedicated receiver registration is pending.':'Use TV browser link for now; direct launch not supported.';results.appendChild(hint);}
  });
  }catch(e){status.textContent='Discovery failed. Use the browser link.';}finally{button.disabled=false;}},50);
  };
