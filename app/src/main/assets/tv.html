@@ -83,7 +83,7 @@ function connect(isRetry=false) {
     retry=0;clearTimeout(retryTimer);cinemaLastSeq=null;
     previousLot=previousHigh=lastCall=previousTriviaFeedback='';previousHistory=-1;
   }
-  const previous=socket,connection=new WebSocket('ws://'+location.hostname+':3000/ws');
+  const previous=socket,connection=window.CinemaCastTransport ? window.CinemaCastTransport.connect(mode,code) : new WebSocket('ws://'+location.hostname+':3000/ws');
   socket=connection;
   previous?.close();
   let accepted=false;
