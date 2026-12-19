@@ -418,6 +418,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         campusCraft = null
         showCraftStaff = true
     }
+    var showStudioPrototype by remember { mutableStateOf(false) }
     fun openCampusCraft(craft: FilmCraft) {
         clockSpeed = 0
         campusBuilding = EmpireCampusBuilding.entries.firstOrNull { craft in it.crafts }
@@ -896,6 +897,17 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         key(tab) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (tab == "Studio") {
+            if (showStudioPrototype) {
+                EmpireStudioPrototype(save.craftAssets,
+                    FilmCraft.entries.filter { pending != null && it.stage.ordinal == save.stage &&
+                        save.crafts[it] == CraftInvestment.IN_HOUSE }.toSet(),
+                    deadlineReducedMotion, onClose = { showStudioPrototype = false },
+                    onManage = { craft -> showStudioPrototype = false; openCampusCraft(craft) })
+            }
+            FilledTonalButton(onClick = { showStudioPrototype = true },
+                modifier = Modifier.fillMaxWidth().testTag("studio3d-open")) {
+                Text("Explore 3D studio · Preview")
+            }
             EmpireFilmCityCampus(save.studioIdentity.name, "Tap a district", onBuilding = ::openCampusBuilding,
                 assets = save.craftAssets,
                 activeCrafts = if (pending == null) emptySet() else FilmCraft.entries.filter {

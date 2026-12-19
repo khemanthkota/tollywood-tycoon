@@ -1,0 +1,296 @@
+package com.khemanthkota.tollywoodtycoon.empire
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.view.Choreographer
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.SurfaceView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.google.android.filament.IndirectLight
+import com.google.android.filament.Renderer
+import com.google.android.filament.Skybox
+import com.google.android.filament.utils.Manipulator
+import com.google.android.filament.utils.ModelViewer
+import com.google.android.filament.utils.Utils
+import java.nio.ByteBuffer
+
+private enum class StudioScene(val title: String, val craft: FilmCraft?) {
+    Backlot("Studio backlot", null),
+    Soundstage("Soundstage", FilmCraft.CINEMATOGRAPHY),
+    Editing("Editing studio", FilmCraft.EDITING)
+}
+
+@Composable
+internal fun EmpireStudioPrototype(
+    assets: CraftAssets,
+    activeCrafts: Set<FilmCraft>,
+    reduceMotion: Boolean,
+    onClose: () -> Unit,
+    onManage: (FilmCraft) -> Unit
+) {
+    var scene by remember { mutableStateOf(StudioScene.Backlot) }
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("empire_graphics", Context.MODE_PRIVATE) }
+    var shadows by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_shadows", true)) }
+    var reset by remember { mutableIntStateOf(0) }
+    var cameraStep by remember { mutableIntStateOf(0) }
+    var failed by remember(scene, reset) { mutableStateOf(false) }
+    var ready by remember(scene, reset) { mutableStateOf(false) }
+
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false,
+        decorFitsSystemWindows = false)) {
+        val view = LocalView.current
+        SideEffect {
+            (view.parent as? DialogWindowProvider)?.window?.let { window ->
+                WindowCompat.getInsetsController(window, view).apply {
+                    systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    hide(WindowInsetsCompat.Type.systemBars())
+                }
+            }
+        }
+        MaterialTheme(colorScheme = darkColorScheme(
+            primary = Color(0xFFFFD386), onPrimary = Color(0xFF332101),
+            surface = Color(0xFF141D2B), onSurface = Color(0xFFF8F0E4),
+            secondaryContainer = Color(0xFF32435D), onSecondaryContainer = Color.White)) {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                if (!failed) key(scene, reset) {
+                    AndroidView(
+                        factory = { StudioPrototypeSurface(it, scene) },
+                        modifier = Modifier.fillMaxSize().testTag("studio3d-renderer"),
+                        update = { surface ->
+                            surface.shadows = shadows
+                            surface.motion = !reduceMotion
+                            surface.zoomTo(cameraStep)
+                            surface.onReady = { ready = true }
+                            surface.onFailure = { failed = true }
+                            surface.onBuilding = { scene = it; cameraStep = 0 }
+                        })
+                }
+                if (!ready || failed) {
+                    Text(if (failed) "This device couldn't open the 3D scene. Close to return to the campus."
+                        else "Loading ${scene.title.lowercase()}…",
+                        Modifier.align(Alignment.Center).padding(28.dp),
+                        color = MaterialTheme.colorScheme.onSurface)
+                }
+                Surface(Modifier.align(Alignment.TopCenter).padding(12.dp).widthIn(max = 580.dp).fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B)) {
+                    Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(scene.title, Modifier.weight(1f).padding(vertical = 10.dp),
+                            style = MaterialTheme.typography.titleLarge)
+                        TextButton(onClick = onClose, modifier = Modifier.testTag("studio3d-close")) { Text("Close") }
+                    }
+                }
+                if (ready && !failed) {
+                    // A visible ready marker lets the Android test wait for loaded assets rather than sleep.
+                    Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-ready").size(1.dp))
+                    Surface(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
+                        shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            TextButton(onClick = { cameraStep = (cameraStep + 1).coerceAtMost(4) }) { Text("Zoom +") }
+                            TextButton(onClick = { cameraStep = (cameraStep - 1).coerceAtLeast(-4) }) { Text("Zoom −") }
+                            TextButton(onClick = { cameraStep = 0; reset++ }) { Text("Reset") }
+                        }
+                    }
+                }
+                Surface(Modifier.align(Alignment.BottomCenter).padding(12.dp).widthIn(max = 580.dp).fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val craft = scene.craft
+                        if (craft == null) {
+                            Text("Drag to look around. Tap a building or choose one below.")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                StudioScene.entries.filter { it.craft != null }.forEach { building ->
+                                    FilledTonalButton(onClick = { scene = building; cameraStep = 0 },
+                                        modifier = Modifier.weight(1f).testTag("studio3d-${building.name}"),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+                                        Text(building.title)
+                                    }
+                                }
+                            }
+                        } else {
+                            val level = assets.level(craft, CraftAssetKind.FACILITY)
+                            Text(when {
+                                level == null -> "Preview · You don't own this facility yet."
+                                craft in activeCrafts -> "In use · ${level.label} facility"
+                                else -> "Owned · ${level.label} facility"
+                            }, modifier = Modifier.testTag("studio3d-ownership"))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilledTonalButton(onClick = { scene = StudioScene.Backlot; cameraStep = 0 },
+                                    modifier = Modifier.weight(1f)) { Text("Backlot") }
+                                Button(onClick = { onManage(craft) },
+                                    modifier = Modifier.weight(1.35f).testTag("studio3d-manage"),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+                                    Text(if (level == null) "View facility options" else "Manage facility")
+                                }
+                            }
+                        }
+                        FilterChip(selected = shadows, onClick = {
+                            shadows = !shadows
+                            prefs.edit().putBoolean("prototype_shadows", shadows).apply()
+                        }, label = { Text(if (shadows) "Shadows on" else "Shadows off") })
+                    }
+                }
+            }
+        }
+    }
+}
+
+private class StudioPrototypeSurface(context: Context, private val scene: StudioScene) : SurfaceView(context),
+    Choreographer.FrameCallback {
+    var onReady: () -> Unit = {}
+    var onFailure: () -> Unit = {}
+    var onBuilding: (StudioScene) -> Unit = {}
+    var motion = true
+    var shadows = true
+    private val handler = Handler(Looper.getMainLooper())
+    private var viewer: ModelViewer? = null
+    private var manipulator: Manipulator? = null
+    private var zoom = 0
+    private var lastAppliedZoom = 0
+    private var started = 0L
+    private var sampleStart = 0L
+    private var samples = 0
+    private var cpuNanos = 0L
+    private var ready = false
+    private val pickDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(event: MotionEvent) = true
+        override fun onSingleTapUp(event: MotionEvent): Boolean {
+            val current = viewer ?: return false
+            if (scene != StudioScene.Backlot || !ready) return false
+            current.view.pick(event.x.toInt(), height - 1 - event.y.toInt(), handler) { hit ->
+                if (viewer !== current) return@pick
+                val name = current.asset?.getName(hit.renderable).orEmpty()
+                campusBuildingForNode(name)?.let(onBuilding)
+            }
+            return true
+        }
+    })
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        try {
+            Utils.init()
+            val backlot = scene == StudioScene.Backlot
+            val orbit = Manipulator.Builder().targetPosition(0f, if (backlot) 1f else 1.25f, 0f)
+                .orbitHomePosition(if (backlot) 15f else 5f, if (backlot) 14f else 5.3f, if (backlot) 19f else 9.5f)
+                .orbitSpeed(.007f, .007f).build(Manipulator.Mode.ORBIT)
+            manipulator = orbit
+            val current = ModelViewer(this, manipulator = orbit)
+            viewer = current
+            // ModelViewer owns its core objects; release extra lighting before its detach listener runs.
+            val sky = Skybox.Builder().color(.042f, .065f, .105f, 1f).build(current.engine)
+            val fill = IndirectLight.Builder().irradiance(1, floatArrayOf(.82f, .87f, 1f))
+                .intensity(22_000f).build(current.engine)
+            current.scene.skybox = sky
+            current.scene.indirectLight = fill
+            extraLightingCleanup = {
+                current.scene.skybox = null
+                current.scene.indirectLight = null
+                current.engine.destroySkybox(sky)
+                current.engine.destroyIndirectLight(fill)
+            }
+            current.engine.lightManager.apply {
+                setDirection(getInstance(current.light), -.45f, -.75f, -.45f)
+                setIntensity(getInstance(current.light), if (backlot) 90_000f else 56_000f)
+            }
+            current.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
+            val bytes = context.assets.open("studio3d/${scene.name.lowercase()}.glb").use { it.readBytes() }
+            current.loadModelGlb(ByteBuffer.allocateDirect(bytes.size).put(bytes).apply { rewind() })
+            checkNotNull(current.asset)
+            setOnTouchListener { _, event ->
+                pickDetector.onTouchEvent(event)
+                current.onTouchEvent(event)
+                true
+            }
+            Choreographer.getInstance().postFrameCallback(this)
+        } catch (error: Exception) {
+            reportError(error)
+        } catch (error: LinkageError) {
+            reportError(error)
+        }
+    }
+
+    private var extraLightingCleanup: (() -> Unit)? = null
+    override fun onDetachedFromWindow() {
+        Choreographer.getInstance().removeFrameCallback(this)
+        setOnTouchListener(null)
+        extraLightingCleanup?.invoke()
+        extraLightingCleanup = null
+        viewer = null
+        manipulator = null
+        super.onDetachedFromWindow()
+    }
+
+    private fun reportError(error: Throwable) {
+        Log.e("EmpireStudio3D", "Could not open ${scene.name}", error)
+        handler.post { if (isAttachedToWindow) onFailure() }
+    }
+
+    fun zoomTo(step: Int) { zoom = step }
+
+    override fun doFrame(frameTimeNanos: Long) {
+        val current = viewer ?: return
+        if (!isAttachedToWindow) return
+        if (isShown && windowVisibility == VISIBLE && holder.surface.isValid) {
+            val cpuStart = System.nanoTime()
+            if (started == 0L) started = frameTimeNanos
+            if (lastAppliedZoom != zoom) {
+                manipulator?.scroll(width / 2, height / 2, (lastAppliedZoom - zoom) * 12f)
+                lastAppliedZoom = zoom
+            }
+            current.view.setShadowingEnabled(shadows)
+            current.animator?.let { animator ->
+                if (animator.animationCount > 0) {
+                    val duration = animator.getAnimationDuration(0)
+                    val seconds = (frameTimeNanos - started) / 1_000_000_000f
+                    animator.applyAnimation(0, if (motion && duration > 0) seconds % duration else 0f)
+                    animator.updateBoneMatrices()
+                }
+            }
+            current.render(frameTimeNanos)
+            if (ready) {
+                if (sampleStart == 0L) sampleStart = frameTimeNanos
+                samples++
+                cpuNanos += System.nanoTime() - cpuStart
+                val elapsed = frameTimeNanos - sampleStart
+                if (elapsed >= 3_000_000_000L) {
+                    Log.i("EmpireStudio3D", "${scene.name} shadows=$shadows callbackHz=${(samples - 1) * 1e9 / elapsed} meanRenderCpuMs=${cpuNanos / (samples * 1e6)}")
+                    sampleStart = 0
+                    samples = 0
+                    cpuNanos = 0
+                }
+            } else if (current.progress >= 1f) {
+                ready = true
+                onReady()
+            }
+        }
+        Choreographer.getInstance().postFrameCallback(this)
+    }
+}
+
+private fun campusBuildingForNode(name: String): StudioScene? = when {
+    listOf("High bay", "Standing seam", "Siding rib", "Loading door", "Door slat", "Soundstage marquee")
+        .any { name.startsWith(it) } -> StudioScene.Soundstage
+    listOf("Edit house", "Window mullion", "Edit roof").any { name.startsWith(it) } -> StudioScene.Editing
+    else -> null
+}

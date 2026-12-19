@@ -1,3 +1,9 @@
+## Filament studio prototype
+
+- Opt-in Android renderer on a dedicated branch. Three original offline GLBs show the backlot, soundstage and edit studio. The feature reads existing ownership and current-stage assignments and opens the existing craft management flow. It introduces no changes to career serialization or pricing.
+- Filament provides glTF PBR materials, directional shadows and GPU depth, plus an orbit manipulator and GPU picking. The prototype uses a fullscreen dark-and-gold dialog, floating zoom controls and an accessible room selector. Blender source is in `tools/build_studio_prototype.py`.
+- Device evidence pending. Before expansion, compare frame pacing, CPU render time, native package cost and visual quality. Prototype crew animation uses node transforms. Rigged character animation, production workstations, wider UI cleanup and physical-device profiling remain open.
+
 ## Closed testing 1.2.2 | Cine Credits and interactive campus
 
 - Integrated the tested Cine Credits commit `97159f8`. Six auction, save-format and LAN web regression tests passed locally. The mobile Auction browser workflow also passed.
