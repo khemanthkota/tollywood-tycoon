@@ -97,6 +97,25 @@ internal class CampusCamera(val width: Float, val height: Float, val yaw: Float,
     }
     fun depth(p: CampusPoint): Float = (p.x * s + p.z * c) * .69f + p.y * .72f
 }
+private enum class CampusQuality(val label: String, val steps: Int, val crewLimit: Int) {
+    LOW("Economy", 20, 3),
+    MEDIUM("Balanced", 48, 8),
+    HIGH("High", 72, 29),
+}
+
+private fun campusQuality(stored: String?): CampusQuality =
+    CampusQuality.entries.firstOrNull { it.name == stored } ?: CampusQuality.MEDIUM
+
+@Composable
+private fun rememberCampusGraphics() = LocalContext.current.getSharedPreferences("empire_graphics", 0)
+
+private fun List<CampusFace>.depthOrder(camera: CampusCamera): List<CampusFace> =
+    map { face ->
+        var depth = 0f
+        for (vertex in face.vertices) depth += camera.depth(vertex)
+        (depth / face.vertices.size) to face
+    }.sortedBy { it.first }.map { it.second }
+
 private enum class CampusMaterial { GRASS, ASPHALT, WALL, ROOF }
 private class CampusMaterials(atlas: Bitmap) {
     private val w = atlas.width / 2
@@ -413,7 +432,7 @@ private fun cameraRig(x:Float,z:Float): List<CampusFace> = buildList {
     addAll(boxFaces(x-.19f,z-.17f,.062f,.085f,.60f,.655f,Color(0xFF172331)))
 }
 private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, active: Set<FilmCraft>, motion: Float,
-    materials: CampusMaterials?, ownedMeshes: Map<FilmCraft,List<CampusFace>>, layout: List<CampusFacility>, lighting:CampusLighting, shadows:List<List<CampusPoint>>) {
+    materials: CampusMaterials?, ownedMeshes: Map<FilmCraft,List<CampusFace>>, layout: List<CampusFacility>, lighting:CampusLighting, shadows:List<List<CampusPoint>>, quality: CampusQuality) {
     val land = Color(0xFF426F5A)
     fun ground(x:Float,z:Float,w:Float,d:Float,color:Color,mat:CampusMaterial?=null) = face(camera,
         listOf(CampusPoint(x-w/2,0f,z-d/2),CampusPoint(x+w/2,0f,z-d/2),
@@ -435,6 +454,16 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
     for (i in -10..10) if(abs(i*.72f)>2.75f) ground(0f,i*.72f,.028f,.30f,Color(0xFFDDC991))
     for (i in -11..11) for(z in listOf(-2.5f,2.5f))
         ground(i*.72f,z,.30f,.028f,Color(0xFFDDC991))
+    if (quality != CampusQuality.LOW) {
+        for (z in listOf(7.06f, 8.72f)) for (stripe in -3..3)
+            ground(stripe * .22f, z, .12f, .26f, Color(0xFFECE2CB))
+        for (x in listOf(-6.6f, 6.6f)) {
+            for (side in listOf(-1f, 1f)) {
+                ground(x + side * 1.05f, 6.9f, .19f, 1.85f, Color(0xFF927653))
+                ground(x, 6.9f + side * .90f, 2.1f, .19f, Color(0xFF927653))
+            }
+        }
+    }
     val faces = mutableListOf<CampusFace>()
     // Perimeter wall with a real entrance opening, corner posts and exterior planting.
     val fence=Color(0xFFC9AF80)
@@ -485,6 +514,14 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
         faces += boxFaces(6.6f+dx,6.9f,.43f,1.05f,0f,.14f,Color(0xFF987A4A))
         faces += boxFaces(6.6f+dx,6.9f,.36f,.96f,.14f,.35f,Color(0xFF447E45))
     }
+    if (quality != CampusQuality.LOW) {
+        for (x in listOf(-7.95f, 7.95f)) for (z in listOf(-6.7f, -4.1f, 4.1f, 6.7f)) {
+            faces += boxFaces(x, z, .46f, .34f, 0f, .11f, Color(0xFFC3A87D))
+            faces += boxFaces(x, z, .38f, .27f, .11f, .23f, Color(0xFF286044))
+            for (dx in listOf(-.10f, .10f))
+                faces += boxFaces(x + dx, z, .085f, .10f, .22f, .285f, Color(0xFFD581A9))
+        }
+    }
     // Draw all foundations before shadows so a neighboring ground tile cannot erase them.
     for(f in layout)ground(f.x,f.z,1.27f,1.25f,Color(0xFFB4A88E))
     for(polygon in shadows)face(camera,polygon,Color(0xFF020C18).copy(alpha=lighting.shadowStrength))
@@ -528,14 +565,14 @@ private fun DrawScope.renderCampus(camera: CampusCamera, assets: CraftAssets, ac
         for(dx in listOf(-.49f,-.09f)) for(dz in listOf(-.24f,.24f))
             faces += boxFaces(dx,z+dz,.08f,.17f,0f,.14f,Color(0xFF30333D))
     }
-    for ((index, f) in layout.filter { it.craft in active }.withIndex()) {
+    for ((index, f) in layout.asSequence().filter { it.craft in active }.take(quality.crewLimit).withIndex()) {
         val t = (motion + index * .19f) % 1f
         val x = f.x + crewWalkOffset(t,.42f)
         val z = f.z + .72f
         faces += crewMesh(x,z,t,f.craft,CrewAction.WALK,crewWalkYaw(t),index)
         if(f.craft.stage==CraftStage.SHOOTING) faces += cameraRig(f.x+.48f,f.z+.70f)
     }
-    faces.sortedBy { face -> face.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material,lighting,it.emissive) }
+    faces.depthOrder(camera).forEach { face(camera,it.vertices,it.color,materials,it.material,lighting,it.emissive) }
     for(f in layout.filter { it.craft in active }) {
         val p = camera.project(CampusPoint(f.x,facilityHeight(assets.level(f.craft,CraftAssetKind.FACILITY))+.24f,f.z))
         drawCircle(Color(0xFFF8D66C),radius=3.2.dp.toPx(),center=p)
@@ -908,7 +945,9 @@ internal fun liveSceneStations(stage:Int):List<LiveSceneStation> = when(stage) {
 internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float, running: Boolean,
     reducedMotion: Boolean, modifier: Modifier=Modifier, interactive: Boolean=false,
     craftStatus: (FilmCraft)->String = { "" }, onInspectCraft: ((FilmCraft)->Unit)? = null) {
-    val materials=rememberCampusMaterials()
+    val graphics = rememberCampusGraphics()
+    val quality = remember(graphics) { campusQuality(graphics.getString("quality", null)) }
+    val materials = if (quality != CampusQuality.LOW) rememberCampusMaterials() else null
     val stations=remember(stage){liveSceneStations(stage)}
     var selectedStation by remember(stage){mutableStateOf<LiveSceneStation?>(null)}
     val mesh=remember(stage,genre) {
@@ -925,7 +964,7 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
         rememberInfiniteTransition(label="Production activity").animateFloat(0f,1f,
             infiniteRepeatable(tween(2400,easing=LinearEasing)),label="Scene movement")
     } else null
-    val phase=remember(animated,fraction) { derivedStateOf { (((animated?.value ?: fraction)*40).toInt()/40f).coerceIn(0f,1f) } }
+    val phase=remember(animated,fraction) { derivedStateOf { (((animated?.value ?: fraction)*quality.steps).toInt()/quality.steps).coerceIn(0f,1f) } }
     BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF172C46),Color(0xFF3A5363))))) {
         val drag=if(interactive) Modifier.pointerInput(stage) {
             detectTransformGestures { _,pan,pinch,rotation ->
@@ -954,7 +993,7 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
                     crewMesh(-.88f,.34f,t,craft,CrewAction.GREET,PI.toFloat()/2f,2,true)+
                     crewMesh(.88f,.10f,t+.5f,craft,CrewAction.GREET,-PI.toFloat()/2f,3,true)
             }
-            (mesh+actors).sortedBy { it.vertices.map(camera::depth).average() }.forEach { face(camera,it.vertices,it.color,materials,it.material) }
+            (mesh+actors).depthOrder(camera).forEach { face(camera,it.vertices,it.color,materials,it.material) }
         }
         if(interactive) {
             val camera=CampusCamera(maxWidth.value,maxHeight.value,yaw,zoom,targetY=.48f,panY=-.04f)
@@ -1178,7 +1217,10 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     onCraft: (FilmCraft) -> Unit = {}) {
     val shape = RoundedCornerShape(16.dp)
     val gold = Color(0xFFFFCF68)
-    val materials = rememberCampusMaterials()
+    val graphics = rememberCampusGraphics()
+    var quality by remember(graphics) { mutableStateOf(campusQuality(graphics.getString("quality", null))) }
+    var showQuality by remember { mutableStateOf(false) }
+    val materials = if (quality != CampusQuality.LOW) rememberCampusMaterials() else null
     val ownedMeshes = remember(assets.levels,layout) { layout.mapNotNull { f ->
         assets.level(f.craft,CraftAssetKind.FACILITY)?.let { f.craft to facilityMesh(f,it) }
     }.toMap() }
@@ -1192,8 +1234,8 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     var expanded by remember { mutableStateOf(false) }
     var facilityQuery by remember { mutableStateOf("") }
     var lighting by remember { mutableStateOf(CampusLighting.DAY) }
-    val shadows=remember(ownedMeshes,layout,lighting) {
-        layout.mapNotNull { f ->
+    val shadows=remember(ownedMeshes,layout,lighting,quality) {
+        if (quality == CampusQuality.LOW) emptyList() else layout.mapNotNull { f ->
             ownedMeshes[f.craft]?.let { mesh -> lighting.castShadow(f.x,f.z,1.24f,1.20f,mesh.maxOf { part -> part.vertices.maxOf { it.y } }) }
         }
     }
@@ -1205,7 +1247,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
         transition.animateFloat(0f,1f,infiniteRepeatable(tween(3200,easing=LinearEasing)),label="Crew walking")
     } else null
     // Read animation in the drawing phase, not the whole screen composition. Limit scene redraws to ~15 fps.
-    val crewFrame = remember(motion) { derivedStateOf { ((motion?.value ?: .35f)*48).toInt()/48f } }
+    val crewFrame = remember(motion,quality) { derivedStateOf { ((motion?.value ?: .35f)*quality.steps).toInt().toFloat()/quality.steps } }
     val header: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = gold, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge,
@@ -1213,6 +1255,10 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
             TextButton(onClick={facilityQuery="";findFacility=true},modifier=Modifier.testTag("campus-find-facility"),contentPadding=PaddingValues(horizontal=6.dp,vertical=2.dp)) {
                 Text("${campusFacilities.count { assets.level(it.craft,CraftAssetKind.FACILITY)!=null }}/${campusFacilities.size} built ▾",
                     color=gold,style=MaterialTheme.typography.labelMedium)
+            }
+            TextButton(onClick={showQuality=true},modifier=Modifier.testTag("campus-graphics")
+                .semantics { contentDescription="Graphics quality" },contentPadding=PaddingValues(4.dp)) {
+                Text("⚙", color=gold,fontSize=21.sp)
             }
             TextButton(onClick={expanded=!expanded},modifier=Modifier.testTag(if(expanded) "campus-close-fullscreen" else "campus-open-fullscreen").semantics { contentDescription=if(expanded) "Close full screen" else "Full screen" },contentPadding=PaddingValues(4.dp)) { Text(if(expanded) "Close" else "⛶",color=gold,fontSize=if(expanded) 13.sp else 23.sp) }
         }
@@ -1244,7 +1290,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                     }
                 }) {
                 val pixels=CampusCamera(size.width,size.height,yaw,viewZoom,panX,panY)
-                renderCampus(pixels,assets,activeCrafts,crewFrame.value,materials,ownedMeshes,layout,lighting,shadows)
+                renderCampus(pixels,assets,activeCrafts,crewFrame.value,materials,ownedMeshes,layout,lighting,shadows,quality)
                 if(facilities && viewZoom>=1.5f) drawFacilityLabels(pixels,assets,layout)
                 layout.firstOrNull { it.craft==placementSelection }?.let { f ->
                     val p=pixels.project(CampusPoint(f.x,facilityHeight(assets.level(f.craft,CraftAssetKind.FACILITY))+.55f,f.z))
@@ -1315,6 +1361,19 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
             }
         }
     }
+    if(showQuality) AlertDialog(
+        onDismissRequest={showQuality=false}, title={Text("Graphics quality")},
+        text={Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            CampusQuality.entries.forEach { option ->
+                FilterChip(selected=quality==option,onClick={
+                    quality=option
+                    graphics.edit().putString("quality",option.name).apply()
+                    showQuality=false
+                },label={Text(option.label)},modifier=Modifier.testTag("campus-quality-${option.name}"))
+            }
+        }},
+        confirmButton={TextButton(onClick={showQuality=false}){Text("Close")}},
+    )
     if(findFacility) AlertDialog(onDismissRequest={findFacility=false},title={Text("Choose a facility")},text={
         Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
           OutlinedTextField(facilityQuery,{facilityQuery=it},label={Text("Find a craft or district")},singleLine=true,modifier=Modifier.fillMaxWidth())

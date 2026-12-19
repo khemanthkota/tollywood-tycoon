@@ -35,6 +35,37 @@ class EmpireSandboxCampusDeviceTest {
             assertEquals(CraftCapability.BASIC,saved.level(FilmCraft.WRITING,CraftAssetKind.EQUIPMENT))
         } finally { store.save(original) }
     }
+    @Test fun graphicsQualityPersistsAndFullScreenCampusRemainsInteractive() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val store = EmpireSandboxCampusStore(context)
+        val prefs = context.getSharedPreferences("empire_graphics", 0)
+        val originalQuality = prefs.getString("quality", null)
+        val originalCampus = store.load()
+        try {
+            assertTrue(store.save(sandboxFullCampus(CraftCapability.PROFESSIONAL)))
+            compose.setContent { MaterialTheme { EmpireSimulationCampus(onBack = {}) } }
+            compose.onNodeWithTag("campus-open-fullscreen").performScrollTo().performClick()
+            compose.onNodeWithTag("campus-graphics").performClick()
+            compose.onNodeWithTag("campus-quality-LOW").performClick()
+            compose.waitForIdle()
+            assertEquals("LOW", prefs.getString("quality", null))
+            compose.onNodeWithTag("campus-graphics").performClick()
+            compose.onNodeWithTag("campus-quality-HIGH").performClick()
+            compose.onNodeWithTag("campus-rotate-right").performClick()
+            compose.onNodeWithTag("campus-zoom-in").performClick()
+            compose.onNodeWithTag("campus-3d-map").assertIsDisplayed()
+            saveGameplayScreenshot("campus-fullscreen-high")
+            compose.onNodeWithTag("campus-find-facility").performClick()
+            compose.onNodeWithTag("campus-facility-EDITING").performScrollTo().performClick()
+            compose.onNodeWithTag("sandbox-close-facility").assertExists()
+            saveGameplayScreenshot("campus-editing-interior")
+            assertEquals("HIGH", prefs.getString("quality", null))
+        } finally {
+            prefs.edit().putString("quality", originalQuality).commit()
+            store.save(originalCampus)
+        }
+    }
+
     @Test fun swapFacilitiesThroughMapPickerAndResetPersists() {
         val store=EmpireSandboxCampusStore(InstrumentationRegistry.getInstrumentation().targetContext)
         val original=store.loadLayout()
