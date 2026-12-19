@@ -46,6 +46,27 @@ class MainActivity : ComponentActivity() {
 
     private var localParty: LocalPartyServer? = null
     private inner class LocalPartyBridge {
+        @JavascriptInterface fun openCastPicker() {
+            runOnUiThread {
+                try {
+                    val context = com.google.android.gms.cast.framework.CastContext.getSharedInstance(this@MainActivity)
+                    val router = androidx.mediarouter.media.MediaRouter.getInstance(this@MainActivity)
+                    val selector = androidx.mediarouter.media.MediaRouteSelector.Builder()
+                        .addControlCategory(com.google.android.gms.cast.CastMediaControlIntent.categoryForCast(getString(R.string.cinema_cast_receiver_id)))
+                        .build()
+                    val routes = router.routes.filter { it.matchesSelector(selector) && it.isEnabled && !it.isDefault }
+                    if (routes.isEmpty()) {
+                        AlertDialog.Builder(this@MainActivity).setMessage("No compatible Cast devices found yet. Check Wi-Fi and test-device registration, then retry.").setPositiveButton("OK", null).show()
+                    } else {
+                        AlertDialog.Builder(this@MainActivity).setTitle("Connect to Google Cast")
+                            .setItems(routes.map { it.name.toString() }.toTypedArray()) { _, index -> router.selectRoute(routes[index]) }
+                            .setNegativeButton("Cancel", null).show()
+                    }
+                } catch (_: Exception) {
+                    AlertDialog.Builder(this@MainActivity).setMessage("Google Cast unavailable on this device. Use the TV browser option.").setPositiveButton("OK", null).show()
+                }
+            }
+        }
         private var discoveredAddresses = emptySet<String>()
         @JavascriptInterface fun launchLgTv(address: String, code: String, mode: String): String = try {
             require(address in discoveredAddresses && code.matches(Regex("[0-9]{6}")) && mode in setOf("bid", "code", "trivia"))
