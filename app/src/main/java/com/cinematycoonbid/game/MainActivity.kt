@@ -44,12 +44,36 @@ class MainActivity : ComponentActivity() {
     private fun bundledGameUrl(url: String?): String? =
         url?.takeIf { it.startsWith("file:///android_asset/") && it.toUri().pathSegments.size == 2 }
 
+    private val castRelay = CastStateRelay()
+    private var castRoom: Pair<String, String>? = null
+    private var castManager: com.google.android.gms.cast.framework.SessionManager? = null
+    private val castListener = object : com.google.android.gms.cast.framework.SessionManagerListener<com.google.android.gms.cast.framework.CastSession> {
+        override fun onSessionStarted(s: com.google.android.gms.cast.framework.CastSession, id: String) { startCastRelay(s) }
+        override fun onSessionResumed(s: com.google.android.gms.cast.framework.CastSession, suspended: Boolean) { startCastRelay(s) }
+        override fun onSessionEnded(s: com.google.android.gms.cast.framework.CastSession, error: Int) { castRelay.stop() }
+        override fun onSessionSuspended(s: com.google.android.gms.cast.framework.CastSession, reason: Int) { castRelay.stop() }
+        override fun onSessionStarting(s: com.google.android.gms.cast.framework.CastSession) {}
+        override fun onSessionStartFailed(s: com.google.android.gms.cast.framework.CastSession, error: Int) { castRelay.stop() }
+        override fun onSessionEnding(s: com.google.android.gms.cast.framework.CastSession) {}
+        override fun onSessionResuming(s: com.google.android.gms.cast.framework.CastSession, id: String) {}
+        override fun onSessionResumeFailed(s: com.google.android.gms.cast.framework.CastSession, error: Int) { castRelay.stop() }
+    }
+    private fun startCastRelay(session: com.google.android.gms.cast.framework.CastSession) {
+        castRoom?.let { (mode, code) -> castRelay.start(session, mode, code) }
+    }
     private var localParty: LocalPartyServer? = null
     private inner class LocalPartyBridge {
-        @JavascriptInterface fun openCastPicker() {
+        @JavascriptInterface fun openCastPicker(mode: String, code: String) {
+            if (mode !in setOf("bid", "code", "trivia") || !code.matches(Regex("[0-9]{6}"))) return
             runOnUiThread {
                 try {
                     val context = com.google.android.gms.cast.framework.CastContext.getSharedInstance(this@MainActivity)
+                    castRoom = mode to code
+                    if (castManager == null) {
+                        castManager = context.sessionManager
+                        castManager?.addSessionManagerListener(castListener, com.google.android.gms.cast.framework.CastSession::class.java)
+                    }
+                    castManager?.currentCastSession?.takeIf { it.isConnected }?.let { startCastRelay(it) }
                     val router = androidx.mediarouter.media.MediaRouter.getInstance(this@MainActivity)
                     val selector = androidx.mediarouter.media.MediaRouteSelector.Builder()
                         .addControlCategory(com.google.android.gms.cast.CastMediaControlIntent.categoryForCast(getString(R.string.cinema_cast_receiver_id)))
@@ -387,6 +411,8 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        castRelay.stop()
+        castManager?.removeSessionManagerListener(castListener, com.google.android.gms.cast.framework.CastSession::class.java)
         pendingMicRequest?.deny(); pendingMicRequest = null
         speech?.stop(); speech?.shutdown(); speech = null
         localParty?.stop()
