@@ -17,6 +17,7 @@ android {
     }
 
     defaultConfig {
+        manifestPlaceholders["launcherLabel"] = "@string/app_name"
         applicationId = "com.cinematycoonbid.game"
         minSdk = 24
         // Keep LAN parties working on Android 17 while meeting Play's API 36 update requirement.
@@ -29,7 +30,10 @@ android {
 
     buildTypes {
         debug {
-            if (sideBySideDebug) applicationIdSuffix = ".qa"
+            if (sideBySideDebug) {
+                applicationIdSuffix = ".qa"
+                manifestPlaceholders["launcherLabel"] = "Cinema Empire QA"
+            }
         }
         release {
             optimization {
