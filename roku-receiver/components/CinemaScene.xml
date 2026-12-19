@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="CinemaScene" extends="Scene">
+  <script type="text/brightscript" uri="pkg:/components/CinemaScene.brs" />
   <children>
     <Rectangle width="1280" height="720" color="0x181322FF" />
-    <Label translation="[80,220]" width="1120" height="90" horizAlign="center" text="Cinema Tycoon Bid" font="font:LargeBoldSystemFont" />
-    <Label translation="[80,340]" width="1120" height="100" horizAlign="center" text="Receiver prototype - room connection not yet available" />
+    <Label translation="[80,60]" width="1120" height="90" horizAlign="center" text="Cinema Tycoon Bid" font="font:LargeBoldSystemFont" />
+    <ButtonGroup id="menu" translation="[360,190]" buttons='["Host IP address","Room code","Change game","Connect"]' />
+    <Label id="status" translation="[80,520]" width="1120" height="150" wrap="true" horizAlign="center" />
   </children>
 </component>
