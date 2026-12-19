@@ -55,4 +55,4 @@ if(savedCode&&/^\d{6}$/.test(savedCode)&&sessionStorage.getItem('code-token-'+sa
     const address=params.get('host')||location.hostname;
     if(address)connect(address,()=>send({type:'code_join',code:savedCode,name:sessionStorage.getItem('code-name-'+savedCode)||'Player',token:sessionStorage.getItem('code-token-'+savedCode)}));
 }
-})();</script></body></html>
+})();</script><script src="tv-connect.js"></script></body></html>
