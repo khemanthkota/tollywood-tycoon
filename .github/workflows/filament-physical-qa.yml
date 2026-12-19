@@ -16,7 +16,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - run: bash gradlew :app:assembleDebug :app:testDebugUnitTest -PsideBySideDebug=true
+      - run: bash gradlew :app:assembleDebug :app:testDebugUnitTest -PfilamentPhysicalQa=true
       - name: Verify isolated package and name the APK
         run: |
           mkdir -p dist
@@ -24,8 +24,8 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           aapt=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
           "$aapt" dump badging "$apk" > dist/package-info.txt
-          grep -F "package: name='com.cinematycoonbid.game.qa'" dist/package-info.txt
-          grep -F "application-label:'Cinema Empire QA'" dist/package-info.txt
+          grep -F "package: name='com.cinematycoonbid.game.filamentqa'" dist/package-info.txt
+          grep -F "application-label:'Cinema Empire Filament QA'" dist/package-info.txt
       - uses: actions/upload-artifact@v4
         with:
           name: filament-physical-qa
