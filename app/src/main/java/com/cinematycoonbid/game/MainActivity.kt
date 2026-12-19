@@ -47,10 +47,10 @@ class MainActivity : ComponentActivity() {
     private var localParty: LocalPartyServer? = null
     private inner class LocalPartyBridge {
         private var discoveredAddresses = emptySet<String>()
-        @JavascriptInterface fun launchLgTv(address: String, code: String): String = try {
-            require(address in discoveredAddresses && code.matches(Regex("[0-9]{6}")))
+        @JavascriptInterface fun launchLgTv(address: String, code: String, mode: String): String = try {
+            require(address in discoveredAddresses && code.matches(Regex("[0-9]{6}")) && mode in setOf("bid", "code", "trivia"))
             val host = localParty?.address()?.takeIf { it.matches(Regex("[0-9.]{7,15}")) } ?: error("Start a local room first")
-            LgTvLauncher.launch(address, "http://$host:8080/tv.html?mode=bid&code=$code")
+            LgTvLauncher.launch(address, "http://$host:8080/tv.html?mode=$mode&code=$code")
         } catch (_: Exception) { "Unable to launch TV. Use the browser link." }
         @JavascriptInterface fun start(): String = try {
             val server = localParty ?: LocalPartyServer(this@MainActivity).also { localParty = it }
