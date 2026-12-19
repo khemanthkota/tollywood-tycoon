@@ -338,6 +338,22 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private val http = object : NanoHTTPD(8080) {
         override fun serve(session: IHTTPSession): Response {
             val path = session.uri.substringBefore('?')
+            if (path == "/tv-state.json") {
+                if (session.method != Method.GET) return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "text/plain", "GET only")
+                val code = session.parameters["code"]?.singleOrNull()
+                val mode = session.parameters["mode"]?.singleOrNull()
+                val snapshot = synchronized(this@LocalPartyServer) {
+                    if (code == null || !code.matches(Regex("[0-9]{6}"))) null
+                    else when {
+                        mode == "bid" && room == code -> JSONObject().put("type","state").put("state",state())
+                        mode == "code" && codeHost != null && codeRoom == code -> codeState(false)
+                        mode == "trivia" && triviaHost != null && triviaRoom == code -> triviaState()
+                        else -> null
+                    }
+                }
+                return newFixedLengthResponse(if (snapshot == null) Response.Status.NOT_FOUND else Response.Status.OK,
+                    "application/json", snapshot?.toString() ?: "{\"type\":\"error\",\"message\":\"Room not found\"}").apply { addHeader("Cache-Control","no-store") }
+            }
             if (path == "/auction-join-qr.svg") return auctionJoinQr(session)
             val filename = when(path) {
                 "/", "/join", "/multiplayer.html" -> "multiplayer.html"
