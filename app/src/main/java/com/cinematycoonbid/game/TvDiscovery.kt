@@ -33,7 +33,13 @@ internal object TvDiscovery {
                 val ip = packet.address.hostAddress ?: continue
                 devices[ip] = JSONObject().put("address", ip)
                     .put("description", headers["server"].orEmpty().take(160))
-                    .put("remoteLaunchVerified", false)
+                    .put("platform", when {
+                        "webos" in signature || "netcast" in signature || "lge" in signature -> "lg"
+                        "samsung" in signature -> "samsung"
+                        "roku" in signature -> "roku"
+                        "firetv" in signature || "amazon" in signature -> "firetv"
+                        else -> "unknown"
+                    }).put("remoteLaunchVerified", false)
             }
         }
         return JSONArray().apply { devices.values.forEach { put(it) } }
