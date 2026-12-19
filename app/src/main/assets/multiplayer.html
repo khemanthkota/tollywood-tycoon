@@ -141,8 +141,8 @@ show('hostControls',role==='host');$('startGame').disabled=!connected||state.pha
  setTimeout(function(){try{
  const response=JSON.parse(window.CinemaLocalParty.discoverTvs());
  const devices=response.devices||[];
- status.textContent=response.error||(devices.length?devices.length+' potential TV device(s). Automatic launch is not yet supported.':'No compatible devices found. Use the TV browser link above.');
- devices.forEach(function(device){const row=document.createElement('p');row.textContent=(device.description||'Potential TV')+' — '+device.address;results.appendChild(row);});
+ status.textContent=response.error||(devices.length?devices.length+' potential TV device(s). Select an LG TV to try remote launch.':'No compatible devices found. Use the TV browser link above.');
+ devices.forEach(function(device){const row=document.createElement('p');row.textContent=(device.description||'Potential TV')+' — '+device.address;results.appendChild(row);const launch=document.createElement('button');launch.type='button';launch.textContent='Try LG TV connection';launch.onclick=function(){const code=document.getElementById('roomCode').textContent.trim();if(!/^\d{6}$/.test(code)){status.textContent='Start a room first.';return;}launch.disabled=true;button.disabled=true;status.textContent='Approve the connection on your LG TV if prompted…';setTimeout(function(){try{status.textContent=window.CinemaLocalParty.launchLgTv(device.address,code);}catch(e){status.textContent='Launch failed. Use the browser link.';}finally{launch.disabled=false;button.disabled=false;}},50);};results.appendChild(launch);});
  }catch(e){status.textContent='Discovery failed. Use the TV browser link above.';}finally{button.disabled=false;}},50);
  });
 })();
