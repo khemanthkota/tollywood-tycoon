@@ -46,6 +46,12 @@ class MainActivity : ComponentActivity() {
 
     private var localParty: LocalPartyServer? = null
     private inner class LocalPartyBridge {
+        private var discoveredAddresses = emptySet<String>()
+        @JavascriptInterface fun launchLgTv(address: String, code: String): String = try {
+            require(address in discoveredAddresses && code.matches(Regex("[0-9]{6}")))
+            val host = localParty?.address()?.takeIf { it.matches(Regex("[0-9.]{7,15}")) } ?: error("Start a local room first")
+            LgTvLauncher.launch(address, "http://$host:8080/tv.html?mode=bid&code=$code")
+        } catch (_: Exception) { "Unable to launch TV. Use the browser link." }
         @JavascriptInterface fun start(): String = try {
             val server = localParty ?: LocalPartyServer(this@MainActivity).also { localParty = it }
             val ip = server.start()
@@ -53,7 +59,9 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) { "ERROR: " + (e.message ?: "Cannot start local server") }
         @JavascriptInterface fun address(): String = localParty?.address() ?: ""
         @JavascriptInterface fun discoverTvs(): String = try {
-            JSONObject().put("devices", TvDiscovery.scan()).toString()
+            val devices = TvDiscovery.scan()
+            discoveredAddresses = (0 until devices.length()).map { devices.getJSONObject(it).getString("address") }.toSet()
+            JSONObject().put("devices", devices).toString()
         } catch (e: Exception) {
             JSONObject().put("devices", org.json.JSONArray()).put("error", "TV discovery unavailable").toString()
         }
