@@ -42,11 +42,9 @@ jobs:
           script: >-
             adb shell am start -W -a android.settings.SETTINGS || true;
             adb shell am force-stop com.google.android.apps.nexuslauncher || true;
-            if [ "${{ inputs.prototype_only || false }}" = "true" ]; then
-              timeout 600 bash gradlew :app:connectedDebugAndroidTest --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.khemanthkota.tollywoodtycoon.empire.EmpireStudioPrototypeTest;
-            else
-              timeout 1400 bash gradlew :app:connectedDebugAndroidTest --stacktrace;
-            fi;
+            test_args=; test_timeout=1400;
+            if [ "${{ inputs.prototype_only || false }}" = "true" ]; then test_args=-Pandroid.testInstrumentationRunnerArguments.class=com.khemanthkota.tollywoodtycoon.empire.EmpireStudioPrototypeTest; test_timeout=600; fi;
+            timeout "$test_timeout" bash gradlew :app:connectedDebugAndroidTest --stacktrace $test_args;
             result=$?;
             mkdir -p app/build/empire-screenshots;
             adb pull /data/local/tmp/empire-screenshots app/build/ || true;
