@@ -56,6 +56,7 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.gms:play-services-cast-framework:22.0.0")
     implementation("com.google.android.filament:filament-utils-android:1.56.0")
     implementation("org.java-websocket:Java-WebSocket:1.5.7")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
