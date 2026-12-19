@@ -26,6 +26,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.CinemaTycoonBid">
+        <meta-data android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.cinematycoonbid.game.CinemaCastOptions" />
         <activity
             android:name=".CombinedGameSelectionActivity"
             android:exported="true"
