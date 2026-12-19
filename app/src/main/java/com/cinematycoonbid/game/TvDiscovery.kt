@@ -29,9 +29,10 @@ internal object TvDiscovery {
                     if (colon <= 0) null else line.substring(0, colon).trim().lowercase(java.util.Locale.ROOT) to line.substring(colon + 1).trim()
                 }.toMap()
                 val signature = listOf(headers["server"], headers["st"], headers["usn"]).joinToString(" ").lowercase(java.util.Locale.ROOT)
-                if (listOf("mediarenderer", "webos", "netcast", "samsung", "dial", "roku", "firetv").none { signature.contains(it) }) continue
+                if (listOf("mediarenderer", "webos", "netcast", "samsung", "dial", "roku", "firetv", "amazon", "lge").none { signature.contains(it) }) continue
                 val ip = packet.address.hostAddress ?: continue
-                devices[ip] = JSONObject().put("address", ip)
+                val existing = devices[ip]
+                val candidate = JSONObject().put("address", ip)
                     .put("description", headers["server"].orEmpty().take(160))
                     .put("platform", when {
                         "webos" in signature || "netcast" in signature || "lge" in signature -> "lg"
@@ -40,6 +41,7 @@ internal object TvDiscovery {
                         "firetv" in signature || "amazon" in signature -> "firetv"
                         else -> "unknown"
                     }).put("remoteLaunchVerified", false)
+                if (existing == null || (existing.optString("platform") == "unknown" && candidate.optString("platform") != "unknown")) devices[ip] = candidate
             }
         }
         return JSONArray().apply { devices.values.forEach { put(it) } }
