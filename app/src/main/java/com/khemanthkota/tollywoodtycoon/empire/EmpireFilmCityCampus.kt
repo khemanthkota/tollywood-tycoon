@@ -224,6 +224,20 @@ private fun gabledRoof(x: Float,z: Float,h: Float,color: Color): List<CampusFace
         CampusFace(listOf(a,e,f,d),shade(color,.88f),CampusMaterial.ROOF),
         CampusFace(listOf(e,b,c,f),shade(color,1.10f),CampusMaterial.ROOF))
 }
+private fun soundstageRoof(x: Float, z: Float, height: Float, color: Color): List<CampusFace> = buildList {
+    val crossSection = (0..8).map { index ->
+        val angle = PI.toFloat() * index / 8f
+        CampusPoint(x - cos(angle) * .59f, height + sin(angle) * .27f, z + .58f)
+    }
+    add(CampusFace(crossSection, shade(color, .88f)))
+    add(CampusFace(crossSection.asReversed().map { it.copy(z=z-.58f) }, shade(color, .82f)))
+    for ((index, segment) in crossSection.zipWithNext().withIndex()) {
+        val (left, right) = segment
+        add(CampusFace(listOf(left, left.copy(z=z-.58f), right.copy(z=z-.58f), right),
+            shade(color, if (index % 2 == 0) 1f else .93f), CampusMaterial.ROOF))
+    }
+}
+
 /** District-specific architectural meshes, shared by campus, picking and inspection previews. */
 private fun facilityMesh(f: CampusFacility, level: CraftCapability): List<CampusFace> = buildList {
     val x=f.x; val z=f.z; val h=facilityHeight(level)
@@ -246,7 +260,7 @@ private fun facilityMesh(f: CampusFacility, level: CraftCapability): List<Campus
     part(0f,0f,1.10f,1.08f,.09f,h,base,CampusMaterial.WALL)
     when(f.district) {
         EmpireCampusBuilding.SOUNDSTAGE -> {
-            addAll(gabledRoof(x,z,h,shade(base,.76f)))
+            addAll(soundstageRoof(x,z,h,shade(base,.76f)))
             part(0f,.558f,.74f,.026f,.10f,h*.77f,dark)
             for(i in 1..5) part(0f,.57f,.71f,.012f,.10f+i*(h*.60f/6),.115f+i*(h*.60f/6),Color(0xFF9AA4AA))
             column(-.47f);column(.47f)
@@ -1235,6 +1249,9 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     }.toMap() }
     var yaw by remember { mutableFloatStateOf(CAMPUS_DEFAULT_YAW) }
     var zoom by remember { mutableFloatStateOf(1f) }
+    var animateCamera by remember { mutableStateOf(false) }
+    val cameraYaw by animateFloatAsState(yaw, if (animateCamera) tween(220) else snap(), label="Campus orbit")
+    val cameraZoom by animateFloatAsState(zoom, if (animateCamera) tween(180) else snap(), label="Campus zoom")
     var panX by remember { mutableFloatStateOf(0f) }
     var panY by remember { mutableFloatStateOf(0f) }
     var panMode by remember { mutableStateOf(false) }
@@ -1273,14 +1290,15 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
         }
     }
     val mapContent: @Composable (Modifier) -> Unit = { mapModifier ->
-        val viewZoom=zoom*(if(expanded) 1.30f else 1f)
+        val viewZoom=cameraZoom*(if(expanded) 1.30f else 1f)
         BoxWithConstraints(mapModifier.clip(shape).border(2.dp, gold, shape)
             .background(Brush.verticalGradient(listOf(lighting.skyTop,lighting.skyBottom)))) {
-            val camera = CampusCamera(maxWidth.value,maxHeight.value,yaw,viewZoom,panX,panY)
+            val camera = CampusCamera(maxWidth.value,maxHeight.value,cameraYaw,viewZoom,panX,panY)
             Canvas(Modifier.matchParentSize()
                 .testTag("campus-3d-map")
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, pinch, rotation ->
+                        animateCamera=false
                         if(panMode) {
                             panX = (panX+pan.x/size.width.coerceAtLeast(1)).coerceIn(-1f,1f)
                             panY = (panY+pan.y/size.height.coerceAtLeast(1)).coerceIn(-1f,1f)
@@ -1288,17 +1306,17 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                         zoom = (zoom * pinch).coerceIn(.7f,3.5f)
                     }
                 }
-                .pointerInput(facilities, yaw, viewZoom, panX, panY, assets, layout, placementSelection) {
+                .pointerInput(facilities, cameraYaw, viewZoom, panX, panY, assets, layout, placementSelection) {
                     detectTapGestures { touch ->
                         if (facilities) {
-                            val pixels = CampusCamera(size.width.toFloat(),size.height.toFloat(),yaw,viewZoom,panX,panY)
+                            val pixels = CampusCamera(size.width.toFloat(),size.height.toFloat(),cameraYaw,viewZoom,panX,panY)
                             val hit=pixels.pickFacility(touch,assets,layout)
                             if(hit!=null){ if(placementSelection==null) expanded=false; currentOnCraft(hit) }
                             else if(placementSelection!=null) currentGroundTap?.invoke(pixels.groundAt(touch))
                         }
                     }
                 }) {
-                val pixels=CampusCamera(size.width,size.height,yaw,viewZoom,panX,panY)
+                val pixels=CampusCamera(size.width,size.height,cameraYaw,viewZoom,panX,panY)
                 renderCampus(pixels,assets,activeCrafts,crewFrame.value,materials,ownedMeshes,layout,lighting,shadows,quality)
                 if(facilities && viewZoom>=1.5f) drawFacilityLabels(pixels,assets,layout)
                 layout.firstOrNull { it.craft==placementSelection }?.let { f ->
@@ -1334,11 +1352,11 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                 .semantics { contentDescription="$built of ${layout.size} facilities built" },
             color=gold,trackColor=Color(0xFF33465A))
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick={yaw -= PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-left"),contentPadding=PaddingValues(4.dp)){Text("↶",fontSize=22.sp)}
-            TextButton(onClick={yaw += PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-right"),contentPadding=PaddingValues(4.dp)){Text("↷",fontSize=22.sp)}
-            TextButton(onClick={zoom=(zoom-.25f).coerceAtLeast(.7f)},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-zoom-out"),contentPadding=PaddingValues(2.dp)){Text("−",fontSize=22.sp)}
-            TextButton(onClick={zoom=(zoom+.25f).coerceAtMost(3.5f)},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-zoom-in"),contentPadding=PaddingValues(2.dp)){Text("+",fontSize=22.sp)}
-            TextButton(onClick={yaw=CAMPUS_DEFAULT_YAW;zoom=1f;panX=0f;panY=0f;panMode=false},modifier=Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-reset"),contentPadding=PaddingValues(4.dp)){Text("Reset")}
+            TextButton(onClick={animateCamera=true;yaw -= PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-left"),contentPadding=PaddingValues(4.dp)){Text("↶",fontSize=22.sp)}
+            TextButton(onClick={animateCamera=true;yaw += PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-right"),contentPadding=PaddingValues(4.dp)){Text("↷",fontSize=22.sp)}
+            TextButton(onClick={animateCamera=true;zoom=(zoom-.25f).coerceAtLeast(.7f)},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-zoom-out"),contentPadding=PaddingValues(2.dp)){Text("−",fontSize=22.sp)}
+            TextButton(onClick={animateCamera=true;zoom=(zoom+.25f).coerceAtMost(3.5f)},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-zoom-in"),contentPadding=PaddingValues(2.dp)){Text("+",fontSize=22.sp)}
+            TextButton(onClick={animateCamera=true;yaw=CAMPUS_DEFAULT_YAW;zoom=1f;panX=0f;panY=0f;panMode=false},modifier=Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-reset"),contentPadding=PaddingValues(4.dp)){Text("Reset")}
             TextButton(onClick={facilities=!facilities},enabled=placementSelection==null,modifier=Modifier.weight(1.65f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-toggle-facilities"),contentPadding=PaddingValues(4.dp)){
                 Text(if(facilities) "Districts" else "Facilities")
             }
