@@ -9,6 +9,11 @@ on:
   pull_request:
     branches: [cinema-empire]
   workflow_dispatch:
+    inputs:
+      prototype_only:
+        description: Run only the Filament studio scenario and capture its diagnostics
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -37,7 +42,11 @@ jobs:
           script: >-
             adb shell am start -W -a android.settings.SETTINGS || true;
             adb shell am force-stop com.google.android.apps.nexuslauncher || true;
-            bash gradlew :app:connectedDebugAndroidTest --stacktrace;
+            if [ "${{ inputs.prototype_only || false }}" = "true" ]; then
+              timeout 600 bash gradlew :app:connectedDebugAndroidTest --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.khemanthkota.tollywoodtycoon.empire.EmpireStudioPrototypeTest;
+            else
+              timeout 1400 bash gradlew :app:connectedDebugAndroidTest --stacktrace;
+            fi;
             result=$?;
             mkdir -p app/build/empire-screenshots;
             adb pull /data/local/tmp/empire-screenshots app/build/ || true;
