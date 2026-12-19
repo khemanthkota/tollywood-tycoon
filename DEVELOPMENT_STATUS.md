@@ -1,3 +1,9 @@
+## Closed testing 1.2.2 | Cine Credits and interactive campus
+
+- Integrated the tested Cine Credits commit `97159f8`. Six auction, save-format and LAN web regression tests passed locally. The mobile Auction browser workflow also passed.
+- Campus stages `62d026b`, `98b88c8` and `cfb46c5` add persistent Economy, Balanced and High graphics settings, road crossings, landscaping, curved soundstage roofs, eased camera buttons and visual progress indicators. The campus uses the approved `film_city_campus.webp` as its visual reference. Photorealistic models, rigged characters and physical Android performance measurements remain open.
+- The display uses existing facility ownership and production progress. Graphics preferences use separate storage from career and sandbox data. The Android device suite covers full-screen selection, graphics preferences, orbit and zoom, and captures campus and editing-room screenshots.
+
 ## 2026-12-18 | Cine Credits
 
 - Android, auction, multiplayer and TV now show fictional Cine Credits. Each lakh displays as 1K CC and each crore as 100K CC. Auction fields accept K CC and convert back to the original crore values. Daily ticket averages use CC.
