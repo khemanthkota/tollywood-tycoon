@@ -902,7 +902,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     FilmCraft.entries.filter { pending != null && it.stage.ordinal == save.stage &&
                         save.crafts[it] == CraftInvestment.IN_HOUSE }.toSet(),
                     deadlineReducedMotion, onClose = { showStudioPrototype = false },
-                    onManage = { craft -> showStudioPrototype = false; openCampusCraft(craft) })
+                    onManage = { craft -> showStudioPrototype = false; openCampusCraft(craft) },
+                    onProduction = { showStudioPrototype = false; tab = "Produce" })
             }
             FilledTonalButton(onClick = { showStudioPrototype = true },
                 modifier = Modifier.fillMaxWidth().testTag("studio3d-open")) {

@@ -2,6 +2,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -13,8 +14,10 @@ class EmpireStudioPrototypeTest {
         var managed: FilmCraft? = null
         val assets = CraftAssets(levels = mapOf(
             FilmCraft.EDITING to mapOf(CraftAssetKind.FACILITY to CraftCapability.PROFESSIONAL)))
+        var openedProduction = false
         compose.setContent {
-            EmpireStudioPrototype(assets, setOf(FilmCraft.EDITING), false, {}, { managed = it })
+            EmpireStudioPrototype(assets, setOf(FilmCraft.EDITING), false, {},
+                { managed = it }, { openedProduction = true })
         }
         awaitScene()
         capture("studio3d-backlot")
@@ -31,6 +34,8 @@ class EmpireStudioPrototypeTest {
         awaitScene()
         compose.onNodeWithText("In use · Professional facility").assertIsDisplayed()
         capture("studio3d-editing")
+        compose.onNodeWithText("Open current production").performClick()
+        compose.runOnIdle { assertEquals(true, openedProduction) }
         compose.onNodeWithTag("studio3d-manage").performClick()
         compose.runOnIdle { assertEquals(FilmCraft.EDITING, managed) }
     }
@@ -45,5 +50,24 @@ class EmpireStudioPrototypeTest {
         // Allow a full three-second frame sample after assets have loaded.
         Thread.sleep(3700)
         saveGameplayScreenshot(name)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val automation = instrumentation.uiAutomation
+        fun shell(command: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand(command)).bufferedReader().use { it.readText() }
+        val packageName = instrumentation.targetContext.packageName
+        val layer = shell("dumpsys SurfaceFlinger --list").lineSequence()
+            .firstOrNull { "SurfaceView[$packageName" in it && "BLAST" in it && '\'' !in it }
+        val times = layer?.let {
+            shell("dumpsys SurfaceFlinger --latency '$it'").lineSequence().drop(1).mapNotNull { row ->
+                row.trim().split(Regex("\\s+")).getOrNull(1)?.toLongOrNull()
+                    ?.takeIf { time -> time > 0 && time < Long.MAX_VALUE }
+            }.distinct().sorted().toList()
+        }.orEmpty()
+        val presented = if (times.size > 1 && times.last() > times.first()) {
+            (times.size - 1) * 1e9 / (times.last() - times.first())
+        } else null
+        val pss = shell("dumpsys meminfo $packageName").lineSequence()
+            .firstOrNull { "TOTAL PSS:" in it }?.trim()
+        android.util.Log.i("EmpireStudio3D", "$name SurfaceFlingerPresentedHz=$presented $pss")
     }
 }

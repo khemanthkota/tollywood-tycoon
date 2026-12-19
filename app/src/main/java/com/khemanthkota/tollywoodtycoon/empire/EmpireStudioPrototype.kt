@@ -46,7 +46,8 @@ internal fun EmpireStudioPrototype(
     activeCrafts: Set<FilmCraft>,
     reduceMotion: Boolean,
     onClose: () -> Unit,
-    onManage: (FilmCraft) -> Unit
+    onManage: (FilmCraft) -> Unit,
+    onProduction: (() -> Unit)? = null
 ) {
     var scene by remember { mutableStateOf(StudioScene.Backlot) }
     val context = LocalContext.current
@@ -56,6 +57,7 @@ internal fun EmpireStudioPrototype(
     var cameraStep by remember { mutableIntStateOf(0) }
     var failed by remember(scene, reset) { mutableStateOf(false) }
     var ready by remember(scene, reset) { mutableStateOf(false) }
+    var selection by remember(scene) { mutableStateOf<String?>(null) }
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false,
         decorFitsSystemWindows = false)) {
@@ -84,6 +86,7 @@ internal fun EmpireStudioPrototype(
                             surface.onReady = { ready = true }
                             surface.onFailure = { failed = true }
                             surface.onBuilding = { scene = it; cameraStep = 0 }
+                            surface.onDetail = { selection = it }
                         })
                 }
                 if (!ready || failed) {
@@ -134,6 +137,7 @@ internal fun EmpireStudioPrototype(
                                 craft in activeCrafts -> "In use · ${level.label} facility"
                                 else -> "Owned · ${level.label} facility"
                             }, modifier = Modifier.testTag("studio3d-ownership"))
+                            selection?.let { Text(it, modifier = Modifier.testTag("studio3d-detail")) }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilledTonalButton(onClick = { scene = StudioScene.Backlot; cameraStep = 0 },
                                     modifier = Modifier.weight(1f)) { Text("Backlot") }
@@ -142,6 +146,9 @@ internal fun EmpireStudioPrototype(
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
                                     Text(if (level == null) "View facility options" else "Manage facility")
                                 }
+                            }
+                            if (craft in activeCrafts && onProduction != null) {
+                                TextButton(onClick = onProduction) { Text("Open current production") }
                             }
                         }
                         FilterChip(selected = shadows, onClick = {
@@ -160,6 +167,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     var onReady: () -> Unit = {}
     var onFailure: () -> Unit = {}
     var onBuilding: (StudioScene) -> Unit = {}
+    var onDetail: (String) -> Unit = {}
     var motion = true
     var shadows = true
     private val handler = Handler(Looper.getMainLooper())
@@ -176,11 +184,28 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
         override fun onDown(event: MotionEvent) = true
         override fun onSingleTapUp(event: MotionEvent): Boolean {
             val current = viewer ?: return false
-            if (scene != StudioScene.Backlot || !ready) return false
+            if (!ready) return false
             current.view.pick(event.x.toInt(), height - 1 - event.y.toInt(), handler) { hit ->
                 if (viewer !== current) return@pick
                 val name = current.asset?.getName(hit.renderable).orEmpty()
-                campusBuildingForNode(name)?.let(onBuilding)
+                when (scene) {
+                    StudioScene.Backlot -> campusBuildingForNode(name)?.let(onBuilding)
+                    StudioScene.Soundstage -> when {
+                        name.startsWith("Camera") || name.startsWith("Tripod") || name.startsWith("Matte") ->
+                            onDetail("Camera station · records the scene.")
+                        name.startsWith("Softbox") || name.startsWith("Overhead") ->
+                            onDetail("Lighting rig · controls how the set looks.")
+                        else -> Unit
+                    }
+                    StudioScene.Editing -> when {
+                        name.startsWith("Monitor") || name.startsWith("Screen") || name.startsWith("Edit timeline") ||
+                            name.startsWith("Grading monitor") || name.startsWith("Control") || name.startsWith("Console") ->
+                            onDetail("Edit desk · cuts the scenes together and adjusts color.")
+                        name.startsWith("Media rack") || name.startsWith("Rack indicator") ->
+                            onDetail("Media storage · keeps footage and backups.")
+                        else -> Unit
+                    }
+                }
             }
             return true
         }
@@ -260,11 +285,11 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             }
             current.view.setShadowingEnabled(shadows)
             current.animator?.let { animator ->
-                if (animator.animationCount > 0) {
-                    val duration = animator.getAnimationDuration(0)
-                    val seconds = (frameTimeNanos - started) / 1_000_000_000f
-                    animator.applyAnimation(0, if (motion && duration > 0) seconds % duration else 0f)
-                    animator.updateBoneMatrices()
+                val seconds = if (motion) (frameTimeNanos - started) / 1_000_000_000f else 0f
+                // Each bundled clip targets a different crew member.
+                repeat(animator.animationCount) { clip ->
+                    val duration = animator.getAnimationDuration(clip)
+                    animator.applyAnimation(clip, if (duration > 0) seconds % duration else 0f)
                 }
             }
             current.render(frameTimeNanos)
