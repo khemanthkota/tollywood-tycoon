@@ -61,6 +61,8 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun discoverTvs(): String = try {
             val devices = TvDiscovery.scan()
             discoveredAddresses = (0 until devices.length()).map { devices.getJSONObject(it).getString("address") }.toSet()
+            val castDevices = runCatching { CastDiscovery.scan(this@MainActivity) }.getOrElse { org.json.JSONArray() }
+            for (i in 0 until castDevices.length()) devices.put(castDevices.getJSONObject(i))
             JSONObject().put("devices", devices).toString()
         } catch (e: Exception) {
             JSONObject().put("devices", org.json.JSONArray()).put("error", "TV discovery unavailable").toString()
