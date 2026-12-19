@@ -3,6 +3,8 @@
 - Integrated the tested Cine Credits commit `97159f8`. Six auction, save-format and LAN web regression tests passed locally. The mobile Auction browser workflow also passed.
 - Campus stages `62d026b`, `98b88c8` and `cfb46c5` add persistent Economy, Balanced and High graphics settings, road crossings, landscaping, curved soundstage roofs, eased camera buttons and visual progress indicators. The campus uses the approved `film_city_campus.webp` as its visual reference. Photorealistic models, rigged characters and physical Android performance measurements remain open.
 - The display uses existing facility ownership and production progress. Graphics preferences use separate storage from career and sandbox data. The Android device suite covers full-screen selection, graphics preferences, orbit and zoom, and captures campus and editing-room screenshots.
+- Cine Credits passed Android build and JVM checks (run `50417753725`) and 54 API 35 emulator tests (run `50417753762`). The standalone LAN server test passed locally.
+- Campus source `345c0f5` passed Android build and JVM checks (run `50418586794`) and all 55 API 35 emulator tests (run `50418586855`). Device artifact `17280757248` includes actual gameplay captures of the campus, editing interior, live production planning and premiere.
 
 ## 2026-12-18 | Cine Credits
 
