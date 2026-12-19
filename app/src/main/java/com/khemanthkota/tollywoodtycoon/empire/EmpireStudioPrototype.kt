@@ -96,7 +96,8 @@ internal fun EmpireStudioPrototype(
                         color = MaterialTheme.colorScheme.onSurface)
                 }
                 Surface(Modifier.align(Alignment.TopCenter).padding(12.dp).widthIn(max = 580.dp).fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B)) {
+                    shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B),
+                    contentColor = MaterialTheme.colorScheme.onSurface) {
                     Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(scene.title, Modifier.weight(1f).padding(vertical = 10.dp),
                             style = MaterialTheme.typography.titleLarge)
@@ -107,7 +108,8 @@ internal fun EmpireStudioPrototype(
                     // A visible ready marker lets the Android test wait for loaded assets rather than sleep.
                     Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-ready").size(1.dp))
                     Surface(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
-                        shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B)) {
+                        shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B),
+                        contentColor = MaterialTheme.colorScheme.onSurface) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             TextButton(onClick = { cameraStep = (cameraStep + 1).coerceAtMost(4) }) { Text("Zoom +") }
                             TextButton(onClick = { cameraStep = (cameraStep - 1).coerceAtLeast(-4) }) { Text("Zoom −") }
@@ -116,7 +118,8 @@ internal fun EmpireStudioPrototype(
                     }
                 }
                 Surface(Modifier.align(Alignment.BottomCenter).padding(12.dp).widthIn(max = 580.dp).fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B)) {
+                    shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B),
+                    contentColor = MaterialTheme.colorScheme.onSurface) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val craft = scene.craft
                         if (craft == null) {
