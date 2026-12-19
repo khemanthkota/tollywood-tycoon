@@ -905,10 +905,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     onManage = { craft -> showStudioPrototype = false; openCampusCraft(craft) },
                     onProduction = { showStudioPrototype = false; tab = "Produce" })
             }
-            FilledTonalButton(onClick = { showStudioPrototype = true },
-                modifier = Modifier.fillMaxWidth().testTag("studio3d-open")) {
-                Text("Explore 3D studio · Preview")
-            }
             EmpireFilmCityCampus(save.studioIdentity.name, "Tap a district", onBuilding = ::openCampusBuilding,
                 assets = save.craftAssets,
                 activeCrafts = if (pending == null) emptySet() else FilmCraft.entries.filter {
@@ -923,6 +919,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 EmpireCueIcon(EmpireCinematicCue.GREENLIGHT, EmpireCinematicCue.GREENLIGHT.color, Modifier.size(24.dp))
                 Text(if (pending == null && save.slots.movies.isEmpty()) "Plan new movie" else "Start / resume production",
                     modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            FilledTonalButton(onClick = { showStudioPrototype = true },
+                modifier = Modifier.fillMaxWidth().testTag("studio3d-open")) {
+                Text("Explore 3D studio · Preview")
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = ::openCraftStaff, contentPadding = PaddingValues(horizontal = 8.dp)) { Text("All crafts & assets") }
