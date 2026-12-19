@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -75,14 +80,15 @@ internal fun StoryMarketplaceDialog(
                     FilterChip(selected = view == StoryMarketView.LIVE, onClick = { view = StoryMarketView.LIVE },
                         label = { Text("Available (${live.size})") })
                     FilterChip(selected = view == StoryMarketView.CATALOGUE, onClick = { view = StoryMarketView.CATALOGUE },
-                        label = { Text("All stories") })
+                        label = { Text("All (${StoryScript.entries.size})") })
                     FilterChip(selected = view == StoryMarketView.OWNED, onClick = { view = StoryMarketView.OWNED },
                         label = { Text("Owned (${library.owned.size})") })
                 }
                 if (view != StoryMarketView.OWNED) {
-                    Text("Two stories per genre change on ${empireCalendarDate(StoryMarketplace.nextRotation(day))}.",
+                    Text("Market refresh: ${empireCalendarDate(StoryMarketplace.nextRotation(day))}.",
                         style = MaterialTheme.typography.bodySmall)
                 }
+                Text("${scripts.size} matching stories · ${live.size} currently offered", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it.take(80) },
@@ -111,18 +117,23 @@ internal fun StoryMarketplaceDialog(
                 if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
                 LazyColumn(Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(scripts, key = { it.name }) { script ->
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        var expanded by remember(script) { mutableStateOf(false) }
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(script.title, style = MaterialTheme.typography.titleSmall)
                             Text("${performanceLabel(script.genre.name)} · ${script.scope.label} production",
                                 style = MaterialTheme.typography.labelMedium)
                             Text("Written by ${script.writer}", style = MaterialTheme.typography.labelMedium)
-                            Text(script.premise)
+                            Text(script.premise, maxLines = if (expanded) Int.MAX_VALUE else 2)
+                            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Less detail" else "Story details") }
+                            if (expanded) {
                             script.detail?.let { Text(it.brief, style = MaterialTheme.typography.bodySmall) }
                             difficulty.planningRating(script.scriptQuality)?.let {
                                 Text("Script · $it", style = MaterialTheme.typography.bodySmall)
                             }
                             Text("Lead role · ${script.lead}", style = MaterialTheme.typography.bodySmall)
                             script.coLead?.let { Text("Co-lead · $it", style = MaterialTheme.typography.bodySmall) }
+                            }
                             if (script in library.owned) {
                                 Text("Rights owned")
                                 adaptations[script]?.let { count -> Text("Released adaptations · $count") }
@@ -135,7 +146,7 @@ internal fun StoryMarketplaceDialog(
                                     }
                                 }
                             } else if (script in live) {
-                                OutlinedButton(enabled = spendableCash >= rightsPrice(script), onClick = { onBuy(script) }) {
+                                Button(enabled = spendableCash >= rightsPrice(script), onClick = { onBuy(script) }, elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)) {
                                     Text("Buy rights · ${CineCredits.lakh(rightsPrice(script))}")
                                 }
                                 if (spendableCash < rightsPrice(script)) {
@@ -148,7 +159,7 @@ internal fun StoryMarketplaceDialog(
                                     ?: "Unavailable for purchase · Rights ${CineCredits.lakh(rightsPrice(script))}",
                                     style = MaterialTheme.typography.bodySmall)
                             }
-                            HorizontalDivider()
+                        }
                         }
                     }
                 }

@@ -66,6 +66,6 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
     Box(Modifier.matchParentSize().background(
         if (hero) Brush.verticalGradient(listOf(
             lighting.copy(alpha = .10f), lighting.copy(alpha = .15f), Color(0xE3101522)
-        )) else Brush.horizontalGradient(listOf(lighting.copy(alpha = .94f), lighting.copy(alpha = .64f), Color(0xB3101522)))
+        )) else Brush.horizontalGradient(listOf(lighting.copy(alpha = .94f), lighting.copy(alpha = .88f), Color(0xE6101522)))
     ))
 }

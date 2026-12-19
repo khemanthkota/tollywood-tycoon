@@ -1617,7 +1617,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             planningTiles.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { (label, summary, ready) ->
-                        OutlinedButton(
+                        Button(
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp, pressedElevation = 1.dp),
                             onClick = {
                                 if (label == "Film crew" && save.requiresOwnedCrew && hasStory) openDraftSourcing()
                                 else planningSection = label
@@ -1642,13 +1645,14 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 FilterChip(selected = originalSelected, onClick = {
                     originalSelected = true
                     selectedScript = null
-                }, label = { Text("Original story") })
+                }, label = { Text("Write your own premise") })
                 (listOfNotNull(script) + ownedScripts.filterNot { it == script }.take(4)).forEach { owned ->
                     FilterChip(selected = owned == script, onClick = { chooseScript(owned) },
                         enabled = save.activeAdaptation(owned) == null, label = { Text(owned.title) })
                 }
             }
             if (originalSelected) {
+                Text("Enter your own movie idea. No story rights purchase is needed. This option does not hire a writer or develop a separate script.", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(originalPremise, { originalPremise = it.take(240) },
                     modifier = Modifier.fillMaxWidth(), label = { Text("Story premise") }, maxLines = 3)
             }
@@ -1656,7 +1660,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Text(it.premise)
                 c.difficulty.planningRating(it.scriptQuality)?.let { rating -> Text("Script · $rating") }
             }
-            OutlinedButton(onClick = { showScripts = true }) { Text("Browse story rights") }
+            Button(onClick = { showScripts = true }, elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)) { Text("Buy existing script") }
             Text("Genre · ${empireCalendarDate(estimateDay)} forecast", style = MaterialTheme.typography.titleSmall)
             val genreSignals = MarketIntelligence.genreSignals(save.gameDay, estimateDay, c.rivals)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
