@@ -1,0 +1,33 @@
+name: Attach existing Filament QA APK
+on:
+  push:
+    branches: [qa/filament-apk-prerelease]
+    paths: [.github/workflows/filament-existing-apk-prerelease.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '17314603254'
+          path: existing
+          run-id: '50500023435'
+          github-token: ${{ github.token }}
+      - name: Verify and attach APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=filament-qa-f904bf09f6c4
+          name=Cinema-Empire-Filament-QA-f904bf09f6c4.apk
+          apk=$(find existing -name "$name" -type f)
+          test -f "$apk"
+          echo "f4ee2498db603780112086363414aaf115c7bf09ebaf325c6ad401051bed31cf  $apk" | sha256sum --check
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "$apk" -R "$GITHUB_REPOSITORY" --target f904bf09f6c48af8d9695af5bc10db0d90d782b0 --prerelease --title 'Cinema Empire Filament QA' --notes 'Existing Android APK for physical-device testing. Uses the separate com.cinematycoonbid.game.filamentqa package and save directory.'
+          fi
