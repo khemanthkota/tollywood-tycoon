@@ -52,6 +52,11 @@ class MainActivity : ComponentActivity() {
             if(ip.isBlank()) "ERROR: Connect the host to Wi-Fi or a hotspot first" else ip
         } catch (e: Exception) { "ERROR: " + (e.message ?: "Cannot start local server") }
         @JavascriptInterface fun address(): String = localParty?.address() ?: ""
+        @JavascriptInterface fun discoverTvs(): String = try {
+            JSONObject().put("devices", TvDiscovery.scan()).toString()
+        } catch (e: Exception) {
+            JSONObject().put("devices", org.json.JSONArray()).put("error", "TV discovery unavailable").toString()
+        }
         @JavascriptInterface fun qr(url: String): String = try {
             val matrix = com.google.zxing.MultiFormatWriter().encode(url.take(1024), com.google.zxing.BarcodeFormat.QR_CODE, 300, 300)
             val bmp = createBitmap(matrix.width, matrix.height)
