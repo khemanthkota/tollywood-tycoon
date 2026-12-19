@@ -1581,10 +1581,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 if (save.requiresOwnedCrew) missingCrew.size else 0, FilmCraft.entries.size, estimate.total > baseBudget)
             val scope = rememberCoroutineScope()
             val titleFocus = remember { FocusRequester() }
-            val storyAnchor = remember { BringIntoViewRequester() }
-            val castAnchor = remember { BringIntoViewRequester() }
-            val directorAnchor = remember { BringIntoViewRequester() }
-            val budgetAnchor = remember { BringIntoViewRequester() }
+            var planningSection by rememberSaveable { mutableStateOf<String?>(null) }
             val startAnchor = remember { BringIntoViewRequester() }
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1594,28 +1591,53 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     guidancePrefs.edit { putBoolean(slot, guidedMode) }
                 }, label = { Text("Guided") })
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Story" to storyAnchor, "Cast" to castAnchor, "Director" to directorAnchor, "Budget" to budgetAnchor, "Start" to startAnchor).forEach { (label, anchor) ->
-                    OutlinedButton(onClick = { scope.launch { anchor.bringIntoView() } }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text(label) }
-                }
-            }
             if (guidedMode) EmpireGuidanceCard(guide) {
                 when (guide.next) {
                     DraftStep.TITLE -> titleFocus.requestFocus()
-                    DraftStep.STORY -> showScripts = true
+                    DraftStep.STORY -> planningSection = "Story"
                     DraftStep.LEADS -> {
-                        searchedRole = if (cast !in castRoster || castConflicts.any { it.first == cast }) LeadRole.ACTOR else LeadRole.ACTRESS
-                        searchCast = true
+                        planningSection = "Cast"
                     }
-                    DraftStep.DIRECTOR -> searchDirectors = true
-                    DraftStep.BUDGET -> scope.launch { budgetAnchor.bringIntoView() }
+                    DraftStep.DIRECTOR -> planningSection = "Director"
+                    DraftStep.BUDGET -> planningSection = "Budget"
                     DraftStep.CREW -> openDraftSourcing()
                     DraftStep.START -> scope.launch { startAnchor.bringIntoView() }
                 }
             }
             OutlinedTextField(title, { title = it }, label = { Text("Movie title") }, singleLine = true,
                 modifier = Modifier.fillMaxWidth().focusRequester(titleFocus))
-            Text("Story · required", modifier = Modifier.bringIntoViewRequester(storyAnchor), style = MaterialTheme.typography.titleMedium)
+            val planningTiles = listOf(
+                Triple("Story", script?.title ?: if (hasStory) "Original story" else "Choose story", hasStory),
+                Triple("Cast", "${cast.displayName} / ${leadActress.displayName}", leadsAvailable),
+                Triple("Director", director.displayName, directorAvailable),
+                Triple("Budget", CineCredits.lakh(baseBudget), baseBudget >= draft.minimumCost && financingRoom >= 0),
+                Triple("Film crew", if (save.requiresOwnedCrew) "${sourcing.assignments.size}/${FilmCraft.entries.size} assigned" else "Included", !save.requiresOwnedCrew || missingCrew.isEmpty()),
+                Triple("Release forecast", empireCalendarDate(estimateDay), hasStory)
+            )
+            planningTiles.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { (label, summary, ready) ->
+                        OutlinedButton(
+                            onClick = {
+                                if (label == "Film crew" && save.requiresOwnedCrew && hasStory) openDraftSourcing()
+                                else planningSection = label
+                            },
+                            modifier = Modifier.weight(1f).heightIn(min = 76.dp).testTag("planning-tile-$label"),
+                            contentPadding = PaddingValues(10.dp)
+                        ) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Text(label, style = MaterialTheme.typography.titleSmall)
+                                Text(summary, maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                                Text(if (ready) "Ready" else "Review", color = if (ready) EmpireMint else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            }
+            Text("Estimated cost · ${CineCredits.lakh(estimate.total)}", style = MaterialTheme.typography.titleSmall)
+            if (planningSection == "Story") EmpirePlanningWindow("Story and genre", { planningSection = null }) {
+            Text("Story · required", style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(selected = originalSelected, onClick = {
                     originalSelected = true
@@ -1686,8 +1708,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     ProductionScale.values().forEach { s -> FilterChip(scale == s,{ scale = s },{ Text(s.name) }) }
                 }
             }
+            }
             val leadQuoteFor: (Talent) -> Int = { save.marketCost(save.leadRemuneration(it).total,save.gameDay) }
-            Text("Lead actor", modifier = Modifier.bringIntoViewRequester(castAnchor), style = MaterialTheme.typography.titleMedium)
+            if (planningSection == "Cast") EmpirePlanningWindow("Cast", { planningSection = null }) {
+            Text("Lead actor", style = MaterialTheme.typography.titleMedium)
             EmpireCastingCards(castRoster.filter { it.role == LeadRole.ACTOR }, cast, Talent::profile, ::selectLead,
                 Modifier.testTag("lead-cast-roster"), save.slots::bookedProduction, save.gameDay, leadQuoteFor) { selectedCelebrity = it }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1743,7 +1767,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     ) else Text("Screen test and rehearsal booked in the estimate.")
                 }
             }
-            Text("Director", modifier = Modifier.bringIntoViewRequester(directorAnchor), style = MaterialTheme.typography.titleMedium)
+            }
+            if (planningSection == "Director") EmpirePlanningWindow("Director", { planningSection = null }) {
+            Text("Director", style = MaterialTheme.typography.titleMedium)
             EmpireCastingCards(directorRoster, director, Director::profile, { director = it },
                 booking = save.slots::bookedProduction, gameDay = save.gameDay,
                 quoteFor = creativeControl::directorFee) { selectedCelebrity = it }
@@ -1769,14 +1795,15 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 )
             }
             DirectorCreativeControlPicker(creativeControl, director, genre, c.difficulty) { creativeControl = it }
+            }
             castConflicts.forEach { (actor, booking) -> Text("${actor.displayName} is assigned to ${booking.production.plan.title}.") }
             directorConflict?.let { Text("${director.displayName} is assigned to ${it.production.plan.title}.") }
+            if (planningSection == "Budget") EmpirePlanningWindow("Budget", { planningSection = null }) {
             EmpireBudgetPlanner(estimate, draft, financingRoom, releaseCrewCost(sourcing.assignments, sourcing.fees),
                 onBudget = { budget = it }, draftBudget = budget,
                 completeQuote = !save.requiresOwnedCrew || missingCrew.isEmpty(),
                 onOptimize = if (save.requiresOwnedCrew && hasStory) ::openDraftSourcing else null,
                 onAdoptEstimate = if (estimate.total <= Int.MAX_VALUE) { { budget = estimate.total.toString() } } else null,
-                modifier = Modifier.bringIntoViewRequester(budgetAnchor),
                 forecast = if (hasStory && (missingCrew.isEmpty() || !save.requiresOwnedCrew)) {
                     remember(save, draft, script, sourcing, estimateDay) {
                         save.previewTheatricalRevenue(
@@ -1784,11 +1811,15 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     }
                 } else null,
             )
+            }
+            if (planningSection == "Film crew") EmpirePlanningWindow("Film crew", { planningSection = null }) {
+                Text(if (!save.requiresOwnedCrew) "Crew is included in this career mode." else "Choose a story before planning the crew.")
+            }
+            if (planningSection == "Release forecast") EmpirePlanningWindow("Release forecast", { planningSection = null }) {
+                Text("Estimated premiere: ${empireCalendarDate(estimateDay)}")
+                Text("The release date is booked during production. This forecast may change with delays.")
+            }
             if (save.requiresOwnedCrew) {
-                EmpireGameplayAction("Plan film crew · ${sourcing.assignments.size}/${FilmCraft.entries.size}",
-                    "Compare in-house and outside crews. Fill open jobs or review a lower-cost plan.",
-                    enabled = hasStory, onClick = ::openDraftSourcing)
-                if (!hasStory) Text("Choose a story to price this movie’s crew.")
                 if (showDraftSourcing) {
                     EmpireCraftSourcing(CraftStage.PRE_PRODUCTION, sourcing, sourcingBudget, baseBudget, draftMarket,
                         difficulty = c.difficulty,
@@ -2503,4 +2534,21 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
 }
 }
 }
+}
+
+@Composable
+private fun EmpirePlanningWindow(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxWidth().padding(12.dp).heightIn(max = 680.dp),
+            shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    TextButton(onClick = onClose) { Text("Done") }
+                }
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+            }
+        }
+    }
 }
