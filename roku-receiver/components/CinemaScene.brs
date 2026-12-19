@@ -131,9 +131,15 @@ sub renderSnapshot()
         end for
     end if
     body.text = lines.join(chr(10))
+    body.visible = false
     if s.type = "code_state"
-        body.visible = false
         drawBoard(s)
+    else if s.type = "state"
+        drawAuction(s.state)
+    else if s.type = "trivia_state"
+        drawTrivia(s)
+    else
+        body.visible = true
     end if
 end sub
 
@@ -190,5 +196,65 @@ sub drawBoard(s as Object)
         m.board.appendChild(tile)
         i = i + 1
     end for
+    m.board.visible = true
+end sub
+
+sub panel(x as Integer, y as Integer, w as Integer, h as Integer, value as String, bg as String, ink as String)
+    tile = CreateObject("roSGNode", "Rectangle")
+    tile.translation = [x,y]
+    tile.width = w
+    tile.height = h
+    tile.color = bg
+    label = CreateObject("roSGNode", "Label")
+    label.width = w
+    label.height = h
+    label.horizAlign = "center"
+    label.vertAlign = "center"
+    label.wrap = true
+    label.color = ink
+    label.text = value
+    tile.appendChild(label)
+    m.board.appendChild(tile)
+end sub
+
+sub drawAuction(a as Object)
+    m.board.removeChildrenIndex(m.board.getChildCount(), 0)
+    name = "Waiting for organizer"
+    if a.lot <> invalid then name = a.lot.name
+    panel(60,240,1160,100,name,"0x392A45FF","0xFFD18AFF")
+    bid = "Awaiting first bid"
+    if a.high <> invalid then bid = a.high.name + "  |  " + a.high.amount.toStr() + " CC"
+    panel(60,350,760,100,bid,"0x503A38FF","0xFFD18AFF")
+    clock = "Manual auction"
+    if a.remaining <> invalid then clock = a.remaining.toStr() + " seconds"
+    panel(840,350,380,100,clock,"0x34263EFF","0xFFFFFFFF")
+    i = 0
+    for each p in a.players
+        if i < 12
+            panel(60+(i mod 4)*292,465+int(i/4)*62,280,54,p.name+" | "+p.budget.toStr()+" CC","0x352537FF","0xFFFFFFFF")
+        end if
+        i = i + 1
+    end for
+    m.board.visible = true
+end sub
+
+sub drawTrivia(s as Object)
+    m.board.removeChildrenIndex(m.board.getChildCount(), 0)
+    question = "Waiting for organizer"
+    if s.question <> invalid and s.question <> "" then question = s.question
+    if s.finished then question = "Final results"
+    panel(60,235,1160,110,question,"0x392A45FF","0xFFD18AFF")
+    i = 0
+    for each option in s.options
+        bg = "0x352537FF"
+        if s.revealed and s.correct = i then bg = "0x245B3EFF"
+        if i < 4 then panel(60+(i mod 2)*590,355+int(i/2)*85,570,75,chr(65+i)+". "+option,bg,"0xFFFFFFFF")
+        i = i + 1
+    end for
+    scores = []
+    for each p in s.players
+        scores.push(p.name+" : "+p.score.toStr())
+    end for
+    panel(60,535,1160,120,scores.join("   |   "),"0x252039FF","0xFFD18AFF")
     m.board.visible = true
 end sub
