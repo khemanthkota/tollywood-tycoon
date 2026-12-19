@@ -5,6 +5,9 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Choreographer
+import android.os.Debug
+import android.view.FrameMetrics
+import android.view.Window
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.TextureView
@@ -53,6 +56,7 @@ internal fun EmpireStudioPrototype(
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("empire_graphics", Context.MODE_PRIVATE) }
     var shadows by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_shadows", true)) }
+    var showPerformance by remember { mutableStateOf(false) }
     var reset by remember { mutableIntStateOf(0) }
     var cameraStep by remember { mutableIntStateOf(0) }
     var failed by remember(scene, reset) { mutableStateOf(false) }
@@ -62,6 +66,7 @@ internal fun EmpireStudioPrototype(
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false,
         decorFitsSystemWindows = false)) {
         val view = LocalView.current
+        val dialogWindow = (view.parent as? DialogWindowProvider)?.window
         LaunchedEffect(view) {
             (view.parent as? DialogWindowProvider)?.window?.let { window ->
                 WindowCompat.getInsetsController(window, view).apply {
@@ -89,6 +94,10 @@ internal fun EmpireStudioPrototype(
                             surface.onDetail = { selection = it }
                         })
                 }
+                if (showPerformance && ready && !failed) {
+                    StudioPerformanceOverlay(dialogWindow, Modifier.align(Alignment.TopStart)
+                        .padding(start = 12.dp, top = 70.dp))
+                }
                 if (!ready || failed) {
                     Text(if (failed) "This device couldn't open the 3D scene. Close to return to the campus."
                         else "Loading ${scene.title.lowercase()}…",
@@ -101,6 +110,10 @@ internal fun EmpireStudioPrototype(
                     Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(scene.title, Modifier.weight(1f).padding(vertical = 10.dp),
                             style = MaterialTheme.typography.titleLarge)
+                        TextButton(onClick = { showPerformance = !showPerformance },
+                            modifier = Modifier.testTag("studio3d-performance-toggle")) {
+                            Text(if (showPerformance) "Hide stats" else "Stats")
+                        }
                         TextButton(onClick = onClose, modifier = Modifier.testTag("studio3d-close")) { Text("Close") }
                     }
                 }
@@ -321,4 +334,55 @@ private fun campusBuildingForNode(name: String): StudioScene? = when {
         .any { name.startsWith(it) } -> StudioScene.Soundstage
     listOf("Edit house", "Window mullion", "Edit roof").any { name.startsWith(it) } -> StudioScene.Editing
     else -> null
+}
+
+@Composable
+private fun StudioPerformanceOverlay(window: Window?, modifier: Modifier = Modifier) {
+    var sample by remember(window) { mutableStateOf("Sampling window frames…") }
+    DisposableEffect(window) {
+        val handler = Handler(Looper.getMainLooper())
+        var frames = 0L
+        var reports = 0L
+        var durationNanos = 0L
+        var start = android.os.SystemClock.elapsedRealtimeNanos()
+        val listener = Window.OnFrameMetricsAvailableListener { _, metrics, droppedReports ->
+            if (metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 0L) {
+                val duration = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
+                if (duration > 0) {
+                    frames += 1L + droppedReports
+                    reports++
+                    durationNanos += duration
+                }
+            }
+        }
+        window?.addOnFrameMetricsAvailableListener(listener, handler)
+        val refresh = object : Runnable {
+            override fun run() {
+                val now = android.os.SystemClock.elapsedRealtimeNanos()
+                val memory = Debug.MemoryInfo().also(Debug::getMemoryInfo).totalPss / 1024.0
+                sample = if (reports > 0 && now > start) {
+                    val rate = frames * 1e9 / (now - start)
+                    val meanMs = durationNanos / (reports * 1e6)
+                    "%.1f window frames/s · %.1f ms mean\n%.0f MiB PSS · Presented FPS unavailable"
+                        .format(rate, meanMs, memory)
+                } else {
+                    "%.0f MiB PSS · Waiting for window frames".format(memory)
+                }
+                start = now
+                frames = 0
+                reports = 0
+                durationNanos = 0
+                handler.postDelayed(this, 1500)
+            }
+        }
+        handler.postDelayed(refresh, 1500)
+        onDispose {
+            handler.removeCallbacks(refresh)
+            window?.removeOnFrameMetricsAvailableListener(listener)
+        }
+    }
+    Surface(modifier.testTag("studio3d-performance"), shape = MaterialTheme.shapes.medium,
+        color = Color(0xF5141D2B), contentColor = MaterialTheme.colorScheme.onSurface) {
+        Text(sample, Modifier.padding(8.dp), style = MaterialTheme.typography.labelSmall)
+    }
 }
