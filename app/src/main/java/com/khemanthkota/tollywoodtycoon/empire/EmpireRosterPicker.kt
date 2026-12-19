@@ -17,6 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -65,14 +68,17 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
     var query by remember { mutableStateOf("") }
     var role by remember { mutableStateOf<LeadRole?>(null) }
     val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+    var availableOnly by remember { mutableStateOf(false) }
     if (!visible) return
     val hasPerformers = entries.any { it.profile.talent != null }
     val results = entries.filter { item ->
-        (role == null || item.profile.talent?.role == role) &&
+        (!availableOnly || (item.requiredFilms <= completedFilms && item.bookedTitle == null)) &&
+            (role == null || item.profile.talent?.role == role) &&
             item.profile.name.contains(query.trim(), ignoreCase = true)
     }.sortedWith(compareBy<RosterPickerEntry<T>> { it.requiredFilms > completedFilms || it.bookedTitle != null }
         .thenBy { it.person != recommended })
-    LaunchedEffect(query, role) {
+    LaunchedEffect(query, role, availableOnly) {
         if (results.isNotEmpty()) listState.scrollToItem(0)
     }
 
@@ -96,11 +102,20 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                 if (scoutingLeads > 0) {
                     Text("$scoutingLeads prospects in Market scouting", style = MaterialTheme.typography.bodySmall)
                 }
-                if (results.isEmpty()) Text("No matching names")
+                FilterChip(selected = availableOnly, onClick = { availableOnly = !availableOnly }, label = { Text("Available only") })
+                if (results.isEmpty()) Text("No matching profiles. Try changing filters.")
                 if (results.isNotEmpty()) Text(
                     "${results.size} profiles · Swipe left or right",
                     style = MaterialTheme.typography.labelMedium
                 )
+                if (results.isNotEmpty()) {
+                    val index = listState.firstVisibleItemIndex.coerceIn(0, results.lastIndex)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(enabled = index > 0, onClick = { coroutineScope.launch { listState.animateScrollToItem((index - 1).coerceAtLeast(0)) } }) { Text("Previous") }
+                        Text("${index + 1} / ${results.size}", style = MaterialTheme.typography.labelMedium)
+                        TextButton(enabled = index < results.lastIndex, onClick = { coroutineScope.launch { listState.animateScrollToItem((index + 1).coerceAtMost(results.lastIndex)) } }) { Text("Next") }
+                    }
+                }
                 LazyRow(state = listState, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(results, key = { it.person.name }) { item ->
                         val unlocked = item.requiredFilms <= completedFilms
@@ -139,6 +154,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                                 Button(
                                     onClick = { onSelect(item.person) },
                                     enabled = unlocked && item.bookedTitle == null && !isSelected,
+                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
                                     modifier = Modifier.fillMaxWidth().testTag("roster-select-${item.person.name}")
                                 ) { Text(if (isSelected) "Selected" else if (onProfile == null) "View / Select" else "Select") }
                                 if (onProfile != null) TextButton(
