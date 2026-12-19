@@ -1000,7 +1000,7 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
             stations.forEachIndexed { index,station ->
                 val p=camera.project(station.point)
                 // Clipped markers are still reachable through the station buttons under the scene.
-                if(p.x>=16f && p.x<=maxWidth.value-16f && p.y>=16f && p.y<=maxHeight.value-126f) {
+                if(p.x>=16f && p.x<=maxWidth.value-16f && p.y>=16f && p.y<=maxHeight.value-151f) {
                     val chosen=selectedStation==station
                     Box(Modifier.offset(x=p.x.dp-16.dp,y=p.y.dp-16.dp).size(32.dp)
                         .clip(CircleShape).background(if(chosen) Color(0xFFFFD891) else Color(0xEE23364A))
@@ -1035,6 +1035,15 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp)
                 .clip(RoundedCornerShape(12.dp)).background(Color(0xE51B2838)).padding(4.dp)) {
+                val progress = fraction.coerceIn(0f, 1f)
+                Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically,
+                    horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    LinearProgressIndicator(progress={progress}, modifier=Modifier.weight(1f)
+                        .testTag("live-scene-progress").semantics { contentDescription="Production stage progress" },
+                        color=Color(0xFFFFD891),trackColor=Color(0xFF465971))
+                    Text("${(progress*100).roundToInt()}%",color=Color(0xFFFFD891),
+                        style=MaterialTheme.typography.labelSmall)
+                }
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                     stations.forEachIndexed { index,station ->
                         FilterChip(selected=selectedStation==station,onClick={selectedStation=station},
@@ -1319,6 +1328,11 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
         }
     }
     val controls: @Composable () -> Unit = {
+        val built = layout.count { assets.level(it.craft,CraftAssetKind.FACILITY)!=null }
+        LinearProgressIndicator(progress={if(layout.isEmpty()) 0f else built.toFloat()/layout.size},
+            modifier=Modifier.fillMaxWidth().testTag("campus-construction-progress")
+                .semantics { contentDescription="$built of ${layout.size} facilities built" },
+            color=gold,trackColor=Color(0xFF33465A))
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically) {
             TextButton(onClick={yaw -= PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-left"),contentPadding=PaddingValues(4.dp)){Text("↶",fontSize=22.sp)}
             TextButton(onClick={yaw += PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-right"),contentPadding=PaddingValues(4.dp)){Text("↷",fontSize=22.sp)}

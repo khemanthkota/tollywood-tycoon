@@ -45,6 +45,7 @@ class EmpireSandboxCampusDeviceTest {
             assertTrue(store.save(sandboxFullCampus(CraftCapability.PROFESSIONAL)))
             compose.setContent { MaterialTheme { EmpireSimulationCampus(onBack = {}) } }
             compose.onNodeWithTag("campus-open-fullscreen").performScrollTo().performClick()
+            compose.onNodeWithTag("campus-construction-progress").assertIsDisplayed()
             compose.onNodeWithTag("campus-graphics").performClick()
             compose.onNodeWithTag("campus-quality-LOW").performClick()
             compose.waitForIdle()
