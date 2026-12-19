@@ -6,5 +6,7 @@
     <Label translation="[80,60]" width="1120" height="90" horizAlign="center" text="Cinema Tycoon Bid" font="font:LargeBoldSystemFont" />
     <ButtonGroup id="menu" translation="[360,190]" buttons='["Host IP address","Room code","Change game","Connect"]' />
     <Label id="status" translation="[80,520]" width="1120" height="150" wrap="true" horizAlign="center" />
+  <Label id="gameTitle" translation="[60,150]" width="1160" height="90" horizAlign="center" font="font:LargeBoldSystemFont" visible="false"/>
+    <Label id="gameBody" translation="[80,250]" width="1120" height="420" wrap="true" horizAlign="center" visible="false"/>
   </children>
 </component>
