@@ -78,9 +78,9 @@ internal fun StoryMarketplaceDialog(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = view == StoryMarketView.LIVE, onClick = { view = StoryMarketView.LIVE },
-                        label = { Text("Available (${live.size})") })
+                        label = { Text("For sale (${live.size})") })
                     FilterChip(selected = view == StoryMarketView.CATALOGUE, onClick = { view = StoryMarketView.CATALOGUE },
-                        label = { Text("All (${StoryScript.entries.size})") })
+                        label = { Text("Full library (${StoryScript.entries.size})") })
                     FilterChip(selected = view == StoryMarketView.OWNED, onClick = { view = StoryMarketView.OWNED },
                         label = { Text("Owned (${library.owned.size})") })
                 }
@@ -88,7 +88,13 @@ internal fun StoryMarketplaceDialog(
                     Text("Market refresh: ${empireCalendarDate(StoryMarketplace.nextRotation(day))}.",
                         style = MaterialTheme.typography.bodySmall)
                 }
-                Text("${scripts.size} matching stories · ${live.size} currently offered", style = MaterialTheme.typography.bodySmall)
+                Text("${scripts.size} matching · ${StoryScript.entries.size} total stories", style = MaterialTheme.typography.bodySmall)
+                if (view == StoryMarketView.CATALOGUE) {
+                    Text("Browse every story. Stories not currently for sale show their next offer date.", style = MaterialTheme.typography.bodySmall)
+                }
+                if (genre != null || scope != null || search.isNotBlank() || affordableOnly || order != StoryMarketOrder.PRICE) {
+                    TextButton(onClick = { genre = null; scope = null; search = ""; affordableOnly = false; order = StoryMarketOrder.PRICE }) { Text("Reset filters") }
+                }
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it.take(80) },
@@ -112,7 +118,7 @@ internal fun StoryMarketplaceDialog(
                 }
                 if (scripts.isEmpty()) {
                     Text(if (view == StoryMarketView.OWNED && library.owned.isEmpty()) "Your acquired stories will appear here."
-                        else "No stories match these filters.")
+                        else "No stories match these filters. Reset filters or browse the full library.")
                 }
                 if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
                 LazyColumn(Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
