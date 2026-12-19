@@ -7,7 +7,7 @@ import android.util.Log
 import android.view.Choreographer
 import android.view.GestureDetector
 import android.view.MotionEvent
-import android.view.SurfaceView
+import android.view.TextureView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -62,7 +62,7 @@ internal fun EmpireStudioPrototype(
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false,
         decorFitsSystemWindows = false)) {
         val view = LocalView.current
-        SideEffect {
+        LaunchedEffect(view) {
             (view.parent as? DialogWindowProvider)?.window?.let { window ->
                 WindowCompat.getInsetsController(window, view).apply {
                     systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -165,7 +165,7 @@ internal fun EmpireStudioPrototype(
     }
 }
 
-private class StudioPrototypeSurface(context: Context, private val scene: StudioScene) : SurfaceView(context),
+private class StudioPrototypeSurface(context: Context, private val scene: StudioScene) : TextureView(context),
     Choreographer.FrameCallback {
     var onReady: () -> Unit = {}
     var onFailure: () -> Unit = {}
@@ -279,7 +279,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     override fun doFrame(frameTimeNanos: Long) {
         val current = viewer ?: return
         if (!isAttachedToWindow) return
-        if (isShown && windowVisibility == VISIBLE && holder.surface.isValid) {
+        if (isShown && windowVisibility == VISIBLE && isAvailable) {
             val cpuStart = System.nanoTime()
             if (started == 0L) started = frameTimeNanos
             if (lastAppliedZoom != zoom) {

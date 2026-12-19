@@ -56,7 +56,7 @@ class EmpireStudioPrototypeTest {
             automation.executeShellCommand(command)).bufferedReader().use { it.readText() }
         val packageName = instrumentation.targetContext.packageName
         val layer = shell("dumpsys SurfaceFlinger --list").lineSequence()
-            .firstOrNull { "SurfaceView[$packageName" in it && "BLAST" in it && '\'' !in it }
+            .firstOrNull { packageName in it && "BLAST" in it && '\'' !in it }
         val times = layer?.let {
             shell("dumpsys SurfaceFlinger --latency '$it'").lineSequence().drop(1).mapNotNull { row ->
                 row.trim().split(Regex("\\s+")).getOrNull(1)?.toLongOrNull()
