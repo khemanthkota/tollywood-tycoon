@@ -978,7 +978,7 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
         rememberInfiniteTransition(label="Production activity").animateFloat(0f,1f,
             infiniteRepeatable(tween(2400,easing=LinearEasing)),label="Scene movement")
     } else null
-    val phase=remember(animated,fraction) { derivedStateOf { (((animated?.value ?: fraction)*quality.steps).toInt()/quality.steps).coerceIn(0f,1f) } }
+    val phase=remember(animated,fraction) { derivedStateOf { (((animated?.value ?: fraction)*quality.steps).toInt().toFloat()/quality.steps).coerceIn(0f,1f) } }
     BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF172C46),Color(0xFF3A5363))))) {
         val drag=if(interactive) Modifier.pointerInput(stage) {
             detectTransformGestures { _,pan,pinch,rotation ->
