@@ -1,4 +1,7 @@
 sub init()
+    m.board = CreateObject("roSGNode", "Group")
+    m.board.visible = false
+    m.top.appendChild(m.board)
     m.menu = m.top.findNode("menu")
     m.status = m.top.findNode("status")
     m.host = ""
@@ -76,12 +79,15 @@ sub renderSnapshot()
     if s = invalid then return
     if s.type = "error"
         m.status.text = s.message
+        m.status.visible = true
+        m.status.translation = [80, 650]
         return
     end if
     title = m.top.findNode("gameTitle")
     body = m.top.findNode("gameBody")
     m.menu.visible = false
     m.status.visible = false
+    m.board.visible = false
     title.visible = true
     body.visible = true
     lines = []
@@ -125,6 +131,10 @@ sub renderSnapshot()
         end for
     end if
     body.text = lines.join(chr(10))
+    if s.type = "code_state"
+        body.visible = false
+        drawBoard(s)
+    end if
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
@@ -133,6 +143,8 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         m.poll = invalid
         m.top.findNode("gameTitle").visible = false
         m.top.findNode("gameBody").visible = false
+        m.board.visible = false
+        m.status.translation = [80, 520]
         m.menu.visible = true
         m.status.visible = true
         m.menu.setFocus(true)
@@ -141,3 +153,42 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     end if
     return false
 end function
+
+sub drawBoard(s as Object)
+    m.board.removeChildrenIndex(m.board.getChildCount(), 0)
+    clue = CreateObject("roSGNode", "Label")
+    clue.translation = [60, 220]
+    clue.width = 1160
+    clue.height = 40
+    clue.horizAlign = "center"
+    if s.clue <> invalid then clue.text = s.clue
+    m.board.appendChild(clue)
+    i = 0
+    for each card in s.cards
+        tile = CreateObject("roSGNode", "Rectangle")
+        tile.translation = [60 + (i mod 5) * 234, 270 + int(i / 5) * 76]
+        tile.width = 222
+        tile.height = 66
+        tile.color = "0xE7D3AEFF"
+        ink = "0x211A24FF"
+        if card.open
+            if card.color = "red" then tile.color = "0xA92E42FF"
+            if card.color = "blue" then tile.color = "0x295B9CFF"
+            if card.color = "neutral" then tile.color = "0x72685EFF"
+            if card.color = "assassin" then tile.color = "0x101018FF"
+            ink = "0xFFFFFFFF"
+        end if
+        label = CreateObject("roSGNode", "Label")
+        label.width = 222
+        label.height = 66
+        label.horizAlign = "center"
+        label.vertAlign = "center"
+        label.wrap = true
+        label.color = ink
+        label.text = card.name
+        tile.appendChild(label)
+        m.board.appendChild(tile)
+        i = i + 1
+    end for
+    m.board.visible = true
+end sub
