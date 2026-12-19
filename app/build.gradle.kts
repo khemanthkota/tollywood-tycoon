@@ -10,6 +10,8 @@ val playVersionCode = providers.gradleProperty("playVersionCode").orNull?.let { 
 }
 val sideBySideDebug = providers.gradleProperty("sideBySideDebug").map(String::toBoolean).getOrElse(false)
 
+val filamentPhysicalQa = providers.gradleProperty("filamentPhysicalQa").map(String::toBoolean).getOrElse(false)
+
 android {
     namespace = "com.khemanthkota.tollywoodtycoon"
     compileSdk {
@@ -30,9 +32,11 @@ android {
 
     buildTypes {
         debug {
-            if (sideBySideDebug) {
+            if (filamentPhysicalQa) {
+                applicationIdSuffix = ".filamentqa"
+                manifestPlaceholders["launcherLabel"] = "Cinema Empire Filament QA"
+            } else if (sideBySideDebug) {
                 applicationIdSuffix = ".qa"
-                manifestPlaceholders["launcherLabel"] = "Cinema Empire QA"
             }
         }
         release {

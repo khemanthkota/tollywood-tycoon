@@ -1,3 +1,10 @@
+## Filament physical-device QA
+
+- The QA workflow builds a debug-signed APK with package `com.cinematycoonbid.game.filamentqa` and launcher label **Cinema Empire Filament QA**. Android assigns it its own app data directory. It starts with a separate career and changes no gameplay rules, economic formulas or save schemas.
+- In Studio, open **Explore 3D studio · Preview**, then tap **Stats**. The overlay samples Android window frame completions, mean window frame duration and process PSS. The TextureView is composited into the dialog window. Use an Android 12+ Perfetto trace with the `android.surfaceflinger.frametimeline` data source for actual presentation intervals. The overlay explicitly identifies presented FPS as unavailable.
+- Physical checks remain open. Install alongside the existing app, confirm its existing career still loads, then test both rooms, repeated entry and exit, app background and resume, and shadows on and off. Record the phone model, Android version and any stutter, black frames or crashes.
+
+
 ## Filament studio prototype
 
 - Opt-in Android renderer on a dedicated branch. Three original offline GLBs show the backlot, soundstage and edit studio. The feature reads existing ownership and current-stage assignments and opens the existing craft management flow. It introduces no changes to career serialization or pricing.
