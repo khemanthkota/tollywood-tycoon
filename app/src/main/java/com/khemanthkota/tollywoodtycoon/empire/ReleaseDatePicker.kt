@@ -44,7 +44,7 @@ internal fun ReleaseDatePicker(
                 week.forEach { day ->
                     val forecast = forecasts[day]
                     val recommended = best.any { it.day == day }
-                    Surface(modifier = Modifier.weight(1f).height(54.dp).testTag(if (day == earliestDay) "earliest-release" else "release-day-$day").clickable { onSelect(day) },
+                    Surface(modifier = Modifier.weight(1f).height(72.dp).testTag(if (day == earliestDay) "earliest-release" else "release-day-$day").clickable { onSelect(day) },
                         shape = MaterialTheme.shapes.small,
                         color = when {
                             day == selectedDay -> MaterialTheme.colorScheme.primaryContainer
@@ -53,11 +53,12 @@ internal fun ReleaseDatePicker(
                         }) {
                         Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(empireCalendarDate(day).substringBefore(' '), maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                            if (forecast != null) Text("${(forecast.demandMultiplier * 100).roundToInt()}%", style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             if (forecast != null) {
                                 LinearProgressIndicator(progress = { (forecast.demandMultiplier / 2).toFloat().coerceIn(0f, 1f) },
                                     modifier = Modifier.fillMaxWidth().height(4.dp),
                                     color = if (forecast.demandMultiplier >= 1.0) EmpireMint else EmpireCoral)
-                                if (recommended) Text("★", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                Text(if (forecast.availableScreens <= 0) "Full" else if (recommended) "★" else if (forecast.rivals.isNotEmpty()) "${forecast.rivals.size} rival" else "—", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                             }
                         }
                     }
@@ -69,7 +70,7 @@ internal fun ReleaseDatePicker(
             return@Column
         }
         Text("★ Recommended · Green: normal or higher demand · Red: below normal", style = MaterialTheme.typography.bodySmall)
-        Text("Full demand bar = 200% of normal", style = MaterialTheme.typography.labelSmall)
+        Text("100% = normal demand · Full = no screens · Rival count shown per day", style = MaterialTheme.typography.labelSmall)
         Text("Recommended release dates", style = MaterialTheme.typography.titleSmall)
         if (best.isEmpty()) Text("No screens available in this window.")
         best.forEach { forecast ->
