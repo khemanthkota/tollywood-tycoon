@@ -1142,7 +1142,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val remaining = (save.stageReadyDay - save.gameDay).coerceAtLeast(0)
             val elapsed = (duration - remaining).coerceIn(0, duration)
             val fraction = if (duration == 0) 1f else elapsed.toFloat() / duration
-            val overall = (plannedDays.take(stage).sum() + baseDuration * fraction) / plannedDays.sum()
+            val overall = ((plannedDays.take(stage).sum() + baseDuration * fraction) / plannedDays.sum().coerceAtLeast(1)).coerceIn(0f, 1f)
             var expandedLiveSet by remember(p.seed,stage) { mutableStateOf(false) }
             var showFilmDetails by remember(p.seed) { mutableStateOf(false) }
             LaunchedEffect(incidentPending, queuedEvent, pausedDeadline) {
@@ -1184,7 +1184,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }
             }
             EmpirePanel(Modifier.fillMaxWidth(), accent = Color(0xFFFFD18A)) {
-                Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(14.dp))) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EmpireMetric("Production", "${(overall * 100).toInt()}%", EmpireMint, Modifier.weight(1f))
+                    EmpireMetric("Stage days left", "$remaining", if (remaining == 0) EmpireMint else MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                }
+                Text("Estimated release · ${empireCalendarDate(forecastRelease)}", style = MaterialTheme.typography.labelLarge)
+                Box(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(14.dp))) {
                     if(!expandedLiveSet) EmpireLiveProductionScene(stage,p.plan.genre,fraction,
                         running=displayedSpeed>0 && !incidentPending && remaining>0,
                         reducedMotion=deadlineReducedMotion,interactive=false)
@@ -1207,7 +1212,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             }
                         }
                     }
-                    if (remaining > 0) Text("$remaining game days remaining", color = Color.White)
+                    if (addedDays > 0) Text("Stage delays · +$addedDays days", color = EmpireCoral, style = MaterialTheme.typography.labelMedium)
                     val activities = listOf(
                         listOf("Script development","Casting discussions","Location scouting","Crew and schedule preparation"),
                         listOf("Set preparation","Principal photography","Action and dialogue scenes","Final scenes and pickups"),
@@ -1235,7 +1240,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     }
                     Text("Overall production · ${(overall*100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium)
                     LinearProgressIndicator(progress = { overall }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
-                    Text("Estimated release: ${empireCalendarDate(forecastRelease)}", color = Color.White)
                     Text("Current stage · ${(fraction*100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium)
                     LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = EmpireLilac)
                 }
