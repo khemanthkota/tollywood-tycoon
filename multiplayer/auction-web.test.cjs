@@ -4,7 +4,7 @@ const {join} = require('node:path');
 const {test} = require('node:test');
 const {runInNewContext} = require('node:vm');
 
-function loadPage(name,party=null,search=null) {
+function loadPage(name,party=null,search=null,cast=false) {
   const source = readFileSync(join(__dirname, '../app/src/main/assets', name + '.html'), 'utf8');
   const [script] = [...source.matchAll(/<script>(.*?)<\/script>/gs)].map(match => match[1]);
   const elements = new Map();
@@ -62,7 +62,7 @@ function loadPage(name,party=null,search=null) {
       activeElement: {dataset: {}},
       body: element('body'),head:element('head'),
     },
-    window: {addEventListener:(event,fn)=>{onMessage=fn;},CinemaLocalParty:party&&party.host?{start:()=>'192.168.1.4',address:()=>'192.168.1.4',qr:()=>''}:undefined}, parent, WebSocket: FakeSocket, XMLHttpRequest: FakeRequest,
+    window: {addEventListener:(event,fn)=>{onMessage=fn;},CinemaCastTransport:cast?{connect:()=>new FakeSocket()}:undefined,CinemaLocalParty:party&&party.host?{start:()=>'192.168.1.4',address:()=>'192.168.1.4',qr:()=>''}:undefined}, parent, WebSocket: FakeSocket, XMLHttpRequest: FakeRequest,
     INDUSTRY_ROSTERS: {}, TELUGU_D: [], TELUGU_H: [], TELUGU_F: [],
     location: {href: 'http://host.local:8080/' + name + '.html', protocol: 'http:', hostname: 'host.local', search: search===null?(party?'?party=1':''):search,origin:'http://host.local:8080'},
     sessionStorage: {getItem() {}, setItem() {}},
@@ -233,10 +233,12 @@ test('one TV switches between auction, trivia, codewords and lobby over the same
   assert.equal(page.element('tvQR').src,'/party-join-qr.svg?code=123456');
   assert.equal(page.element('lobbyRoomCode').textContent,'123456');
   assert.equal(page.element('tvLobby').classList.contains('hidden'),false);
+  assert.equal(page.element('partyGames').classList.contains('hidden'),false);
   assert.match(page.element('stage').textContent,/CHOOSE A GAME/);
   page.receive({...party,round:1,game:'bid',display:{type:'state',state:auctionState('auction',{lot:{kind:'actor',name:'Star'}})}});
   assert.equal(page.element('celebrity').textContent,'Star');
   assert.equal(page.element('tvLobby').classList.contains('hidden'),true);
+  assert.equal(page.element('partyGames').classList.contains('hidden'),true);
   page.receive({...party,round:2,game:'trivia',display:{type:'trivia_state',index:0,total:1,players:[],question:'Next question',options:['A','B']}});
   assert.equal(page.element('triviaQuestion').textContent,'Next question');
   assert.equal(page.element('bidView').classList.contains('hidden'),true);
@@ -253,7 +255,7 @@ test('shared TV HTTP compatibility follows selected games but cannot switch them
   const page=loadPage('tv');page.connectTv('party');page.disconnectTv();
   const party={type:'party_state',code:'123456',members:[],round:0,game:'lobby',display:null,tvControl:true};
   page.httpRequest().respond(200,party);
-  assert.equal(page.element('partyGames').classList.contains('hidden'),true);
+  assert.equal(page.element('partyGames').classList.contains('hidden'),false);
   page.advance(800);
   page.httpRequest().respond(200,{...party,game:'bid',round:1,display:{type:'state',state:auctionState('lobby',{tvControlEnabled:true})}});
   assert.equal(page.element('tvControls').classList.contains('hidden'),true);
@@ -279,7 +281,7 @@ test('public Smart View preview is read-only, uses the LAN join QR, and is not a
   request.respond(200,{type:'party_state',code:'123456',members:[],round:0,game:'lobby',display:null,tvControl:true});
   assert.equal(page.element('tvJoinUrl').textContent,'http://192.168.12.39:8080/party-modes.html?code=123456');
   assert.equal(page.element('tvQR').src,'/party-join-qr.svg?code=123456&joinHost=192.168.12.39');
-  assert.equal(page.element('partyGames').classList.contains('hidden'),true);
+  assert.equal(page.element('partyGames').classList.contains('hidden'),false);
   assert.equal(page.element('tvControls').classList.contains('hidden'),true);
   assert.match(page.element('connectionStatus').textContent,/Public preview/);
 });
@@ -290,4 +292,18 @@ test('separate public TV display reports actual display polling but hides host c
   request.respond(200,{type:'state',state:auctionState('lobby',{tvControlEnabled:true})});
   assert.equal(page.element('tvControls').classList.contains('hidden'),true);
   assert.equal(page.element('tvQR').src,'/auction-join-qr.svg?code=123456&joinHost=192.168.12.39');
+});
+
+
+test('Cast TV shows the lobby game list and room code without inventing a LAN QR or switch controls',()=>{
+  const page=loadPage('tv',null,null,true);
+  page.connectTv('party');
+  page.receive({type:'party_state',code:'123456',members:[],round:0,game:'lobby',display:null,tvControl:true});
+  assert.equal(page.element('tvLobby').classList.contains('hidden'),false);
+  assert.equal(page.element('partyGames').classList.contains('hidden'),false);
+  assert.equal(page.element('lobbyRoomCode').textContent,'123456');
+  assert.equal(page.element('tvQR').hidden,true);
+  assert.equal(page.element('tvJoinUrl').textContent,'');
+  assert.equal(page.element('tvControls').classList.contains('hidden'),true);
+  assert.equal(page.sent().some(m=>m.type==='party_tv_switch'),false);
 });

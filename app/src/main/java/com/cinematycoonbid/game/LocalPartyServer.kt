@@ -496,7 +496,6 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private var partyRound = 0L
     private val partyTvSockets = linkedSetOf<WebSocket>()
     private var partyHttpSeen = 0L
-    private var partyTvControl = false
     private val partyResults = JSONArray()
     private fun partyMember(m: JSONObject, game: UniversalPartySession.Game, code: String): UniversalPartySession.Member? {
         val party = universalParty ?: return null
@@ -550,7 +549,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             else -> null
         }
         return JSONObject().put("type", "party_state").put("code", state.code)
-            .put("round",partyRound).put("tvControl",partyTvControl).put("tvConnected",partyTvSockets.any { it.isOpen } || System.currentTimeMillis()-partyHttpSeen<5000).put("ready",display != null).put("display",display ?: JSONObject.NULL)
+            .put("round",partyRound).put("tvControl",false).put("tvConnected",partyTvSockets.any { it.isOpen } || System.currentTimeMillis()-partyHttpSeen<5000).put("ready",display != null).put("display",display ?: JSONObject.NULL)
             .put("results",partyResults)
             .put("game", state.game.name.lowercase()).put("revision", state.revision)
             .put("members", JSONArray().apply {
@@ -568,7 +567,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 while (party.code in listOf(room,codeRoom,triviaRoom)) party = UniversalPartySession()
                 universalParty = party
                 partyRound = 0
-                partyHttpSeen=0;partyTvSockets.clear();partyTvControl=false
+                partyHttpSeen=0;partyTvSockets.clear()
                 while(partyResults.length()>0) partyResults.remove(0)
                 universalSockets.add(c)
                 send(c, JSONObject().put("type", "party_created").put("code", party.code)
@@ -602,11 +601,12 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             "party_tv_control" -> {
                 val party = universalParty ?: error("Party not found")
                 require(m.optString("token")==party.organizerToken) { "Only the organizer can enable TV controls" }
-                partyTvControl=m.optBoolean("enabled")
+                // Legacy organizer clients may send this setting; shared-party switching stays host-only.
             }
-            "party_switch", "party_tv_switch" -> {
+            "party_tv_switch" -> error("Only the organizer can switch games")
+            "party_switch" -> {
                 val party = universalParty ?: error("Party not found")
-                require(if(type=="party_tv_switch") partyTvControl && c in partyTvSockets else m.optString("token") == party.organizerToken) { "Only the organizer or an enabled TV can switch games" }
+                require(m.optString("token") == party.organizerToken) { "Only the organizer can switch games" }
                 val next = UniversalPartySession.Game.valueOf(m.optString("game").uppercase())
                 require(next == UniversalPartySession.Game.LOBBY ||
                     (next != UniversalPartySession.Game.BID || room.isEmpty() || room == party.code) &&

@@ -24,10 +24,9 @@
    snapshot=s;$('start').hidden=true;$('standalone').hidden=true;$('room').hidden=false;$('organizer').hidden=!session.host;$('exit').hidden=session.host;
    $('partyCode').textContent=s.code;$('members').textContent=s.members.length+' players · '+s.members.map(m=>m.name).join(', ');
    $('current').textContent=names[s.game]+(s.game==='lobby'?' · Choose a game on the organizer phone.':s.ready?' · Ready':' · Preparing game…');
-   $('restart').hidden=s.game==='lobby';
-   document.querySelectorAll('[data-game]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.game===s.game)));
+   $('restart').hidden=!session.host||s.game==='lobby';
+   document.querySelectorAll('[data-game]').forEach(b=>{b.disabled=!session.host;b.setAttribute('aria-pressed',String(b.dataset.game===s.game));});
    if(session.host){
-     $('allowTv').checked=!!s.tvControl;
      $('tvStatus').textContent=s.tvConnected?'TV display connected':'TV not connected · choose a connection method below.';
      const ip=native.address();
      if(ip&&hostIp!==ip){hostIp=ip;$('tvLink').textContent='http://'+ip+':8080/tv.html?mode=party&code='+s.code;
@@ -70,9 +69,8 @@
  function switchGame(game,restart){if(!session||!session.host||!snapshot)return;if(snapshot.game===game&&!restart)return;if(snapshot.game!=='lobby'&&!confirm('End the current round and '+(restart?'restart it':'switch games')+'? Players and TV stay connected.'))return;send({type:'party_switch',game,token:session.token,restart:!!restart});}
  document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>switchGame(b.dataset.game,false));
  $('restart').onclick=()=>{if(snapshot)switchGame(snapshot.game,true);};
- $('allowTv').onchange=()=>{if(session&&session.host)send({type:'party_tv_control',token:session.token,enabled:$('allowTv').checked});};
  $('exit').onclick=()=>{if(confirm('Leave this party on this device?')){forget();status('Left party.');}};
- $('end').onclick=()=>{if(session&&confirm('End this party for all players and TV?'))send({type:'party_end',token:session.token});};
+ $('end').onclick=()=>{if(session&&session.host&&confirm('End this party for all players and TV?'))send({type:'party_end',token:session.token});};
  if(params.has('code'))$('code').value=params.get('code');
  if(!native)$('partyBack').hidden=true;
  try{session=JSON.parse(sessionStorage.getItem('cinema-party-session')||'null');}catch(e){}
