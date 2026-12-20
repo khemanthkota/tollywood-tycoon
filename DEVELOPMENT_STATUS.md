@@ -2,7 +2,7 @@
 
 - User device showed Living Room in Samsung Smart View while LAN discovery found none. Added opt-in public Wi-Fi Direct peer discovery with Android-version-specific permission, bounded scan, display candidate classification, cancellation, and system-picker guidance. No private Miracast APIs or automatic P2P group joins; detected peers are not proof of cast compatibility.
 - New bridge-free public display uses read-only local HTTP snapshots, validated LAN join QR, and separates phone preview (not a TV heartbeat) from supported Android Presentation displays. Organizer window uses FLAG_SECURE during public output; this is best-effort window protection, not protection of notifications or other apps. Mirroring-only TVs must keep the public screen open or use a second device. On supported external displays, the phone can remain the organizer. Stop protection only after disconnecting system mirroring.
-- 24/24 local web tests passed. Android compile/unit tests and debug APK pending. Physical Smart View and separate-display validation remain mandatory; no merge.
+- 24/24 local web tests passed. Android QA passed on dd1005a (run 50642678376): 345/345 unit tests, 24/24 CI web tests, debug APK built and four relevant embedded assets verified. Additional local bridge dispatch regression passed. Physical Smart View and separate-display validation remain mandatory; no merge.
 
 ## Priority: shared TV party hub (unmerged QA)
 

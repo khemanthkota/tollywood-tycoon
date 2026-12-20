@@ -16,7 +16,7 @@ test('TV pairing rejects malformed rooms and host addresses', () => {
 const fs = require('node:fs');
 const vm = require('node:vm');
 const script = fs.readFileSync(require.resolve('../app/src/main/assets/tv-connect.js'),'utf8');
-function panelFor(response) {
+function panelFor(response,wireless=false) {
   const calls=[];
   function element(tag) {
     return {tag,children:[],style:{},hidden:false,textContent:'',append(...children){this.children.push(...children);},appendChild(child){this.children.push(child);},setAttribute(){},after(child){this.children.push(child);}};
@@ -31,6 +31,7 @@ function panelFor(response) {
     networkDiagnostics(){return JSON.stringify({running:true,addresses:['192.168.1.20','192.168.1.10']});},
     copyTvAddress(...args){calls.push(['alternate',...args]);}
   };
+  if(wireless){bridge.findWirelessDisplays=(...args)=>calls.push(["wireless",...args]);bridge.openPublicTv=(...args)=>calls.push(["public",...args]);bridge.stopPublicTv=()=>calls.push(["stop-public"]);bridge.isPublicTvProtected=()=>false;}
   vm.runInNewContext(script,{window:{CinemaLocalParty:bridge},document:{getElementById:()=>link,createElement:element,createTextNode:text=>text},MutationObserver:class{observe(){}},setTimeout:fn=>fn()});
   const panel=link.children[0],actions=panel.children[1];
   return {calls,actions,status:panel.children[2],results:panel.children[3],diagnostic:panel.children[4]};
@@ -57,4 +58,13 @@ test('Network diagnostics report stale link and provide alternate local addresse
   assert.match(page.diagnostic.children[1].textContent,/stale/);
   page.diagnostic.children[2].onclick();
   assert.deepEqual(page.calls,[['alternate','code','123456','192.168.1.20']]);
+});
+
+test('Smart View discovery and public mirroring pass only the public game code',()=>{
+ const page=panelFor({devices:[]},true);
+ assert.equal(page.actions.children[5].hidden,false);
+ page.actions.children[5].onclick();
+ page.actions.children[3].onclick();
+ page.actions.children[6].onclick();
+ assert.deepEqual(page.calls,[['wireless','code','123456'],['public','code','123456'],['stop-public']]);
 });
