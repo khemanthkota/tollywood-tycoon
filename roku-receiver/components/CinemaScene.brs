@@ -94,6 +94,7 @@ sub renderSnapshot()
     body = m.top.findNode("gameBody")
     m.menu.visible = false
     m.status.visible = false
+    m.status.translation = [80, 520]
     m.board.visible = false
     title.visible = true
     body.visible = true
@@ -237,8 +238,8 @@ sub drawAuction(a as Object)
     panel(840,350,380,100,clock,"0x34263EFF","0xFFFFFFFF")
     i = 0
     for each p in a.players
-        if i < 12
-            panel(60+(i mod 4)*292,465+int(i/4)*62,280,54,p.name+" | "+p.budget.toStr()+" CC","0x352537FF","0xFFFFFFFF")
+        if i < 20
+            panel(60+(i mod 5)*234,465+int(i/5)*48,222,42,p.name+" | "+p.budget.toStr()+" CC","0x352537FF","0xFFFFFFFF")
         end if
         i = i + 1
     end for
