@@ -149,9 +149,12 @@ body{background:radial-gradient(ellipse at 50% -20%,#633b4c 0%,#211a2b 48%,#090d
   $('status').textContent=text;
   $('join').focus();
 }
+function publicOnly(){return params.get('public')==='1';}
+function joinHost(){var host=params.get('joinHost');return publicOnly()&&host&&/^(\d{1,3}\.){3}\d{1,3}$/.test(host)&&host.split('.').every(function(n){return Number(n)<=255;})?host:location.hostname;}
+function qrHost(){return publicOnly()?'&joinHost='+encodeURIComponent(joinHost()):'';}
 let partyRoundSeen=null;
 function renderParty(m,code,entering,readOnly){
- $('partyGames').classList.toggle('hidden',readOnly||!m.tvControl||!!window.CinemaCastTransport);
+ $('partyGames').classList.toggle('hidden',readOnly||publicOnly()||!m.tvControl||!!window.CinemaCastTransport);
  ['partyBid','partyTrivia','partyCodewords','partyLobby'].forEach(function(id,index){
   var game=['bid','trivia','codewords','lobby'][index];
   $(id).disabled=game===m.game;
@@ -168,18 +171,19 @@ function renderParty(m,code,entering,readOnly){
   $('stage').textContent=m.game==='lobby'?'CHOOSE A GAME ON THE ORGANIZER PHONE':'PREPARING GAME';
   $('meta').textContent=m.members.length+' PLAYERS';$('note').textContent=m.members.map(function(p){return p.name;}).join(' · ');
  }
- $('connectionStatus').textContent='Party connected · organizer controls on phone';
+ $('connectionStatus').textContent=params.get('preview')==='1'?'Public preview · connect with Smart View to mirror':'Party connected · organizer controls on phone';
  $('tvLobby').classList.toggle('hidden',!!m.display);
  if(!m.display||m.display.type==='state'&&m.display.state.phase==='lobby'){
   $('tvLobby').classList.remove('hidden');$('lobbyPlayers').textContent=m.members.length+' players joined · Scan once to play all games';
-  var joinUrl='http://'+location.hostname+':8080/party-modes.html?code='+encodeURIComponent(code);
+  var joinUrl='http://'+joinHost()+':8080/party-modes.html?code='+encodeURIComponent(code);
   $('tvJoinUrl').textContent=joinUrl;
-  if($('tvQR').dataset.url!==joinUrl){$('tvQR').dataset.url=joinUrl;$('tvQR').src='/party-join-qr.svg?code='+encodeURIComponent(code);}
+  if($('tvQR').dataset.url!==joinUrl){$('tvQR').dataset.url=joinUrl;$('tvQR').src='/party-join-qr.svg?code='+encodeURIComponent(code)+qrHost();}
  }
  if(window.CinemaCastTransport)$('tvLobby').classList.add('hidden');
  $('tvControls').classList.add('hidden');
 }
 function renderConnected(m,code,entering,readOnly){
+ readOnly=readOnly||publicOnly();
  if(m.type==='party_state'){renderParty(m,code,entering,readOnly);return;}
  if($('mode').value!=='party')$('partyGames').classList.add('hidden');
 
@@ -225,7 +229,7 @@ function startCompatibility(mode,code){
   function finishFailure(){if(finished)return;finished=true;failed();}
   try{
    request=new XMLHttpRequest();
-   request.open('GET','/tv-state.json?mode='+encodeURIComponent(mode)+'&code='+encodeURIComponent(code)+'&_='+Date.now(),true);
+   request.open('GET','/tv-state.json?mode='+encodeURIComponent(mode)+'&code='+encodeURIComponent(code)+(params.get('preview')==='1'?'&preview=1':'')+'&_='+Date.now(),true);
    request.timeout=4000;
    request.onerror=finishFailure;request.ontimeout=finishFailure;
    request.onreadystatechange=function(){
@@ -245,6 +249,7 @@ function startCompatibility(mode,code){
 function connect(isRetry=false) {
   const mode=$('mode').value,code=$('room').value.trim();
   if(!/^\d{6}$/.test(code)){$('status').textContent='Enter a six-digit room code.';return;}
+  if(publicOnly()){startCompatibility(mode,code);return;}
   if(!isRetry){
     retry=0;clearTimeout(retryTimer);cinemaLastSeq=null;
     previousLot=previousHigh=lastCall=previousTriviaFeedback='';previousHistory=-1;
@@ -362,13 +367,13 @@ function showWinner(lot,outcome){
  setTimeout(()=>overlay.remove(),(window.CinemaFeedback?window.CinemaFeedback.reducedMotion():window.matchMedia('(prefers-reduced-motion: reduce)').matches)?1100:2200);
 }
 function renderBid(s){
- const lobby=s.phase==='lobby';$('tvLobby').classList.toggle('hidden',!lobby);$('lobbyPlayers').textContent=s.players.length+' players joined';const partyMode=$('mode').value==='party';const joinUrl='http://'+location.hostname+':8080/'+(partyMode?'party-modes.html':'multiplayer.html')+'?code='+encodeURIComponent(s.code);
+ const lobby=s.phase==='lobby';$('tvLobby').classList.toggle('hidden',!lobby);$('lobbyPlayers').textContent=s.players.length+' players joined';const partyMode=$('mode').value==='party';const joinUrl='http://'+joinHost()+':8080/'+(partyMode?'party-modes.html':'multiplayer.html')+'?code='+encodeURIComponent(s.code);
  $('tvJoinUrl').textContent=joinUrl;
  if(lobby&&$('tvQR').dataset.url!==joinUrl){
    $('tvQR').dataset.url=joinUrl;
    $('tvQR').onerror=()=>{$('tvQR').hidden=true;$('qrHint').textContent='Open the join link on your phone.';};
    $('tvQR').onload=()=>{$('tvQR').hidden=false;$('qrHint').textContent='Scan from a phone on the same Wi-Fi.';};
-   $('tvQR').src=(partyMode?'/party-join-qr.svg?code=':'/auction-join-qr.svg?code=')+encodeURIComponent(s.code);
+   $('tvQR').src=(partyMode?'/party-join-qr.svg?code=':'/auction-join-qr.svg?code=')+encodeURIComponent(s.code)+qrHost();
  }$('tvControls').classList.toggle('hidden',(!s.tvControlEnabled||s.hostConnected===false));$('tvControlStatus').textContent=s.tvControlEnabled?'Host enabled TV controls':'TV controls require host permission';$('tvStart').classList.toggle('hidden',!lobby);$('tvStart').disabled=!s.players.length;$('tvAuctionControls').classList.toggle('hidden',s.phase!=='auction');$('tvReveal').disabled=!!s.lot;$('tvClose').disabled=!s.lot;$('tvMovies').disabled=!!s.lot;
  $('codeClue').classList.add('hidden');$('triviaView').classList.add('hidden');$('board').classList.add('hidden');$('bidView').classList.remove('hidden');$('bidView').dataset.phase=s.phase;
  $('stage').textContent=s.phase==='lobby'?'🎬 PLAYER LOBBY':s.phase==='auction'?'🔨 LIVE AUCTION':s.phase==='movies'?'🎬 MOVIE MAKING':'🏆 RESULTS';
@@ -403,7 +408,7 @@ function tickBidClock(){
  }
 }
 setInterval(tickBidClock,250);
-if(params.has('code'))$('room').value=params.get('code');if(params.has('mode'))$('mode').value=params.get('mode');$('join').onclick=()=>connect();$('compatJoin').onclick=function(){const mode=$('mode').value,code=$('room').value.trim();if(window.CinemaCastTransport){connect();return;}if(!/^\d{6}$/.test(code)){$('status').textContent='Enter a six-digit room code.';return;}cinemaLastSeq=null;previousLot=previousHigh=lastCall=previousTriviaFeedback='';previousHistory=-1;startCompatibility(mode,code);};$('room').addEventListener('keydown',e=>{if(e.key==='Enter')connect()});window.CinemaTvReady=true;if(!window.CinemaCastTransport&&$('mode').value==='party'&&/^\d{6}$/.test($('room').value))setTimeout(function(){connect();},0);})();</script><script src="cinema-feedback.js"></script><script>
+if(params.has('code'))$('room').value=params.get('code');if(params.has('mode'))$('mode').value=params.get('mode');$('join').onclick=()=>connect();$('compatJoin').onclick=function(){const mode=$('mode').value,code=$('room').value.trim();if(window.CinemaCastTransport){connect();return;}if(!/^\d{6}$/.test(code)){$('status').textContent='Enter a six-digit room code.';return;}cinemaLastSeq=null;previousLot=previousHigh=lastCall=previousTriviaFeedback='';previousHistory=-1;startCompatibility(mode,code);};$('room').addEventListener('keydown',e=>{if(e.key==='Enter')connect()});window.CinemaTvReady=true;if(publicOnly())$('changeRoom').classList.add('hidden');if(!window.CinemaCastTransport&&(publicOnly()||$('mode').value==='party')&&/^\d{6}$/.test($('room').value))setTimeout(function(){connect();},0);})();</script><script src="cinema-feedback.js"></script><script>
 (()=>{'use strict';
  const key='cinema.tv.visualTheme', root=document.documentElement;
  const fields=[document.getElementById('tvThemeSetup'),document.getElementById('tvThemeLive')];

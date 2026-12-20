@@ -4,7 +4,7 @@ const {join} = require('node:path');
 const {test} = require('node:test');
 const {runInNewContext} = require('node:vm');
 
-function loadPage(name,party=null) {
+function loadPage(name,party=null,search=null) {
   const source = readFileSync(join(__dirname, '../app/src/main/assets', name + '.html'), 'utf8');
   const [script] = [...source.matchAll(/<script>(.*?)<\/script>/gs)].map(match => match[1]);
   const elements = new Map();
@@ -64,7 +64,7 @@ function loadPage(name,party=null) {
     },
     window: {addEventListener:(event,fn)=>{onMessage=fn;},CinemaLocalParty:party&&party.host?{start:()=>'192.168.1.4',address:()=>'192.168.1.4',qr:()=>''}:undefined}, parent, WebSocket: FakeSocket, XMLHttpRequest: FakeRequest,
     INDUSTRY_ROSTERS: {}, TELUGU_D: [], TELUGU_H: [], TELUGU_F: [],
-    location: {href: 'http://host.local:8080/' + name + '.html', protocol: 'http:', hostname: 'host.local', search: party?'?party=1':'',origin:'http://host.local:8080'},
+    location: {href: 'http://host.local:8080/' + name + '.html', protocol: 'http:', hostname: 'host.local', search: search===null?(party?'?party=1':''):search,origin:'http://host.local:8080'},
     sessionStorage: {getItem() {}, setItem() {}},
     URL, URLSearchParams, Date: {now: () => now + wallClockOffset}, performance: {now: () => now},
     setInterval(callback) { intervals.add(callback); return callback; },
@@ -259,4 +259,26 @@ test('embedded host and player modules send authenticated requests automatically
   const p=loadPage(name,{...common,host:false,token:'member-secret'});
   p.initialize();assert.equal(p.sent()[0].type,join);assert.equal(p.sent()[0].partyMemberToken,'member-secret');assert.equal(p.sent()[0].partyRound,2);
  }
+});
+
+
+test('public Smart View preview is read-only, uses the LAN join QR, and is not a TV heartbeat',()=>{
+  const page=loadPage('tv',null,'?mode=party&code=123456&public=1&preview=1&joinHost=192.168.12.39');
+  page.advance(1);
+  const request=page.httpRequest();
+  assert.match(request.url,/mode=party&code=123456&preview=1/);
+  request.respond(200,{type:'party_state',code:'123456',members:[],round:0,game:'lobby',display:null,tvControl:true});
+  assert.equal(page.element('tvJoinUrl').textContent,'http://192.168.12.39:8080/party-modes.html?code=123456');
+  assert.equal(page.element('tvQR').src,'/party-join-qr.svg?code=123456&joinHost=192.168.12.39');
+  assert.equal(page.element('partyGames').classList.contains('hidden'),true);
+  assert.equal(page.element('tvControls').classList.contains('hidden'),true);
+  assert.match(page.element('connectionStatus').textContent,/Public preview/);
+});
+test('separate public TV display reports actual display polling but hides host controls',()=>{
+  const page=loadPage('tv',null,'?mode=bid&code=123456&public=1&preview=0&joinHost=192.168.12.39');
+  page.advance(1);const request=page.httpRequest();
+  assert.doesNotMatch(request.url,/preview=1/);
+  request.respond(200,{type:'state',state:auctionState('lobby',{tvControlEnabled:true})});
+  assert.equal(page.element('tvControls').classList.contains('hidden'),true);
+  assert.equal(page.element('tvQR').src,'/auction-join-qr.svg?code=123456&joinHost=192.168.12.39');
 });

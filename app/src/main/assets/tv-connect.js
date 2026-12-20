@@ -19,7 +19,12 @@
  var scan=button('Find nearby TVs',discover);
  var cast=button('Google Cast',function(){var r=room();if(r)bridge.openCastPicker(r.mode,r.code);});
  var copy=button('Copy TV link',function(){var r=room();if(r)bridge.copyTvLink(r.mode,r.code);});
- var mirror=button('Screen sharing',function(){bridge.openSystemCastSettings();});
+ var mirror=button(bridge.openPublicTv?'Public TV screen / Smart View':'Screen sharing',function(){var r=room();if(!r)return;if(bridge.openPublicTv){bridge.openPublicTv(r.mode,r.code);stopPublic.hidden=!bridge.stopPublicTv;}else bridge.openSystemCastSettings();});
+ var wireless=button('Find Smart View / Wi-Fi Direct',function(){var r=room();if(r&&bridge.findWirelessDisplays)bridge.findWirelessDisplays(r.mode,r.code);});
+ var stopPublic=button('Stop public screen protection',function(){if(bridge.stopPublicTv)bridge.stopPublicTv();});
+ wireless.hidden=!bridge.findWirelessDisplays;stopPublic.hidden=!bridge.stopPublicTv;
+ function syncProtection(){if(bridge.isPublicTvProtected)stopPublic.hidden=!bridge.isPublicTvProtected();}
+ syncProtection();if(bridge.isPublicTvProtected&&typeof setInterval==='function')setInterval(syncProtection,1000);
  var diagnostic=document.createElement('div');
  var check=button('Check connection',function(){
   var r=room();if(!r)return;
@@ -40,15 +45,15 @@
   }catch(e){diagnostic.textContent='Unable to check this network. Try the browser link or screen sharing.';}
  });
  check.hidden=!bridge.networkDiagnostics;
- cast.hidden=!bridge.openCastPicker;copy.hidden=!bridge.copyTvLink;mirror.hidden=!bridge.openSystemCastSettings;
- actions.append(scan,cast,copy,mirror,check);
+ cast.hidden=!bridge.openCastPicker;copy.hidden=!bridge.copyTvLink;mirror.hidden=!bridge.openSystemCastSettings&&!bridge.openPublicTv;
+ actions.append(scan,cast,copy,mirror,check,wireless,stopPublic);
  var hint=document.createElement('p');hint.textContent='No TV found? Open the TV link in the TV browser. Discovery is optional; keep the organizer app open and use the same regular Wi-Fi (not guest Wi-Fi).';
  var help=document.createElement('details'), summary=document.createElement('summary');summary.textContent='Other ways to connect';help.appendChild(summary);
  var methods=[
  ['TV with a browser','Enter the TV link in the TV browser (Samsung, LG, Fire TV Silk and other compatible TVs).'],
  ['Android / Google TV','Open Google Cast or install our TV receiver and enter the organizer address and room code. Cast receiver availability may depend on registration.'],
  ['Roku','A compatible Cinema Roku receiver must be installed; otherwise use a laptop or other external HDMI receiver.'],
- ['AirPlay / Smart View / Miracast','Open the TV link on a separate phone or laptop and mirror that public display with its screen-sharing controls. Do not mirror private player cards or answers.'],
+ ['AirPlay / Smart View / Miracast','Use the Public TV screen and Android Smart View / Cast picker, or open the TV link on a separate phone or laptop and mirror only that public display. Some TVs support a separate display; mirroring-only TVs require keeping the public screen open.'],
  ['Any HDMI TV','Connect a laptop by HDMI and open the TV link on the laptop. This does not require TV discovery.'],
  ['Connection troubleshooting','Confirm both devices use the same reachable Wi-Fi; disable guest network isolation or disconnect a VPN if you choose. If the TV link opens but Connect does not respond, check the TV browser software.']
  ];
@@ -64,7 +69,7 @@
    try{
     var response=JSON.parse(bridge.discoverTvs()),devices=response.devices||[],warnings=response.warnings||[];
     if(!room()||room().url!==requested.url)return;
-    status.textContent=response.error||(devices.length?'Devices found. Choose an available connection method.':'No TVs advertised on Wi-Fi. You can still use the TV link or screen sharing.');
+    status.textContent=response.error||(devices.length?'Devices found. Choose an available connection method.':'No TVs advertised on Wi-Fi. Use Smart View / Wi-Fi Direct for wireless displays, or open the TV link.');
     if(warnings.length)status.textContent+=' '+warnings.join('. ')+'.';
     devices.forEach(function(device){
      var row=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('p');
@@ -85,7 +90,7 @@
       case 'airplay':detail.textContent='AirPlay advertised. Use an Apple device to mirror the public browser display.';break;
       case 'roku':detail.textContent='Roku detected. Use the installed Cinema receiver or HDMI fallback.';break;
       case 'firetv':detail.textContent='Fire TV detected. Open Silk or an installed receiver.';break;
-      case 'samsung':detail.textContent='Samsung TV detected. Open the browser or use Smart View with the public display.';break;
+      case 'samsung':detail.textContent='Samsung TV detected. Use the Public TV screen and Smart View, or open the browser link.';break;
       default:detail.textContent='Network display detected. Direct launch is not verified.';
      }
      row.appendChild(detail);results.appendChild(row);
