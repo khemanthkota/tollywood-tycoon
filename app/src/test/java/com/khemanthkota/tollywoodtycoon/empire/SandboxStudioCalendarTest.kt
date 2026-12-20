@@ -76,6 +76,15 @@ class SandboxStudioCalendarTest {
         assertTrue(p.resourceSchedule.campusBookings.all{it.projectId=="b"})
         assertEquals(p,p.jumpToNextEvent())
     }
+    @Test fun unrestrictedPortfolioAllowsSharedCastAndCampusWithoutResourceWait(){
+        val movie=spec.copy(campusAssets=sandboxFullCampus(CraftCapability.BASIC))
+        var p=SandboxProductionPortfolio().add(movie,"a").add(movie.copy(title="Second film"),"b")
+        p=ready(ready(p),"b")
+        assertEquals(setOf("a","b"),p.resourceSchedule.advancing)
+        p=p.tickReady()
+        assertTrue(p.projects.all { it.session.progress==1 && it.session.resourceWaitDays==0 })
+        assertEquals(p,SandboxProductionPortfolio.decode(JSONObject(p.encode().toString())))
+    }
     @Test fun unrestrictedAndLegacySavesDoNotChangeTheirOriginalDate(){
         val free=finish(SandboxProductionPortfolio().add(spec,"a"))
         assertEquals(0,free.studioDay)
