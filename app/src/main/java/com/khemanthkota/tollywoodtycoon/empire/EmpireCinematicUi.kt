@@ -29,15 +29,17 @@ internal fun EmpirePanel(
     accent: Color = MaterialTheme.colorScheme.primary,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val palette = MaterialTheme.colorScheme
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         color = Color.Transparent,
-        border = BorderStroke(1.dp, accent.copy(alpha = .24f)),
+        border = BorderStroke(1.dp, accent.copy(alpha = .38f)),
+        shadowElevation = 3.dp,
     ) {
         Column(Modifier.fillMaxWidth()
             .background(Brush.linearGradient(listOf(
-                Color(0xE51F263E), Color(0xED121829), Color(0xCC161D31),
+                palette.surfaceVariant.copy(alpha = .94f), palette.surface.copy(alpha = .96f), palette.surface.copy(alpha = .88f),
             ))).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
     }
 }
@@ -81,6 +83,9 @@ internal fun EmpireActionButton(label: String, onClick: () -> Unit, modifier: Mo
         animateFloatAsState(if (pressed) .975f else 1f, label = "Primary action press")
     }
     Button(onClick = onClick, interactionSource = interaction,
+        shape = RoundedCornerShape(12.dp),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp, pressedElevation = 1.dp, focusedElevation = 8.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = .20f)),
         modifier = modifier.graphicsLayer { scaleX = scale?.value ?: 1f; scaleY = scaleX }) {
         Text(label)
     }
@@ -99,7 +104,8 @@ internal fun EmpireGameplayAction(
             val compactPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
             val touchTarget = Modifier.heightIn(min = 48.dp)
             if (emphasized) Button(onClick = onClick, enabled = enabled,
-                modifier = touchTarget, shape = RoundedCornerShape(12.dp), contentPadding = compactPadding) {
+                modifier = touchTarget, shape = RoundedCornerShape(12.dp), contentPadding = compactPadding,
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp, pressedElevation = 1.dp, focusedElevation = 7.dp)) {
                 Text(label, style = MaterialTheme.typography.labelLarge)
             } else OutlinedButton(onClick = onClick, enabled = enabled,
                 modifier = touchTarget, shape = RoundedCornerShape(12.dp), contentPadding = compactPadding) {
