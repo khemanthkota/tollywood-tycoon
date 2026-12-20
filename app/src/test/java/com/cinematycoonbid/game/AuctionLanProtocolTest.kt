@@ -48,6 +48,11 @@ class AuctionLanProtocolTest {
         send(rival, "join", "code" to room, "name" to "Rival")
         val joined = player.received.first()
         send(tv, "watch", "code" to room)
+        val compatibility = server.publicTvState("bid", room)!!
+        assertEquals("state", compatibility.getString("type"))
+        org.junit.Assert.assertFalse(compatibility.toString().contains(hostToken))
+        org.junit.Assert.assertFalse(compatibility.toString().contains(joined.getString("token")))
+        org.junit.Assert.assertNull(server.publicTvState("bid", "invalid"))
         rejected { send(tv, "start") }
         send(host, "tv_control", "enabled" to true)
         send(tv, "start")

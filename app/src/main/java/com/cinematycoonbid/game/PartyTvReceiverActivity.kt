@@ -50,7 +50,7 @@ class PartyTvReceiverActivity : Activity() {
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
                         isEnabled = true
-                        if (found.isEmpty()) Toast.makeText(this@PartyTvReceiverActivity, "No organizer found. Enter IP manually.", Toast.LENGTH_LONG).show()
+                        if (found.isEmpty()) Toast.makeText(this@PartyTvReceiverActivity, "No organizer found. Enter the IP shown on the host, or check that both devices share the same Wi-Fi.", Toast.LENGTH_LONG).show()
                         else android.app.AlertDialog.Builder(this@PartyTvReceiverActivity)
                             .setTitle("Select organizer")
                             .setItems(found.toTypedArray()) { _, index -> host.setText(found[index]); code.requestFocus() }.show()
@@ -63,41 +63,39 @@ class PartyTvReceiverActivity : Activity() {
         host.requestFocus()
     }
     private fun findOrganizers(): List<String> {
-        val prefixes = try {
-            java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())
-                .filter { it.isUp && !it.isLoopback }
-                .flatMap { it.interfaceAddresses }
-                .filter { it.address is java.net.Inet4Address && it.networkPrefixLength.toInt() == 24 && it.address.isSiteLocalAddress }
-                .mapNotNull { it.address.hostAddress?.substringBeforeLast('.') }.distinct().take(2)
-        } catch (_: Exception) { emptyList() }
+        val advertised = PartyLanDiscovery.discover(this).filter(::isOrganizer)
+        if (advertised.isNotEmpty()) return advertised.sorted()
+        val targets = LanAddresses.current(this).take(2).flatMap(LanAddresses::scanTargets).distinct()
         val pool = java.util.concurrent.Executors.newFixedThreadPool(24)
         val found = java.util.Collections.synchronizedList(mutableListOf<String>())
         try {
-            val jobs = prefixes.flatMap { prefix -> (1..254).map { n ->
+            val jobs = targets.map { ip ->
                 java.util.concurrent.Callable<Unit> {
-                    val ip = "$prefix.$n"
-                    var conn: java.net.HttpURLConnection? = null
-                    try {
-                        conn = java.net.URL("http://$ip:8080/tv-discovery.json").openConnection() as java.net.HttpURLConnection
-                        conn.connectTimeout = 350
-                        conn.readTimeout = 350
-                        conn.instanceFollowRedirects = false
-                        if (conn.responseCode == 200) {
-                            val body = conn.inputStream.bufferedReader().use { reader ->
-                                val buffer = CharArray(2048)
-                                val count = reader.read(buffer)
-                                if (count > 0) String(buffer, 0, count) else ""
-                            }
-                            val json = org.json.JSONObject(body)
-                            if (json.optString("service") == "cinema-party" && (json.optJSONArray("rooms")?.length() ?: 0) > 0) found.add(ip)
-                        }
-                    } catch (_: Exception) {} finally { conn?.disconnect() }
+                    if (isOrganizer(ip)) found.add(ip)
                     Unit
                 }
-            } }
+            }
             pool.invokeAll(jobs, 12, java.util.concurrent.TimeUnit.SECONDS)
         } finally { pool.shutdownNow() }
         return synchronized(found) { found.distinct().sorted() }
+    }
+    private fun isOrganizer(ip: String): Boolean {
+        var conn: java.net.HttpURLConnection? = null
+        return try {
+            conn = java.net.URL("http://$ip:8080/tv-discovery.json").openConnection(java.net.Proxy.NO_PROXY) as java.net.HttpURLConnection
+            conn.connectTimeout = 450
+            conn.readTimeout = 450
+            conn.instanceFollowRedirects = false
+            if (conn.responseCode != 200) false else {
+                val body = conn.inputStream.bufferedReader().use { reader ->
+                    val buffer = CharArray(2048)
+                    val count = reader.read(buffer)
+                    if (count > 0) String(buffer,0,count) else ""
+                }
+                val json = org.json.JSONObject(body)
+                json.optString("service") == "cinema-party" && (json.optJSONArray("rooms")?.length() ?: 0) > 0
+            }
+        } catch (_: Exception) { false } finally { conn?.disconnect() }
     }
     private fun openDisplay(url: String) {
         val display = WebView(this).apply {
