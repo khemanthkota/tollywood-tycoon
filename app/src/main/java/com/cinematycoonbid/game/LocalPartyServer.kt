@@ -338,6 +338,18 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private val http = object : NanoHTTPD(8080) {
         override fun serve(session: IHTTPSession): Response {
             val path = session.uri.substringBefore('?')
+            if (path == "/tv-discovery.json") {
+                if (session.method != Method.GET) return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "text/plain", "GET only")
+                val rooms = synchronized(this@LocalPartyServer) {
+                    org.json.JSONArray().apply {
+                        if (room.isNotEmpty()) put(JSONObject().put("mode","bid"))
+                        if (codeHost != null && codeRoom.isNotEmpty()) put(JSONObject().put("mode","code"))
+                        if (triviaHost != null && triviaRoom.isNotEmpty()) put(JSONObject().put("mode","trivia"))
+                    }
+                }
+                return newFixedLengthResponse(Response.Status.OK, "application/json",
+                    JSONObject().put("service","cinema-party").put("rooms",rooms).toString()).apply { addHeader("Cache-Control","no-store") }
+            }
             if (path == "/tv-state.json") {
                 if (session.method != Method.GET) return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "text/plain", "GET only")
                 val code = session.parameters["code"]?.singleOrNull()
