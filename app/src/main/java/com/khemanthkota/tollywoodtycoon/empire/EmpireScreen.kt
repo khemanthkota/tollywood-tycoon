@@ -1614,6 +1614,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Triple("Film crew", if (save.requiresOwnedCrew) "${sourcing.assignments.size}/${FilmCraft.entries.size} assigned" else "Included", !save.requiresOwnedCrew || missingCrew.isEmpty()),
                 Triple("Release forecast", empireCalendarDate(estimateDay), hasStory)
             )
+            val readyTiles = planningTiles.count { it.third }
+            EmpirePanel(Modifier.fillMaxWidth(), accent = if (readyTiles == planningTiles.size) EmpireMint else MaterialTheme.colorScheme.primary) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Planning checklist", style = MaterialTheme.typography.titleSmall)
+                    Text("$readyTiles / ${planningTiles.size}", style = MaterialTheme.typography.labelLarge)
+                }
+                LinearProgressIndicator(progress = { readyTiles.toFloat() / planningTiles.size },
+                    modifier = Modifier.fillMaxWidth().height(6.dp), color = EmpireMint)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EmpireMetric("Estimated cost", CineCredits.lakh(estimate.total), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                    EmpireMetric("Remaining to fund", CineCredits.lakh(estimate.remaining), EmpireLilac, Modifier.weight(1f))
+                }
+                Text("Release forecast · ${empireCalendarDate(estimateDay)}", style = MaterialTheme.typography.labelMedium)
+                if (readyTiles < planningTiles.size) Text("Review: " + planningTiles.filterNot { it.third }.joinToString { it.first },
+                    style = MaterialTheme.typography.bodySmall)
+            }
             planningTiles.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     pair.forEach { (label, summary, ready) ->
@@ -1638,7 +1654,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     }
                 }
             }
-            Text("Estimated cost · ${CineCredits.lakh(estimate.total)}", style = MaterialTheme.typography.titleSmall)
             if (planningSection == "Story") EmpirePlanningWindow("Story and genre", { planningSection = null }) {
             Text("Story · required", style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
