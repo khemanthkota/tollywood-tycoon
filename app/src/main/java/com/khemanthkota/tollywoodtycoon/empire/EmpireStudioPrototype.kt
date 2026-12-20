@@ -40,7 +40,10 @@ import java.nio.ByteBuffer
 private enum class StudioScene(val title: String, val craft: FilmCraft?) {
     Backlot("Studio backlot", null),
     Soundstage("Soundstage", FilmCraft.CINEMATOGRAPHY),
-    Editing("Editing studio", FilmCraft.EDITING)
+    Editing("Editing studio", FilmCraft.EDITING),
+    Recording("Recording studio", FilmCraft.MUSIC),
+    Wardrobe("Costume workshop", FilmCraft.COSTUME),
+    Effects("VFX studio", FilmCraft.VISUAL_EFFECTS)
 }
 
 @Composable
@@ -142,7 +145,7 @@ internal fun EmpireStudioPrototype(
                         if (craft == null) {
                             Text("Drag to look around. Tap a building or choose one below.")
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                StudioScene.entries.filter { it.craft != null }.forEach { building ->
+                                StudioScene.entries.filter { it == StudioScene.Soundstage || it == StudioScene.Editing }.forEach { building ->
                                     FilledTonalButton(onClick = { scene = building; cameraStep = 0 },
                                         modifier = Modifier.weight(1f).testTag("studio3d-${building.name}"),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
@@ -192,7 +195,7 @@ internal fun EmpireStudioPrototype(
                 items(FilmCraft.entries.size) { index ->
                     val craft = FilmCraft.entries[index]
                     val level = assets.level(craft, CraftAssetKind.FACILITY)
-                    TextButton(onClick = { showFacilities = false; onManage(craft) }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { showFacilities = false; val room = StudioScene.entries.firstOrNull { it.craft == craft }; if (room != null) { scene = room; cameraStep = 0 } else onManage(craft) }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth()) {
                             Text(craft.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() })
                             Text(if (level == null) "Not owned" else if (craft in activeCrafts) "In production · ${level.label}" else "Owned · ${level.label}", style = MaterialTheme.typography.labelSmall)
@@ -240,6 +243,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                             onDetail("Lighting rig · controls how the set looks.")
                         else -> Unit
                     }
+                    StudioScene.Recording, StudioScene.Wardrobe, StudioScene.Effects -> if (name.isNotBlank() && name !in listOf("Floor", "Rear wall", "Side wall")) onDetail(name) else Unit
                     StudioScene.Editing -> when {
                         name.startsWith("Monitor") || name.startsWith("Screen") || name.startsWith("Edit timeline") ||
                             name.startsWith("Grading monitor") || name.startsWith("Control") || name.startsWith("Console") ->
@@ -282,7 +286,10 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 setIntensity(getInstance(current.light), if (backlot) 90_000f else 56_000f)
             }
             current.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
-            val bytes = context.assets.open("studio3d/${scene.name.lowercase()}.glb").use { it.readBytes() }
+            val bytes = when (scene) {
+                StudioScene.Recording, StudioScene.Wardrobe, StudioScene.Effects -> StudioRoomModels.build(scene.name)
+                else -> context.assets.open("studio3d/${scene.name.lowercase()}.glb").use { it.readBytes() }
+            }
             current.loadModelGlb(ByteBuffer.allocateDirect(bytes.size).put(bytes).apply { rewind() })
             checkNotNull(current.asset)
             setOnTouchListener { _, event ->
