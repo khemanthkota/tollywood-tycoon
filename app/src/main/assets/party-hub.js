@@ -8,8 +8,28 @@
  const status=text=>$('status').textContent=text;
  const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
  function mode(){return session&&session.host?(session.networkMode||'wifi'):$('networkMode').value||'wifi';}
+ // Credentials are used only for a native, local QR image; never sent to the room server,
+ // stored in sessionStorage or included in the game URL.
+ function wifiEscape(value){return value.replace(/[\\;,:"]/g,ch=>'\\'+ch);}
+ function clearWifiQr(){
+   $('wifiQr').hidden=true;$('wifiQr').removeAttribute('src');$('wifiQrNetwork').hidden=true;$('wifiQrNetwork').textContent='';
+   $('wifiSsid').value='';$('wifiPassword').value='';$('wifiQrFields').hidden=false;$('clearWifiQr').hidden=true;$('wifiQrStatus').textContent='';
+ }
+ function makeWifiQr(){
+   if(!native||!session||!session.host||mode()!=='hotspot')return;
+   const ssid=$('wifiSsid').value,password=$('wifiPassword').value;
+   if(!ssid.trim()||!password||/[\x00-\x1f\x7f]/.test(ssid+password)){
+     $('wifiQrStatus').textContent='Enter the exact hotspot name and password shown in its settings.';return;
+   }
+   const qr=native.qr('WIFI:T:WPA;S:'+wifiEscape(ssid)+';P:'+wifiEscape(password)+';;');
+   if(!qr){$('wifiQrStatus').textContent='Unable to create Wi-Fi QR. Try connecting manually.';return;}
+   $('wifiQr').src=qr;$('wifiQr').hidden=false;$('wifiQrNetwork').textContent=ssid;$('wifiQrNetwork').hidden=false;
+   $('wifiQrFields').hidden=true;$('clearWifiQr').hidden=false;$('wifiPassword').value='';$('wifiSsid').value='';
+   $('wifiQrStatus').textContent='Scan this QR first to connect. Then scan the game QR below.';
+ }
  function updateInvite(){
    if(!native||!session||!session.host||!snapshot)return;
+   $('hotspotInvite').hidden=mode()!=='hotspot';$('gameQrTitle').textContent=mode()==='hotspot'?'2. Join game':'Join game';
    let addresses=[];
    try{const info=JSON.parse(native.networkDiagnostics());addresses=mode()==='hotspot'&&info.hotspotAddresses&&info.hotspotAddresses.length?info.hotspotAddresses.concat(info.addresses||[]):info.addresses||[];}catch(e){}
    const fallback=native.address();if(fallback)addresses.push(fallback);
@@ -31,7 +51,7 @@
    if(link){const qr=native.qr(link);if(qr){$('qr').src=qr;$('qr').hidden=false;}}
  }
  function save(){try{sessionStorage.setItem('cinema-party-session',JSON.stringify(session));}catch(e){}}
- function forget(){if(native&&native.setPartyActive)native.setPartyActive(false);session=null;snapshot=null;request=null;hostIp='';chosenIp='';addressKey='';save();clearTimeout(retryTimer);const old=ws;ws=null;if(old)old.close();clearFrame();$('room').hidden=true;$('start').hidden=false;$('standalone').hidden=false;}
+ function forget(){clearWifiQr();if(native&&native.setPartyActive)native.setPartyActive(false);session=null;snapshot=null;request=null;hostIp='';chosenIp='';addressKey='';save();clearTimeout(retryTimer);const old=ws;ws=null;if(old)old.close();clearFrame();$('room').hidden=true;$('start').hidden=false;$('standalone').hidden=false;}
  function clearFrame(){frameKey='';frameReady=false;$('frame').hidden=true;$('frame').removeAttribute('src');}
  function initFrame(){
    if(!frameReady||!session||!snapshot||snapshot.game==='lobby')return;
@@ -82,6 +102,7 @@
      status('Reconnecting to party…');retryTimer=setTimeout(resume,Math.min(8000,1000*Math.pow(1.5,retries++)));};
  }
  function resume(){if(!session)return;connect(session.host?{type:'party_resume',token:session.token,networkMode:session.networkMode}:{type:'party_join',code:session.code,name:session.name,token:session.token,address:session.address});}
+ $('makeWifiQr').onclick=makeWifiQr;$('clearWifiQr').onclick=clearWifiQr;
  $('create').hidden=!native;$('hostSetup').hidden=!native;$('addressLabel').hidden=!native;
  $('networkMode').onchange=()=>{$('hotspotHelp').hidden=mode()!=='hotspot';};
  $('hotspotSettings').hidden=!native||!native.openHotspotSettings;

@@ -1,3 +1,8 @@
+## Hotspot two-step QR invitation (unmerged QA)
+- Universal local party now presents separate hotspot Wi-Fi and player-join QR codes. Organizer manually enters the hotspot's exact SSID and password; native generation is local with escaped Wi-Fi fields and UTF-8 QR support. Guests scan Wi-Fi first, then game link; same room for all three games.
+- Hotspot credentials are not sent over the game protocol, included in the player link, or persisted in session storage. Inputs clear on successful QR generation. Hide/edit clears the QR; ending a party clears it as well. Guests should not share or photograph the Wi-Fi QR outside their trusted group.
+- 17/17 targeted browser tests passed (including two Wi-Fi QR tests covering escaping, privacy, separate game link, clearing, and host-mode gating). Android build and physical phone QR/camera interoperability still pending. WPA2-style password QR supported; manual Wi-Fi joining remains the fallback for incompatible scanner/security or isolated hotspot clients.
+
 ## Codewords selected-card clarity (unmerged QA)
 - Both captains, ordinary players, single-device and public TV boards distinguish used cards with a check mark, muted color and dashed border. Only selected cards are marked. Hidden colors remain private and selected cards remain locked.
 - Screen-reader labels identify selected versus available cards on phone boards.

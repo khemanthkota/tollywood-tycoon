@@ -255,7 +255,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         @JavascriptInterface fun qr(url: String): String = try {
-            val matrix = com.google.zxing.MultiFormatWriter().encode(url.take(1024), com.google.zxing.BarcodeFormat.QR_CODE, 300, 300)
+            val matrix = com.google.zxing.MultiFormatWriter().encode(url.take(1024), com.google.zxing.BarcodeFormat.QR_CODE, 300, 300, mapOf(com.google.zxing.EncodeHintType.CHARACTER_SET to "UTF-8"))
             val bmp = createBitmap(matrix.width, matrix.height)
             for (y in 0 until matrix.height) {
                 for (x in 0 until matrix.width) {
