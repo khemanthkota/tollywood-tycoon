@@ -503,7 +503,6 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         return party.member(m.optString("partyMemberToken"))
     }
     private fun resetPartyGame(party: UniversalPartySession) {
-        if(partyResults.length()>=20)partyResults.remove(0)
         val ended = JSONObject().put("type","room_ended").put("message","Party game changed")
         if (room == party.code) {
             if (phase == "results") partyResults.put(JSONObject().put("game","bid").put("results",results))
@@ -517,6 +516,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             if (triviaFinished) partyResults.put(JSONObject().put("game","trivia").put("players",triviaState().getJSONArray("players")))
             send(triviaHost,ended); triviaPlayers.keys.forEach { send(it,ended) }; triviaScreens.forEach { send(it,ended) }; triviaReset()
         }
+        while(partyResults.length()>20)partyResults.remove(0)
     }
     private fun broadcastParty() {
         val party = universalParty ?: return
@@ -560,6 +560,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         if (!type.startsWith("party_")) return false
         when (type) {
             "party_create" -> {
+                require(c.remoteSocketAddress?.address?.isLoopbackAddress != false) { "Create the party on the organizer device" }
                 check(universalParty == null) { "Party already exists" }
                 var party = UniversalPartySession()
                 while (party.code in listOf(room,codeRoom,triviaRoom)) party = UniversalPartySession()
@@ -588,12 +589,12 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 val party = universalParty ?: error("Party not found")
                 val member = party.join(m.optString("code"), m.optString("name"), m.optString("token"))
                 universalSockets.add(c)
-                send(c, JSONObject().put("type", "party_joined").put("id", member.id).put("token", member.token))
+                send(c, JSONObject().put("type", "party_joined").put("id", member.id).put("name",member.name).put("token", member.token))
             }
             "party_watch" -> {
                 val party = universalParty ?: error("Party not found")
                 require(m.optString("code") == party.code) { "Party not found" }
-                require(c !in sessions && c !in codeGuests && c !in triviaPlayers && c != codeHost && c != triviaHost) { "Use a separate TV connection" }
+                require(!sessions.containsKey(c) && c !in codeGuests && c !in triviaPlayers && c != codeHost && c != triviaHost) { "Use a separate TV connection" }
                 universalSockets.add(c);partyTvSockets.add(c)
             }
             "party_tv_control" -> {
