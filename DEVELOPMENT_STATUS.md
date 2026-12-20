@@ -2,7 +2,7 @@
 
 - First increment: active native Google Cast chooser; targeted SSDP discovery with Wi-Fi multicast lock; independent Cast/AirPlay mDNS hints; connection panel for all three games; copy-link and system screen-sharing fallback with private-screen warning. Detection is not equivalent to direct launch.
 - Includes legacy TV browser compatibility commit 3d702fe; preserves the original fix branch for independent device QA.
-- Local Node regression: 13/13 passed. First Android build failed because the AndroidX chooser requires an unavailable AppCompatDialog; replaced it with a native Android AlertDialog and a MediaRouter active-scan callback, with cleanup. Retry pending. Physical Samsung, LG, Roku, Fire TV and Android/Google TV checks pending. Next: prioritize correct LAN host address selection and receiver-specific direct launch only where supported; verify Cast receiver publication/registration and real network isolation behavior.
+- Local Node regression: 13/13 passed. First Android build failed because the AndroidX chooser requires an unavailable AppCompatDialog; replaced it with a native Android AlertDialog and a MediaRouter active-scan callback, with cleanup. Retry succeeded on 03de659 (run 50636346511): 13/13 web, 337/337 Gradle unit tests, debug APK generated and embedded TV assets verified. Physical Samsung, LG, Roku, Fire TV and Android/Google TV checks pending. Next: prioritize correct LAN host address selection and receiver-specific direct launch only where supported; verify Cast receiver publication/registration and real network isolation behavior.
 
 ## Filament physical-device QA
 
