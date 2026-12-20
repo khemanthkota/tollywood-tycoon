@@ -1,8 +1,14 @@
+## Priority: Smart View and wireless public display (unmerged QA)
+
+- User device showed Living Room in Samsung Smart View while LAN discovery found none. Added opt-in public Wi-Fi Direct peer discovery with Android-version-specific permission, bounded scan, display candidate classification, cancellation, and system-picker guidance. No private Miracast APIs or automatic P2P group joins; detected peers are not proof of cast compatibility.
+- New bridge-free public display uses read-only local HTTP snapshots, validated LAN join QR, and separates phone preview (not a TV heartbeat) from supported Android Presentation displays. Organizer window uses FLAG_SECURE during public output; this is best-effort window protection, not protection of notifications or other apps. Mirroring-only TVs must keep the public screen open or use a second device. On supported external displays, the phone can remain the organizer. Stop protection only after disconnecting system mirroring.
+- 24/24 local web tests passed. Android compile/unit tests and debug APK pending. Physical Smart View and separate-display validation remain mandatory; no merge.
+
 ## Priority: shared TV party hub (unmerged QA)
 
 - One organizer room and common QR code for Auction, Trivia and Codewords. The organizer chooses a game and the existing host and player modules initialize automatically. A single TV connection follows active game snapshots over WebSocket or HTTP. TV game selection over WebSocket is opt-in by the organizer; compatibility mode and Cast remain read-only.
 - Party tokens authorize participants, round generations reject stale joins, and TV snapshots never include hidden Codewords colors or unrevealed Trivia answers. Game changes end the previous round; completed rounds retain their original score/ROI/team-winner records (not an arbitrary combined points ranking). The party lives in memory during the host app session. Legacy individual room links remain available.
-- 21/21 local Node web tests passed. First Android build identified a ConcurrentHashMap membership compilation error; explicit containsKey correction and retry pending. Physical Android WebView/TV receiver/Cast deployment and device interoperability remain outstanding; do not merge or publish yet.
+- 21/21 local Node web tests passed. First Android build identified a ConcurrentHashMap membership compilation error; explicit containsKey correction passed on 76e52d2 (run 50640677001): 342/342 Android unit tests, 21/21 CI web tests, debug APK packaged and all seven modified web assets hash-verified. An additional local VM child-module initialization test passed for host/member requests across all three games. Real browser smoke could not run because the local Chromium executable was missing. Physical Android WebView/TV receiver/Cast deployment and device interoperability remain outstanding; do not merge or publish yet.
 
 ## Priority: end-to-end universal TV network reliability (unmerged QA)
 

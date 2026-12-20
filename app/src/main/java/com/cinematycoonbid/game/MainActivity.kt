@@ -63,7 +63,53 @@ class MainActivity : ComponentActivity() {
         castRoom?.let { (mode, code) -> castRelay.start(session, mode, code) }
     }
     private var localParty: LocalPartyServer? = null
+    private val publicTvOutput by lazy { PublicTvOutput(this) }
+    private val wifiDirectScan by lazy { WirelessDisplayDiscovery(this) }
+    private var wirelessDialog: AlertDialog? = null
+    private val wifiDirectPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
+        val allowed = checkSelfPermission(WirelessDisplayDiscovery.permission()) == PackageManager.PERMISSION_GRANTED
+        wirelessDialog?.takeIf { it.isShowing }?.let { dialog ->
+            if (allowed) wifiDirectScan.scan { message -> if (dialog.isShowing) dialog.setMessage(message) }
+            else dialog.setMessage("Nearby devices permission was declined. Use Smart View or the TV browser instead.")
+        }
+    }
+
+    private fun openWirelessPicker(mode: String, code: String) {
+        if (localParty?.publicTvState(mode, code) == null) return
+        wirelessDialog?.dismiss()
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Smart View / Wi-Fi Direct")
+            .setMessage("Find displays even when they do not advertise a LAN receiver. Device pairing is handled by Android / Samsung.")
+            .setPositiveButton("Open public screen") { _, _ ->
+                localParty?.address()?.let { publicTvOutput.open(mode, code, it) }
+            }
+            .setNeutralButton("Connect with Smart View") { _, _ ->
+                localParty?.address()?.let { publicTvOutput.open(mode, code, it); PublicTvOutput.openSystemPicker(this) }
+            }
+            .setNegativeButton("Close", null).create()
+        wirelessDialog = dialog
+        dialog.setOnDismissListener { wifiDirectScan.stop(); if (wirelessDialog === dialog) wirelessDialog = null }
+        dialog.show()
+        val permission = WirelessDisplayDiscovery.permission()
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED)
+            wifiDirectScan.scan { message -> if (dialog.isShowing) dialog.setMessage(message) }
+        else wifiDirectPermission.launch(if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(permission) else arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, permission))
+    }
     private inner class LocalPartyBridge {
+        @JavascriptInterface fun findWirelessDisplays(mode: String, code: String) {
+            runOnUiThread { openWirelessPicker(mode, code) }
+        }
+        @JavascriptInterface fun openPublicTv(mode: String, code: String) {
+            runOnUiThread {
+                val server = localParty ?: return@runOnUiThread
+                if (server.publicTvState(mode, code) == null) return@runOnUiThread
+                val address = server.address() ?: return@runOnUiThread
+                publicTvOutput.open(mode, code, address)
+            }
+        }
+        @JavascriptInterface fun stopPublicTv() { runOnUiThread { publicTvOutput.stopWithConfirmation() } }
+        @JavascriptInterface fun isPublicTvProtected(): Boolean = publicTvOutput.isActive()
+
         @JavascriptInterface fun openCastPicker(mode: String, code: String) {
             if (mode !in setOf("bid", "code", "trivia", "party") || !code.matches(Regex("[0-9]{6}"))) return
             runOnUiThread {
@@ -486,6 +532,9 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        wirelessDialog?.dismiss()
+        wifiDirectScan.stop()
+        publicTvOutput.release()
         castPicker?.dismiss()
         castRelay.stop()
         castManager?.removeSessionManagerListener(castListener, com.google.android.gms.cast.framework.CastSession::class.java)

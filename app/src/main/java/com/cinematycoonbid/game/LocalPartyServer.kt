@@ -375,7 +375,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 val code = session.parameters["code"]?.singleOrNull()
                 val mode = session.parameters["mode"]?.singleOrNull()
                 val snapshot = synchronized(this@LocalPartyServer) {
-                    if(mode=="party" && universalParty?.code==code && code!=null) {
+                    if(mode=="party" && universalParty?.code==code && code!=null && session.parameters["preview"]?.singleOrNull() != "1") {
                         val first = System.currentTimeMillis()-partyHttpSeen>5000
                         partyHttpSeen=System.currentTimeMillis()
                         if(first) broadcastParty()
@@ -421,7 +421,9 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
 
     private fun auctionJoinQr(session: NanoHTTPD.IHTTPSession, party: Boolean = false): NanoHTTPD.Response {
         val code = session.parameters["code"]?.singleOrNull()
-        val hostName = session.headers["host"]?.substringBefore(':')
+        val headerHost = session.headers["host"]?.substringBefore(':')
+        val requestedHost = session.parameters["joinHost"]?.singleOrNull()
+        val hostName = if (headerHost == "127.0.0.1" && requestedHost != null) requestedHost.takeIf { it in addresses() } else headerHost
         val activeRoom = synchronized(this) { if(party) code != null && universalParty?.code == code else room.isNotEmpty() && code == room && phase == "lobby" }
         if (!activeRoom || hostName == null || !hostName.matches(Regex("[A-Za-z0-9.-]{1,253}"))) {
             return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, "text/plain", "No active auction lobby")
