@@ -43,7 +43,7 @@ function connect(first,retry=false) {
   if (!retry) previousBidCue = null;
   if(!retry){retries=0;clearTimeout(reconnectTimer);}
   try {
-    if(first.type==='create'&&$('connectionMode').value==='local'&&window.CinemaLocalParty){
+    if(first.type==='create'&&$('connectionMode').value==='local'&&(partyContext?.host||window.CinemaLocalParty)){
       const ip=partyContext?.host?'127.0.0.1':window.CinemaLocalParty.start();
       if(ip.startsWith('ERROR:'))throw Error(ip.slice(6));
       $('server').value='ws://127.0.0.1:3000/ws';

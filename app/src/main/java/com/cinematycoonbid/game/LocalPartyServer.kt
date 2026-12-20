@@ -463,7 +463,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         override fun onError(conn:WebSocket?, ex:Exception) { socketStartupError.compareAndSet(null, ex); socketStarted.countDown() }
         override fun onStart() { connectionLostTimeout=30; socketStarted.countDown() }
     }
-    internal fun handlePartyDisconnect(conn: WebSocket) = synchronized(this) {
+    internal fun handlePartyDisconnect(conn: WebSocket): Unit = synchronized(this) {
             universalSockets.remove(conn)
             if(partyTvSockets.remove(conn)) broadcastParty()
             if (conn == triviaHost) {
