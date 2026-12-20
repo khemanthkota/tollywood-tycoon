@@ -65,11 +65,84 @@ body{background:radial-gradient(ellipse at 50% -20%,#633b4c 0%,#211a2b 48%,#090d
   #triviaScores{gap:6px}
   #triviaScores span{font-size:clamp(14px,2.3vh,22px);padding:6px 12px}
 }
-</style><script src="cine-credits.js"></script></head><body><main><section id="setup" class="setup"><h1>📺 Cinema Tycoon TV</h1><p>Open this page in your smart TV browser on the same Wi-Fi as the Android host phone. No mirroring needed.</p><label>Game<select id="mode"><option value="bid">🎬 Cinema Bid</option><option value="code">🔤 Cinema Codewords</option><option value="trivia">🧠 Cinema Trivia</option></select></label><label>Six-digit room code<input id="room" inputmode="numeric" maxlength="6" placeholder="123456"></label><label>Display theme<select id="tvThemeSetup"><option value="CINEMATIC">Cinematic</option><option value="MIDNIGHT">Midnight blue</option><option value="GOLDEN">Golden studio</option></select></label><button id="join">Connect TV</button><p id="status" role="status"></p><p class="muted">The host phone must have created the matching game room first. Choose the matching game to connect.</p></section><section id="display" class="hidden"><div class="header"><strong>🎬 CINEMA TYCOON</strong><span id="roomLabel" class="tag"></span><span id="meta" class="tag"></span></div><div id="stage" class="stage" tabindex="-1"></div><section id="tvLobby" class="note hidden" style="text-align:center"><h2>🎬 Waiting for host to start</h2><p id="lobbyPlayers"></p><img id="tvQR" alt="Player join QR code" width="210" height="210" style="background:white;padding:10px;border-radius:14px" /><p id="tvJoinUrl" style="font-size:15px;overflow-wrap:anywhere"></p><p id="qrHint" style="font-size:15px">Scan from a phone on the same Wi-Fi.</p></section><section id="tvControls" class="note hidden" style="text-align:center"><h3>🎮 TV Host Controls</h3><p id="tvControlStatus"></p><button id="tvStart" type="button">🎬 Start game</button><div id="tvAuctionControls"><select id="tvKind" aria-label="Celebrity role"><option value="actor">Actor</option><option value="actress">Actress</option><option value="director">Director</option></select><input id="tvName" aria-label="Celebrity name" placeholder="Celebrity name" style="max-width:340px"><button id="tvReveal" type="button">Reveal celebrity</button><button id="tvClose" type="button">Close auction</button><button id="tvMovies" type="button">Movie-making</button></div></section><div id="voicePanel" class="note hidden"><button id="voiceToggle" type="button" aria-pressed="false">🔇 Enable auctioneer voice</button></div><div id="codeClue" class="hidden" aria-live="polite"></div><div id="board" class="board hidden"></div><div id="bidView" class="hidden"><div class="bidhero"><div id="category" class="bidTag"></div><div id="portrait" class="portrait" aria-label="Celebrity silhouette">🎭</div><h2 id="celebrity"></h2><div id="bid" class="amount"></div><div id="clock"></div></div><div id="players" class="players"></div></div><div id="triviaView" class="hidden triviahero"><h2 id="triviaQuestion"></h2><div id="triviaClock" class="amount"></div><div id="triviaOptions" class="triviaoptions"></div><div id="triviaScores" class="leaderboard"></div></div><p id="note" class="note"></p><p id="connectionStatus" role="status"></p><div data-feedback-settings></div><details class="note" id="tvThemeSettings"><summary>Display theme</summary><select id="tvThemeLive" aria-label="Display theme"><option value="CINEMATIC">Cinematic</option><option value="MIDNIGHT">Midnight blue</option><option value="GOLDEN">Golden studio</option></select></details><button type="button" id="changeRoom">Change room</button></section></main><script>(()=>{'use strict';let cinemaLastSeq=null;function cinemaReveal(s){if(typeof s.revealSeq!=='number')return;if(cinemaLastSeq===null){cinemaLastSeq=s.revealSeq;return}if(s.revealSeq<=cinemaLastSeq)return;cinemaLastSeq=s.revealSeq;const kind=s.revealKind||'neutral';window.CinemaFeedback?.show($('stage'),s.winner?'victory':kind==='correct'?'correct':'incorrect');if(window.CinemaFeedback?.reducedMotion())return;const labels={correct:'✨ CORRECT! ✨',opponent:'⚡ OPPOSITE TEAM! ⚡',neutral:'🌫️ NEUTRAL CARD',black:'💀 BLACK CARD! GAME OVER'};document.querySelectorAll('.cinema-reveal').forEach(e=>e.remove());const el=document.createElement('div');el.className='cinema-reveal '+kind;const title=document.createElement('div');title.className='cinema-title';title.textContent=labels[kind]||'CARD REVEALED';el.appendChild(title);document.body.appendChild(el);setTimeout(()=>el.remove(),kind==='black'?2800:2200)};const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);let socket,retry=0,retryTimer;const tvSend=m=>{if(socket?.readyState===1)socket.send(JSON.stringify(m))};$('tvStart').onclick=()=>tvSend({type:'start'});$('tvReveal').onclick=()=>tvSend({type:'lot',kind:$('tvKind').value,name:$('tvName').value.trim()});$('tvClose').onclick=()=>tvSend({type:'close'});$('tvMovies').onclick=()=>tvSend({type:'movies'});$('changeRoom').onclick=()=>leaveConnection('Connect to a room on your Wi-Fi.');const pict={'Baahubali':'⚔️','RRR':'🔥','Pushpa':'🌲','Eega':'🐝','Kalki':'🚀','Salaar':'🗡️','Devara':'🌊','Jersey':'🏏','Sholay':'🔫','Dangal':'🤼','Krrish':'🦸','Queen':'👑','Titanic':'🚢','Avatar':'🌌','Batman':'🦇','Joker':'🃏','Iron Man':'🤖','Avengers':'🛡️','Spider-Man':'🕷️','Jurassic Park':'🦖','Harry Potter':'🪄','Hogwarts':'🏰','Star Wars':'🌠','Frozen':'❄️','Toy Story':'🧸','The Matrix':'💊','John Wick':'🐕','Barbie':'🎀','Interstellar':'🪐'};function leaveConnection(text) {
+</style><style id="tv-legacy-fallback">
+/* Remote-control focus for browsers that do not understand :is() or :focus-visible. */
+#display button:focus,#display select:focus,#display input:focus,#display summary:focus,#setup button:focus,#setup select:focus,#setup input:focus{outline:4px solid #fff3b0;outline-offset:4px}
+/* inset is newer than the positioning it abbreviates. */
+.cinema-reveal{top:0;right:0;bottom:0;left:0}
+.bidhero:before{top:-50%;right:-50%;bottom:-50%;left:-50%}
+/* Browsers without clamp() drop those declarations entirely, leaving tiny text and no board size. */
+@supports not (font-size:clamp(1px,2px,3px)){
+ body{font-size:24px;font-family:system-ui,sans-serif}
+ main{width:96%;max-width:1600px}
+ h1{font-size:48px}
+ #stage{font-size:30px}
+ #display>.header{font-size:24px}
+ #tvLobby h2{font-size:32px}
+ #lobbyPlayers{font-size:22px}
+ #tvQR{width:170px}
+ #tvJoinUrl{font-size:15px!important}
+ #category{font-size:26px}
+ #portrait{height:28vh;font-size:110px}
+ #celebrity{font-size:68px}
+ #bid{font-size:54px}
+ #clock{font-size:28px}
+ #players .player{font-size:21px}
+ .bidhero{padding:3vh 50px;grid-column-gap:44px}
+ .winnerFlash{font-size:44px}
+ .cinema-reveal .cinema-title{font-size:76px}
+ #codeClue{font-size:28px}
+ #board{height:59vh;grid-gap:8px;padding:10px;grid-template-rows:repeat(5,minmax(0,1fr))}
+ #board .tile{font-size:22px}
+ #board .picture{font-size:32px}
+ #board .caption{font-size:18px}
+ #triviaView{padding:20px 24px}
+ #triviaQuestion{font-size:46px;padding:14px 24px}
+ #triviaClock{font-size:38px}
+ #triviaOptions .triviaVisual{font-size:56px}
+ #triviaOptions .triviaoption{font-size:32px}
+ #triviaScores span{font-size:22px}
+}
+/* Flex gap arrived after clamp(), so these rows need margins wherever aspect-ratio (newer than both) is missing. */
+@supports not (aspect-ratio:1){
+ #players .player,#triviaScores span{margin:6px}
+ #tvAuctionControls>*{margin:6px}
+ #display>.header>*{margin:0 6px}
+}
+</style><script id="tv-compat">
+/* Runs before everything else and must stay plain ES5: older LG, Samsung and Fire TV browsers lack these methods. */
+(function(){
+ var proto=Element.prototype;
+ function nodes(args){
+  var out=document.createDocumentFragment();
+  Array.prototype.slice.call(args).forEach(function(item){
+   out.appendChild(item instanceof Node?item:document.createTextNode(String(item)));
+  });
+  return out;
+ }
+ if(!proto.append)proto.append=function(){this.appendChild(nodes(arguments));};
+ if(!proto.replaceChildren)proto.replaceChildren=function(){
+  var next=nodes(arguments);
+  while(this.firstChild)this.removeChild(this.firstChild);
+  this.appendChild(next);
+ };
+ if(!proto.toggleAttribute)proto.toggleAttribute=function(name,force){
+  var on=arguments.length>1?!!force:!this.hasAttribute(name);
+  if(on)this.setAttribute(name,'');else this.removeAttribute(name);
+  return on;
+ };
+ /* Say so on screen if this browser still cannot run the display, instead of leaving a dead Connect button. */
+ window.addEventListener('load',function(){
+  if(window.CinemaTvReady)return;
+  var status=document.getElementById('status');
+  if(status)status.textContent='This TV browser is too old to show the game. Update the TV software, or open this page on a laptop connected by HDMI.';
+ });
+})();
+</script><script src="cine-credits.js"></script></head><body><main><section id="setup" class="setup"><h1>📺 Cinema Tycoon TV</h1><p>Open this page in your smart TV browser on the same Wi-Fi as the Android host phone. No mirroring needed.</p><label>Game<select id="mode"><option value="bid">🎬 Cinema Bid</option><option value="code">🔤 Cinema Codewords</option><option value="trivia">🧠 Cinema Trivia</option></select></label><label>Six-digit room code<input id="room" inputmode="numeric" maxlength="6" placeholder="123456"></label><label>Display theme<select id="tvThemeSetup"><option value="CINEMATIC">Cinematic</option><option value="MIDNIGHT">Midnight blue</option><option value="GOLDEN">Golden studio</option></select></label><button id="join">Connect TV</button><p id="status" role="status"></p><p class="muted">The host phone must have created the matching game room first. Choose the matching game to connect.</p></section><section id="display" class="hidden"><div class="header"><strong>🎬 CINEMA TYCOON</strong><span id="roomLabel" class="tag"></span><span id="meta" class="tag"></span></div><div id="stage" class="stage" tabindex="-1"></div><section id="tvLobby" class="note hidden" style="text-align:center"><h2>🎬 Waiting for host to start</h2><p id="lobbyPlayers"></p><img id="tvQR" alt="Player join QR code" width="210" height="210" style="background:white;padding:10px;border-radius:14px" /><p id="tvJoinUrl" style="font-size:15px;overflow-wrap:anywhere"></p><p id="qrHint" style="font-size:15px">Scan from a phone on the same Wi-Fi.</p></section><section id="tvControls" class="note hidden" style="text-align:center"><h3>🎮 TV Host Controls</h3><p id="tvControlStatus"></p><button id="tvStart" type="button">🎬 Start game</button><div id="tvAuctionControls"><select id="tvKind" aria-label="Celebrity role"><option value="actor">Actor</option><option value="actress">Actress</option><option value="director">Director</option></select><input id="tvName" aria-label="Celebrity name" placeholder="Celebrity name" style="max-width:340px"><button id="tvReveal" type="button">Reveal celebrity</button><button id="tvClose" type="button">Close auction</button><button id="tvMovies" type="button">Movie-making</button></div></section><div id="voicePanel" class="note hidden"><button id="voiceToggle" type="button" aria-pressed="false">🔇 Enable auctioneer voice</button></div><div id="codeClue" class="hidden" aria-live="polite"></div><div id="board" class="board hidden"></div><div id="bidView" class="hidden"><div class="bidhero"><div id="category" class="bidTag"></div><div id="portrait" class="portrait" aria-label="Celebrity silhouette">🎭</div><h2 id="celebrity"></h2><div id="bid" class="amount"></div><div id="clock"></div></div><div id="players" class="players"></div></div><div id="triviaView" class="hidden triviahero"><h2 id="triviaQuestion"></h2><div id="triviaClock" class="amount"></div><div id="triviaOptions" class="triviaoptions"></div><div id="triviaScores" class="leaderboard"></div></div><p id="note" class="note"></p><p id="connectionStatus" role="status"></p><div data-feedback-settings></div><details class="note" id="tvThemeSettings"><summary>Display theme</summary><select id="tvThemeLive" aria-label="Display theme"><option value="CINEMATIC">Cinematic</option><option value="MIDNIGHT">Midnight blue</option><option value="GOLDEN">Golden studio</option></select></details><button type="button" id="changeRoom">Change room</button></section></main><script>(()=>{'use strict';const feedback=(element,kind)=>{if(window.CinemaFeedback)window.CinemaFeedback.show(element,kind)};let cinemaLastSeq=null;function cinemaReveal(s){if(typeof s.revealSeq!=='number')return;if(cinemaLastSeq===null){cinemaLastSeq=s.revealSeq;return}if(s.revealSeq<=cinemaLastSeq)return;cinemaLastSeq=s.revealSeq;const kind=s.revealKind||'neutral';feedback($('stage'),s.winner?'victory':kind==='correct'?'correct':'incorrect');if(window.CinemaFeedback&&window.CinemaFeedback.reducedMotion())return;const labels={correct:'✨ CORRECT! ✨',opponent:'⚡ OPPOSITE TEAM! ⚡',neutral:'🌫️ NEUTRAL CARD',black:'💀 BLACK CARD! GAME OVER'};document.querySelectorAll('.cinema-reveal').forEach(e=>e.remove());const el=document.createElement('div');el.className='cinema-reveal '+kind;const title=document.createElement('div');title.className='cinema-title';title.textContent=labels[kind]||'CARD REVEALED';el.appendChild(title);document.body.appendChild(el);setTimeout(()=>el.remove(),kind==='black'?2800:2200)};const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);let socket,retry=0,retryTimer;const tvSend=m=>{if(socket&&socket.readyState===1)socket.send(JSON.stringify(m))};$('tvStart').onclick=()=>tvSend({type:'start'});$('tvReveal').onclick=()=>tvSend({type:'lot',kind:$('tvKind').value,name:$('tvName').value.trim()});$('tvClose').onclick=()=>tvSend({type:'close'});$('tvMovies').onclick=()=>tvSend({type:'movies'});$('changeRoom').onclick=()=>leaveConnection('Connect to a room on your Wi-Fi.');const pict={'Baahubali':'⚔️','RRR':'🔥','Pushpa':'🌲','Eega':'🐝','Kalki':'🚀','Salaar':'🗡️','Devara':'🌊','Jersey':'🏏','Sholay':'🔫','Dangal':'🤼','Krrish':'🦸','Queen':'👑','Titanic':'🚢','Avatar':'🌌','Batman':'🦇','Joker':'🃏','Iron Man':'🤖','Avengers':'🛡️','Spider-Man':'🕷️','Jurassic Park':'🦖','Harry Potter':'🪄','Hogwarts':'🏰','Star Wars':'🌠','Frozen':'❄️','Toy Story':'🧸','The Matrix':'💊','John Wick':'🐕','Barbie':'🎀','Interstellar':'🪐'};function leaveConnection(text) {
   clearTimeout(retryTimer);
   const previous=socket;
   socket=null;
-  previous?.close();
+  if(previous)previous.close();
   if(canSpeak)speechSynthesis.cancel();
   $('display').classList.add('hidden');
   $('setup').classList.remove('hidden');
@@ -85,7 +158,7 @@ function connect(isRetry=false) {
   }
   const previous=socket,connection=window.CinemaCastTransport ? window.CinemaCastTransport.connect(mode,code) : new WebSocket('ws://'+location.hostname+':3000/ws');
   socket=connection;
-  previous?.close();
+  if(previous)previous.close();
   let accepted=false;
   connection.onopen=()=>{
     if(connection===socket)tvSend({type:mode==='code'?'code_watch':mode==='trivia'?'trivia_watch':'watch',code});
@@ -99,11 +172,11 @@ function connect(isRetry=false) {
     if(retry>=6){leaveConnection('Disconnected. Check the host and try again.');return;}
     $('connectionStatus').textContent='TV disconnected. Reconnecting…';
     $('status').textContent='TV disconnected. Reconnecting…';
-    retryTimer=setTimeout(()=>connect(true),Math.min(5000,1000*1.5**retry++));
+    retryTimer=setTimeout(()=>connect(true),Math.min(5000,1000*Math.pow(1.5,retry++)));
   };
   connection.onmessage=e=>{
     if(connection!==socket)return;
-    let m;try{m=JSON.parse(e.data)}catch{return;}
+    let m;try{m=JSON.parse(e.data)}catch(error){return;}
     if(m.type==='room_ended'||(m.type==='error'&&!accepted)){leaveConnection(m.message);return;}
     if(m.type==='error'){$('connectionStatus').textContent=m.message;return;}
     if(m.type==='code_state'||m.type==='state'||m.type==='trivia_state'){
@@ -124,11 +197,11 @@ function connect(isRetry=false) {
 let triviaDeadline=0,previousTriviaFeedback='';setInterval(()=>{if($('triviaView').classList.contains('hidden'))return;$('triviaClock').textContent=triviaDeadline?'⏱ '+Math.max(0,Math.ceil((triviaDeadline-performance.now())/1000))+'s':''},250);function renderTrivia(s){
 const feedbackKey=s.finished?'finished':s.revealed?'revealed:'+s.index:'question:'+s.index;
 if(previousTriviaFeedback&&previousTriviaFeedback!==feedbackKey){
-  if(s.finished)window.CinemaFeedback?.show($('triviaScores'),'victory');
-  else if(s.revealed)window.CinemaFeedback?.show($('triviaQuestion'),'reveal');
+  if(s.finished)feedback($('triviaScores'),'victory');
+  else if(s.revealed)feedback($('triviaQuestion'),'reveal');
 }
 previousTriviaFeedback=feedbackKey;
-triviaDeadline=!s.deadline||s.revealed?0:performance.now()+(s.remainingMs??Math.max(0,s.deadline-Date.now()));$('codeClue').classList.add('hidden');$('board').classList.add('hidden');$('bidView').classList.add('hidden');$('triviaView').classList.remove('hidden');$('stage').textContent=s.finished?'🏆 FINAL RESULTS':s.index<0?'🎬 TRIVIA LOBBY':'🧠 QUESTION '+(s.index+1)+' / '+s.total;$('meta').textContent=s.players.filter(p=>p.answered).length+' / '+s.players.length+' ANSWERED';$('triviaQuestion').textContent=s.finished?'Congratulations!':s.question||'Waiting for host to start…';$('triviaOptions').replaceChildren();if(s.visual&&!s.finished){const visual=document.createElement('div');visual.className='triviaVisual';visual.textContent=s.visual;$('triviaOptions').appendChild(visual)}s.options.forEach((option,i)=>{const d=document.createElement('div');d.className='triviaoption'+(s.revealed&&s.correct===i?' correct':'');d.textContent=String.fromCharCode(65+i)+'. '+option;$('triviaOptions').appendChild(d)});$('triviaScores').replaceChildren();s.players.forEach((p,i)=>{const d=document.createElement('span');d.textContent=(i+1)+'. '+p.name+' · '+p.score+' pts';$('triviaScores').appendChild(d)});$('note').textContent=s.revealed?'Correct answer highlighted in green':s.finished?'Round complete':'Answer privately on your phone'}function renderCode(s){cinemaReveal(s);$('triviaView').classList.add('hidden');$('board').classList.remove('hidden');$('bidView').classList.add('hidden');$('stage').textContent=s.winner?'🏆 '+s.winner.toUpperCase()+' WINS!':'🔴 RED vs 🔵 BLUE · '+s.turn.toUpperCase()+' TURN';$('meta').textContent=s.cards.filter(c=>c.open).length+' / 25 REVEALED';$('codeClue').classList.remove('hidden');$('codeClue').textContent=s.clue?(s.clueTeam.toUpperCase()+' CAPTAIN CLUE: '+s.clue.toUpperCase()+' · '+s.clueCount):s.winner?'':'Waiting for captain clue';$('note').textContent=s.note||'Captains keep secret colors on their phones';$('board').replaceChildren();s.cards.forEach((c,i)=>{const d=document.createElement('div');d.className='tile'+(c.open&&c.color?' '+c.color:'');if(pict[c.name]&&i%2===0){const icon=document.createElement('span');icon.className='picture';icon.textContent=pict[c.name];const name=document.createElement('span');name.className='caption';name.textContent=c.name;d.append(icon,name)}else d.textContent=c.name;
+triviaDeadline=!s.deadline||s.revealed?0:performance.now()+(s.remainingMs==null?Math.max(0,s.deadline-Date.now()):s.remainingMs);$('codeClue').classList.add('hidden');$('board').classList.add('hidden');$('bidView').classList.add('hidden');$('triviaView').classList.remove('hidden');$('stage').textContent=s.finished?'🏆 FINAL RESULTS':s.index<0?'🎬 TRIVIA LOBBY':'🧠 QUESTION '+(s.index+1)+' / '+s.total;$('meta').textContent=s.players.filter(p=>p.answered).length+' / '+s.players.length+' ANSWERED';$('triviaQuestion').textContent=s.finished?'Congratulations!':s.question||'Waiting for host to start…';$('triviaOptions').replaceChildren();if(s.visual&&!s.finished){const visual=document.createElement('div');visual.className='triviaVisual';visual.textContent=s.visual;$('triviaOptions').appendChild(visual)}s.options.forEach((option,i)=>{const d=document.createElement('div');d.className='triviaoption'+(s.revealed&&s.correct===i?' correct':'');d.textContent=String.fromCharCode(65+i)+'. '+option;$('triviaOptions').appendChild(d)});$('triviaScores').replaceChildren();s.players.forEach((p,i)=>{const d=document.createElement('span');d.textContent=(i+1)+'. '+p.name+' · '+p.score+' pts';$('triviaScores').appendChild(d)});$('note').textContent=s.revealed?'Correct answer highlighted in green':s.finished?'Round complete':'Answer privately on your phone'}function renderCode(s){cinemaReveal(s);$('triviaView').classList.add('hidden');$('board').classList.remove('hidden');$('bidView').classList.add('hidden');$('stage').textContent=s.winner?'🏆 '+s.winner.toUpperCase()+' WINS!':'🔴 RED vs 🔵 BLUE · '+s.turn.toUpperCase()+' TURN';$('meta').textContent=s.cards.filter(c=>c.open).length+' / 25 REVEALED';$('codeClue').classList.remove('hidden');$('codeClue').textContent=s.clue?(s.clueTeam.toUpperCase()+' CAPTAIN CLUE: '+s.clue.toUpperCase()+' · '+s.clueCount):s.winner?'':'Waiting for captain clue';$('note').textContent=s.note||'Captains keep secret colors on their phones';$('board').replaceChildren();s.cards.forEach((c,i)=>{const d=document.createElement('div');d.className='tile'+(c.open&&c.color?' '+c.color:'');if(pict[c.name]&&i%2===0){const icon=document.createElement('span');icon.className='picture';icon.textContent=pict[c.name];const name=document.createElement('span');name.className='caption';name.textContent=c.name;d.append(icon,name)}else d.textContent=c.name;
 if(c.open&&c.color){
  const label=document.createElement('span');
  label.className='tv-card-team';
@@ -137,11 +210,30 @@ if(c.open&&c.color){
 }
 $('board').appendChild(d)})}let previousLot='',previousHigh='',previousHistory=-1,previousPhase='',voiceEnabled=false,lastCall='',portraitRequest=0;const photoCache=new Map();
 let bidDeadline=null,bidLot='',bidHostPresent=true;
-async function updatePortrait(name,kind){const el=$('portrait'),request=++portraitRequest;el.replaceChildren();el.textContent=kind==='director'?'🎬':'🎭';if(!name)return;let url=photoCache.get(name);if(url===undefined){try{const api='https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=pageimages&piprop=thumbnail&pithumbsize=420&redirects=1&origin=*&titles='+encodeURIComponent(name);const res=await fetch(api);if(!res.ok)throw Error('Photo unavailable');const data=await res.json();url=data.query?.pages?.[0]?.thumbnail?.source||null;photoCache.set(name,url)}catch(e){url=null}}if(request!==portraitRequest||!url)return;const img=document.createElement('img');img.alt=name;img.style.cssText='width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:16px';img.onerror=()=>{if(request===portraitRequest){el.replaceChildren();el.textContent=kind==='director'?'🎬':'🎭'}};img.src=url;el.replaceChildren(img)}
+function updatePortrait(name,kind){
+ const el=$('portrait'),request=++portraitRequest,icon=kind==='director'?'🎬':'🎭';
+ el.replaceChildren();el.textContent=icon;
+ if(!name)return;
+ findPortrait(name).then(url=>{
+  if(request!==portraitRequest||!url)return;
+  const img=document.createElement('img');
+  img.alt=name;img.style.cssText='width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:16px';
+  img.onerror=()=>{if(request===portraitRequest){el.replaceChildren();el.textContent=icon}};
+  img.src=url;el.replaceChildren(img);
+ });
+}
+function findPortrait(name){
+ if(photoCache.has(name))return Promise.resolve(photoCache.get(name));
+ const api='https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=pageimages&piprop=thumbnail&pithumbsize=420&redirects=1&origin=*&titles='+encodeURIComponent(name);
+ return fetch(api).then(res=>{if(!res.ok)throw Error('Photo unavailable');return res.json()}).then(data=>{
+  const pages=data.query&&data.query.pages,thumbnail=pages&&pages[0]&&pages[0].thumbnail,url=thumbnail&&thumbnail.source||null;
+  photoCache.set(name,url);return url;
+ }).catch(()=>null);
+}
 const canSpeak='speechSynthesis' in window;
 function announce(message){if(!voiceEnabled||!canSpeak)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.rate=.95;u.pitch=.9;speechSynthesis.speak(u)}catch(e){console.warn('Auctioneer voice unavailable',e)}}
 const voicePreference='cinema-tv-auctioneer-voice';
-try{voiceEnabled=canSpeak&&localStorage.getItem(voicePreference)==='on'}catch{}
+try{voiceEnabled=canSpeak&&localStorage.getItem(voicePreference)==='on'}catch(error){}
 function updateVoiceToggle(){
  const toggle=$('voiceToggle');
  toggle.disabled=!canSpeak;
@@ -151,15 +243,15 @@ function updateVoiceToggle(){
 updateVoiceToggle();
 $('voiceToggle').onclick=()=>{
  voiceEnabled=!voiceEnabled;
- try{localStorage.setItem(voicePreference,voiceEnabled?'on':'off')}catch{}
+ try{localStorage.setItem(voicePreference,voiceEnabled?'on':'off')}catch(error){}
  updateVoiceToggle();
  if(voiceEnabled)announce('Auctioneer voice enabled.');
  else if(canSpeak)speechSynthesis.cancel();
 };
-document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&canSpeak)speechSynthesis.cancel()});
+if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden&&canSpeak)speechSynthesis.cancel()});
 function showWinner(lot,outcome){
  announce('Sold! '+lot+' to '+outcome.replace('·','for'));
- document.querySelector('.winnerFlash')?.remove();
+ const shown=document.querySelector('.winnerFlash');if(shown)shown.remove();
  const overlay=document.createElement('div');
  overlay.className='winnerFlash';
  overlay.setAttribute('aria-hidden','true');
@@ -168,7 +260,7 @@ function showWinner(lot,outcome){
  detail.textContent=lot+' → '+outcome;
  overlay.appendChild(detail);
  document.body.appendChild(overlay);
- setTimeout(()=>overlay.remove(),(window.CinemaFeedback?.reducedMotion() ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches)?1100:2200);
+ setTimeout(()=>overlay.remove(),(window.CinemaFeedback?window.CinemaFeedback.reducedMotion():window.matchMedia('(prefers-reduced-motion: reduce)').matches)?1100:2200);
 }
 function renderBid(s){
  const lobby=s.phase==='lobby';$('tvLobby').classList.toggle('hidden',!lobby);$('lobbyPlayers').textContent=s.players.length+' players joined';const joinUrl='http://'+location.hostname+':8080/multiplayer.html?code='+encodeURIComponent(s.code);
@@ -183,18 +275,18 @@ function renderBid(s){
  $('stage').textContent=s.phase==='lobby'?'🎬 PLAYER LOBBY':s.phase==='auction'?'🔨 LIVE AUCTION':s.phase==='movies'?'🎬 MOVIE MAKING':'🏆 RESULTS';
  $('meta').textContent=s.players.length+' PLAYERS';
  $('category').textContent=s.lot?s.lot.kind.toUpperCase():'NEXT LOT';
- $('celebrity').textContent=s.phase==='results'&&s.results?.length?'🏆 '+s.results[0].name+' wins!':s.lot?s.lot.name:'Waiting for host…';
- if((s.lot?.name||'')!==previousLot)updatePortrait(s.lot?.name||'',s.lot?.kind||'');
- $('bid').textContent=s.phase==='results'&&s.results?.length?CineCredits.format(s.results[0].profit)+' profit':s.high?CineCredits.format(s.high.amount)+' · '+s.high.name:'Awaiting first bid';
+ $('celebrity').textContent=s.phase==='results'&&s.results&&s.results.length?'🏆 '+s.results[0].name+' wins!':s.lot?s.lot.name:'Waiting for host…';
+ if((s.lot?s.lot.name:'')!==previousLot)updatePortrait(s.lot?s.lot.name:'',s.lot?s.lot.kind:'');
+ $('bid').textContent=s.phase==='results'&&s.results&&s.results.length?CineCredits.format(s.results[0].profit)+' profit':s.high?CineCredits.format(s.high.amount)+' · '+s.high.name:'Awaiting first bid';
  const high=s.high?s.high.name+':'+s.high.amount:'';
  if(high&&high!==previousHigh){if(previousHigh)announce('New bid, '+CineCredits.format(s.high.amount)+' by '+s.high.name);$('bid').classList.remove('pulse');void $('bid').offsetWidth;$('bid').classList.add('pulse')}
  previousHigh=high;
  bidHostPresent=s.hostConnected!==false;
- bidLot=s.lot?.name||'';
- bidDeadline=s.remaining==null?null:performance.now()+(s.remainingMillis??s.remaining*1000);
+ bidLot=s.lot?s.lot.name:'';
+ bidDeadline=s.remaining==null?null:performance.now()+(s.remainingMillis==null?s.remaining*1000:s.remainingMillis);
  tickBidClock();
  $('players').replaceChildren();s.players.forEach(p=>{const d=document.createElement('div');d.className='player';d.textContent=p.name+' · '+CineCredits.format(p.budget);$('players').appendChild(d)});
- $('note').textContent=s.phase==='results'&&s.results?.length?s.results.map((p,i)=>(i+1)+'. '+p.name+' · '+p.title+' · ROI '+p.roi+'%').join('   |   '):s.history.length?'Latest: '+s.history[s.history.length-1].lot+' → '+s.history[s.history.length-1].outcome:'';
+ $('note').textContent=s.phase==='results'&&s.results&&s.results.length?s.results.map((p,i)=>(i+1)+'. '+p.name+' · '+p.title+' · ROI '+p.roi+'%').join('   |   '):s.history.length?'Latest: '+s.history[s.history.length-1].lot+' → '+s.history[s.history.length-1].outcome:'';
  const lot=s.lot?s.lot.name:'';if(lot&&lot!==previousLot){announce('Now presenting '+lot+'. Bidding is open.');lastCall=''}if(!lot)lastCall='';
  if(previousHistory>=0&&s.history.length>previousHistory){const last=s.history[s.history.length-1];if(last&&last.outcome&&last.outcome!=='Unsold')showWinner(last.lot,last.outcome)}
  previousHistory=s.history.length;previousLot=lot;previousPhase=s.phase;
@@ -212,7 +304,7 @@ function tickBidClock(){
  }
 }
 setInterval(tickBidClock,250);
-if(params.has('code'))$('room').value=params.get('code');if(params.has('mode'))$('mode').value=params.get('mode');$('join').onclick=()=>connect();$('room').addEventListener('keydown',e=>{if(e.key==='Enter')connect()});})();</script><script src="cinema-feedback.js"></script><script>
+if(params.has('code'))$('room').value=params.get('code');if(params.has('mode'))$('mode').value=params.get('mode');$('join').onclick=()=>connect();$('room').addEventListener('keydown',e=>{if(e.key==='Enter')connect()});window.CinemaTvReady=true;})();</script><script src="cinema-feedback.js"></script><script>
 (()=>{'use strict';
  const key='cinema.tv.visualTheme', root=document.documentElement;
  const fields=[document.getElementById('tvThemeSetup'),document.getElementById('tvThemeLive')];
