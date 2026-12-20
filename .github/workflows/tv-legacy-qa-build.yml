@@ -1,0 +1,42 @@
+name: TV legacy browser QA build
+on:
+  push:
+    branches: [qa/tv-legacy-browsers-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3d702fe203ad277dcd9540dab1860e883d488858
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify web tests
+        run: node --test multiplayer/tv-legacy.test.cjs multiplayer/cinema-feedback.test.cjs multiplayer/auction-web.test.cjs
+      - name: Build debug APK and run Android unit tests
+        run: bash gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace
+      - name: Name APK by source commit
+        run: |
+          mkdir -p qa-output
+          cp app/build/outputs/apk/debug/*.apk qa-output/Cinema-Tycoon-TV-3d702fe.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-legacy-debug-3d702fe
+          path: qa-output/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tv-legacy-unit-test-results
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
