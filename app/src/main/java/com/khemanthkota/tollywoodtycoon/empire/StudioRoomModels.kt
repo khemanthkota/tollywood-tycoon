@@ -46,12 +46,12 @@ internal object StudioRoomModels {
         }
         // Shared cube geometry, outward-facing triangles with flat normals.
         val faces=arrayOf(
-            floatArrayOf(1,0,0, 1,-1,-1, 1,1,-1, 1,1,1, 1,-1,1),
-            floatArrayOf(-1,0,0, -1,-1,1, -1,1,1, -1,1,-1, -1,-1,-1),
-            floatArrayOf(0,1,0, -1,1,-1, -1,1,1, 1,1,1, 1,1,-1),
-            floatArrayOf(0,-1,0, -1,-1,1, -1,-1,-1, 1,-1,-1, 1,-1,1),
-            floatArrayOf(0,0,1, -1,-1,1, 1,-1,1, 1,1,1, -1,1,1),
-            floatArrayOf(0,0,-1, 1,-1,-1, -1,-1,-1, -1,1,-1, 1,1,-1))
+            floatArrayOf(1f,0f,0f, 1f,-1f,-1f, 1f,1f,-1f, 1f,1f,1f, 1f,-1f,1f),
+            floatArrayOf(-1f,0f,0f, -1f,-1f,1f, -1f,1f,1f, -1f,1f,-1f, -1f,-1f,-1f),
+            floatArrayOf(0f,1f,0f, -1f,1f,-1f, -1f,1f,1f, 1f,1f,1f, 1f,1f,-1f),
+            floatArrayOf(0f,-1f,0f, -1f,-1f,1f, -1f,-1f,-1f, 1f,-1f,-1f, 1f,-1f,1f),
+            floatArrayOf(0f,0f,1f, -1f,-1f,1f, 1f,-1f,1f, 1f,1f,1f, -1f,1f,1f),
+            floatArrayOf(0f,0f,-1f, 1f,-1f,-1f, -1f,-1f,-1f, -1f,1f,-1f, 1f,1f,-1f))
         val bin=ByteBuffer.allocate(36*24).order(ByteOrder.LITTLE_ENDIAN)
         for(f in faces) for(i in intArrayOf(0,1,2,0,2,3)) {
             repeat(3){bin.putFloat(f[3+i*3+it]/2)}
