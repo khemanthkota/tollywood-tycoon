@@ -44,6 +44,22 @@ class SandboxProductionSessionTest {
         assertEquals(185,movie.releaseDay)
         assertEquals(0,movie.gross)
     }
+    @Test fun everyStageCanResumeWithoutChangingFinalMovie(){
+        var uninterrupted=SandboxProductionSession(spec)
+        var resumed=SandboxProductionSession(spec)
+        for(option in listOf(SandboxStageOption.POLISH,SandboxStageOption.RUSH,SandboxStageOption.STANDARD,SandboxStageOption.POLISH)){
+            uninterrupted=finishStage(uninterrupted.choose(option))
+            resumed=resumed.choose(option)
+            val work=requireNotNull(resumed.currentImpact).work
+            repeat(work){
+                resumed=resumed.tick()
+                resumed=SandboxProductionSession.decode(JSONObject(resumed.encode().toString()))
+            }
+            assertEquals(uninterrupted,resumed)
+        }
+        assertTrue(resumed.done)
+        assertEquals(EmpireSimulationEngine.run(uninterrupted.movieSpec()),EmpireSimulationEngine.run(resumed.movieSpec()))
+    }
     @Test fun standardSessionLeavesOriginalMovieConditionsUnchanged(){
         var session=SandboxProductionSession(spec)
         repeat(4){session=finishStage(session.choose(SandboxStageOption.STANDARD))}
