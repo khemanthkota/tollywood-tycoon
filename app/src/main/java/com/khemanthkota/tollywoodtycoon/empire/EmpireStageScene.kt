@@ -46,10 +46,10 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
             EmpireVisualTheme.MIDNIGHT -> Color(0xFF14243E)
             EmpireVisualTheme.GOLDEN -> Color(0xFF50341F)
             EmpireVisualTheme.CINEMATIC -> when (stage) {
-            0 -> Color(0xFF152B46)
-            1 -> Color(0xFF29364A)
-            2 -> Color(0xFF423044)
-            else -> Color(0xFF59351D)
+            0 -> Color(0xFF183D58)
+            1 -> Color(0xFF38505B)
+            2 -> Color(0xFF594536)
+            else -> Color(0xFF79502A)
             }
         },
         animationSpec = tween(if (reducedMotion) 0 else 500),
@@ -65,7 +65,7 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
     )
     Box(Modifier.matchParentSize().background(
         if (hero) Brush.verticalGradient(listOf(
-            lighting.copy(alpha = .10f), lighting.copy(alpha = .15f), Color(0xE3101522)
-        )) else Brush.horizontalGradient(listOf(lighting.copy(alpha = .94f), lighting.copy(alpha = .88f), Color(0xE6101522)))
+            lighting.copy(alpha = .08f), lighting.copy(alpha = .24f), Color(0xF0101522)
+        )) else Brush.horizontalGradient(listOf(lighting.copy(alpha = .83f), lighting.copy(alpha = .70f), Color(0xF0101522)))
     ))
 }
