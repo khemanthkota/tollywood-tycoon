@@ -106,6 +106,9 @@ class PartyTvReceiverActivity : Activity() {
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    view.evaluateJavascript("(function(){var e=document.getElementById('tvControls');if(e){e.style.setProperty('display','none','important');}})()", null)
+                }
                 override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean =
                     request.url.toString() != url
             }
