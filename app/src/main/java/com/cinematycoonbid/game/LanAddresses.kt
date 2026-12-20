@@ -52,7 +52,7 @@ internal object LanAddresses {
         rank(candidates).filter { candidate ->
             val name = candidate.name.lowercase(Locale.ROOT)
             name.startsWith("ap") || name.startsWith("softap") || name.startsWith("swlan")
-        }
+        }.sortedBy { if (it.name.lowercase(Locale.ROOT).startsWith("swlan")) 1 else 0 }
 
     fun current(context: Context?): List<Candidate> {
         val preferred = runCatching {

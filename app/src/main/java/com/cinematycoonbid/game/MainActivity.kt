@@ -206,6 +206,9 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun networkDiagnostics(): String =
             localParty?.diagnostics()?.toString() ?: JSONObject().put("addresses", org.json.JSONArray()).put("running", false).toString()
+        @JavascriptInterface fun setPartyActive(active: Boolean) {
+            runOnUiThread { partyScreenAwake = active; syncScreenAwake() }
+        }
         @JavascriptInterface fun openHotspotSettings() {
             runOnUiThread {
                 try { startActivity(Intent("android.settings.TETHER_SETTINGS")) }
@@ -287,8 +290,9 @@ class MainActivity : ComponentActivity() {
         }
     }
     private var auctionScreenAwake = false
+    private var partyScreenAwake = false
     private fun syncScreenAwake() {
-        if (foreground && auctionScreenAwake) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (foreground && (auctionScreenAwake || partyScreenAwake)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
     private inner class TriviaBankBridge {
@@ -384,10 +388,12 @@ class MainActivity : ComponentActivity() {
 
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 lastGameUrl = bundledGameUrl(url) ?: lastGameUrl
+                if (!url.endsWith("/party-modes.html") && !url.contains("/party-modes.html?")) { partyScreenAwake = false; syncScreenAwake() }
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 rendererGone = true
+                partyScreenAwake = false; syncScreenAwake()
                 (view.parent as? android.view.ViewGroup)?.removeView(view)
                 view.destroy()
                 if (isFinishing || isDestroyed) return true

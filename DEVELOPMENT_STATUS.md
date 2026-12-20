@@ -1,7 +1,7 @@
 ## Phone hotspot party (unmerged QA)
 - Universal party supports a phone hotspot setup, optional TV, QR/player link copying, selectable local address and refresh; no internet-backed service required for supported local connections.
 - Android hotspot owner can use settings shortcut; guests join the hotspot manually. iPhone can supply the hotspot or join in Safari; hosting the bundled game server still requires Android.
-- Preserve one party and organizer-only game selection for Auction, Codewords and Trivia. Road-trip mode does not automatically scan for TVs.
+- Preserve one party and organizer-only game selection for Auction, Codewords and Trivia. Road-trip mode does not automatically scan for TVs. The foreground organizer screen stays awake while the party is open; this does not guarantee Android background hosting.
 - Pending physical verification: Android hotspot with Android/iPhone clients, iPhone hotspot with Android organizer and another client, no-internet behavior, tethering isolation, connection loss/reconnect, all three games. If hotspot isolates clients, use a different hotspot or router.
 - 11/11 local browser unit tests passed. Android CI build and unit tests pending; no release or main merge authorized.
 
