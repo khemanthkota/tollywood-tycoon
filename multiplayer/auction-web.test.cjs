@@ -136,6 +136,12 @@ test('TV uses a local join QR and updates the auction timer without new packets'
   page.connectTv();
   page.receive({type: 'state', state: auctionState('lobby')});
   assert.equal(page.element('tvQR').src, '/auction-join-qr.svg?code=123456');
+  assert.equal(page.element('lobbyRoomCode').textContent, '123456');
+  page.element('tvQR').onerror();
+  assert.equal(page.element('tvQR').hidden,true);
+  assert.match(page.element('qrHint').textContent,/join link/);
+  page.element('tvQR').onload();
+  assert.equal(page.element('tvQR').hidden,false);
 
   const state = auctionState('auction', {lot: {kind: 'director', name: 'Director'}, remaining: 5, remainingMillis: 5000});
   page.receive({type: 'state', state});
@@ -225,9 +231,12 @@ test('one TV switches between auction, trivia, codewords and lobby over the same
   const party={type:'party_state',code:'123456',members:[{name:'Maya'}],round:0,game:'lobby',display:null};
   page.receive(party);
   assert.equal(page.element('tvQR').src,'/party-join-qr.svg?code=123456');
+  assert.equal(page.element('lobbyRoomCode').textContent,'123456');
+  assert.equal(page.element('tvLobby').classList.contains('hidden'),false);
   assert.match(page.element('stage').textContent,/CHOOSE A GAME/);
   page.receive({...party,round:1,game:'bid',display:{type:'state',state:auctionState('auction',{lot:{kind:'actor',name:'Star'}})}});
   assert.equal(page.element('celebrity').textContent,'Star');
+  assert.equal(page.element('tvLobby').classList.contains('hidden'),true);
   page.receive({...party,round:2,game:'trivia',display:{type:'trivia_state',index:0,total:1,players:[],question:'Next question',options:['A','B']}});
   assert.equal(page.element('triviaQuestion').textContent,'Next question');
   assert.equal(page.element('bidView').classList.contains('hidden'),true);
