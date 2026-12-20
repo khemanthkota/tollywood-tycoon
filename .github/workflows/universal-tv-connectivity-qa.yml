@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dd1005a7a20cea6fa219d40dab3162fe716cd6bc
+          ref: 24cfabe2ca033fad477459df7105f2537f1ae67f
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -23,15 +23,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Test all TV web flows
         run: node --test multiplayer/tv-connect.test.cjs multiplayer/tv-legacy.test.cjs multiplayer/cinema-feedback.test.cjs multiplayer/auction-web.test.cjs multiplayer/party-hub.test.cjs
+      - name: Check TV QR layout at HD, Full HD, 4K and portrait sizes
+        run: node multiplayer/tv-lobby-layout.cjs
       - name: Android debug build and unit tests
         run: bash gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace
       - name: Package exact commit
         run: |
           mkdir -p qa-output
-          cp app/build/outputs/apk/debug/*.apk qa-output/Cinema-Tycoon-Universal-TV-dd1005a.apk
+          cp app/build/outputs/apk/debug/*.apk qa-output/Cinema-Tycoon-Universal-TV-24cfabe.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: universal-tv-debug-dd1005a
+          name: universal-tv-debug-24cfabe
           path: qa-output/*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
