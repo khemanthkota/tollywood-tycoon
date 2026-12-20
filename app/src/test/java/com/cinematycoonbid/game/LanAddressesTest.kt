@@ -13,6 +13,14 @@ class LanAddressesTest {
         )
         assertEquals(listOf("192.168.1.35","192.168.43.1"), LanAddresses.rank(values).map { it.ip })
     }
+    @Test fun hotspotModePrefersExplicitApWithoutChangingRegularWifiRanking() {
+        val wifi = LanAddresses.Candidate("wlan0","192.168.1.35",24)
+        val ap = LanAddresses.Candidate("ap0","192.168.43.1",24)
+        val samsung = LanAddresses.Candidate("swlan0","192.168.50.1",24)
+        val cellular = LanAddresses.Candidate("rmnet0","10.2.0.1",24)
+        assertEquals(listOf(ap, samsung), LanAddresses.hotspotCandidates(listOf(wifi, ap, samsung, cellular)))
+        assertEquals(wifi, LanAddresses.rank(listOf(wifi, ap, samsung, cellular), setOf("wlan0")).first())
+    }
     @Test fun actualEthernetNetworkOutranksInterfaceHeuristic() {
         val wifi = LanAddresses.Candidate("wlan0","192.168.1.35",24)
         val ethernet = LanAddresses.Candidate("eth0","10.10.1.2",24)

@@ -3,8 +3,8 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
 const script=readFileSync(require.resolve('../app/src/main/assets/party-hub.js'),'utf8');
-function hub(host) {
-  const elements=new Map(),sockets=[],frames=[],messages=[];
+function hub(host,network={addresses:['192.168.1.4'],hotspotAddresses:[]}) {
+  const elements=new Map(),sockets=[],frames=[],messages=[],copied=[];
   const frameWindow={postMessage:m=>messages.push(m)};
   function element(id){
     if(!elements.has(id)){
@@ -23,9 +23,9 @@ function hub(host) {
     receive(m){this.onmessage({data:JSON.stringify(m)});}
   }
   const loc={hostname:host?'':'192.168.1.4',protocol:host?'file:':'http:',origin:host?'null':'http://192.168.1.4:8080',search:host?'':'?code=123456'};
-  const bridge=host?{start:()=> '192.168.1.4',address:()=> '192.168.1.4',qr:()=> 'data:image/png;base64,qr'}:undefined;
+  const bridge=host?{start:()=>network.addresses[0]||'ERROR: No local network',address:()=>network.addresses[0]||'',networkDiagnostics:()=>JSON.stringify(network),qr:url=>'qr:'+url,copyPartyLink:(...args)=>copied.push(args),openHotspotSettings:()=>copied.push(['settings'])}:undefined;
   vm.runInNewContext(script,{window:{CinemaLocalParty:bridge,addEventListener:(event,fn)=>{onWindowMessage=fn;}},document:{getElementById:element,querySelectorAll:()=>games,createElement:()=>element(Symbol())},location:loc,URLSearchParams,WebSocket:Socket,sessionStorage:{getItem:()=>null,setItem(){}},setTimeout:()=>1,clearTimeout(){},confirm:()=>true});
-  return {element,games,sockets,frames,messages,frameReady(){onWindowMessage({source:frameWindow,origin:loc.origin,data:{type:'cinema_party_ready'}});}};
+  return {element,games,sockets,frames,messages,copied,frameReady(){onWindowMessage({source:frameWindow,origin:loc.origin,data:{type:'cinema_party_ready'}});}};
 }
 const state=(game,round,ready)=>({type:'party_state',code:'123456',game,round,ready,members:[{name:'Maya'}],results:[]});
 test('organizer starts one room, selects games and initializes each module without showing independent hosting',()=>{
@@ -54,4 +54,31 @@ test('player joins once and follows every ready game without new party join or e
   ws.receive(state('codewords',2,false));ws.receive(state('codewords',2,true));h.frameReady();
   assert.equal(h.frames[1],'codewords-lan.html?party=1');assert.equal(h.messages[1].token,'member-secret');
   assert.equal(h.sockets.length,1);assert.equal(ws.sent.length,1);
+});
+
+test('hotspot party prioritizes AP address, can select another, copies only public player URL and keeps one room',()=>{
+ const network={addresses:['192.168.1.4','192.168.43.1'],hotspotAddresses:['192.168.43.1']};
+ const h=hub(true,network);h.element('networkMode').value='hotspot';h.element('networkMode').onchange();
+ assert.equal(h.element('hotspotHelp').hidden,false);h.element('hotspotSettings').onclick();
+ h.element('create').onclick();const ws=h.sockets[0];ws.onopen();ws.receive({type:'party_created',code:'123456',token:'organizer-secret'});
+ ws.receive(state('lobby',0,false));
+ assert.match(h.element('joinLink').textContent,/192\.168\.43\.1/);
+ assert.equal(h.element('tvOptions').open,false);
+ assert.equal(h.element('tvLink').dataset.noAutoDiscover,'true');
+ assert.equal(h.element('addressChoice').hidden,false);
+ h.element('copyJoin').onclick();assert.deepEqual(h.copied,[['settings'],['123456','192.168.43.1']]);
+ h.element('hostAddress').value='192.168.1.4';h.element('hostAddress').onchange();
+ assert.match(h.element('joinLink').textContent,/192\.168\.1\.4/);
+ for(const [game,i] of [['bid',1],['trivia',2],['codewords',3]]){
+   ws.receive(state(game,i,true));h.frameReady();assert.equal(h.messages.at(-1).round,i);
+ }
+ assert.equal(h.sockets.length,1);
+ network.addresses=['172.20.10.2'];network.hotspotAddresses=[];
+ h.element('refreshAddress').onclick();assert.match(h.element('joinLink').textContent,/172\.20\.10\.2/);
+ network.addresses=[];h.element('refreshAddress').onclick();assert.equal(h.element('joinLink').textContent,'');assert.equal(h.element('qr').hidden,true);
+});
+test('missing hotspot address does not create an unreachable party',()=>{
+ const h=hub(true,{addresses:[],hotspotAddresses:[]});
+ h.element('networkMode').value='hotspot';h.element('create').onclick();
+ assert.equal(h.sockets.length,0);assert.match(h.element('status').textContent,/ERROR/);
 });

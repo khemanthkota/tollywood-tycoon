@@ -18,7 +18,7 @@
  function room(){return roomFrom(link.textContent);}
  var scan=button('Find nearby TVs',discover);
  var cast=button('Google Cast',function(){var r=room();if(r)bridge.openCastPicker(r.mode,r.code);});
- var copy=button('Copy TV link',function(){var r=room();if(r)bridge.copyTvLink(r.mode,r.code);});
+ var copy=button('Copy TV link',function(){var r=room();if(r)if(bridge.copyTvAddress)bridge.copyTvAddress(r.mode,r.code,r.url.split('/')[2].split(':')[0]);else bridge.copyTvLink(r.mode,r.code);});
  var mirror=button(bridge.openPublicTv?'Public TV screen / Smart View':'Screen sharing',function(){var r=room();if(!r)return;if(bridge.openPublicTv){bridge.openPublicTv(r.mode,r.code);stopPublic.hidden=!bridge.stopPublicTv;}else bridge.openSystemCastSettings();});
  var wireless=button('Find Smart View / Wi-Fi Direct',function(){var r=room();if(r&&bridge.findWirelessDisplays)bridge.findWirelessDisplays(r.mode,r.code);});
  var stopPublic=button('Stop public screen protection',function(){if(bridge.stopPublicTv)bridge.stopPublicTv();});
@@ -60,7 +60,7 @@
  methods.forEach(function(method){var p=document.createElement('p'), b=document.createElement('strong');b.textContent=method[0]+': ';p.append(b,document.createTextNode(method[1]));help.appendChild(p);});
  panel.append(heading,actions,status,results,diagnostic,hint,help);link.after(panel);
  var currentRoom='';
- function refresh(){var r=room(), key=r?r.url:'';panel.hidden=!r;if(key!==currentRoom){currentRoom=key;results.textContent='';status.textContent='';diagnostic.textContent='';if(r&&r.mode==='party')discover();}}
+ function refresh(){var r=room(), key=r?r.url:'';panel.hidden=!r;if(key!==currentRoom){currentRoom=key;results.textContent='';status.textContent='';diagnostic.textContent='';if(r&&r.mode==='party'&&link.dataset.noAutoDiscover!=='true')discover();}}
  new MutationObserver(refresh).observe(link,{childList:true,characterData:true,subtree:true});refresh();
  function discover(){
   var requested=room();if(!requested)return;

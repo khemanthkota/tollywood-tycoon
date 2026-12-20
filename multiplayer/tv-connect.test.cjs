@@ -16,15 +16,15 @@ test('TV pairing rejects malformed rooms and host addresses', () => {
 const fs = require('node:fs');
 const vm = require('node:vm');
 const script = fs.readFileSync(require.resolve('../app/src/main/assets/tv-connect.js'),'utf8');
-function panelFor(response,wireless=false) {
+function panelFor(response,wireless=false,hotspot=false) {
   const calls=[];
   function element(tag) {
     return {tag,children:[],style:{},hidden:false,textContent:'',append(...children){this.children.push(...children);},appendChild(child){this.children.push(child);},setAttribute(){},after(child){this.children.push(child);}};
   }
   const link=element('p');
-  link.textContent='Smart TV: http://192.168.1.10:8080/tv.html?mode=code&code=123456';
+  link.textContent='Smart TV: http://192.168.1.10:8080/tv.html?mode='+(hotspot?'party':'code')+'&code=123456';link.dataset={noAutoDiscover:hotspot?'true':'false'};
   const bridge={
-    discoverTvs(){return JSON.stringify(response);},
+    discoverTvs(){if(hotspot)calls.push(['scan']);return JSON.stringify(response);},
     openCastPicker(...args){calls.push(['cast',...args]);},
     copyTvLink(...args){calls.push(['copy',...args]);},
     openSystemCastSettings(){calls.push(['mirror']);},
@@ -42,7 +42,7 @@ test('No-discovery result keeps Cast, copy and screen-sharing actions available'
   assert.match(page.status.textContent,/No TVs advertised/);
   assert.match(page.status.textContent,/Local TV scan unavailable/);
   for (const action of page.actions.children.slice(1,4)) {assert.equal(action.hidden,false);action.onclick();}
-  assert.deepEqual(page.calls,[['cast','code','123456'],['copy','code','123456'],['mirror']]);
+  assert.deepEqual(page.calls,[['cast','code','123456'],['alternate','code','123456','192.168.1.10'],['mirror']]);
 });
 test('AirPlay and Roku hints do not pretend to launch an unverified receiver', () => {
   const page=panelFor({devices:[{platform:'airplay',description:'Living Room'},{platform:'roku',description:'Roku'}]});
@@ -68,3 +68,5 @@ test('Smart View discovery and public mirroring pass only the public game code',
  page.actions.children[6].onclick();
  assert.deepEqual(page.calls,[['wireless','code','123456'],['public','code','123456'],['stop-public']]);
 });
+
+test('hotspot party does not scan for TVs until requested',()=>{const page=panelFor({devices:[]},false,true);assert.deepEqual(page.calls,[]);page.actions.children[0].onclick();assert.deepEqual(page.calls,[['scan']]);});

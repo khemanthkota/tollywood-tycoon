@@ -105,9 +105,9 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                     Image(painterResource(R.drawable.film_city_party), contentDescription = null,
                                         modifier = Modifier.size(width = 96.dp, height = 64.dp), contentScale = ContentScale.Crop)
                                     Column(Modifier.weight(1f)) {
-                                        Text("TV & LAN Party Play", color = Color.White, fontWeight = FontWeight.Black,
+                                        Text("Wi-Fi, Hotspot & TV Party", color = Color.White, fontWeight = FontWeight.Black,
                                             style = MaterialTheme.typography.titleMedium)
-                                        Text("Play together on phones and TV", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                                        Text("Play together on phones, with or without TV", color = Color.White, style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
                             }

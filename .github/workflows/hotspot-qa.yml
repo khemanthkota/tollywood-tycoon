@@ -1,0 +1,32 @@
+name: Hotspot party QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/universal-hotspot-party]
+permissions:
+  contents: read
+jobs:
+  hotspot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test multiplayer/party-hub.test.cjs multiplayer/tv-connect.test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: bash gradlew :app:assembleDebug :app:testDebugUnitTest -PsideBySideDebug=true --stacktrace
+      - name: Prepare test APK
+        run: |
+          mkdir -p preview
+          cp app/build/outputs/apk/debug/*.apk "preview/Cinema-Hotspot-Party-${GITHUB_SHA:0:7}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cinema-hotspot-party
+          path: preview/
+          if-no-files-found: error

@@ -664,6 +664,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     fun addresses(): List<String> = LanAddresses.current(networkContext).map { it.ip }
     fun address():String? = addresses().firstOrNull()
     fun diagnostics(): JSONObject = JSONObject().put("addresses", JSONArray(addresses()))
+        .put("hotspotAddresses", JSONArray(LanAddresses.hotspotCandidates(LanAddresses.current(networkContext)).map { it.ip }))
         .put("running", synchronized(lifecycleLock) { running })
     private fun reset(){bidScreens.clear();players.clear();sessions.clear();usedLots.clear();host=null;bidHostToken="";bidHostResumeUntil=0;room="";lot=null;highId=null;highAmount=0;deadline=0;phase="lobby";tvControlEnabled=false;results=null;while(history.length()>0)history.remove(0)}
     private fun send(c:WebSocket?,o:JSONObject){try{if(c?.isOpen==true)c.send(o.toString())}catch(_:Exception){}}

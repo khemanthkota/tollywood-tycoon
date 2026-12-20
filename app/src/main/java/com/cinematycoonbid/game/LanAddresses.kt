@@ -47,6 +47,13 @@ internal object LanAddresses {
                 }
             }.thenBy { it.name }.thenBy { it.ip }).distinctBy { it.ip }
 
+    /** Hotspot interfaces vary by vendor; only prioritize obvious AP names, leave other addresses selectable. */
+    fun hotspotCandidates(candidates: List<Candidate>): List<Candidate> =
+        rank(candidates).filter { candidate ->
+            val name = candidate.name.lowercase(Locale.ROOT)
+            name.startsWith("ap") || name.startsWith("softap") || name.startsWith("swlan")
+        }
+
     fun current(context: Context?): List<Candidate> {
         val preferred = runCatching {
             val cm = context?.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager

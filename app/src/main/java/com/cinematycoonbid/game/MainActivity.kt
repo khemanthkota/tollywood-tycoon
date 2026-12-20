@@ -206,6 +206,24 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun networkDiagnostics(): String =
             localParty?.diagnostics()?.toString() ?: JSONObject().put("addresses", org.json.JSONArray()).put("running", false).toString()
+        @JavascriptInterface fun openHotspotSettings() {
+            runOnUiThread {
+                try { startActivity(Intent("android.settings.TETHER_SETTINGS")) }
+                catch (_: Exception) {
+                    try { startActivity(Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS)) }
+                    catch (_: Exception) { android.widget.Toast.makeText(this@MainActivity, "Open Settings > Hotspot & tethering.", android.widget.Toast.LENGTH_LONG).show() }
+                }
+            }
+        }
+        @JavascriptInterface fun copyPartyLink(code: String, address: String) {
+            if (!code.matches(Regex("[0-9]{6}")) || address !in (localParty?.addresses() ?: emptyList())) return
+            if (localParty?.publicTvState("party", code) == null) return
+            runOnUiThread {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Cinema Party player link", "http://$address:8080/party-modes.html?code=$code"))
+                android.widget.Toast.makeText(this@MainActivity, "Player link copied", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
         @JavascriptInterface fun copyTvLink(mode: String, code: String) {
             val host = localParty?.address() ?: return
             copyTvAddress(mode, code, host)
