@@ -7,7 +7,7 @@ const {join} = require('node:path');
 const assets = join(__dirname, '../app/src/main/assets');
 const page = readFileSync(join(assets, 'tv.html'), 'utf8');
 const styles = [...page.matchAll(/<style[^>]*>[\s\S]*?<\/style>/g)].map(m => m[0]).join('\n');
-const lobby = page.match(/<section id="tvLobby"[\s\S]*?<\/section>/)[0].replace('note hidden', 'note');
+const lobby = page.match(/<section id="tvLobby"[\s\S]*?<\/section>/)[0].replace('note hidden', 'note').replace('id="partyGames" class="hidden"','id="partyGames"');
 const temp = mkdtempSync(join(tmpdir(), 'tv-lobby-'));
 try {
   const file = join(temp,'lobby.html');

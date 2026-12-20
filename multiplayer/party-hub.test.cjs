@@ -46,6 +46,10 @@ test('player joins once and follows every ready game without new party join or e
   const h=hub(false);h.element('name').value='Maya';h.element('join').onclick();const ws=h.sockets[0];ws.onopen();
   assert.equal(ws.sent[0].type,'party_join');
   ws.receive({type:'party_joined',token:'member-secret'});ws.receive(state('bid',1,false));assert.equal(h.frames.length,0);
+  assert.equal(h.element('organizer').hidden,true);
+  assert.equal(h.games.every(b=>b.disabled),true);
+  h.games[1].onclick();h.element('restart').onclick();h.element('end').onclick();
+  assert.equal(ws.sent.length,1);
   ws.receive(state('bid',1,true));h.frameReady();assert.equal(h.messages[0].name,'Maya');
   ws.receive(state('codewords',2,false));ws.receive(state('codewords',2,true));h.frameReady();
   assert.equal(h.frames[1],'codewords-lan.html?party=1');assert.equal(h.messages[1].token,'member-secret');
