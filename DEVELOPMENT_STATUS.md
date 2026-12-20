@@ -2,7 +2,7 @@
 
 - One organizer room and common QR code for Auction, Trivia and Codewords. The organizer chooses a game and the existing host and player modules initialize automatically. A single TV connection follows active game snapshots over WebSocket or HTTP. TV game selection over WebSocket is opt-in by the organizer; compatibility mode and Cast remain read-only.
 - Party tokens authorize participants, round generations reject stale joins, and TV snapshots never include hidden Codewords colors or unrevealed Trivia answers. Game changes end the previous round; completed rounds retain their original score/ROI/team-winner records (not an arbitrary combined points ranking). The party lives in memory during the host app session. Legacy individual room links remain available.
-- 21/21 local Node web tests passed. Android build and protocol tests pending. Physical Android WebView/TV receiver/Cast deployment and device interoperability remain outstanding; do not merge or publish yet.
+- 21/21 local Node web tests passed. First Android build identified a ConcurrentHashMap membership compilation error; explicit containsKey correction and retry pending. Physical Android WebView/TV receiver/Cast deployment and device interoperability remain outstanding; do not merge or publish yet.
 
 ## Priority: end-to-end universal TV network reliability (unmerged QA)
 
