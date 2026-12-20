@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -74,13 +75,19 @@ internal fun EmpireBudgetPlanner(
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Movie budget", style = MaterialTheme.typography.titleMedium)
             Text(if (completeQuote) "${CineCredits.lakh(estimate.total)} estimated total" else "${CineCredits.lakh(estimate.total)} partial estimate · crew unconfirmed", style = MaterialTheme.typography.headlineSmall)
+            val targetUsage = (estimate.total.toDouble() / film.budget.coerceAtLeast(1)).toFloat()
+            Text("Estimated budget usage · ${(targetUsage * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+            LinearProgressIndicator(progress = { targetUsage.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(6.dp),
+                color = if (difference < 0) colors.error else EmpireMint)
+            Text("Break-even means studio revenue, not total ticket sales.", style = MaterialTheme.typography.labelSmall)
             if(compact) {
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     EmpireMetric("Target","${CineCredits.lakh(film.budget)}",colors.primary,Modifier.weight(1f))
-                    EmpireMetric("Break-even","${CineCredits.lakh(estimate.committed)}",EmpireMint,Modifier.weight(1f))
+                    EmpireMetric("Break-even revenue","${CineCredits.lakh(estimate.committed)}",EmpireMint,Modifier.weight(1f))
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    EmpireMetric("Est. commitments*","${CineCredits.lakh(estimate.remaining)}",colors.onSurface,Modifier.weight(1f))
+                    EmpireMetric("Remaining estimate*","${CineCredits.lakh(estimate.remaining)}",colors.onSurface,Modifier.weight(1f))
                     EmpireMetric("Story rights paid","${CineCredits.lakh(estimate.paidRights)}",colors.onSurface,Modifier.weight(1f))
                 }
                 if(estimate.buffer>0) Text("Optional cushion ${CineCredits.lakh(estimate.buffer)} · not yet spent",style=MaterialTheme.typography.labelSmall)
@@ -107,9 +114,9 @@ internal fun EmpireBudgetPlanner(
                     Text("Estimated studio receipts · ${CineCredits.lakh(range.low)}–${CineCredits.lakh(range.high)}",
                         style = MaterialTheme.typography.bodySmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        EmpireMetric("Lower estimate", "${if (profit.first < 0) "−" else "+"}${CineCredits.lakh(kotlin.math.abs(profit.first))}",
+                        EmpireMetric("Low result", "${if (profit.first < 0) "−" else "+"}${CineCredits.lakh(kotlin.math.abs(profit.first))}",
                             if (profit.first < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
-                        EmpireMetric("Upper estimate", "${if (profit.last < 0) "−" else "+"}${CineCredits.lakh(kotlin.math.abs(profit.last))}",
+                        EmpireMetric("High result", "${if (profit.last < 0) "−" else "+"}${CineCredits.lakh(kotlin.math.abs(profit.last))}",
                             if (profit.last < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
                     }
                     Text(when {
@@ -117,7 +124,7 @@ internal fun EmpireBudgetPlanner(
                         profit.first >= 0 -> "Both estimates cover movie costs."
                         else -> "Forecast spans a loss and a possible profit."
                     }, style = MaterialTheme.typography.bodySmall)
-                    Text("Illustrative scenarios before streaming rights; actual results can fall outside this range.",
+                    Text("Estimated movie result after committed movie costs, before streaming rights and separate studio overhead. Actual results can fall outside this range.",
                         style = MaterialTheme.typography.labelSmall)
                 }
             }
