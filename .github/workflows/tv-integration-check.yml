@@ -1,0 +1,41 @@
+name: TV integration checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/compact-planning-ui]
+    paths:
+      - 'app/src/main/**'
+      - 'app/src/test/**'
+      - 'roku-receiver/**'
+      - '.github/workflows/tv-integration-check.yml'
+jobs:
+  android-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile and run unit tests
+        run: bash gradlew :app:compileDebugKotlin :app:testDebugUnitTest
+  roku-structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate receiver XML and script references
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          root = pathlib.Path('roku-receiver')
+          assert (root/'manifest').is_file()
+          assert (root/'source/main.brs').is_file()
+          for path in (root/'components').glob('*.xml'):
+              tree = ET.parse(path)
+              for script in tree.findall('.//script'):
+                  uri = script.attrib['uri']
+                  assert uri.startswith('pkg:/')
+                  assert (root/uri[5:]).is_file(), uri
+          print('Roku structural checks passed; device execution not tested.')
+          PY
