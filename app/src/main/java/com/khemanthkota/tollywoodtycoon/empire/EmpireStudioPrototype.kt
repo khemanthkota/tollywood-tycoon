@@ -145,7 +145,10 @@ internal fun EmpireStudioPrototype(
                                     FilledTonalButton(onClick = { scene = building; cameraStep = 0 },
                                         modifier = Modifier.weight(1f).testTag("studio3d-${building.name}"),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
-                                        Text(building.title)
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(building.title)
+                                            Text(if (building.craft in activeCrafts) "In production" else if (building.craft?.let { assets.level(it, CraftAssetKind.FACILITY) } != null) "Owned" else "Preview", style = MaterialTheme.typography.labelSmall)
+                                        }
                                     }
                                 }
                             }
