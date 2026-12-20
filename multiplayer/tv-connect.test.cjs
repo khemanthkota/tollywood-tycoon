@@ -2,7 +2,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {roomFrom} = require('../app/src/main/assets/tv-connect.js');
 test('TV pairing parses all three public room links without including player URLs', () => {
-  for (const mode of ['bid','code','trivia']) {
+  for (const mode of ['bid','code','trivia','party']) {
     const url = 'http://192.168.1.10:8080/tv.html?mode='+mode+'&code=123456';
     assert.deepEqual(roomFrom('TV: '+url+' · Players: http://192.168.1.10:8080/multiplayer.html?code=123456'), {url,mode,code:'123456'});
   }

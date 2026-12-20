@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
     private var localParty: LocalPartyServer? = null
     private inner class LocalPartyBridge {
         @JavascriptInterface fun openCastPicker(mode: String, code: String) {
-            if (mode !in setOf("bid", "code", "trivia") || !code.matches(Regex("[0-9]{6}"))) return
+            if (mode !in setOf("bid", "code", "trivia", "party") || !code.matches(Regex("[0-9]{6}"))) return
             runOnUiThread {
                 try {
                     val context = com.google.android.gms.cast.framework.CastContext.getSharedInstance(this@MainActivity)
@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
         }
         private var discoveredAddresses = emptySet<String>()
         @JavascriptInterface fun launchLgTv(address: String, code: String, mode: String): String = try {
-            require(address in discoveredAddresses && code.matches(Regex("[0-9]{6}")) && mode in setOf("bid", "code", "trivia"))
+            require(address in discoveredAddresses && code.matches(Regex("[0-9]{6}")) && mode in setOf("bid", "code", "trivia", "party"))
             val host = localParty?.address()?.takeIf { it.matches(Regex("[0-9.]{7,15}")) } ?: error("Start a local room first")
             LgTvLauncher.launch(address, "http://$host:8080/tv.html?mode=$mode&code=$code")
         } catch (_: Exception) { "Unable to launch TV. Use the browser link." }
@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
             copyTvAddress(mode, code, host)
         }
         @JavascriptInterface fun copyTvAddress(mode: String, code: String, address: String) {
-            if (mode !in setOf("bid", "code", "trivia") || !code.matches(Regex("[0-9]{6}"))) return
+            if (mode !in setOf("bid", "code", "trivia", "party") || !code.matches(Regex("[0-9]{6}"))) return
             if (address !in (localParty?.addresses() ?: emptyList())) return
             runOnUiThread {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager

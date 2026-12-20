@@ -24,7 +24,7 @@ class PartyTvReceiverActivity : Activity() {
         val host = EditText(this).apply { hint = "Organizer IP address"; setSingleLine(true) }
         val code = EditText(this).apply { hint = "Six-digit room code"; inputType = 2; setSingleLine(true) }
         val modes = Spinner(this).apply {
-            adapter = ArrayAdapter(this@PartyTvReceiverActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Auction", "Codewords", "Trivia"))
+            adapter = ArrayAdapter(this@PartyTvReceiverActivity, android.R.layout.simple_spinner_dropdown_item, listOf("All party games", "Auction", "Codewords", "Trivia"))
         }
         val connect = Button(this).apply {
             text = "Connect to room"
@@ -36,7 +36,7 @@ class PartyTvReceiverActivity : Activity() {
                     !room.matches(Regex("[0-9]{6}"))) {
                     Toast.makeText(this@PartyTvReceiverActivity, "Check IP address and room code", Toast.LENGTH_LONG).show()
                 } else {
-                    val mode = listOf("bid", "code", "trivia")[modes.selectedItemPosition]
+                    val mode = listOf("party", "bid", "code", "trivia")[modes.selectedItemPosition]
                     openDisplay("http://$address:8080/tv.html?mode=$mode&code=$room")
                 }
             }

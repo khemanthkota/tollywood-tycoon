@@ -1,49 +1,18 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>TV Party Play · Cinema Tycoon</title>
-  <link rel="stylesheet" href="cinema-ui.css">
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #10131b; color: #f8f1e8; font: 16px/1.5 system-ui, sans-serif; }
-    main { max-width: 780px; margin: auto; padding: clamp(16px, 5vw, 36px); }
-    h1 { color: #ffd080; }
-    a { color: #ffd080; }
-    .party-game { display: block; margin: 12px 0; padding: 16px; border: 1px solid #666d7c;
-      border-radius: 14px; background: #222a39; color: inherit; text-decoration: none; }
-    .party-game strong { display: block; color: #ffd080; }
-    .party-game:focus-visible { outline: 3px solid #ffd080; outline-offset: 3px; }
-    li + li { margin-top: 6px; }
-  </style>
-</head>
-<body>
-<main>
-  <a id="partyBack" href="tv.html">Open TV display</a>
-  <h1>TV Party Play</h1>
-  <p>Connect the host phone, other players and the TV to the same Wi-Fi.</p>
-  <section aria-label="Choose a game">
-    <a class="party-game" href="multiplayer.html"><strong>Cinema Auction</strong>Bid for talent, then submit your cast and movie budget.</a>
-    <a class="party-game" href="trivia-lan.html"><strong>Trivia Break</strong>Answer on your phone while the TV shows the question and scores.</a>
-    <a class="party-game" href="codewords-lan.html"><strong>Cinema Codewords</strong>Give clues and uncover cards. Captains open their keys on a private phone.</a>
-  </section>
-  <section aria-labelledby="join-party">
-    <h2 id="join-party">Start a room</h2>
-    <ol>
-      <li>Choose a game and host a room in the Android app.</li>
-      <li>Have players scan the join QR or enter the room details shown by the host.</li>
-      <li>Open the TV address shown by the host in the TV browser. Choose the same game and enter the room code.</li>
-    </ol>
-    <p>Use phones to play. The Auction host can also enable TV controls. If a connection drops, return to the same room on the same device.</p>
-  </section>
-</main>
-<script>
-  if (location.protocol === 'file:') {
-    const back = document.getElementById('partyBack');
-    back.href = 'index.html';
-    back.textContent = '← Back to Cinema Auction';
-  }
-</script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TV Party Play · Cinema Tycoon</title><link rel="stylesheet" href="cinema-ui.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131b;color:#f8f1e8;font:16px/1.4 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:16px}h1,h2,a{color:#ffd080}h1{margin:8px 0;font-size:26px}button,input,select{font:inherit;min-height:46px;padding:10px;border-radius:10px}button{background:#ffd080;color:#1c1722;border:0;font-weight:700}button:disabled{opacity:.5}input{background:#161d29;color:white;border:1px solid #737983;width:100%;margin:5px 0 10px}section{background:#222a39;border:1px solid #666d7c;border-radius:14px;padding:14px;margin:10px 0}label{display:block}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}#games button{display:block;width:100%;margin:8px 0;text-align:left}#games button[aria-pressed=true]{outline:2px solid white;background:#c4a7ff}#tvLink,#joinLink{overflow-wrap:anywhere;font-size:14px}#tvLink{margin:4px 0}#partyCode{font-size:30px;letter-spacing:.15em;color:#ffd080}#frame{width:100%;height:75vh;min-height:440px;border:0;background:#10131b}#qr{width:150px;height:150px;background:white;padding:6px}summary{cursor:pointer;color:#ffd080} [hidden]{display:none!important}
+</style></head><body><main>
+<a id="partyBack" href="index.html">← Games</a><h1>TV Party Play</h1>
+<p id="status" role="status">Connect once. Play all three multiplayer games.</p>
+<section id="start"><button id="create" hidden>Host TV party</button><label id="addressLabel" hidden>Organizer IP address<input id="address" placeholder="192.168.1.10"></label><label>Room code<input id="code" inputmode="numeric" maxlength="6"></label><label>Your name<input id="name" maxlength="24"></label><button id="join">Join party</button><p><a href="tv.html?mode=party">Open TV display</a></p></section>
+<section id="room" hidden><h2>Party <span id="partyCode"></span></h2><p id="members"></p><div id="organizer" hidden>
+<p id="tvStatus">TV not verified · use a supported receiver or browser.</p><p id="tvLink"></p>
+<details><summary>Invite players · one QR for every game</summary><img id="qr" alt="Party join QR" hidden><p id="joinLink"></p></details>
+<details><summary>Round settings</summary><label>Auction mode <select id="auctionMode"><option value="manual">Host controlled</option><option value="auto">Automatic timer</option></select></label><label>Timer <select id="roundSeconds"><option>15</option><option selected>30</option><option>45</option><option>60</option></select></label><label>Trivia difficulty <select id="triviaDifficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard" selected>Hard</option><option value="expert">Expert</option></select></label><label>Trivia industry <select id="triviaIndustry"><option value="all">Mix &amp; Match</option><option value="tollywood">Tollywood</option><option value="bollywood">Bollywood</option><option value="hollywood">Hollywood</option><option value="kollywood">Kollywood</option><option value="mollywood">Mollywood</option><option value="sandalwood">Sandalwood</option></select></label><label>Codewords industry <select id="codeIndustry"><option value="tollywood">Tollywood</option><option value="bollywood">Bollywood</option><option value="hollywood">Hollywood</option><option value="mix">Mix &amp; Match</option></select></label><label>Codewords teams <select id="codeAssignment"><option value="auto">Automatic</option><option value="manual">Manual</option></select></label></details><div id="games"><h2>Choose a game</h2><button data-game="bid">🎬 Cinema Auction</button><button data-game="trivia">🧠 Trivia Break</button><button data-game="codewords">🔤 Cinema Codewords</button><button data-game="lobby">Return to party lobby</button><button id="restart">Restart selected game</button></div>
+<label><input id="allowTv" type="checkbox" style="width:auto;min-height:0"> Allow connected TVs to choose games (trusted Wi-Fi only)</label><button id="end">End party</button></div>
+<p id="current"></p><button id="exit" hidden>Leave party on this device</button><details id="history" hidden><summary>Completed rounds</summary><div id="results"></div></details></section>
+<iframe id="frame" title="Current party game" hidden></iframe>
+<details id="standalone"><summary>Individual game rooms (legacy)</summary><p><a href="multiplayer.html">Auction</a> · <a href="trivia-lan.html">Trivia</a> · <a href="codewords-lan.html">Codewords</a></p></details>
+</main><script src="party-hub.js"></script><script src="tv-connect.js"></script></body></html>

@@ -8,7 +8,7 @@
   const params = new URLSearchParams(location.search);
   const connected = () => socket?.readyState === WebSocket.OPEN;
   const status = message => { $('status').textContent = message; };
-  let socket, reconnectTimer;
+  let partyContext=null; let socket, reconnectTimer;
   let host = false, ip = '', state = null, roomCode = '', playerName = '', retry = 0;
   let deadline = 0, pendingAnswer = false;
   const roomToken = () => sessionStorage.getItem('trivia-token-' + roomCode) || '';
@@ -16,6 +16,7 @@
 
   function send(message) {
     if (!connected()) return false;
+    if(partyContext&&(message.type==="trivia_create"||message.type==="trivia_join"))message=Object.assign({},message,{partyToken:partyContext.host?partyContext.token:"",partyMemberToken:partyContext.host?"":partyContext.token,partyRound:partyContext.round});
     socket.send(JSON.stringify(message));
     return true;
   }
@@ -196,5 +197,19 @@
   if (params.has('code')) $('code').value = params.get('code');
   $('host').classList.toggle('hidden', !window.CinemaLocalParty);
   setInterval(updateClock, 250);
+if(new URLSearchParams(location.search).get('party')==='1'&&parent!==window){
+   document.body.classList.add('shared-party-game');
+   const style=document.createElement('style');style.textContent='.shared-party-game main>a[href="party-modes.html"],.shared-party-game #leave,.shared-party-game #tvLink,.shared-party-game #qrSection,.shared-party-game #joinInfo,.shared-party-game #partyJoinDetails{display:none!important}';document.head.appendChild(style);
+   let initialized=false;
+   window.addEventListener('message',event=>{
+     if(event.source!==parent||initialized||!event.data||event.data.type!=='cinema_party_init')return;
+     if(location.protocol!=='file:'&&event.origin!==location.origin)return;
+     initialized=true;partyContext=event.data;
+     if(partyContext.host){$('seconds').value=partyContext.settings.seconds;$('difficulty').value=partyContext.settings.difficulty;$('industry').value=partyContext.settings.triviaIndustry;$('host').click();}
+     else{roomCode=partyContext.code;playerName=partyContext.name;host=false;connect(partyContext.address||location.hostname,joinRequest());}
+   });
+   parent.postMessage({type:'cinema_party_ready'},location.protocol==='file:'?'*':location.origin);
+ }
+
 })();
 </script><script src="tv-connect.js"></script></body></html>

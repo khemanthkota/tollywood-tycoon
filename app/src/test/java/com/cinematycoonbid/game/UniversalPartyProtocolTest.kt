@@ -1,0 +1,84 @@
+package com.cinematycoonbid.game
+
+import java.lang.reflect.Proxy
+import org.java_websocket.WebSocket
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+class UniversalPartyProtocolTest {
+    private class Connection {
+        private val messages = mutableListOf<JSONObject>()
+        val socket = Proxy.newProxyInstance(WebSocket::class.java.classLoader, arrayOf(WebSocket::class.java)) { value, call, args ->
+            when(call.name) {
+                "isOpen" -> true
+                "hashCode" -> System.identityHashCode(value)
+                "equals" -> value === args?.get(0)
+                "send" -> messages.add(JSONObject(args[0].toString()))
+                else -> null
+            }
+        } as WebSocket
+        fun send(server: LocalPartyServer, type: String, vararg fields: Pair<String, Any>) {
+            server.handlePartyMessage(socket, JSONObject().put("type",type).apply { fields.forEach { (k,v) -> put(k,v) } })
+        }
+        fun latest(type: String) = messages.last { it.optString("type")==type }
+    }
+
+    @Test fun sharedPartySwitchesGamesWithOneIdentityAndPublicDisplay() {
+        val questions = JSONArray(List(10) { index ->
+            JSONObject().put("industry","tollywood").put("difficulty","expert")
+                .put("question","Who directed Film ${index+1}?").put("correct",0).put("options",JSONArray(listOf("Arun","Meena","Ravi","Gita")))
+        })
+        val server = LocalPartyServer { questions.toString().byteInputStream() }
+        val hub = Connection(); val playerHub=Connection(); val tv=Connection(); val outsider=Connection()
+        hub.send(server,"party_create")
+        val created=hub.latest("party_created")
+        val code=created.getString("code"); val organizer=created.getString("token")
+        playerHub.send(server,"party_join","code" to code,"name" to "Maya")
+        val member=playerHub.latest("party_joined")
+        val token=member.getString("token"); val id=member.getString("id")
+        tv.send(server,"party_watch","code" to code)
+        assertTrue(tv.latest("party_state").getBoolean("tvConnected"))
+        assertTrue(runCatching { tv.send(server,"party_tv_switch","game" to "bid") }.isFailure)
+        assertTrue(runCatching { playerHub.send(server,"party_switch","game" to "bid","token" to token) }.isFailure)
+        hub.send(server,"party_switch","game" to "bid","token" to organizer)
+        val bidHost=Connection(); val bidder=Connection()
+        bidHost.send(server,"create","partyToken" to organizer,"partyRound" to 1)
+        assertEquals(code,bidHost.latest("created").getString("code"))
+        assertTrue(runCatching { outsider.send(server,"join","code" to code,"name" to "Maya") }.isFailure)
+        bidder.send(server,"join","code" to code,"partyRound" to 1,"partyMemberToken" to token)
+        assertEquals(id,bidder.latest("joined").getString("id"))
+        assertEquals("Maya",tv.latest("party_state").getJSONObject("display").getJSONObject("state").getJSONArray("players").getJSONObject(0).getString("name"))
+        hub.send(server,"party_tv_control","token" to organizer,"enabled" to true)
+        tv.send(server,"party_tv_switch","game" to "trivia")
+        assertFalse(tv.latest("party_state").getBoolean("ready"))
+        val triviaHost=Connection();val answerer=Connection()
+        triviaHost.send(server,"trivia_create","partyToken" to organizer,"partyRound" to 2,"industry" to "tollywood","difficulty" to "expert")
+        assertTrue(runCatching { answerer.send(server,"trivia_join","code" to code,"partyRound" to 1,"partyMemberToken" to token) }.isFailure)
+        answerer.send(server,"trivia_join","code" to code,"partyRound" to 2,"partyMemberToken" to token)
+        assertEquals(token,answerer.latest("trivia_joined").getString("token"))
+        triviaHost.send(server,"trivia_next")
+        val publicTrivia=tv.latest("party_state").getJSONObject("display")
+        assertTrue(publicTrivia.isNull("correct"));assertFalse(publicTrivia.has("yourAnswer"))
+        hub.send(server,"party_switch","game" to "codewords","token" to organizer)
+        val codeHost=Connection();val captain=Connection()
+        codeHost.send(server,"code_create","partyToken" to organizer,"partyRound" to 3,"names" to JSONArray(List(25){"Card ${it+1}"}))
+        captain.send(server,"code_join","code" to code,"partyRound" to 3,"partyMemberToken" to token)
+        assertEquals(token,captain.latest("code_joined").getString("token"))
+        val public=server.publicTvState("party",code)!!
+        assertTrue(public.getJSONObject("display").getJSONArray("cards").getJSONObject(0).isNull("color"))
+        assertFalse(public.toString().contains(token));assertFalse(public.toString().contains(organizer))
+        assertFalse(captain.latest("code_state").getJSONArray("cards").getJSONObject(0).isNull("color"))
+        assertEquals(id,public.getJSONArray("members").getJSONObject(0).getString("id"))
+        hub.send(server,"party_switch","game" to "lobby","token" to organizer)
+        assertEquals("lobby",tv.latest("party_state").getString("game"))
+        assertEquals(code,tv.latest("party_state").getString("code"))
+        val resumed=Connection()
+        resumed.send(server,"party_join","code" to code,"token" to token)
+        assertEquals(id,resumed.latest("party_joined").getString("id"))
+        hub.send(server,"party_end","token" to organizer)
+        assertNull(server.publicTvState("party",code))
+        assertEquals("Party ended",tv.latest("room_ended").getString("message"))
+    }
+}

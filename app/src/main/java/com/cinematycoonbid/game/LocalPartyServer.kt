@@ -87,6 +87,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         send(codeHost,codeState(false))
         codeScreens.forEach { send(it,codeState(false)) }
         codeGuests.forEach { (c,role)->send(c,codeState(role=="redCaptain"||role=="blueCaptain")) }
+        if (universalParty?.code == codeRoom) broadcastParty()
     }
     private fun codeHandle(c:WebSocket,m:JSONObject):Boolean {
         val type=m.optString("type")
@@ -120,15 +121,16 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             "code_join"->{
                 if(codeHost==null||m.optString("code")!=codeRoom)error("Room not found")
                 if(sessions.containsKey(c)||c==codeHost||codeScreens.contains(c))error("Already in another room")
-                val token=m.optString("token")
+                val member=partyMember(m,UniversalPartySession.Game.CODEWORDS,codeRoom)
+                val token=member?.token ?: m.optString("token")
                 val existingId=token.takeIf{it.isNotBlank()}?.let { credential ->
                     codeTokens.entries.firstOrNull { it.value==credential }?.key
-                        ?: error("Reconnect credential is invalid")
+                        ?: if(member != null) null else error("Reconnect credential is invalid")
                 }
-                val id=existingId?:UUID.randomUUID().toString()
+                val id=existingId?:member?.id?:UUID.randomUUID().toString()
                 if(existingId==null){
                     if(codeNames.size>=24)error("Room full")
-                    val name=m.optString("name").trim().take(32)
+                    val name=member?.name ?: m.optString("name").trim().take(32)
                     if(name.isBlank())error("Enter your name to join")
                     codeNames[id]=name
                     val assigned=if(!codeAutoAssign)"player" else {
@@ -138,7 +140,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                         if(!codeRoles.values.contains(team+"Captain"))team+"Captain" else team
                     }
                     codeRoles[id]=assigned
-                    codeTokens[id]=UUID.randomUUID().toString()
+                    codeTokens[id]=member?.token ?: UUID.randomUUID().toString()
                 }
                 val previousSockets=codeConnections.filterValues{it==id}.keys.toList()
                 previousSockets.forEach{ codeConnections.remove(it);codeGuests.remove(it) }
@@ -269,6 +271,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         send(triviaHost,public)
         triviaScreens.forEach{send(it,public)}
         triviaPlayers.forEach{(c,p)->send(c,JSONObject(public.toString()).put("yourAnswer",p.answer))}
+        if (universalParty?.code == triviaRoom) broadcastParty()
     }
     private fun triviaHandle(c:WebSocket,m:JSONObject):Boolean{
         val type=m.optString("type")
@@ -295,16 +298,18 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 triviaScreens.add(c);send(c,triviaState())
             }
             "trivia_join"->{
-                if(triviaHost==null||m.optString("code")!=triviaRoom||triviaFinished)error("Room not found or game finished")
+                if(triviaHost==null||m.optString("code")!=triviaRoom)error("Room not found or game finished")
                 if(triviaPlayers.containsKey(c)||c==triviaHost)error("Already joined")
-                val resume=m.optString("token")
+                val member=partyMember(m,UniversalPartySession.Game.TRIVIA,triviaRoom)
+                val resume=member?.token ?: m.optString("token")
                 val old=triviaPlayers.entries.firstOrNull{it.value.token==resume&&resume.isNotBlank()}
                 if(old!=null){val player=old.value;triviaPlayers.remove(old.key);triviaPlayers[c]=player;send(c,JSONObject().put("type","trivia_joined").put("token",player.token));triviaBroadcast();return true}
+                if(triviaFinished)error("Round finished")
                 if(triviaPlayers.size>=20)error("Room full")
-                val name=m.optString("name").trim().take(24)
+                val name=member?.name ?: m.optString("name").trim().take(24)
                 if(name.isBlank())error("Enter your name")
                 if(triviaPlayers.values.any{it.name.equals(name,true)})error("Name already in use")
-                val player=TriviaPlayer(name);triviaPlayers[c]=player
+                val player=TriviaPlayer(name,member?.token ?: UUID.randomUUID().toString());triviaPlayers[c]=player
                 send(c,JSONObject().put("type","trivia_joined").put("token",player.token));triviaBroadcast()
             }
             "trivia_next"->{
@@ -340,6 +345,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     internal fun publicTvState(mode: String?, code: String?): JSONObject? = synchronized(this) {
         if (code == null || !code.matches(Regex("[0-9]{6}"))) null
         else when {
+            mode == "party" && universalParty?.code == code -> universalSnapshot(universalParty!!)
             mode == "bid" && room == code -> JSONObject().put("type","state").put("state",state())
             mode == "code" && codeHost != null && codeRoom == code -> codeState(false)
             mode == "trivia" && triviaHost != null && triviaRoom == code -> triviaState()
@@ -355,6 +361,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 if (session.method != Method.GET) return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "text/plain", "GET only")
                 val rooms = synchronized(this@LocalPartyServer) {
                     org.json.JSONArray().apply {
+                        if (universalParty != null) put(JSONObject().put("mode","party"))
                         if (room.isNotEmpty()) put(JSONObject().put("mode","bid"))
                         if (codeHost != null && codeRoom.isNotEmpty()) put(JSONObject().put("mode","code"))
                         if (triviaHost != null && triviaRoom.isNotEmpty()) put(JSONObject().put("mode","trivia"))
@@ -367,16 +374,24 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 if (session.method != Method.GET) return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "text/plain", "GET only")
                 val code = session.parameters["code"]?.singleOrNull()
                 val mode = session.parameters["mode"]?.singleOrNull()
-                val snapshot = publicTvState(mode, code)
+                val snapshot = synchronized(this@LocalPartyServer) {
+                    if(mode=="party" && universalParty?.code==code && code!=null) {
+                        val first = System.currentTimeMillis()-partyHttpSeen>5000
+                        partyHttpSeen=System.currentTimeMillis()
+                        if(first) broadcastParty()
+                    }
+                    publicTvState(mode, code)
+                }
                 return newFixedLengthResponse(if (snapshot == null) Response.Status.NOT_FOUND else Response.Status.OK,
                     "application/json", snapshot?.toString() ?: "{\"type\":\"error\",\"message\":\"Room not found\"}").apply { addHeader("Cache-Control","no-store") }
             }
-            if (path == "/auction-join-qr.svg") return auctionJoinQr(session)
+            if (path == "/auction-join-qr.svg" || path == "/party-join-qr.svg") return auctionJoinQr(session, path == "/party-join-qr.svg")
             val filename = when(path) {
                 "/", "/join", "/multiplayer.html" -> "multiplayer.html"
                 "/codewords", "/codewords-lan.html" -> "codewords-lan.html"
                 "/tv.html" -> "tv.html"
                 "/party-modes.html" -> "party-modes.html"
+                "/party-hub.js" -> "party-hub.js"
                 "/trivia-lan.html" -> "trivia-lan.html"
                 "/cinema-ui.css" -> "cinema-ui.css"
                 "/cinema-feedback.js" -> "cinema-feedback.js"
@@ -404,15 +419,16 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         }
     }
 
-    private fun auctionJoinQr(session: NanoHTTPD.IHTTPSession): NanoHTTPD.Response {
+    private fun auctionJoinQr(session: NanoHTTPD.IHTTPSession, party: Boolean = false): NanoHTTPD.Response {
         val code = session.parameters["code"]?.singleOrNull()
         val hostName = session.headers["host"]?.substringBefore(':')
-        val activeRoom = synchronized(this) { room.isNotEmpty() && code == room && phase == "lobby" }
+        val activeRoom = synchronized(this) { if(party) code != null && universalParty?.code == code else room.isNotEmpty() && code == room && phase == "lobby" }
         if (!activeRoom || hostName == null || !hostName.matches(Regex("[A-Za-z0-9.-]{1,253}"))) {
             return NanoHTTPD.newFixedLengthResponse(NanoHTTPD.Response.Status.NOT_FOUND, "text/plain", "No active auction lobby")
         }
+        val joinPage = if(party) "party-modes.html" else "multiplayer.html"
         val matrix = MultiFormatWriter().encode(
-            "http://$hostName:8080/multiplayer.html?code=$code", BarcodeFormat.QR_CODE, 1, 1
+            "http://$hostName:8080/$joinPage?code=$code", BarcodeFormat.QR_CODE, 1, 1
         )
         val path = buildString {
             for (row in 0 until matrix.height) {
@@ -432,11 +448,12 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         override fun onOpen(conn:WebSocket, handshake:ClientHandshake) {}
         override fun onClose(conn:WebSocket, code:Int, reason:String, remote:Boolean) = synchronized(this@LocalPartyServer) {
             universalSockets.remove(conn)
+            if(partyTvSockets.remove(conn)) broadcastParty()
             if (conn == triviaHost) {
                 val ended = JSONObject().put("type", "room_ended").put("message", "The host closed the Trivia room.")
                 triviaPlayers.keys.forEach { send(it, ended) }
                 triviaScreens.forEach { send(it, ended) }
-                triviaReset()
+                triviaReset(); broadcastParty()
                 return@synchronized
             }
             if(triviaScreens.remove(conn))return@synchronized
@@ -447,7 +464,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 val ended = JSONObject().put("type", "room_ended").put("message", "The host closed the Codewords room.")
                 codeGuests.keys.forEach { send(it, ended) }
                 codeScreens.forEach { send(it, ended) }
-                codeReset()
+                codeReset(); broadcastParty()
                 return@synchronized
             }
             codeConnections.remove(conn)
@@ -474,20 +491,65 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     }
     private var universalParty: UniversalPartySession? = null
     private val universalSockets = linkedSetOf<WebSocket>()
+    private var partyRound = 0L
+    private val partyTvSockets = linkedSetOf<WebSocket>()
+    private var partyHttpSeen = 0L
+    private var partyTvControl = false
+    private val partyResults = JSONArray()
+    private fun partyMember(m: JSONObject, game: UniversalPartySession.Game, code: String): UniversalPartySession.Member? {
+        val party = universalParty ?: return null
+        if (code != party.code) return null
+        require(party.snapshot().game == game && m.optLong("partyRound", -1) == partyRound) { "Party game changed" }
+        return party.member(m.optString("partyMemberToken"))
+    }
+    private fun resetPartyGame(party: UniversalPartySession) {
+        if(partyResults.length()>=20)partyResults.remove(0)
+        val ended = JSONObject().put("type","room_ended").put("message","Party game changed")
+        if (room == party.code) {
+            if (phase == "results") partyResults.put(JSONObject().put("game","bid").put("results",results))
+            send(host,ended); players.values.forEach { send(it.ws,ended) }; bidScreens.forEach { send(it,ended) }; reset()
+        }
+        if (codeRoom == party.code) {
+            if (codeWinner.isNotEmpty()) partyResults.put(JSONObject().put("game","codewords").put("winner",codeWinner))
+            send(codeHost,ended); codeGuests.keys.forEach { send(it,ended) }; codeScreens.forEach { send(it,ended) }; codeReset()
+        }
+        if (triviaRoom == party.code) {
+            if (triviaFinished) partyResults.put(JSONObject().put("game","trivia").put("players",triviaState().getJSONArray("players")))
+            send(triviaHost,ended); triviaPlayers.keys.forEach { send(it,ended) }; triviaScreens.forEach { send(it,ended) }; triviaReset()
+        }
+    }
+    private fun broadcastParty() {
+        val party = universalParty ?: return
+        val snapshot = universalSnapshot(party)
+        universalSockets.forEach { send(it,snapshot) }
+    }
     // Existing game clients may use the shared room code when the organizer
     // supplies the party credential. Standalone rooms remain unchanged.
     private fun gameRoomCode(m: JSONObject, game: UniversalPartySession.Game): String {
         val token = m.optString("partyToken")
-        if (token.isBlank()) return (100000 + random.nextInt(900000)).toString()
+        if (token.isBlank()) {
+            var candidate: String
+            do { candidate = (100000 + random.nextInt(900000)).toString() }
+            while (candidate == universalParty?.code || candidate in listOf(room,codeRoom,triviaRoom))
+            return candidate
+        }
         val party = universalParty ?: error("Party not found")
         require(token == party.organizerToken) { "Invalid organizer credential" }
-        require(party.snapshot().game == game) { "Select this game in the party first" }
+        require(party.snapshot().game == game && m.optLong("partyRound", -1) == partyRound) { "Select this game in the party first" }
         return party.code
     }
 
     private fun universalSnapshot(party: UniversalPartySession): JSONObject {
         val state = party.snapshot()
+        val display = when(state.game) {
+            UniversalPartySession.Game.BID -> if(room == party.code) JSONObject().put("type","state").put("state",state()) else null
+            UniversalPartySession.Game.CODEWORDS -> if(codeRoom == party.code && codeHost != null) codeState(false) else null
+            UniversalPartySession.Game.TRIVIA -> if(triviaRoom == party.code && triviaHost != null) triviaState() else null
+            else -> null
+        }
         return JSONObject().put("type", "party_state").put("code", state.code)
+            .put("round",partyRound).put("tvControl",partyTvControl).put("tvConnected",partyTvSockets.any { it.isOpen } || System.currentTimeMillis()-partyHttpSeen<5000).put("ready",display != null).put("display",display ?: JSONObject.NULL)
+            .put("results",partyResults)
             .put("game", state.game.name.lowercase()).put("revision", state.revision)
             .put("members", JSONArray().apply {
                 state.members.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) }
@@ -499,11 +561,28 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         when (type) {
             "party_create" -> {
                 check(universalParty == null) { "Party already exists" }
-                val party = UniversalPartySession()
+                var party = UniversalPartySession()
+                while (party.code in listOf(room,codeRoom,triviaRoom)) party = UniversalPartySession()
                 universalParty = party
+                partyRound = 0
+                partyHttpSeen=0;partyTvSockets.clear();partyTvControl=false
+                while(partyResults.length()>0) partyResults.remove(0)
                 universalSockets.add(c)
                 send(c, JSONObject().put("type", "party_created").put("code", party.code)
                     .put("token", party.organizerToken))
+            }
+            "party_resume" -> {
+                val party = universalParty ?: error("Party not found")
+                require(m.optString("token") == party.organizerToken) { "Invalid organizer credential" }
+                universalSockets.add(c)
+                send(c,JSONObject().put("type","party_created").put("code",party.code).put("token",party.organizerToken))
+            }
+            "party_end" -> {
+                val party = universalParty ?: error("Party not found")
+                require(m.optString("token") == party.organizerToken) { "Only the organizer can end the party" }
+                resetPartyGame(party)
+                universalSockets.forEach { send(it,JSONObject().put("type","room_ended").put("message","Party ended")) }
+                universalSockets.clear(); partyTvSockets.clear();partyHttpSeen=0; universalParty = null
             }
             "party_join" -> {
                 val party = universalParty ?: error("Party not found")
@@ -514,11 +593,26 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             "party_watch" -> {
                 val party = universalParty ?: error("Party not found")
                 require(m.optString("code") == party.code) { "Party not found" }
-                universalSockets.add(c)
+                require(c !in sessions && c !in codeGuests && c !in triviaPlayers && c != codeHost && c != triviaHost) { "Use a separate TV connection" }
+                universalSockets.add(c);partyTvSockets.add(c)
             }
-            "party_switch" -> {
+            "party_tv_control" -> {
                 val party = universalParty ?: error("Party not found")
-                party.switchGame(m.optString("token"), UniversalPartySession.Game.valueOf(m.optString("game").uppercase()))
+                require(m.optString("token")==party.organizerToken) { "Only the organizer can enable TV controls" }
+                partyTvControl=m.optBoolean("enabled")
+            }
+            "party_switch", "party_tv_switch" -> {
+                val party = universalParty ?: error("Party not found")
+                require(if(type=="party_tv_switch") partyTvControl && c in partyTvSockets else m.optString("token") == party.organizerToken) { "Only the organizer or an enabled TV can switch games" }
+                val next = UniversalPartySession.Game.valueOf(m.optString("game").uppercase())
+                require(next == UniversalPartySession.Game.LOBBY ||
+                    (next != UniversalPartySession.Game.BID || room.isEmpty() || room == party.code) &&
+                    (next != UniversalPartySession.Game.CODEWORDS || codeHost == null || codeRoom == party.code) &&
+                    (next != UniversalPartySession.Game.TRIVIA || triviaHost == null || triviaRoom == party.code)) { "A standalone room is already active" }
+                if (next != party.snapshot().game || m.optBoolean("restart")) {
+                    resetPartyGame(party); partyRound++
+                    party.switchGame(party.organizerToken,next)
+                }
                 universalSockets.add(c)
             }
             else -> error("Unknown party action")
@@ -559,8 +653,9 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             reset()
             codeReset()
             triviaReset()
-            universalSockets.clear()
+            universalSockets.clear();partyTvSockets.clear();partyHttpSeen=0
             universalParty = null
+            while(partyResults.length()>0) partyResults.remove(0)
         }
     }
     fun addresses(): List<String> = LanAddresses.current(networkContext).map { it.ip }
@@ -580,7 +675,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             .put("remainingMillis", remaining ?: JSONObject.NULL)
             .put("remaining", remaining?.let { (it + 999) / 1000 } ?: JSONObject.NULL).put("players",list).put("history",history).put("results",results?:JSONObject.NULL)
     }
-    private fun broadcast(){val s=state();send(host,JSONObject().put("type","state").put("state",s));players.values.forEach{p->send(p.ws,JSONObject().put("type","state").put("state",s).put("you",p.id))};bidScreens.forEach{send(it,JSONObject().put("type","state").put("state",s))}}
+    private fun broadcast(){val s=state();send(host,JSONObject().put("type","state").put("state",s));players.values.forEach{p->send(p.ws,JSONObject().put("type","state").put("state",s).put("you",p.id))};bidScreens.forEach{send(it,JSONObject().put("type","state").put("state",s))};if(universalParty?.code==room)broadcastParty()}
     private fun endLot(){
         if(lot==null)return
         var outcome="Unsold"
@@ -652,7 +747,8 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             if(type=="join"){
                 if(room.isEmpty()||m.optString("code")!=room)error("Room not found")
                 if(c==triviaHost||triviaPlayers.containsKey(c)||c==codeHost||codeGuests.containsKey(c))error("Already in another room")
-                val token=m.optString("token")
+                val member=partyMember(m,UniversalPartySession.Game.BID,room)
+                val token=member?.token ?: m.optString("token")
                 val returning = players.values.firstOrNull { it.token == token && token.isNotBlank() }
                 if(returning!=null){
                     returning.ws?.let{sessions.remove(it)}
@@ -661,8 +757,8 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 }
                 if(players.size>=20)error("Room full")
                 if (phase != "lobby") error("Auction has already started. Returning players can reconnect from their original tab.")
-                val pid=UUID.randomUUID().toString();val name=m.optString("name").trim().take(40).ifBlank{"Player "+(players.size+1)}
-                val player = Player(pid, name, ws = c)
+                val pid=member?.id ?: UUID.randomUUID().toString();val name=member?.name ?: m.optString("name").trim().take(40).ifBlank{"Player "+(players.size+1)}
+                val player = Player(pid, name, token=member?.token ?: UUID.randomUUID().toString(), ws = c)
                 players[pid] = player
                 sessions[c] = pid
                 send(c,JSONObject().put("type","joined").put("code",room).put("id",pid).put("token",player.token));broadcast();return
@@ -724,8 +820,9 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 val ended = JSONObject().put("type", "room_ended").put("message", "Host did not reconnect. The room ended.")
                 players.values.forEach { send(it.ws, ended) }
                 bidScreens.forEach { send(it, ended) }
-                reset()
+                reset(); broadcastParty()
             }
+            if(running&&partyHttpSeen>0&&System.currentTimeMillis()-partyHttpSeen>=5000){partyHttpSeen=0;broadcastParty()}
             if(running&&host!=null&&deadline>0&&System.currentTimeMillis()>=deadline)endLot()
             if(running&&triviaDeadline>0&&System.currentTimeMillis()>=triviaDeadline&&!triviaRevealed){
                 triviaRevealed=true;triviaDeadline=0L;triviaAdvanceAt=System.currentTimeMillis()+8000L

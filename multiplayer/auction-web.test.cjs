@@ -218,3 +218,34 @@ test('Codewords compatibility mode renders public cards only', () => {
   assert.equal(page.element('board').children.length,1);
   assert.match(page.element('connectionStatus').textContent,/Compatibility connection/);
 });
+
+test('one TV switches between auction, trivia, codewords and lobby over the same connection', () => {
+  const page=loadPage('tv'); page.connectTv('party');
+  const party={type:'party_state',code:'123456',members:[{name:'Maya'}],round:0,game:'lobby',display:null};
+  page.receive(party);
+  assert.equal(page.element('tvQR').src,'/party-join-qr.svg?code=123456');
+  assert.match(page.element('stage').textContent,/CHOOSE A GAME/);
+  page.receive({...party,round:1,game:'bid',display:{type:'state',state:auctionState('auction',{lot:{kind:'actor',name:'Star'}})}});
+  assert.equal(page.element('celebrity').textContent,'Star');
+  page.receive({...party,round:2,game:'trivia',display:{type:'trivia_state',index:0,total:1,players:[],question:'Next question',options:['A','B']}});
+  assert.equal(page.element('triviaQuestion').textContent,'Next question');
+  assert.equal(page.element('bidView').classList.contains('hidden'),true);
+  page.receive({...party,round:3,game:'codewords',display:{type:'code_state',turn:'red',cards:[{name:'Movie',open:false}],revealSeq:0}});
+  assert.equal(page.element('board').children.length,1);
+  assert.equal(page.element('triviaView').classList.contains('hidden'),true);
+  page.receive({...party,round:4});
+  assert.equal(page.element('board').classList.contains('hidden'),true);
+  assert.equal(page.element('display').classList.contains('hidden'),false);
+  assert.equal(page.element('tvControls').classList.contains('hidden'),true);
+});
+
+test('shared TV HTTP compatibility follows selected games but cannot switch them', () => {
+  const page=loadPage('tv');page.connectTv('party');page.disconnectTv();
+  const party={type:'party_state',code:'123456',members:[],round:0,game:'lobby',display:null,tvControl:true};
+  page.httpRequest().respond(200,party);
+  assert.equal(page.element('partyGames').classList.contains('hidden'),true);
+  page.advance(800);
+  page.httpRequest().respond(200,{...party,game:'bid',round:1,display:{type:'state',state:auctionState('lobby',{tvControlEnabled:true})}});
+  assert.equal(page.element('tvControls').classList.contains('hidden'),true);
+  assert.equal(page.element('partyGames').classList.contains('hidden'),true);
+});

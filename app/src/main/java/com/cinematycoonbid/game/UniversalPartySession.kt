@@ -31,6 +31,8 @@ internal class UniversalPartySession(private val random: SecureRandom = SecureRa
         return member
     }
 
+    @Synchronized fun member(token: String): Member = members.values.firstOrNull { it.token == token } ?: error("Invalid party member credential")
+
     @Synchronized fun switchGame(token: String, next: Game): Snapshot {
         require(token == organizerToken) { "Only the organizer can switch games" }
         if (game != next) { game = next; revision++ }
