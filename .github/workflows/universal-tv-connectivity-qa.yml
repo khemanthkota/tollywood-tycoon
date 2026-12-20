@@ -1,0 +1,42 @@
+name: Universal TV connectivity QA
+on:
+  push:
+    branches: [qa/universal-tv-connectivity-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 13f383947fb00700ab1033c60219af05f9353890
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test all TV web flows
+        run: node --test multiplayer/tv-connect.test.cjs multiplayer/tv-legacy.test.cjs multiplayer/cinema-feedback.test.cjs multiplayer/auction-web.test.cjs
+      - name: Android debug build and unit tests
+        run: bash gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace
+      - name: Package exact commit
+        run: |
+          mkdir -p qa-output
+          cp app/build/outputs/apk/debug/*.apk qa-output/Cinema-Tycoon-Universal-TV-13f3839.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: universal-tv-debug-13f3839
+          path: qa-output/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: universal-tv-unit-test-results
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
