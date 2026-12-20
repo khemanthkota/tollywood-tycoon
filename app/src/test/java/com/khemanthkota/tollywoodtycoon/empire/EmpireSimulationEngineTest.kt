@@ -21,6 +21,19 @@ class EmpireSimulationEngineTest {
         }
         assertEquals(report,EmpireSimulationEngine.run(base))
     }
+    @Test fun expensiveUnrestrictedMovieRunsEvenWithZeroBudgetTarget() {
+        val expensive=base.copy(
+            actor=Talent.entries.filter { it.role==LeadRole.ACTOR }.maxBy { it.fee },
+            actress=Talent.entries.filter { it.role==LeadRole.ACTRESS }.maxBy { it.fee },
+            director=Director.entries.maxBy { it.fee },
+            extraExpense=100000,availableScreens=0,repetitions=1)
+        val zero=EmpireSimulationEngine.run(expensive)
+        val funded=EmpireSimulationEngine.run(expensive.copy(targetBudget=10000))
+        assertEquals(1,zero.samples.size)
+        assertTrue(zero.samples.single().cost>=100000)
+        assertEquals(0,zero.withinTarget)
+        assertEquals(zero.samples,funded.samples)
+    }
     @Test fun conditionsChangeCostsAndAvailabilityWithoutTouchingCareer() {
         val noScreens=EmpireSimulationEngine.run(base.copy(availableScreens=0,repetitions=1)).samples.single()
         assertEquals(0,noScreens.gross)
