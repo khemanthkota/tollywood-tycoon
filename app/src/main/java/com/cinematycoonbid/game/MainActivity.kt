@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private val castRelay = CastStateRelay()
     private var castRoom: Pair<String, String>? = null
     private var castManager: com.google.android.gms.cast.framework.SessionManager? = null
+    private var castPicker: AlertDialog? = null
     private val castListener = object : com.google.android.gms.cast.framework.SessionManagerListener<com.google.android.gms.cast.framework.CastSession> {
         override fun onSessionStarted(s: com.google.android.gms.cast.framework.CastSession, id: String) { startCastRelay(s) }
         override fun onSessionResumed(s: com.google.android.gms.cast.framework.CastSession, suspended: Boolean) { startCastRelay(s) }
@@ -77,11 +78,42 @@ class MainActivity : ComponentActivity() {
                     val selector = androidx.mediarouter.media.MediaRouteSelector.Builder()
                         .addControlCategory(com.google.android.gms.cast.CastMediaControlIntent.categoryForCast(getString(R.string.cinema_cast_receiver_id)))
                         .build()
-                    // The standard chooser keeps discovery active while visible and updates as routes arrive.
-                    // Reading router.routes just once can report an empty list before discovery has started.
-                    val chooser = androidx.mediarouter.app.MediaRouteChooserDialog(this@MainActivity)
-                    chooser.routeSelector = selector
-                    chooser.show()
+                    // Keep discovery active while the dialog is visible; never snapshot the list before scanning.
+                    castPicker?.dismiss()
+                    val router = androidx.mediarouter.media.MediaRouter.getInstance(this@MainActivity)
+                    val routes = mutableListOf<androidx.mediarouter.media.MediaRouter.RouteInfo>()
+                    val adapter = android.widget.ArrayAdapter<String>(this@MainActivity, android.R.layout.simple_list_item_1)
+                    val dialog = AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Searching for Google Cast devices…")
+                        .setAdapter(adapter) { _, index ->
+                            routes.getOrNull(index)?.let { router.selectRoute(it) }
+                        }
+                        .setNegativeButton("Close", null).create()
+                    fun refreshRoutes() {
+                        routes.clear()
+                        routes.addAll(router.routes.filter { it.matchesSelector(selector) && it.isEnabled && !it.isDefault })
+                        adapter.clear()
+                        adapter.addAll(routes.map { it.name.toString() })
+                        dialog.setTitle(if (routes.isEmpty()) "Searching for Cast devices… (try TV link if none appear)" else "Connect to Google Cast")
+                    }
+                    val callback = object : androidx.mediarouter.media.MediaRouter.Callback() {
+                        override fun onRouteAdded(router: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) { refreshRoutes() }
+                        override fun onRouteRemoved(router: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) { refreshRoutes() }
+                        override fun onRouteChanged(router: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) { refreshRoutes() }
+                    }
+                    dialog.setOnDismissListener {
+                        router.removeCallback(callback)
+                        if (castPicker === dialog) castPicker = null
+                    }
+                    castPicker = dialog
+                    dialog.show()
+                    try {
+                        router.addCallback(selector, callback, androidx.mediarouter.media.MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
+                        refreshRoutes()
+                    } catch (e: Exception) {
+                        dialog.dismiss()
+                        throw e
+                    }
                 } catch (_: Exception) {
                     AlertDialog.Builder(this@MainActivity).setMessage("Google Cast unavailable on this device. Use the TV browser option.").setPositiveButton("OK", null).show()
                 }
@@ -448,6 +480,7 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        castPicker?.dismiss()
         castRelay.stop()
         castManager?.removeSessionManagerListener(castListener, com.google.android.gms.cast.framework.CastSession::class.java)
         pendingMicRequest?.deny(); pendingMicRequest = null

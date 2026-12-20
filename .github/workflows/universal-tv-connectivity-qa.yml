@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 13f383947fb00700ab1033c60219af05f9353890
+          ref: 03de659ec2cb0753136e4120b08f75b658a64e4b
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -28,10 +28,10 @@ jobs:
       - name: Package exact commit
         run: |
           mkdir -p qa-output
-          cp app/build/outputs/apk/debug/*.apk qa-output/Cinema-Tycoon-Universal-TV-13f3839.apk
+          cp app/build/outputs/apk/debug/*.apk qa-output/Cinema-Tycoon-Universal-TV-03de659.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: universal-tv-debug-13f3839
+          name: universal-tv-debug-03de659
           path: qa-output/*.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
