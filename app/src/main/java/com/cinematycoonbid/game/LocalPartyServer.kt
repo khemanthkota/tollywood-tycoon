@@ -426,6 +426,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private val socket = object: WebSocketServer(InetSocketAddress("0.0.0.0",3000)) {
         override fun onOpen(conn:WebSocket, handshake:ClientHandshake) {}
         override fun onClose(conn:WebSocket, code:Int, reason:String, remote:Boolean) = synchronized(this@LocalPartyServer) {
+            universalSockets.remove(conn)
             if (conn == triviaHost) {
                 val ended = JSONObject().put("type", "room_ended").put("message", "The host closed the Trivia room.")
                 triviaPlayers.keys.forEach { send(it, ended) }
@@ -464,7 +465,53 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         override fun onStart() { connectionLostTimeout=30; socketStarted.countDown() }
     }
     internal fun handlePartyMessage(connection: WebSocket, message: JSONObject) {
-        if (!triviaHandle(connection, message) && !codeHandle(connection, message)) handleAuctionMessage(connection, message)
+        if (!universalHandle(connection, message) && !triviaHandle(connection, message) && !codeHandle(connection, message)) handleAuctionMessage(connection, message)
+    }
+    private var universalParty: UniversalPartySession? = null
+    private val universalSockets = linkedSetOf<WebSocket>()
+    private fun universalSnapshot(party: UniversalPartySession): JSONObject {
+        val state = party.snapshot()
+        return JSONObject().put("type", "party_state").put("code", state.code)
+            .put("game", state.game.name.lowercase()).put("revision", state.revision)
+            .put("members", JSONArray().apply {
+                state.members.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) }
+            })
+    }
+    private fun universalHandle(c: WebSocket, m: JSONObject): Boolean {
+        val type = m.optString("type")
+        if (!type.startsWith("party_")) return false
+        when (type) {
+            "party_create" -> {
+                check(universalParty == null) { "Party already exists" }
+                val party = UniversalPartySession()
+                universalParty = party
+                universalSockets.add(c)
+                send(c, JSONObject().put("type", "party_created").put("code", party.code)
+                    .put("token", party.organizerToken))
+            }
+            "party_join" -> {
+                val party = universalParty ?: error("Party not found")
+                val member = party.join(m.optString("code"), m.optString("name"), m.optString("token"))
+                universalSockets.add(c)
+                send(c, JSONObject().put("type", "party_joined").put("id", member.id).put("token", member.token))
+            }
+            "party_watch" -> {
+                val party = universalParty ?: error("Party not found")
+                require(m.optString("code") == party.code) { "Party not found" }
+                universalSockets.add(c)
+            }
+            "party_switch" -> {
+                val party = universalParty ?: error("Party not found")
+                party.switchGame(m.optString("token"), UniversalPartySession.Game.valueOf(m.optString("game").uppercase()))
+                universalSockets.add(c)
+            }
+            else -> error("Unknown party action")
+        }
+        universalParty?.let { party ->
+            val state = universalSnapshot(party)
+            universalSockets.forEach { send(it, state) }
+        }
+        return true
     }
     private val lifecycleLock = Any()
 
@@ -494,6 +541,8 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             reset()
             codeReset()
             triviaReset()
+            universalSockets.clear()
+            universalParty = null
         }
     }
     fun address():String? {
