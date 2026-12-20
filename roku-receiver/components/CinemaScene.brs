@@ -8,6 +8,7 @@ sub init()
     m.code = ""
     m.modes = ["bid", "code", "trivia"]
     m.modeIndex = 0
+    m.menu.buttons = ["Host IP address","Room code","Change game","Connect","Find organizer on Wi-Fi"]
     m.menu.observeField("buttonSelected", "choose")
     m.menu.setFocus(true)
     refresh()
@@ -34,6 +35,12 @@ sub choose()
     else if choice = 2
         m.modeIndex = (m.modeIndex + 1) mod 3
         refresh()
+    else if choice = 4
+        if m.scan <> invalid then m.scan.control = "STOP"
+        m.scan = CreateObject("roSGNode", "OrganizerScan")
+        m.scan.observeField("hosts", "organizersFound")
+        m.status.text = "Searching Wi-Fi..."
+        m.scan.control = "RUN"
     else if choice = 3
         ip = CreateObject("roRegex", "^([0-9]{1,3}\.){3}[0-9]{1,3}$", "")
         code = CreateObject("roRegex", "^[0-9]{6}$", "")
@@ -257,4 +264,26 @@ sub drawTrivia(s as Object)
     end for
     panel(60,535,1160,120,scores.join("   |   "),"0x252039FF","0xFFD18AFF")
     m.board.visible = true
+end sub
+
+sub organizersFound()
+    hosts = m.scan.hosts
+    if hosts.count() = 0
+        m.status.text = "No organizer found. Enter host IP manually."
+        return
+    end if
+    m.foundHosts = hosts
+    d = CreateObject("roSGNode", "Dialog")
+    d.title = "Select organizer"
+    d.buttons = hosts
+    d.observeField("buttonSelected", "selectOrganizer")
+    m.top.dialog = d
+end sub
+sub selectOrganizer()
+    d = m.top.dialog
+    if d = invalid then return
+    i = d.buttonSelected
+    if i >= 0 and i < m.foundHosts.count() then m.host = m.foundHosts[i]
+    d.close = true
+    refresh()
 end sub
