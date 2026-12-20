@@ -101,7 +101,8 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                     val word=names.optString(i).trim()
                     if(word.isBlank()||word.length>60||!clean.add(word))error("Invalid or duplicate word")
                 }
-                codeReset();codeAutoAssign=m.optBoolean("autoAssign",true);codeHost=c;codeRoom=(100000+random.nextInt(900000)).toString()
+                val nextRoom = gameRoomCode(m, UniversalPartySession.Game.CODEWORDS)
+                codeReset();codeAutoAssign=m.optBoolean("autoAssign",true);codeHost=c;codeRoom=nextRoom
                 val colors=(List(9){"red"}+List(8){"blue"}+List(7){"neutral"}+listOf("assassin")).toMutableList()
                 java.util.Collections.shuffle(colors,random)
                 clean.forEachIndexed { i,name->codeCards.put(JSONObject().put("name",name).put("color",colors[i]).put("open",false)) }
@@ -279,7 +280,8 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 val difficulty=m.optString("difficulty","hard").takeIf{it in listOf("easy","medium","hard","expert")} ?: "hard"
                 val deck=selectTriviaRound(triviaFullBank, industry, difficulty, random)
                 if(deck.size<10)error("Not enough questions for this industry")
-                triviaReset();triviaHost=c;triviaRoom=(100000+random.nextInt(900000)).toString()
+                val nextRoom = gameRoomCode(m, UniversalPartySession.Game.TRIVIA)
+                triviaReset();triviaHost=c;triviaRoom=nextRoom
                 triviaQuestions=deck
                 triviaDeck=triviaQuestions.indices.toList()
                 triviaDuration=m.optInt("seconds",30).takeIf{it in listOf(15,30,45,60)}?:30
@@ -469,6 +471,17 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     }
     private var universalParty: UniversalPartySession? = null
     private val universalSockets = linkedSetOf<WebSocket>()
+    // Existing game clients may use the shared room code when the organizer
+    // supplies the party credential. Standalone rooms remain unchanged.
+    private fun gameRoomCode(m: JSONObject, game: UniversalPartySession.Game): String {
+        val token = m.optString("partyToken")
+        if (token.isBlank()) return (100000 + random.nextInt(900000)).toString()
+        val party = universalParty ?: error("Party not found")
+        require(token == party.organizerToken) { "Invalid organizer credential" }
+        require(party.snapshot().game == game) { "Select this game in the party first" }
+        return party.code
+    }
+
     private fun universalSnapshot(party: UniversalPartySession): JSONObject {
         val state = party.snapshot()
         return JSONObject().put("type", "party_state").put("code", state.code)
@@ -630,7 +643,8 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             if(type=="create"){
                 if(room.isNotEmpty())error("This device already hosts a room")
                 if(c==triviaHost||triviaPlayers.containsKey(c)||c==codeHost||codeGuests.containsKey(c))error("Already in another room")
-                reset();room=(100000+random.nextInt(900000)).toString();host=c;sessions[c]="HOST";mode=if(m.optString("mode")=="auto")"auto" else "manual";seconds=m.optInt("seconds",30).takeIf{it in listOf(15,30,45,60)}?:30
+                val nextRoom = gameRoomCode(m, UniversalPartySession.Game.BID)
+                reset();room=nextRoom;host=c;sessions[c]="HOST";mode=if(m.optString("mode")=="auto")"auto" else "manual";seconds=m.optInt("seconds",30).takeIf{it in listOf(15,30,45,60)}?:30
                 bidHostToken = UUID.randomUUID().toString()
                 send(c,JSONObject().put("type","created").put("code",room).put("token",bidHostToken));broadcast();return
             }
