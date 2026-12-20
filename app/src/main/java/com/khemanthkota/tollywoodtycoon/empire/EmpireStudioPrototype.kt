@@ -61,7 +61,7 @@ internal fun EmpireStudioPrototype(
     var cameraStep by remember { mutableIntStateOf(0) }
     var failed by remember(scene, reset) { mutableStateOf(false) }
     var ready by remember(scene, reset) { mutableStateOf(false) }
-    var selection by remember(scene) { mutableStateOf<String?>(null) }
+    var selection by remember(scene, reset) { mutableStateOf<String?>(null) }
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false,
         decorFitsSystemWindows = false)) {
@@ -116,6 +116,9 @@ internal fun EmpireStudioPrototype(
                         }
                         TextButton(onClick = onClose, modifier = Modifier.testTag("studio3d-close")) { Text("Close") }
                     }
+                }
+                if (failed) {
+                    Button(onClick = { reset++; cameraStep = 0 }, modifier = Modifier.align(Alignment.Center).padding(top = 112.dp)) { Text("Retry 3D scene") }
                 }
                 if (ready && !failed) {
                     // A visible ready marker lets the Android test wait for loaded assets rather than sleep.
@@ -299,6 +302,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 manipulator?.scroll(width / 2, height / 2, (lastAppliedZoom - zoom) * 12f)
                 lastAppliedZoom = zoom
             }
+            try {
             current.view.setShadowingEnabled(shadows)
             current.animator?.let { animator ->
                 val seconds = if (motion) (frameTimeNanos - started) / 1_000_000_000f else 0f
@@ -309,6 +313,13 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 }
             }
             current.render(frameTimeNanos)
+            } catch (error: Exception) {
+                reportError(error)
+                return
+            } catch (error: LinkageError) {
+                reportError(error)
+                return
+            }
             if (ready) {
                 if (sampleStart == 0L) sampleStart = frameTimeNanos
                 samples++
