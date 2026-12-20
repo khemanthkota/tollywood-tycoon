@@ -25,6 +25,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -72,11 +74,12 @@ internal fun <T : Enum<T>> EmpireCastingCards(
             val assigned = booking(person)
             Card(
                 modifier = Modifier.width(246.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 6.dp else 3.dp),
                 border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Color(0xFFFFCD69) else Color(0xFF78627C)),
                 colors = CardDefaults.cardColors(containerColor = if (selected) {
                     Color(0xFF184D40)
                 } else {
-                    Color(0xFF302341)
+                    MaterialTheme.colorScheme.surfaceVariant
                 })
             ) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -86,7 +89,7 @@ internal fun <T : Enum<T>> EmpireCastingCards(
                     ) {
                         CelebrityCastingPortrait(profile, gameDay)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(profile.name, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                            Text(profile.name, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium, maxLines = 2)
                             Text("${CineCredits.lakh(quoteFor(person) ?: profile.fee)}", color = Color(0xFFFFD88A), style = MaterialTheme.typography.titleSmall)
                             Text(if (selected) "✓ Selected" else if (assigned != null) "Booked" else "Available", color = if (assigned != null && !selected) Color(0xFFFFB5A4) else Color(0xFFA3E8BC), style = MaterialTheme.typography.labelSmall)
                         }
@@ -96,7 +99,8 @@ internal fun <T : Enum<T>> EmpireCastingCards(
                         Text("Assigned to ${it.production.plan.title}", style = MaterialTheme.typography.bodySmall, maxLines = 1)
                     }
                     Row {
-                        TextButton(
+                        Button(
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 1.dp),
                             enabled = !selected && assigned == null,
                             onClick = { onSelect(person) },
                             modifier = Modifier.semantics {
@@ -266,7 +270,7 @@ internal fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp, game
         }
         return
     }
-    val initials = profile.name.split(' ').take(2).joinToString("") { it.first().toString() }
+    val initials = profile.name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().toString() }
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             Text(initials, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
@@ -284,8 +288,11 @@ internal fun CelebrityCastingPortrait(profile: CelebrityProfile, gameDay: Int = 
                 contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(profile.name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().toString() },
-                    style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(profile.name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().toString() },
+                        style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Text("No photo", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
             }
         }
     }
