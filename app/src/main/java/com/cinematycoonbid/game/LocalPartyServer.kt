@@ -375,6 +375,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 "/trivia-lan.html" -> "trivia-lan.html"
                 "/cinema-ui.css" -> "cinema-ui.css"
                 "/cinema-feedback.js" -> "cinema-feedback.js"
+                "/tv-connect.js" -> "tv-connect.js"
                 "/cine-credits.js" -> "cine-credits.js"
                 "/cinema-rules.js" -> "cinema-rules.js"
                 "/organizer-dashboard.js" -> "organizer-dashboard.js"
