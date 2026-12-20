@@ -1,3 +1,8 @@
+## Codewords selected-card clarity (unmerged QA)
+- Both captains, ordinary players, single-device and public TV boards distinguish used cards with a check mark, muted color and dashed border. Only selected cards are marked. Hidden colors remain private and selected cards remain locked.
+- Screen-reader labels identify selected versus available cards on phone boards.
+- Added four browser rendering tests (both captains, guesser, single-device, TV); all 15 targeted browser tests passed. Added Android protocol regression covering guesses from both teams and private unselected colors; Android build/device verification pending.
+
 ## Phone hotspot party (unmerged QA)
 - Universal party supports a phone hotspot setup, optional TV, QR/player link copying, selectable local address and refresh; no internet-backed service required for supported local connections.
 - Android hotspot owner can use settings shortcut; guests join the hotspot manually. iPhone can supply the hotspot or join in Safari; hosting the bundled game server still requires Android.

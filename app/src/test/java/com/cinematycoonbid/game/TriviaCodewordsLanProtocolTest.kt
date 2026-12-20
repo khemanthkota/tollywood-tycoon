@@ -74,6 +74,44 @@ class TriviaCodewordsLanProtocolTest {
     }
 
     @Test
+    fun bothCaptainsSeeRedAndBlueSelectionsWithoutExposingUnselectedColors() {
+        val server = LocalPartyServer { error("No asset needed") }
+        val host = Connection()
+        val redCaptain = Connection()
+        val blueCaptain = Connection()
+        val red = Connection()
+        val blue = Connection()
+        val viewer = Connection()
+        host.send(server, "code_create", "autoAssign" to false, "names" to JSONArray(List(25) { "Card ${it + 1}" }))
+        val room = host.latest("code_created").getString("code")
+        listOf(redCaptain to "redCaptain", blueCaptain to "blueCaptain", red to "red", blue to "blue").forEach { (connection, role) ->
+            connection.send(server, "code_join", "code" to room, "name" to role)
+            val members = host.latest("code_state").getJSONArray("members")
+            val id = (0 until members.length()).map { members.getJSONObject(it) }.first { it.getString("name") == role }.getString("id")
+            host.send(server, "code_assign", "id" to id, "role" to role)
+        }
+        viewer.send(server, "code_watch", "code" to room)
+        val key = redCaptain.latest("code_state").getJSONArray("cards")
+        val redIndex = (0 until 25).first { key.getJSONObject(it).getString("color") == "red" }
+        val blueIndex = (0 until 25).first { key.getJSONObject(it).getString("color") == "blue" }
+        val blackIndex = (0 until 25).first { key.getJSONObject(it).getString("color") == "assassin" }
+        red.send(server, "code_guess", "index" to redIndex, "turn" to "red", "revealSeq" to 0)
+        redCaptain.send(server, "code_end", "turn" to "red", "revealSeq" to 1)
+        blue.send(server, "code_guess", "index" to blueIndex, "turn" to "blue", "revealSeq" to 1)
+        listOf(redCaptain, blueCaptain, red, blue, viewer).forEach { connection ->
+            val board = connection.latest("code_state").getJSONArray("cards")
+            assertTrue(board.getJSONObject(redIndex).getBoolean("open"))
+            assertTrue(board.getJSONObject(blueIndex).getBoolean("open"))
+            assertFalse(board.getJSONObject(blackIndex).getBoolean("open"))
+            if (connection == redCaptain || connection == blueCaptain) {
+                assertEquals("assassin", board.getJSONObject(blackIndex).getString("color"))
+            } else {
+                assertTrue(board.getJSONObject(blackIndex).isNull("color"))
+            }
+        }
+    }
+
+    @Test
     fun triviaRejectsStaleSubmissionsAndKeepsExactlyOneScoreAfterRejoin() {
         val questions = JSONArray(List(10) { index ->
             JSONObject().put("industry", "tollywood").put("difficulty", "expert")
