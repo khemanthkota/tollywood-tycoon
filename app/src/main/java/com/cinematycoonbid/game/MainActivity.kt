@@ -158,12 +158,18 @@ class MainActivity : ComponentActivity() {
                 runCatching { if (lock?.isHeld == true) lock.release() }
             }
         }
+        @JavascriptInterface fun networkDiagnostics(): String =
+            localParty?.diagnostics()?.toString() ?: JSONObject().put("addresses", org.json.JSONArray()).put("running", false).toString()
         @JavascriptInterface fun copyTvLink(mode: String, code: String) {
-            if (mode !in setOf("bid", "code", "trivia") || !code.matches(Regex("[0-9]{6}"))) return
             val host = localParty?.address() ?: return
+            copyTvAddress(mode, code, host)
+        }
+        @JavascriptInterface fun copyTvAddress(mode: String, code: String, address: String) {
+            if (mode !in setOf("bid", "code", "trivia") || !code.matches(Regex("[0-9]{6}"))) return
+            if (address !in (localParty?.addresses() ?: emptyList())) return
             runOnUiThread {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Cinema TV link", "http://$host:8080/tv.html?mode=$mode&code=$code"))
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Cinema TV link", "http://$address:8080/tv.html?mode=$mode&code=$code"))
                 android.widget.Toast.makeText(this@MainActivity, "TV link copied", android.widget.Toast.LENGTH_SHORT).show()
             }
         }

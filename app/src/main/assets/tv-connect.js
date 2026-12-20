@@ -20,8 +20,28 @@
  var cast=button('Google Cast',function(){var r=room();if(r)bridge.openCastPicker(r.mode,r.code);});
  var copy=button('Copy TV link',function(){var r=room();if(r)bridge.copyTvLink(r.mode,r.code);});
  var mirror=button('Screen sharing',function(){bridge.openSystemCastSettings();});
+ var diagnostic=document.createElement('div');
+ var check=button('Check connection',function(){
+  var r=room();if(!r)return;
+  diagnostic.textContent='';
+  try{
+   var result=JSON.parse(bridge.networkDiagnostics()),addresses=result.addresses||[];
+   var p=document.createElement('p');
+   p.textContent=!result.running?'Host service is not running. Restart the room.':!addresses.length?'No usable local IPv4 address found. Connect the host to Wi-Fi or hotspot.':'Host service is running. Local addresses: '+addresses.join(', ')+'.';
+   diagnostic.appendChild(p);
+   if(addresses.length&&r.url.indexOf('http://'+addresses[0]+':')!==0){
+    var alert=document.createElement('p');alert.textContent='The displayed link may be stale. Copy the updated link below.';diagnostic.appendChild(alert);
+   }
+   addresses.forEach(function(address){
+    var b=button('Copy TV link · '+address,function(){var current=room();if(current&&bridge.copyTvAddress)bridge.copyTvAddress(current.mode,current.code,address);});
+    b.hidden=!bridge.copyTvAddress;diagnostic.appendChild(b);
+   });
+   var note=document.createElement('p');note.textContent='A running host does not prove the TV can reach it. If the link opens on the TV but the live connection fails, compatibility mode will attempt HTTP polling. If the link cannot open, check guest Wi-Fi isolation or try a different host address.';diagnostic.appendChild(note);
+  }catch(e){diagnostic.textContent='Unable to check this network. Try the browser link or screen sharing.';}
+ });
+ check.hidden=!bridge.networkDiagnostics;
  cast.hidden=!bridge.openCastPicker;copy.hidden=!bridge.copyTvLink;mirror.hidden=!bridge.openSystemCastSettings;
- actions.append(scan,cast,copy,mirror);
+ actions.append(scan,cast,copy,mirror,check);
  var hint=document.createElement('p');hint.textContent='No TV found? Open the TV link in the TV browser. Discovery is optional; keep the organizer app open and use the same regular Wi-Fi (not guest Wi-Fi).';
  var help=document.createElement('details'), summary=document.createElement('summary');summary.textContent='Other ways to connect';help.appendChild(summary);
  var methods=[
@@ -33,9 +53,9 @@
  ['Connection troubleshooting','Confirm both devices use the same reachable Wi-Fi; disable guest network isolation or disconnect a VPN if you choose. If the TV link opens but Connect does not respond, check the TV browser software.']
  ];
  methods.forEach(function(method){var p=document.createElement('p'), b=document.createElement('strong');b.textContent=method[0]+': ';p.append(b,document.createTextNode(method[1]));help.appendChild(p);});
- panel.append(heading,actions,status,results,hint,help);link.after(panel);
+ panel.append(heading,actions,status,results,diagnostic,hint,help);link.after(panel);
  var currentRoom='';
- function refresh(){var r=room(), key=r?r.url:'';panel.hidden=!r;if(key!==currentRoom){currentRoom=key;results.textContent='';status.textContent='';}}
+ function refresh(){var r=room(), key=r?r.url:'';panel.hidden=!r;if(key!==currentRoom){currentRoom=key;results.textContent='';status.textContent='';diagnostic.textContent='';}}
  new MutationObserver(refresh).observe(link,{childList:true,characterData:true,subtree:true});refresh();
  function discover(){
   var requested=room();if(!requested)return;

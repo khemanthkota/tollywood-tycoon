@@ -27,18 +27,20 @@ function panelFor(response) {
     discoverTvs(){return JSON.stringify(response);},
     openCastPicker(...args){calls.push(['cast',...args]);},
     copyTvLink(...args){calls.push(['copy',...args]);},
-    openSystemCastSettings(){calls.push(['mirror']);}
+    openSystemCastSettings(){calls.push(['mirror']);},
+    networkDiagnostics(){return JSON.stringify({running:true,addresses:['192.168.1.20','192.168.1.10']});},
+    copyTvAddress(...args){calls.push(['alternate',...args]);}
   };
   vm.runInNewContext(script,{window:{CinemaLocalParty:bridge},document:{getElementById:()=>link,createElement:element,createTextNode:text=>text},MutationObserver:class{observe(){}},setTimeout:fn=>fn()});
   const panel=link.children[0],actions=panel.children[1];
-  return {calls,actions,status:panel.children[2],results:panel.children[3]};
+  return {calls,actions,status:panel.children[2],results:panel.children[3],diagnostic:panel.children[4]};
 }
 test('No-discovery result keeps Cast, copy and screen-sharing actions available', () => {
   const page=panelFor({devices:[],warnings:['Local TV scan unavailable']});
   page.actions.children[0].onclick();
   assert.match(page.status.textContent,/No TVs advertised/);
   assert.match(page.status.textContent,/Local TV scan unavailable/);
-  for (const action of page.actions.children.slice(1)) {assert.equal(action.hidden,false);action.onclick();}
+  for (const action of page.actions.children.slice(1,4)) {assert.equal(action.hidden,false);action.onclick();}
   assert.deepEqual(page.calls,[['cast','code','123456'],['copy','code','123456'],['mirror']]);
 });
 test('AirPlay and Roku hints do not pretend to launch an unverified receiver', () => {
@@ -46,4 +48,13 @@ test('AirPlay and Roku hints do not pretend to launch an unverified receiver', (
   page.actions.children[0].onclick();
   assert.match(page.results.children[0].children[1].textContent,/Apple device/);
   assert.match(page.results.children[1].children[1].textContent,/installed Cinema receiver/);
+});
+
+test('Network diagnostics report stale link and provide alternate local addresses', () => {
+  const page=panelFor({devices:[]});
+  page.actions.children[4].onclick();
+  assert.match(page.diagnostic.children[0].textContent,/Host service is running/);
+  assert.match(page.diagnostic.children[1].textContent,/stale/);
+  page.diagnostic.children[2].onclick();
+  assert.deepEqual(page.calls,[['alternate','code','123456','192.168.1.20']]);
 });

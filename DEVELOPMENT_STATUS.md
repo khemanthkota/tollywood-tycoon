@@ -1,8 +1,15 @@
+## Priority: end-to-end universal TV network reliability (unmerged QA)
+
+- Prefer real Wi-Fi/Ethernet LAN interfaces, exclude VPN/cellular/P2P addresses, preserve alternate hotspot/LAN IPs, show alternate copyable TV links and detect stale advertised addresses. Host diagnostics report the listener's state, not proof of reachability by a TV.
+- Public read-only HTTP compatibility mode automatically starts when a browser WebSocket fails, closes or times out; manual compatibility button is also available. Three games use public state snapshots, preserve private codeword colors/trivia answers, and hide host controls in polling mode. Existing Cast transport stays independent.
+- Android host advertises public service via mDNS; TV receiver resolves and validates the service, with bounded subnet-aware HTTP scan/manual IP fallback. No room credentials in service advertisement.
+- Local web regression 17/17 passed including HTTP fallback across all games, blocked WebSocket, handshake timeout and alternate IP controls. Android compilation/unit tests pending CI. Physical device checks remain mandatory: Samsung/LG browser + system mirroring, Fire TV Silk or installed receiver, Android/Google TV native receiver and Cast, Roku installed receiver, Apple TV AirPlay on separate public display, HDMI laptop fallback; guest-Wi-Fi and VPN cases. Direct launching is only possible with supported receiver protocols, and Cast may require receiver publication/registration. No merge until validated.
+
 ## Priority: universal TV connectivity (unmerged QA)
 
 - First increment: active native Google Cast chooser; targeted SSDP discovery with Wi-Fi multicast lock; independent Cast/AirPlay mDNS hints; connection panel for all three games; copy-link and system screen-sharing fallback with private-screen warning. Detection is not equivalent to direct launch.
 - Includes legacy TV browser compatibility commit 3d702fe; preserves the original fix branch for independent device QA.
-- Local Node regression: 13/13 passed. First Android build failed because the AndroidX chooser requires an unavailable AppCompatDialog; replaced it with a native Android AlertDialog and a MediaRouter active-scan callback, with cleanup. Retry pending. Physical Samsung, LG, Roku, Fire TV and Android/Google TV checks pending. Next: prioritize correct LAN host address selection and receiver-specific direct launch only where supported; verify Cast receiver publication/registration and real network isolation behavior.
+- Local Node regression: 13/13 passed. First Android build failed because the AndroidX chooser requires an unavailable AppCompatDialog; replaced it with a native Android AlertDialog and a MediaRouter active-scan callback, with cleanup. Retry succeeded on 03de659 (run 50636346511): 13/13 web, 337/337 Gradle unit tests, debug APK generated and embedded TV assets verified. Physical Samsung, LG, Roku, Fire TV and Android/Google TV checks pending. Next: prioritize correct LAN host address selection and receiver-specific direct launch only where supported; verify Cast receiver publication/registration and real network isolation behavior.
 
 ## Filament physical-device QA
 

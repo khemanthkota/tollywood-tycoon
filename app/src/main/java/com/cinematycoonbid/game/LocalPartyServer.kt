@@ -13,7 +13,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.InputStream
 import java.net.InetSocketAddress
-import java.net.NetworkInterface
 import java.security.SecureRandom
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -23,7 +22,9 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** In-memory LAN-only party server. Host device and all players must share a reachable LAN. */
 class LocalPartyServer internal constructor(private val openAsset: (String) -> InputStream) {
-    constructor(context: Context) : this({ filename -> context.assets.open(filename) })
+    private var networkContext: Context? = null
+    private var lanRegistration: PartyLanDiscovery.Registration? = null
+    constructor(context: Context) : this({ filename -> context.assets.open(filename) }) { networkContext = context.applicationContext }
 
     private val random = SecureRandom()
     private val players = linkedMapOf<String, Player>()
@@ -336,6 +337,16 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         return true
     }
 
+    internal fun publicTvState(mode: String?, code: String?): JSONObject? = synchronized(this) {
+        if (code == null || !code.matches(Regex("[0-9]{6}"))) null
+        else when {
+            mode == "bid" && room == code -> JSONObject().put("type","state").put("state",state())
+            mode == "code" && codeHost != null && codeRoom == code -> codeState(false)
+            mode == "trivia" && triviaHost != null && triviaRoom == code -> triviaState()
+            else -> null
+        }
+    }
+
     private data class Player(val id:String,val name:String,val token:String=UUID.randomUUID().toString(),var budget:Int=100,val contracts:JSONArray=JSONArray(),var movie:JSONObject?=null,var ws:WebSocket?=null)
     private val http = object : NanoHTTPD(8080) {
         override fun serve(session: IHTTPSession): Response {
@@ -356,15 +367,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 if (session.method != Method.GET) return newFixedLengthResponse(Response.Status.METHOD_NOT_ALLOWED, "text/plain", "GET only")
                 val code = session.parameters["code"]?.singleOrNull()
                 val mode = session.parameters["mode"]?.singleOrNull()
-                val snapshot = synchronized(this@LocalPartyServer) {
-                    if (code == null || !code.matches(Regex("[0-9]{6}"))) null
-                    else when {
-                        mode == "bid" && room == code -> JSONObject().put("type","state").put("state",state())
-                        mode == "code" && codeHost != null && codeRoom == code -> codeState(false)
-                        mode == "trivia" && triviaHost != null && triviaRoom == code -> triviaState()
-                        else -> null
-                    }
-                }
+                val snapshot = publicTvState(mode, code)
                 return newFixedLengthResponse(if (snapshot == null) Response.Status.NOT_FOUND else Response.Status.OK,
                     "application/json", snapshot?.toString() ?: "{\"type\":\"error\",\"message\":\"Room not found\"}").apply { addHeader("Cache-Control","no-store") }
             }
@@ -536,6 +539,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 if(!socketStarted.await(5, TimeUnit.SECONDS)) error("WebSocket server did not finish starting within 5 seconds")
                 socketStartupError.get()?.let { throw IllegalStateException("WebSocket server failed to start: ${it.message}", it) }
                 running=true
+                lanRegistration = PartyLanDiscovery.advertise(networkContext)
             } catch (e:Exception) {
                 try { http.stop() } catch (_:Exception) {}
                 throw e
@@ -545,6 +549,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     }
     fun stop() = synchronized(lifecycleLock) {
         if (running) {
+            lanRegistration?.close(); lanRegistration = null
             // The WebSocket close callback acquires the room-state lock.
             socket.stop(1000)
             http.stop()
@@ -558,14 +563,10 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             universalParty = null
         }
     }
-    fun address():String? {
-        val interfaces=NetworkInterface.getNetworkInterfaces() ?: return null
-        for(n in interfaces) {
-            if(!n.isUp || n.isLoopback)continue
-            for(a in n.inetAddresses) if(a is java.net.Inet4Address && a.isSiteLocalAddress) return a.hostAddress
-        }
-        return null
-    }
+    fun addresses(): List<String> = LanAddresses.current(networkContext).map { it.ip }
+    fun address():String? = addresses().firstOrNull()
+    fun diagnostics(): JSONObject = JSONObject().put("addresses", JSONArray(addresses()))
+        .put("running", synchronized(lifecycleLock) { running })
     private fun reset(){bidScreens.clear();players.clear();sessions.clear();usedLots.clear();host=null;bidHostToken="";bidHostResumeUntil=0;room="";lot=null;highId=null;highAmount=0;deadline=0;phase="lobby";tvControlEnabled=false;results=null;while(history.length()>0)history.remove(0)}
     private fun send(c:WebSocket?,o:JSONObject){try{if(c?.isOpen==true)c.send(o.toString())}catch(_:Exception){}}
     private fun state():JSONObject {

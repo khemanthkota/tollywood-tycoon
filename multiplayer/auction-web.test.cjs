@@ -9,7 +9,8 @@ function loadPage(name) {
   const [script] = [...source.matchAll(/<script>(.*?)<\/script>/gs)].map(match => match[1]);
   const elements = new Map();
   const intervals = new Set();
-  let socket;
+  let socket, request;
+  const timeouts = new Map();
   let now = 100000;
   let wallClockOffset = 0;
 
@@ -45,6 +46,13 @@ function loadPage(name) {
     close() { this.readyState = 3; }
   }
 
+  class FakeRequest {
+    constructor(){request=this;}
+    open(method,url){this.url=url;}
+    send(){}
+    abort(){this.aborted=true;}
+    respond(status,data){this.readyState=4;this.status=status;this.responseText=JSON.stringify(data);this.onreadystatechange();}
+  }
   runInNewContext(script, {
     CineCredits: require('../app/src/main/assets/cine-credits.js'),
     document: {
@@ -54,20 +62,23 @@ function loadPage(name) {
       activeElement: {dataset: {}},
       body: element('body'),
     },
-    window: {}, WebSocket: FakeSocket,
+    window: {}, WebSocket: FakeSocket, XMLHttpRequest: FakeRequest,
     INDUSTRY_ROSTERS: {}, TELUGU_D: [], TELUGU_H: [], TELUGU_F: [],
     location: {href: 'http://host.local:8080/' + name + '.html', protocol: 'http:', hostname: 'host.local', search: ''},
     sessionStorage: {getItem() {}, setItem() {}},
     URL, URLSearchParams, Date: {now: () => now + wallClockOffset}, performance: {now: () => now},
     setInterval(callback) { intervals.add(callback); return callback; },
     clearInterval(callback) { intervals.delete(callback); },
-    clearTimeout() {},
+    setTimeout(callback,delay) { timeouts.set(callback,now+delay); return callback; },
+    clearTimeout(callback) { timeouts.delete(callback); },
     fetch: async () => ({ok: false}),
   });
   return {
     element,
     connectPlayer() { element('code').value = '123456'; element('joinConfirm').onclick(); },
-    connectTv() { element('room').value = '123456'; element('join').onclick(); },
+    connectTv(mode='bid') { element('mode').value = mode; element('room').value = '123456'; element('join').onclick(); },
+    disconnectTv(){socket.onerror();},
+    httpRequest(){return request;},
     joinParty() {
       element('code').value = '123456';
       element('name').value = 'Player';
@@ -76,7 +87,7 @@ function loadPage(name) {
     },
     receive(message) { socket.onmessage({data: JSON.stringify(message)}); },
     adjustWallClock(milliseconds) { wallClockOffset += milliseconds; },
-    advance(milliseconds) { now += milliseconds; intervals.forEach(callback => callback()); },
+    advance(milliseconds) { now += milliseconds; for (const [cb,due] of [...timeouts]) if (due<=now){timeouts.delete(cb);cb();} intervals.forEach(callback => callback()); },
     sent() { return socket.sent; },
   };
 }
@@ -169,4 +180,41 @@ test('Cine Credits display auction amounts without changing saved crore values',
   for (const price of [0, 0.01, 0.29, 1, 25.75, 100]) {
     assert.equal(credits.crores(credits.thousands(price)), price);
   }
+});
+
+test('TV falls back to public HTTP state when WebSocket is blocked, and disables host controls', () => {
+  const page=loadPage('tv');
+  page.connectTv();
+  page.disconnectTv();
+  const first=page.httpRequest();
+  assert.match(first.url,/tv-state\.json\?mode=bid&code=123456/);
+  first.respond(200,{type:'state',state:auctionState('lobby',{tvControlEnabled:true})});
+  assert.equal(page.element('display').classList.contains('hidden'),false);
+  assert.equal(page.element('tvControls').classList.contains('hidden'),true);
+  assert.match(page.element('connectionStatus').textContent,/Compatibility connection/);
+  page.advance(800);
+  const next=page.httpRequest();
+  assert.notEqual(first,next);
+  next.respond(404,{type:'error'});
+  assert.equal(page.element('setup').classList.contains('hidden'),false);
+  assert.match(page.element('status').textContent,/Room not found/);
+});
+test('TV handshake times out into HTTP compatibility mode', () => {
+  const page=loadPage('tv');
+  page.connectTv('trivia');
+  page.advance(5000);
+  const request=page.httpRequest();
+  assert.match(request.url,/mode=trivia&code=123456/);
+  request.respond(200,{type:'trivia_state',index:0,total:1,players:[],question:'Public question',options:['A','B']});
+  assert.equal(page.element('triviaQuestion').textContent,'Public question');
+});
+test('Codewords compatibility mode renders public cards only', () => {
+  const page=loadPage('tv');
+  page.connectTv('code');
+  page.disconnectTv();
+  const request=page.httpRequest();
+  assert.match(request.url,/mode=code&code=123456/);
+  request.respond(200,{type:'code_state',turn:'red',cards:[{name:'Movie',open:false}],revealSeq:0});
+  assert.equal(page.element('board').children.length,1);
+  assert.match(page.element('connectionStatus').textContent,/Compatibility connection/);
 });

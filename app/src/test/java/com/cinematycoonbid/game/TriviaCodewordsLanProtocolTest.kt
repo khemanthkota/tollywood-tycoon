@@ -52,6 +52,10 @@ class TriviaCodewordsLanProtocolTest {
         val public = viewer.latest("code_state")
         assertFalse(public.toString().contains(privateToken))
         assertTrue(public.getJSONArray("cards").getJSONObject(0).isNull("color"))
+        val compatibility = server.publicTvState("code", room)!!
+        assertTrue(compatibility.getJSONArray("cards").getJSONObject(0).isNull("color"))
+        assertFalse(compatibility.toString().contains(privateToken))
+        org.junit.Assert.assertNull(server.publicTvState("trivia", room))
         assertThrows(IllegalStateException::class.java) {
             guest.send(server, "code_guess", "index" to 0, "turn" to "red", "revealSeq" to 0)
         }
@@ -92,6 +96,10 @@ class TriviaCodewordsLanProtocolTest {
         assertTrue(question.isNull("correct"))
         assertTrue(question.getLong("remainingMs") > 0)
         assertFalse(tv.latest("trivia_state").toString().contains(token))
+        val compatibility = server.publicTvState("trivia", room)!!
+        assertTrue(compatibility.isNull("correct"))
+        assertFalse(compatibility.toString().contains(token))
+        assertFalse(compatibility.has("yourAnswer"))
         val options = question.getJSONArray("options")
         val correct = (0 until options.length()).first { options.getString(it) == "Arun" }
         assertThrows(IllegalStateException::class.java) {
