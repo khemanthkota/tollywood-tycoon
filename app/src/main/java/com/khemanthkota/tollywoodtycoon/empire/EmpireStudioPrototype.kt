@@ -62,6 +62,7 @@ internal fun EmpireStudioPrototype(
     var failed by remember(scene, reset) { mutableStateOf(false) }
     var ready by remember(scene, reset) { mutableStateOf(false) }
     var selection by remember(scene, reset) { mutableStateOf<String?>(null) }
+    var showFacilities by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false,
         decorFitsSystemWindows = false)) {
@@ -173,6 +174,7 @@ internal fun EmpireStudioPrototype(
                                 TextButton(onClick = onProduction) { Text("Open current production") }
                             }
                         }
+                        TextButton(onClick = { showFacilities = true }) { Text("All craft facilities") }
                         FilterChip(selected = shadows, onClick = {
                             shadows = !shadows
                             prefs.edit().putBoolean("prototype_shadows", shadows).apply()
@@ -182,6 +184,25 @@ internal fun EmpireStudioPrototype(
             }
         }
     }
+    if (showFacilities) AlertDialog(
+        onDismissRequest = { showFacilities = false },
+        title = { Text("Studio facilities") },
+        text = {
+            androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                items(FilmCraft.entries.size) { index ->
+                    val craft = FilmCraft.entries[index]
+                    val level = assets.level(craft, CraftAssetKind.FACILITY)
+                    TextButton(onClick = { showFacilities = false; onManage(craft) }, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(craft.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() })
+                            Text(if (level == null) "Not owned" else if (craft in activeCrafts) "In production · ${level.label}" else "Owned · ${level.label}", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { showFacilities = false }) { Text("Close") } }
+    )
 }
 
 private class StudioPrototypeSurface(context: Context, private val scene: StudioScene) : TextureView(context),
