@@ -2,7 +2,7 @@
  'use strict';
  // Only the organizer's public display link is eligible. Never copy player links or tokens.
  function roomFrom(text){
-  var match=String(text||'').match(/(http:\/\/(?:\d{1,3}\.){3}\d{1,3}:8080\/tv\.html\?mode=(bid|code|trivia)&code=(\d{6}))(?!\d)/);
+  var match=String(text||'').match(/(http:\/\/(?:\d{1,3}\.){3}\d{1,3}:8080\/tv\.html\?mode=(bid|code|trivia|party)&code=(\d{6}))(?!\d)/);
   if(!match)return null;
   var address=match[1].split('/')[2].split(':')[0];
   if(address.split('.').some(function(part){return Number(part)>255;}))return null;
@@ -10,7 +10,7 @@
  }
  if(typeof module==='object'&&module.exports){module.exports={roomFrom:roomFrom};return;}
  var link=document.getElementById('tvLink'), bridge=window.CinemaLocalParty;
- if(!link||!bridge||!bridge.discoverTvs)return;
+ if(!link||!bridge||!bridge.discoverTvs||(window.parent&&window.parent!==window))return;
  var panel=document.createElement('section'), heading=document.createElement('h3'), actions=document.createElement('div'), status=document.createElement('p'), results=document.createElement('div');
  heading.textContent='Connect to TV';panel.style.cssText='margin:12px 0;padding:12px;border:1px solid #777;border-radius:12px';
  actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px';status.setAttribute('role','status');
@@ -55,7 +55,7 @@
  methods.forEach(function(method){var p=document.createElement('p'), b=document.createElement('strong');b.textContent=method[0]+': ';p.append(b,document.createTextNode(method[1]));help.appendChild(p);});
  panel.append(heading,actions,status,results,diagnostic,hint,help);link.after(panel);
  var currentRoom='';
- function refresh(){var r=room(), key=r?r.url:'';panel.hidden=!r;if(key!==currentRoom){currentRoom=key;results.textContent='';status.textContent='';diagnostic.textContent='';}}
+ function refresh(){var r=room(), key=r?r.url:'';panel.hidden=!r;if(key!==currentRoom){currentRoom=key;results.textContent='';status.textContent='';diagnostic.textContent='';if(r&&r.mode==='party')discover();}}
  new MutationObserver(refresh).observe(link,{childList:true,characterData:true,subtree:true});refresh();
  function discover(){
   var requested=room();if(!requested)return;

@@ -1,3 +1,9 @@
+## Priority: shared TV party hub (unmerged QA)
+
+- One organizer room and common QR code for Auction, Trivia and Codewords. The organizer chooses a game and the existing host and player modules initialize automatically. A single TV connection follows active game snapshots over WebSocket or HTTP. TV game selection over WebSocket is opt-in by the organizer; compatibility mode and Cast remain read-only.
+- Party tokens authorize participants, round generations reject stale joins, and TV snapshots never include hidden Codewords colors or unrevealed Trivia answers. Game changes end the previous round; completed rounds retain their original score/ROI/team-winner records (not an arbitrary combined points ranking). The party lives in memory during the host app session. Legacy individual room links remain available.
+- 21/21 local Node web tests passed. Android build and protocol tests pending. Physical Android WebView/TV receiver/Cast deployment and device interoperability remain outstanding; do not merge or publish yet.
+
 ## Priority: end-to-end universal TV network reliability (unmerged QA)
 
 - Prefer real Wi-Fi/Ethernet LAN interfaces, exclude VPN/cellular/P2P addresses, preserve alternate hotspot/LAN IPs, show alternate copyable TV links and detect stale advertised addresses. Host diagnostics report the listener's state, not proof of reachability by a TV.
