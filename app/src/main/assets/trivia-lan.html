@@ -22,6 +22,7 @@
   }
 
   function leaveRoom(message) {
+ if(partyContext)parent.postMessage({type:'cinema_party_failed',round:partyContext.round,attempt:partyContext.attempt,message:message},location.protocol==='file:'?'*':location.origin);
     clearTimeout(reconnectTimer);
     const previous = socket;
     socket = null;
@@ -52,12 +53,12 @@
       if (socket !== current) return;
       pendingAnswer = false;
       if (state) render();
-      if (!host && roomCode && roomToken() && retry < 10) {
+      if(partyContext && retry<4){status('Reconnecting to game…');reconnectTimer=setTimeout(()=>connect(address,first),Math.min(4000,500*2**retry++));} else if (!partyContext && !host && roomCode && roomToken() && retry < 10) {
         const delay = Math.min(10000, 1000 * Math.pow(1.6, retry++));
         status('Connection lost. Reconnecting…');
         reconnectTimer = setTimeout(() => connect(address, joinRequest()), delay);
       } else {
-        leaveRoom(host ? 'Host disconnected. Start a new room when ready.' : 'Disconnected. Check Wi-Fi and rejoin.');
+        leaveRoom(partyContext ? 'Game connection lost. Retry without leaving the party.' : host ? 'Host disconnected. Start a new room when ready.' : 'Disconnected. Check Wi-Fi and rejoin.');
       }
     };
     current.onmessage = event => {
@@ -74,7 +75,9 @@
         status(message.message);
       } else if (message.type === 'trivia_created') {
         accepted = true;
+        retry=0;
         roomCode = message.code;
+        if(partyContext)return;
         const link = 'http://' + ip + ':8080/trivia-lan.html?code=' + encodeURIComponent(roomCode);
         $('tvLink').textContent = 'TV: http://' + ip + ':8080/tv.html?mode=trivia&code=' + roomCode + ' · Players: ' + link;
         const qr = window.CinemaLocalParty?.qr?.(link);
@@ -177,7 +180,7 @@
   }
 
   $('host').onclick = () => {
-    ip = window.CinemaLocalParty?.start?.();
+    ip = partyContext?.host?'127.0.0.1':window.CinemaLocalParty?.start?.();
     if (!ip || ip.startsWith('ERROR:')) { status(ip || 'Host from the Android app.');return; }
     host = true;state = null;
     connect('127.0.0.1', {type: 'trivia_create', seconds: Number($('seconds').value),
@@ -199,16 +202,18 @@
   setInterval(updateClock, 250);
 if(new URLSearchParams(location.search).get('party')==='1'&&parent!==window){
    document.body.classList.add('shared-party-game');
-   const style=document.createElement('style');style.textContent='.shared-party-game main>a[href="party-modes.html"],.shared-party-game #leave,.shared-party-game #tvLink,.shared-party-game #qrSection,.shared-party-game #joinInfo,.shared-party-game #partyJoinDetails{display:none!important}';document.head.appendChild(style);
+   const style=document.createElement('style');style.textContent=".shared-party-game main>a[href=\"party-modes.html\"],.shared-party-game #setup,.shared-party-game #leave,.shared-party-game #tvLink,.shared-party-game #qrSection,.shared-party-game #partyJoinDetails,.shared-party-game main>h1,.shared-party-game main>p.muted{display:none!important}.shared-party-game main{padding:4px!important}.shared-party-game #status{margin:4px 0}.shared-party-game #joinInfo{display:none!important}";document.head.appendChild(style);
    let initialized=false;
+   const frameParams=new URLSearchParams(location.search);
+   const frameRound=Number(frameParams.get('round')),frameAttempt=Number(frameParams.get('attempt'));
    window.addEventListener('message',event=>{
-     if(event.source!==parent||initialized||!event.data||event.data.type!=='cinema_party_init')return;
+     if(event.source!==parent||initialized||!event.data||event.data.type!=='cinema_party_init'||event.data.round!==frameRound||event.data.attempt!==frameAttempt)return;
      if(location.protocol!=='file:'&&event.origin!==location.origin)return;
      initialized=true;partyContext=event.data;
      if(partyContext.host){$('seconds').value=partyContext.settings.seconds;$('difficulty').value=partyContext.settings.difficulty;$('industry').value=partyContext.settings.triviaIndustry;$('host').click();}
      else{roomCode=partyContext.code;playerName=partyContext.name;host=false;connect(partyContext.address||location.hostname,joinRequest());}
    });
-   parent.postMessage({type:'cinema_party_ready'},location.protocol==='file:'?'*':location.origin);
+   parent.postMessage({type:'cinema_party_ready',round:frameRound,attempt:frameAttempt},location.protocol==='file:'?'*':location.origin);
  }
 
 })();

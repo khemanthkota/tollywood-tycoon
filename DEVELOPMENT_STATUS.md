@@ -1,3 +1,10 @@
+## Hotspot party round recovery and compact mobile controls (unmerged QA)
+- Physical tester confirmed hotspot QR and registration worked; screenshot showed Codewords preparing while nested legacy host/join appeared and host disconnected.
+- Shared game rounds now retain state if their host frame disconnects. Authenticated organizer reattachment for all three games is scoped to the active party and round; stale credentials rejected. Standalone host disconnect behavior retained.
+- Child frames initialize only for matching round and load attempt, no duplicate native server startup in the embedded host, hidden redundant setup controls, automatic reconnect and explicit retry without ending party. Codewords team-assignment controls remain accessible.
+- Compact game chooser shown first; invite/TV/settings collapse when a round opens, reduced mobile QR and header space. QR credentials privacy unchanged.
+- 19/19 targeted browser tests passed, including stale-frame, retry, and child handshake tests; Android protocol regression added for disconnect/rejoin of all games. Android build and physical regression testing pending.
+
 ## Hotspot two-step QR invitation (unmerged QA)
 - Universal local party now presents separate hotspot Wi-Fi and player-join QR codes. Organizer manually enters the hotspot's exact SSID and password; native generation is local with escaped Wi-Fi fields and UTF-8 QR support. Guests scan Wi-Fi first, then game link; same room for all three games.
 - Hotspot credentials are not sent over the game protocol, included in the player link, or persisted in session storage. Inputs clear on successful QR generation. Hide/edit clears the QR; ending a party clears it as well. Guests should not share or photograph the Wi-Fi QR outside their trusted group.

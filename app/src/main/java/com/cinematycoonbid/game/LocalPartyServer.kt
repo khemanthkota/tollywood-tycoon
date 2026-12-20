@@ -94,8 +94,13 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         if(!type.startsWith("code_"))return false
         when(type){
             "code_create"->{
-                if(codeHost!=null)error("Codewords room already active")
                 if(sessions.containsKey(c)||codeGuests.containsKey(c))error("Already in a room")
+                val nextRoom = gameRoomCode(m, UniversalPartySession.Game.CODEWORDS)
+                // Authenticated shared host may reattach to the same round without resetting the board.
+                if(codeHost!=null){
+                    require(m.optString("partyToken").isNotBlank() && nextRoom == codeRoom) { "Codewords room already active" }
+                    codeHost=c;send(c,JSONObject().put("type","code_created").put("code",codeRoom));codeBroadcast();return true
+                }
                 val names=m.optJSONArray("names")?:error("Missing words")
                 if(names.length()!=25)error("Exactly 25 words required")
                 val clean=mutableSetOf<String>()
@@ -103,7 +108,6 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                     val word=names.optString(i).trim()
                     if(word.isBlank()||word.length>60||!clean.add(word))error("Invalid or duplicate word")
                 }
-                val nextRoom = gameRoomCode(m, UniversalPartySession.Game.CODEWORDS)
                 codeReset();codeAutoAssign=m.optBoolean("autoAssign",true);codeHost=c;codeRoom=nextRoom
                 val colors=(List(9){"red"}+List(8){"blue"}+List(7){"neutral"}+listOf("assassin")).toMutableList()
                 java.util.Collections.shuffle(colors,random)
@@ -278,13 +282,16 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         if(!type.startsWith("trivia_"))return false
         when(type){
             "trivia_create"->{
-                if(triviaHost!=null)error("Trivia room already active")
                 if(sessions.containsKey(c)||codeGuests.containsKey(c)||c==codeHost)error("Already in another room")
+                val nextRoom = gameRoomCode(m, UniversalPartySession.Game.TRIVIA)
+                if(triviaHost!=null){
+                    require(m.optString("partyToken").isNotBlank() && nextRoom == triviaRoom) { "Trivia room already active" }
+                    triviaHost=c;send(c,JSONObject().put("type","trivia_created").put("code",triviaRoom));triviaBroadcast();return true
+                }
                 val industry=m.optString("industry","all")
                 val difficulty=m.optString("difficulty","hard").takeIf{it in listOf("easy","medium","hard","expert")} ?: "hard"
                 val deck=selectTriviaRound(triviaFullBank, industry, difficulty, random)
                 if(deck.size<10)error("Not enough questions for this industry")
-                val nextRoom = gameRoomCode(m, UniversalPartySession.Game.TRIVIA)
                 triviaReset();triviaHost=c;triviaRoom=nextRoom
                 triviaQuestions=deck
                 triviaDeck=triviaQuestions.indices.toList()
@@ -448,10 +455,19 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
 
     private val socket = object: WebSocketServer(InetSocketAddress("0.0.0.0",3000)) {
         override fun onOpen(conn:WebSocket, handshake:ClientHandshake) {}
-        override fun onClose(conn:WebSocket, code:Int, reason:String, remote:Boolean) = synchronized(this@LocalPartyServer) {
+        override fun onClose(conn:WebSocket, code:Int, reason:String, remote:Boolean) { handlePartyDisconnect(conn) }
+        override fun onMessage(conn:WebSocket, message:String) = synchronized(this@LocalPartyServer) {
+            try { if(message.length>8192) error("Message too large"); handlePartyMessage(conn,JSONObject(message)) }
+            catch(e:Exception) { send(conn,JSONObject().put("type","error").put("message",e.message?:"Invalid request")) }
+        }
+        override fun onError(conn:WebSocket?, ex:Exception) { socketStartupError.compareAndSet(null, ex); socketStarted.countDown() }
+        override fun onStart() { connectionLostTimeout=30; socketStarted.countDown() }
+    }
+    internal fun handlePartyDisconnect(conn: WebSocket) = synchronized(this) {
             universalSockets.remove(conn)
             if(partyTvSockets.remove(conn)) broadcastParty()
             if (conn == triviaHost) {
+                if(triviaRoom == universalParty?.code) { broadcastParty(); return@synchronized }
                 val ended = JSONObject().put("type", "room_ended").put("message", "The host closed the Trivia room.")
                 triviaPlayers.keys.forEach { send(it, ended) }
                 triviaScreens.forEach { send(it, ended) }
@@ -463,6 +479,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             if(codeScreens.remove(conn))return@synchronized
             if(bidScreens.remove(conn))return@synchronized
             if (conn == codeHost) {
+                if(codeRoom == universalParty?.code) { broadcastParty(); return@synchronized }
                 val ended = JSONObject().put("type", "room_ended").put("message", "The host closed the Codewords room.")
                 codeGuests.keys.forEach { send(it, ended) }
                 codeScreens.forEach { send(it, ended) }
@@ -480,13 +497,6 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 players[id]?.ws = null
                 broadcast()
             }
-        }
-        override fun onMessage(conn:WebSocket, message:String) = synchronized(this@LocalPartyServer) {
-            try { if(message.length>8192) error("Message too large"); handlePartyMessage(conn,JSONObject(message)) }
-            catch(e:Exception) { send(conn,JSONObject().put("type","error").put("message",e.message?:"Invalid request")) }
-        }
-        override fun onError(conn:WebSocket?, ex:Exception) { socketStartupError.compareAndSet(null, ex); socketStarted.countDown() }
-        override fun onStart() { connectionLostTimeout=30; socketStarted.countDown() }
     }
     internal fun handlePartyMessage(connection: WebSocket, message: JSONObject) {
         if (!universalHandle(connection, message) && !triviaHandle(connection, message) && !codeHandle(connection, message)) handleAuctionMessage(connection, message)
@@ -726,7 +736,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             }
             if (type == "resume_host") {
                 if (bidHostToken.isBlank() || m.optString("token") != bidHostToken || m.optString("code") != room ||
-                    (bidHostResumeUntil > 0 && System.currentTimeMillis() >= bidHostResumeUntil)) {
+                    (room != universalParty?.code && bidHostResumeUntil > 0 && System.currentTimeMillis() >= bidHostResumeUntil)) {
                     error("Host session has expired. Create a new room.")
                 }
                 host?.let { sessions.remove(it) }
@@ -741,9 +751,15 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 return
             }
             if(type=="create"){
-                if(room.isNotEmpty())error("This device already hosts a room")
                 if(c==triviaHost||triviaPlayers.containsKey(c)||c==codeHost||codeGuests.containsKey(c))error("Already in another room")
                 val nextRoom = gameRoomCode(m, UniversalPartySession.Game.BID)
+                if(room.isNotEmpty()){
+                    require(m.optString("partyToken").isNotBlank() && nextRoom == room) { "This device already hosts a room" }
+                    host?.let { sessions.remove(it) }
+                    if(bidHostResumeUntil>0 && deadline>0) deadline += (System.currentTimeMillis() - (bidHostResumeUntil - 30_000)).coerceAtLeast(0)
+                    host=c;bidHostResumeUntil=0L;sessions[c]="HOST"
+                    send(c,JSONObject().put("type","created").put("code",room).put("token",bidHostToken));broadcast();return
+                }
                 reset();room=nextRoom;host=c;sessions[c]="HOST";mode=if(m.optString("mode")=="auto")"auto" else "manual";seconds=m.optInt("seconds",30).takeIf{it in listOf(15,30,45,60)}?:30
                 bidHostToken = UUID.randomUUID().toString()
                 send(c,JSONObject().put("type","created").put("code",room).put("token",bidHostToken));broadcast();return
@@ -820,7 +836,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     }
     init { Thread {
         while(true) {Thread.sleep(250);synchronized(this@LocalPartyServer) {
-            if (running && bidHostResumeUntil > 0 && System.currentTimeMillis() >= bidHostResumeUntil) {
+            if (running && room != universalParty?.code && bidHostResumeUntil > 0 && System.currentTimeMillis() >= bidHostResumeUntil) {
                 val ended = JSONObject().put("type", "room_ended").put("message", "Host did not reconnect. The room ended.")
                 players.values.forEach { send(it.ws, ended) }
                 bidScreens.forEach { send(it, ended) }

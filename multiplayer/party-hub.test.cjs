@@ -25,7 +25,7 @@ function hub(host,network={addresses:['192.168.1.4'],hotspotAddresses:[]}) {
   const loc={hostname:host?'':'192.168.1.4',protocol:host?'file:':'http:',origin:host?'null':'http://192.168.1.4:8080',search:host?'':'?code=123456'};
   const bridge=host?{start:()=>network.addresses[0]||'ERROR: No local network',address:()=>network.addresses[0]||'',networkDiagnostics:()=>JSON.stringify(network),qr:url=>{qrCalls.push(url);return 'qr:'+url;},copyPartyLink:(...args)=>copied.push(args),openHotspotSettings:()=>copied.push(['settings'])}:undefined;
   vm.runInNewContext(script,{window:{CinemaLocalParty:bridge,addEventListener:(event,fn)=>{onWindowMessage=fn;}},document:{getElementById:element,querySelectorAll:()=>games,createElement:()=>element(Symbol())},location:loc,URLSearchParams,WebSocket:Socket,sessionStorage:{getItem:()=>null,setItem(...args){saved.push(args);}},setTimeout:()=>1,clearTimeout(){},confirm:()=>true});
-  return {element,games,sockets,frames,messages,copied,saved,qrCalls,frameReady(){onWindowMessage({source:frameWindow,origin:loc.origin,data:{type:'cinema_party_ready'}});}};
+  return {element,games,sockets,frames,messages,copied,saved,qrCalls,frameReady(overrides={}){const q=new URLSearchParams(frames.at(-1).split('?')[1]);onWindowMessage({source:frameWindow,origin:loc.origin,data:{type:'cinema_party_ready',round:Number(q.get('round')),attempt:Number(q.get('attempt')),...overrides}});}};
 }
 const state=(game,round,ready)=>({type:'party_state',code:'123456',game,round,ready,members:[{name:'Maya'}],results:[]});
 test('organizer starts one room, selects games and initializes each module without showing independent hosting',()=>{
@@ -37,10 +37,10 @@ test('organizer starts one room, selects games and initializes each module witho
   assert.match(h.element('joinLink').textContent,/party-modes.html\?code=123456/);
   h.games[0].onclick();assert.equal(ws.sent[1].game,'bid');
   ws.receive(state('bid',1,false));h.frameReady();
-  assert.equal(h.frames[0],'multiplayer.html?party=1');assert.equal(h.messages[0].token,'organizer-secret');
+  assert.equal(h.frames[0],'multiplayer.html?party=1&round=1&attempt=1');assert.equal(h.messages[0].token,'organizer-secret');
   ws.receive(state('bid',1,true));assert.equal(h.frames.length,1);
   h.games[1].onclick();ws.receive(state('trivia',2,false));h.frameReady();
-  assert.equal(h.frames[1],'trivia-lan.html?party=1');assert.equal(h.messages[1].round,2);assert.equal(h.sockets.length,1);
+  assert.equal(h.frames[1],'trivia-lan.html?party=1&round=2&attempt=2');assert.equal(h.messages[1].round,2);assert.equal(h.sockets.length,1);
 });
 test('player joins once and follows every ready game without new party join or entering name again',()=>{
   const h=hub(false);h.element('name').value='Maya';h.element('join').onclick();const ws=h.sockets[0];ws.onopen();
@@ -52,7 +52,7 @@ test('player joins once and follows every ready game without new party join or e
   assert.equal(ws.sent.length,1);
   ws.receive(state('bid',1,true));h.frameReady();assert.equal(h.messages[0].name,'Maya');
   ws.receive(state('codewords',2,false));ws.receive(state('codewords',2,true));h.frameReady();
-  assert.equal(h.frames[1],'codewords-lan.html?party=1');assert.equal(h.messages[1].token,'member-secret');
+  assert.equal(h.frames[1],'codewords-lan.html?party=1&round=2&attempt=2');assert.equal(h.messages[1].token,'member-secret');
   assert.equal(h.sockets.length,1);assert.equal(ws.sent.length,1);
 });
 
@@ -119,4 +119,38 @@ test('Wi-Fi QR requires hotspot host and valid input',()=>{
  s.receive({type:'party_created',code:'123456',token:'organizer-secret'});s.receive(state('lobby',0,false));
  hot.element('makeWifiQr').onclick();assert.match(hot.element('wifiQrStatus').textContent,/Enter the exact/);
  assert.equal(hot.qrCalls.length,1);
+});
+
+test('host game panels collapse, late iframe handshake ignored and retry preserves party identity',()=>{
+ const h=hub(true);h.element('create').onclick();const ws=h.sockets[0];ws.onopen();
+ ws.receive({type:'party_created',code:'123456',token:'organizer-secret'});ws.receive(state('lobby',0,false));
+ assert.equal(h.element('gameMenu').open,true);assert.equal(h.element('invite').open,true);
+ ws.receive(state('codewords',1,false));assert.equal(h.element('gameMenu').open,false);assert.equal(h.element('invite').open,false);
+ h.frameReady({round:0});assert.equal(h.messages.length,0);
+ h.frameReady();assert.equal(h.messages[0].round,1);assert.equal(h.messages[0].attempt,1);
+ h.frameReady({type:'cinema_party_failed',message:'Disconnected'});
+ assert.equal(h.element('gameFailure').hidden,false);h.element('retryGame').onclick();
+ assert.equal(h.element('gameFailure').hidden,true);assert.equal(h.frames.length,2);
+ h.frameReady({attempt:1});assert.equal(h.messages.length,1);
+ h.frameReady();assert.equal(h.messages[1].attempt,2);assert.equal(h.messages[1].token,'organizer-secret');
+ ws.receive(state('codewords',1,true));assert.equal(h.frames.length,2);assert.equal(h.sockets.length,1);
+ ws.receive(state('lobby',2,false));assert.equal(h.element('gameMenu').open,true);
+});
+
+test('all child modules reject stale round/attempt and automatically start only after current parent init',()=>{
+ for(const [file,button] of [['codewords-lan.html','host'],['trivia-lan.html','host'],['multiplayer.html','create']]){
+  const raw=readFileSync(require.resolve('../app/src/main/assets/'+file),'utf8');
+  const start=raw.lastIndexOf("if(new URLSearchParams(location.search).get('party')==='1'&&parent!==window)");
+  const end=raw.indexOf('})();</script>',start)>=0?raw.indexOf('})();</script>',start):raw.indexOf('})();',start);
+  const fragment=raw.slice(start,end);
+  const elements=new Map(),calls=[],out=[];let receive;
+  const $=id=>{if(!elements.has(id))elements.set(id,{value:'',querySelector:()=>({}),click:()=>calls.push(id)});return elements.get(id);};
+  const parent={postMessage:m=>out.push(m)},window={addEventListener:(e,cb)=>receive=cb};
+  vm.runInNewContext(fragment,{$,parent,window,document:{body:{classList:{add(){}}},createElement:()=>({}),head:{appendChild(){}}},URLSearchParams,location:{search:'?party=1&round=3&attempt=2',protocol:'file:'},partyContext:null});
+  assert.equal(out[0].round,3);assert.equal(out[0].attempt,2);
+  const init={type:'cinema_party_init',round:3,attempt:2,host:true,settings:{codeIndustry:'tollywood',assignment:'auto',triviaIndustry:'all',difficulty:'hard',seconds:'30',mode:'manual'}};
+  receive({source:parent,data:{...init,attempt:1}});assert.equal(calls.length,0);
+  receive({source:parent,data:init});assert.deepEqual(calls,[button]);
+  receive({source:parent,data:init});assert.deepEqual(calls,[button]);
+ }
 });
