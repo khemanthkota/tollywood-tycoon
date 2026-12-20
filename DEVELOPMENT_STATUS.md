@@ -1,3 +1,9 @@
+## Priority: universal TV connectivity (unmerged QA)
+
+- First increment: active Google Cast chooser; targeted SSDP discovery with Wi-Fi multicast lock; independent Cast/AirPlay mDNS hints; connection panel for all three local games; copy-link and Android system screen-sharing fallback with private-screen warning. Detection is not equivalent to direct launch.
+- Includes legacy TV browser compatibility commit 3d702fe; preserves the original fix branch for independent device QA.
+- Local Node regression: 13/13 passed. Android compilation and unit tests pending CI. Physical Samsung, LG, Roku, Fire TV and Android/Google TV checks pending. Next: prioritize correct LAN host address selection and receiver-specific direct launch only where supported; verify Cast receiver publication/registration and real network isolation behavior.
+
 ## Filament physical-device QA
 
 - The QA workflow builds a debug-signed APK with package `com.cinematycoonbid.game.filamentqa` and launcher label **Cinema Empire Filament QA**. Android assigns it its own app data directory. It starts with a separate career and changes no gameplay rules, economic formulas or save schemas.

@@ -74,18 +74,14 @@ class MainActivity : ComponentActivity() {
                         castManager?.addSessionManagerListener(castListener, com.google.android.gms.cast.framework.CastSession::class.java)
                     }
                     castManager?.currentCastSession?.takeIf { it.isConnected }?.let { startCastRelay(it) }
-                    val router = androidx.mediarouter.media.MediaRouter.getInstance(this@MainActivity)
                     val selector = androidx.mediarouter.media.MediaRouteSelector.Builder()
                         .addControlCategory(com.google.android.gms.cast.CastMediaControlIntent.categoryForCast(getString(R.string.cinema_cast_receiver_id)))
                         .build()
-                    val routes = router.routes.filter { it.matchesSelector(selector) && it.isEnabled && !it.isDefault }
-                    if (routes.isEmpty()) {
-                        AlertDialog.Builder(this@MainActivity).setMessage("No compatible Cast devices found yet. Check Wi-Fi and test-device registration, then retry.").setPositiveButton("OK", null).show()
-                    } else {
-                        AlertDialog.Builder(this@MainActivity).setTitle("Connect to Google Cast")
-                            .setItems(routes.map { it.name.toString() }.toTypedArray()) { _, index -> router.selectRoute(routes[index]) }
-                            .setNegativeButton("Cancel", null).show()
-                    }
+                    // The standard chooser keeps discovery active while visible and updates as routes arrive.
+                    // Reading router.routes just once can report an empty list before discovery has started.
+                    val chooser = androidx.mediarouter.app.MediaRouteChooserDialog(this@MainActivity)
+                    chooser.routeSelector = selector
+                    chooser.show()
                 } catch (_: Exception) {
                     AlertDialog.Builder(this@MainActivity).setMessage("Google Cast unavailable on this device. Use the TV browser option.").setPositiveButton("OK", null).show()
                 }
@@ -103,14 +99,55 @@ class MainActivity : ComponentActivity() {
             if(ip.isBlank()) "ERROR: Connect the host to Wi-Fi or a hotspot first" else ip
         } catch (e: Exception) { "ERROR: " + (e.message ?: "Cannot start local server") }
         @JavascriptInterface fun address(): String = localParty?.address() ?: ""
-        @JavascriptInterface fun discoverTvs(): String = try {
-            val devices = TvDiscovery.scan()
-            discoveredAddresses = (0 until devices.length()).map { devices.getJSONObject(it).getString("address") }.toSet()
-            val castDevices = runCatching { CastDiscovery.scan(this@MainActivity) }.getOrElse { org.json.JSONArray() }
-            for (i in 0 until castDevices.length()) devices.put(castDevices.getJSONObject(i))
-            JSONObject().put("devices", devices).toString()
-        } catch (e: Exception) {
-            JSONObject().put("devices", org.json.JSONArray()).put("error", "TV discovery unavailable").toString()
+        @JavascriptInterface fun discoverTvs(): String {
+            val errors = org.json.JSONArray()
+            discoveredAddresses = emptySet()
+            val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+            val lock = runCatching {
+                wifi?.createMulticastLock("cinema-tv-discovery")?.apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+            }.getOrNull()
+            try {
+                // Each protocol can fail independently (VPN, guest network, missing multicast support).
+                val devices = runCatching { TvDiscovery.scan() }.getOrElse {
+                    errors.put("Local TV scan unavailable")
+                    org.json.JSONArray()
+                }
+                discoveredAddresses = (0 until devices.length()).map { devices.getJSONObject(it).getString("address") }.toSet()
+                val castDevices = runCatching { CastDiscovery.scan(this@MainActivity) }.getOrElse {
+                    errors.put("Cast/AirPlay discovery unavailable")
+                    org.json.JSONArray()
+                }
+                for (i in 0 until castDevices.length()) devices.put(castDevices.getJSONObject(i))
+                return JSONObject().put("devices", devices).put("warnings", errors).toString()
+            } finally {
+                runCatching { if (lock?.isHeld == true) lock.release() }
+            }
+        }
+        @JavascriptInterface fun copyTvLink(mode: String, code: String) {
+            if (mode !in setOf("bid", "code", "trivia") || !code.matches(Regex("[0-9]{6}"))) return
+            val host = localParty?.address() ?: return
+            runOnUiThread {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Cinema TV link", "http://$host:8080/tv.html?mode=$mode&code=$code"))
+                android.widget.Toast.makeText(this@MainActivity, "TV link copied", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        @JavascriptInterface fun openSystemCastSettings() {
+            runOnUiThread {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Screen sharing")
+                    .setMessage("Screen sharing mirrors everything on the device. For games with private cards or answers, open the TV link on a separate phone or laptop and mirror only that public display. On Samsung, use Smart View in Quick Settings if the system Cast menu is unavailable.")
+                    .setPositiveButton("Open Cast settings") { _, _ ->
+                        try { startActivity(Intent(android.provider.Settings.ACTION_CAST_SETTINGS)) }
+                        catch (_: Exception) {
+                            android.widget.Toast.makeText(this@MainActivity, "Open Quick Settings and look for Smart View, Cast or Screen sharing.", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .setNegativeButton("Cancel", null).show()
+            }
         }
         @JavascriptInterface fun qr(url: String): String = try {
             val matrix = com.google.zxing.MultiFormatWriter().encode(url.take(1024), com.google.zxing.BarcodeFormat.QR_CODE, 300, 300)
