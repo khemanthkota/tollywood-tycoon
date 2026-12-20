@@ -43,6 +43,13 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name="com.cinematycoonbid.game.PartyTvReceiverActivity"
+            android:exported="true" android:label="Cinema TV Display">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity android:name=".empire.CombinedEmpireActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity android:name="com.cinematycoonbid.game.MainActivity" android:exported="false"
