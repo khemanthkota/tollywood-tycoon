@@ -70,12 +70,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private var codeRevealIndex=-1
     private fun codeReset(){codeHost=null;codeRoom="";codeGuests.clear();codeTokens.clear();codeNames.clear();codeRoles.clear();codeConnections.clear();codeAutoAssign=true;codeScreens.clear();codeCards=JSONArray();codeTurn="red";codeWinner="";codeNote="";codeClue="";codeClueCount=0;codeClueTeam="";codeRevealSeq=0;codeRevealKind="";codeRevealIndex=-1}
     private fun codeState(secret:Boolean):JSONObject {
-        val cards=JSONArray()
-        for(i in 0 until codeCards.length()){
-            val c=codeCards.getJSONObject(i)
-            cards.put(JSONObject().put("name",c.getString("name")).put("open",c.getBoolean("open"))
-                .put("color",if(secret||c.getBoolean("open"))c.getString("color") else JSONObject.NULL))
-        }
+        val cards=CodewordsRules.visibleCards(codeCards,secret)
         return JSONObject().put("type","code_state").put("code",codeRoom).put("cards",cards)
             .put("turn",codeTurn).put("winner",codeWinner).put("note",codeNote)
             .put("revealSeq",codeRevealSeq).put("revealKind",codeRevealKind).put("revealIndex",codeRevealIndex)
@@ -102,16 +97,9 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                     codeHost=c;send(c,JSONObject().put("type","code_created").put("code",codeRoom));codeBroadcast();return true
                 }
                 val names=m.optJSONArray("names")?:error("Missing words")
-                if(names.length()!=25)error("Exactly 25 words required")
-                val clean=mutableSetOf<String>()
-                for(i in 0 until 25){
-                    val word=names.optString(i).trim()
-                    if(word.isBlank()||word.length>60||!clean.add(word))error("Invalid or duplicate word")
-                }
+                val board=CodewordsRules.newBoard(names,random)
                 codeReset();codeAutoAssign=m.optBoolean("autoAssign",true);codeHost=c;codeRoom=nextRoom
-                val colors=(List(9){"red"}+List(8){"blue"}+List(7){"neutral"}+listOf("assassin")).toMutableList()
-                java.util.Collections.shuffle(colors,random)
-                clean.forEachIndexed { i,name->codeCards.put(JSONObject().put("name",name).put("color",colors[i]).put("open",false)) }
+                codeCards=board
                 codeNote="Red starts. Captains give clues."
                 send(c,JSONObject().put("type","code_created").put("code",codeRoom))
                 codeBroadcast()
@@ -137,12 +125,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                     val name=member?.name ?: m.optString("name").trim().take(32)
                     if(name.isBlank())error("Enter your name to join")
                     codeNames[id]=name
-                    val assigned=if(!codeAutoAssign)"player" else {
-                        val redCount=codeRoles.values.count{it=="red"||it=="redCaptain"}
-                        val blueCount=codeRoles.values.count{it=="blue"||it=="blueCaptain"}
-                        val team=if(redCount<=blueCount)"red" else "blue"
-                        if(!codeRoles.values.contains(team+"Captain"))team+"Captain" else team
-                    }
+                    val assigned=if(!codeAutoAssign)"player" else CodewordsRules.automaticRole(codeRoles.values)
                     codeRoles[id]=assigned
                     codeTokens[id]=member?.token ?: UUID.randomUUID().toString()
                 }
@@ -192,21 +175,13 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 if(!allowed)error("Only the active team can act")
                 if(m.has("turn")&&m.optString("turn")!=codeTurn)error("Turn has changed")
                 if(m.has("revealSeq")&&m.optInt("revealSeq",-1)!=codeRevealSeq)error("The board has changed")
-                if(type=="code_end"){codeTurn=if(codeTurn=="red")"blue" else "red";codeNote="Turn ended";codeClue="";codeClueCount=0;codeClueTeam=""}
+                if(type=="code_end"){codeTurn=CodewordsRules.otherTeam(codeTurn);codeNote="Turn ended";codeClue="";codeClueCount=0;codeClueTeam=""}
                 else{
                     val index=m.optInt("index",-1)
-                    if(index !in 0..24)error("Invalid card")
-                    val card=codeCards.getJSONObject(index)
-                    if(card.getBoolean("open"))error("Card already revealed")
-                    card.put("open",true)
-                    val color=card.getString("color")
-                    codeRevealSeq++;codeRevealIndex=index
-                    codeRevealKind=when(color){"assassin"->"black";"neutral"->"neutral";codeTurn->"correct";else->"opponent"}
-                    if(color=="assassin"){codeWinner=if(codeTurn=="red")"blue" else "red";codeNote="Black card! "+codeWinner+" wins"}
-                    else if((color=="red"||color=="blue")&&(0 until 25).none { val x=codeCards.getJSONObject(it);x.getString("color")==color&&!x.getBoolean("open") }){
-                        codeWinner=color;codeNote=codeWinner+" team completed all cards!"
-                    }else if(color!=codeTurn){codeTurn=if(codeTurn=="red")"blue" else "red";codeNote="Wrong card. Turn switched";codeClue="";codeClueCount=0;codeClueTeam=""}
-                    else codeNote="Correct! Guess again or end turn"
+                    val reveal=CodewordsRules.reveal(codeCards,index,codeTurn)
+                    codeRevealSeq++;codeRevealIndex=index;codeRevealKind=reveal.kind
+                    codeTurn=reveal.turn;codeWinner=reveal.winner;codeNote=reveal.note
+                    if(reveal.clearClue){codeClue="";codeClueCount=0;codeClueTeam=""}
                 }
                 codeBroadcast()
             }
@@ -229,16 +204,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private var triviaDuration=30
     private var triviaDeck=listOf<Int>()
     private var triviaQuestions=emptyList<TriviaQuestion>()
-    private val triviaFullBank:List<TriviaQuestion> by lazy {
-        val raw=openAsset("data/trivia-lan-bank.json").bufferedReader().use{it.readText()}
-        val arr=JSONArray(raw)
-        (0 until arr.length()).map { i->
-            val item=arr.getJSONObject(i);val options=item.getJSONArray("options")
-            TriviaQuestion(item.getString("industry"), item.getString("difficulty"), item.getString("question"),
-                (0 until options.length()).map { options.getString(it) }, item.getInt("correct"),
-                item.optString("visual"), item.optString("type","text"))
-        }
-    }
+    private val triviaFullBank:List<TriviaQuestion> by lazy { TriviaRoundRules.loadBank(openAsset) }
     // Question, four options, correct answer index. Curated starter set; expand using the existing trivia dataset later.
     private val triviaBank=listOf(
         listOf("Who directed RRR?","S. S. Rajamouli","Sukumar","Trivikram","Shankar","0"),
@@ -341,7 +307,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 if(triviaIndex !in triviaDeck.indices||triviaRevealed)error("No active unanswered question")
                 triviaRevealed=true;triviaDeadline=0L;triviaAdvanceAt=System.currentTimeMillis()+8000L
                 val correct=triviaQuestions[triviaIndex].correct
-                triviaPlayers.values.forEach{if(it.answer==correct)it.score+=100}
+                triviaPlayers.values.forEach{it.score+=TriviaRoundRules.pointsFor(it.answer,correct)}
                 triviaBroadcast()
             }
             else->error("Unknown Trivia action")
@@ -393,57 +359,9 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                     "application/json", snapshot?.toString() ?: "{\"type\":\"error\",\"message\":\"Room not found\"}").apply { addHeader("Cache-Control","no-store") }
             }
             if (path == "/auction-join-qr.svg" || path == "/party-join-qr.svg") return auctionJoinQr(session, path == "/party-join-qr.svg")
-            val filename = when(path) {
-                "/", "/join", "/multiplayer.html" -> "multiplayer.html"
-                "/codewords", "/codewords-lan.html" -> "codewords-lan.html"
-                "/tv.html" -> "tv.html"
-                "/party-modes.html" -> "party-modes.html"
-                "/party-hub.js", "/scripts/party-hub.js" -> "scripts/party-hub.js"
-                "/trivia-lan.html" -> "trivia-lan.html"
-                "/cinema-ui.css", "/styles/cinema-ui.css" -> "styles/cinema-ui.css"
-                "/cinema-feedback.js", "/scripts/cinema-feedback.js" -> "scripts/cinema-feedback.js"
-                "/tv-connect.js", "/scripts/tv-connect.js" -> "scripts/tv-connect.js"
-                "/cine-credits.js", "/scripts/cine-credits.js" -> "scripts/cine-credits.js"
-                "/cinema-rules.js", "/scripts/cinema-rules.js" -> "scripts/cinema-rules.js"
-                "/organizer-dashboard.js", "/scripts/organizer-dashboard.js" -> "scripts/organizer-dashboard.js"
-                "/industries.js", "/scripts/industries.js" -> "scripts/industries.js"
-                "/telugu-roster.js", "/scripts/telugu-roster.js" -> "scripts/telugu-roster.js"
-                "/cinema-audio.js", "/scripts/cinema-audio.js" -> "scripts/cinema-audio.js"
-                "/cinema-theme.css", "/styles/cinema-theme.css" -> "styles/cinema-theme.css"
-                "/scripts/codewords/lan.js" -> "scripts/codewords/lan.js"
-                "/styles/codewords/lan.css" -> "styles/codewords/lan.css"
-                "/styles/codewords/lan-reveals.css" -> "styles/codewords/lan-reveals.css"
-                "/styles/codewords/lan-controls.css" -> "styles/codewords/lan-controls.css"
-                "/scripts/trivia/lan.js" -> "scripts/trivia/lan.js"
-                "/styles/trivia/lan.css" -> "styles/trivia/lan.css"
-                "/styles/trivia/lan-controls.css" -> "styles/trivia/lan-controls.css"
-                "/scripts/auction/lan.js" -> "scripts/auction/lan.js"
-                "/styles/auction/lan.css" -> "styles/auction/lan.css"
-                "/styles/auction/lan-art.css" -> "styles/auction/lan-art.css"
-                "/styles/party/lobby.css" -> "styles/party/lobby.css"
-                "/scripts/tv/compat.js" -> "scripts/tv/compat.js"
-                "/scripts/tv/display.js" -> "scripts/tv/display.js"
-                "/scripts/tv/theme.js" -> "scripts/tv/theme.js"
-                "/styles/tv/display.css" -> "styles/tv/display.css"
-                "/styles/tv/reveal.css" -> "styles/tv/reveal.css"
-                "/styles/tv/layout.css" -> "styles/tv/layout.css"
-                "/styles/tv/screen-fit.css" -> "styles/tv/screen-fit.css"
-                "/styles/tv/legacy-fallback.css" -> "styles/tv/legacy-fallback.css"
-                "/images/auction/stage.webp" -> "images/auction/stage.webp"
-                "/images/shared/soundstage.webp" -> "images/shared/soundstage.webp"
-                "/images/shared/theater.webp" -> "images/shared/theater.webp"
-                "/images/shared/editing.webp" -> "images/shared/editing.webp"
-                "/images/shared/trivia.webp" -> "images/shared/trivia.webp"
-                "/images/shared/codewords.webp" -> "images/shared/codewords.webp"
-                else -> ""
-            }
+            val filename = PartyAssetRoutes.filename(path)
             if(filename.isEmpty()) return newFixedLengthResponse(Response.Status.NOT_FOUND,"text/plain","Not found")
-            val mime = when {
-                filename.endsWith(".js") -> "text/javascript; charset=utf-8"
-                filename.endsWith(".css") -> "text/css; charset=utf-8"
-                filename.endsWith(".webp") -> "image/webp"
-                else -> "text/html; charset=utf-8"
-            }
+            val mime = PartyAssetRoutes.mime(filename)
             return try {
                 val body=openAsset(filename).use { it.readBytes() }
                 newFixedLengthResponse(Response.Status.OK,mime,body.inputStream(),body.size.toLong()).apply {
@@ -847,24 +765,12 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             "mode" -> {if(!isHost||lot!=null)error("Host only, between lots");mode=if(m.optString("mode")=="auto")"auto" else "manual";seconds=m.optInt("seconds",30).takeIf{it in listOf(15,30,45,60)}?:30;broadcast()}
             "submit" -> {
                 if(isHost||p==null||phase!="movies")error("Movie submissions unavailable")
-                val ids=m.optJSONArray("ids")?:JSONArray();val selected=mutableListOf<JSONObject>();val used=mutableSetOf<Int>()
-                for(i in 0 until ids.length()) {val n=ids.optInt(i,-1);if(n<0||n>=p.contracts.length()||!used.add(n))error("Invalid cast");selected.add(p.contracts.getJSONObject(n))}
-                if(selected.count{it.optString("kind")=="director"}!=1||selected.none{it.optString("kind")=="actor"}||selected.none{it.optString("kind")=="actress"})error("Select exactly one director and at least one actor and actress")
-                val uniqueCast=selected.map{it.optString("kind")+"|"+it.optString("name").replace(Regex(" · Contract [2-6]$"),"")}.toSet();if(uniqueCast.size!=selected.size)error("Do not select duplicate contracts for the same celebrity in one role")
-                val cast=selected.sumOf{it.optInt("price")};val production=m.optInt("production",-1)
-                if(production<kotlin.math.ceil(cast*.3).toInt()||production>p.budget)error("Invalid production budget")
-                p.movie=JSONObject().put("castCost",cast).put("production",production).put("title",m.optString("title","Untitled Film").trim().take(70));broadcast()
+                p.movie=AuctionRules.submittedMovie(p.contracts,p.budget,m);broadcast()
             }
             "results" -> {if(!isHost||phase!="movies")error("Host only during movie making");if(players.values.any{it.movie==null})error("Wait for all players")
                 phase="results";results=JSONArray()
                 val scored=players.values.map{p->
-                    val cast=p.movie!!.getInt("castCost");val production=p.movie!!.getInt("production");val total=cast+production
-                    // Fictional deterministic LAN game economy, not actual box office.
-                    val collections=kotlin.math.round((production*2.0+cast*1.25+22.0)*100.0)/100.0
-                    val profit=kotlin.math.round((collections-total)*100.0)/100.0
-                    JSONObject().put("name",p.name).put("title",p.movie!!.optString("title","Untitled Film"))
-                        .put("totalCost",total).put("collections",collections).put("profit",profit)
-                        .put("roi",kotlin.math.round((if(total>0)profit/total*100.0 else 0.0)*100.0)/100.0)
+                    AuctionRules.score(p.name,p.movie!!)
                 }.sortedByDescending{it.getDouble("profit")}
                 scored.forEach{results!!.put(it)}
                 broadcast()
@@ -885,7 +791,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             if(running&&triviaDeadline>0&&System.currentTimeMillis()>=triviaDeadline&&!triviaRevealed){
                 triviaRevealed=true;triviaDeadline=0L;triviaAdvanceAt=System.currentTimeMillis()+8000L
                 val correct=triviaQuestions[triviaIndex].correct
-                triviaPlayers.values.forEach{if(it.answer==correct)it.score+=100}
+                triviaPlayers.values.forEach{it.score+=TriviaRoundRules.pointsFor(it.answer,correct)}
                 triviaBroadcast()
             }
             if(running&&triviaAdvanceAt>0&&System.currentTimeMillis()>=triviaAdvanceAt){

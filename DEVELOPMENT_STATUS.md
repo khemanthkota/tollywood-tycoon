@@ -1,3 +1,9 @@
+## Project structure phase 5 — multiplayer rules and transport boundaries (unmerged QA)
+- Prior native Empire folder refactor Android build and full browser workflow both succeeded.
+- Organized 14 Android LAN/TV/app sources and eight existing tests under responsibility folders without changing package names. Extracted pure Codewords board creation, masked public board, assignment and reveal rules; Auction cast/budget validation and result scoring; trivia bank loading and scoring; explicit transport asset allowlist/MIME table. LocalPartyServer delegates to these functions while retaining connection authorization, room state, clocks, reconnect, QR, snapshots and message handling.
+- New JVM tests cover concealed captain key, card outcomes, cast duplicates, budget floor, exact scoring, question bank loading, and public route safety. Existing browser test asset reader now uses the independent route table. Local 47/47 Node tests pass; Android compile/unit tests and physical phones/TV checks pending.
+- This is a behavior-preserving rule extraction, not full independent server processes. Further game state and transport boundaries plus release protection remain follow-up. No economic formulas, QR links, room codes or save formats intentionally changed.
+
 ## Project structure phase 4 — native Cinema Empire domain folders (unmerged QA)
 - Physically grouped 153 native Empire source files into 14 responsibility folders (core, career, casting, finance, production, distribution, marketing, market, story, studio, simulation, events, learning, UI). Also grouped 87 unit and 24 instrumented test files by domain. All 264 original Kotlin blobs and package names retained; no engine or save logic modified.
 - Updated the story resource generator path, project documentation and native layout CI check. Recovery snapshots not modified. This is source organization, not yet separate Gradle modules or API boundaries.

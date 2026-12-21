@@ -1,0 +1,19 @@
+package com.cinematycoonbid.game
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class PartyAssetRoutesTest {
+    @Test fun publicRoutesAndLegacyAliasesAreStable() {
+        assertEquals("multiplayer.html",PartyAssetRoutes.filename("/join"))
+        assertEquals("party-modes.html",PartyAssetRoutes.filename("/party-modes.html"))
+        assertEquals("scripts/party-hub.js",PartyAssetRoutes.filename("/party-hub.js"))
+        assertEquals("scripts/party-hub.js",PartyAssetRoutes.filename("/scripts/party-hub.js"))
+        assertEquals("image/webp",PartyAssetRoutes.mime(PartyAssetRoutes.filename("/images/shared/trivia.webp")))
+    }
+    @Test fun privateDataAndArbitraryPathsAreNotAllowed() {
+        for (path in listOf("/data/trivia-lan-bank.json","/data/trivia-beta-18000.json","/../private","/models/studio/backlot.glb","/scripts/trivia/facts.js","/game.html")) {
+            assertEquals("",PartyAssetRoutes.filename(path))
+        }
+    }
+}

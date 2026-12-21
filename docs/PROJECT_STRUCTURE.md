@@ -10,7 +10,7 @@ app/src/main/assets/
   data/               # Trivia question banks
   models/studio/      # 3D models
 app/src/main/java/
-  com/cinematycoonbid/game/             # Android WebView, hotspot, TV and LAN servers
+  com/cinematycoonbid/game/             # Android WebView, hotspot, TV and game rules grouped by responsibility
   com/khemanthkota/tollywoodtycoon/     # App launcher and native Cinema Empire
     empire/                           # Native career game grouped by domain (same Kotlin package)
 app/src/main/artwork/                 # Categorized artwork resource roots; unchanged R IDs
@@ -35,7 +35,7 @@ Keep HTML entry URLs at the asset root so existing WebView navigation, QR codes 
 ## Follow-up phases
 1. Split game logic further by responsibility (controller, state, presentation), preserving behavior and using browser regression tests.
 2. Refine native Empire domain boundaries after physical source grouping. Preserve the existing package names and save contracts until a tested API boundary exists.
-3. Split shared LAN transport from individual game engines and protocol tests without changing message formats.
+3. Continue splitting multiplayer game state and handlers from the shared transport; pure rule modules and the route allowlist have already been extracted.
 4. Validate Android builds, hotspot, TV and standalone gameplay at each checkpoint. Only merge when approved.
 
 ## Independent local content packs (v1)
@@ -70,3 +70,14 @@ All 153 native Empire Kotlin source files and 111 unit/instrumentation tests hav
 - `ui/` — 9 source files
 
 Unit and instrumentation tests use corresponding domain folders and retain the same qualified class names. The story resource generator now targets `story/StoryAcquisition.kt`. Recovery snapshots remain untouched. A CI layout check confirms source files don't return to the flat folder. Existing imports, manifest activities, state serialization, engine math and gameplay remain unchanged.
+
+## Phase 5 — Multiplayer responsibility boundaries
+
+The Android LAN package has folder groups `app/`, `transport/`, `party/`, `tv/`, `auction/`, `codewords/` and `trivia/`. Shared package names remain unchanged. New rule components are:
+
+- `auction/AuctionRules.kt`: movie submission validation and deterministic results.
+- `codewords/CodewordsRules.kt`: board creation, visibility filtering, team assignment, reveal outcomes.
+- `trivia/TriviaRoundRules.kt`: bank loading and points calculation.
+- `transport/PartyAssetRoutes.kt`: explicit network asset allowlist/MIME types.
+
+The existing `transport/LocalPartyServer.kt` still owns the synchronized server, room state, authentication, timers and message dispatch. No transport protocol changes or game data changes. Further extraction of individual round state and handlers can be tested against the existing integration tests.
