@@ -45,6 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.*
+import com.khemanthkota.tollywoodtycoon.content.LocalModelPresentation
+import com.khemanthkota.tollywoodtycoon.content.ModelSlot
+import com.khemanthkota.tollywoodtycoon.content.StaticModelPreview
 
 internal enum class EmpireCampusBuilding(val label: String, val title: String, val x: Float, val y: Float, val crafts: Set<FilmCraft>) {
     SOUNDSTAGE("Soundstage", "Soundstage & set workshop", .25f, .20f, setOf(FilmCraft.ART_DIRECTION, FilmCraft.ACTING, FilmCraft.STUNTS, FilmCraft.CHOREOGRAPHY, FilmCraft.SET_CONSTRUCTION, FilmCraft.PROPS, FilmCraft.PRACTICAL_EFFECTS)),
@@ -192,12 +195,13 @@ private fun insidePolygon(point: Offset, polygon: List<Offset>): Boolean {
     return inside
 }
 /** Pick the nearest visible mesh surface, instead of a large invisible tap radius. */
-internal fun CampusCamera.pickFacility(point: Offset, assets: CraftAssets, layout: List<CampusFacility> = campusFacilities): FilmCraft? {
+internal fun CampusCamera.pickFacility(point: Offset, assets: CraftAssets, layout: List<CampusFacility> = campusFacilities,
+    importedBuilding: StaticModelPreview.Mesh? = null): FilmCraft? {
     val surfaces = layout.flatMap { facility ->
         val level = assets.level(facility.craft,CraftAssetKind.FACILITY)
         val h = facilityHeight(level)
         val mesh = if(level == null) boxFaces(facility.x,facility.z,1.24f,1.20f,0f,h,Color.White)
-            else facilityMesh(facility,level)
+            else facilityPresentationMesh(facility,level,importedBuilding)
         mesh.map { face -> Triple(facility,face.vertices,face.vertices.map(::depth).average()) }
     }
     return surfaces.sortedByDescending { it.third }.firstOrNull { (_,vertices,_) ->
@@ -237,6 +241,23 @@ private fun soundstageRoof(x: Float, z: Float, height: Float, color: Color): Lis
             shade(color, if (index % 2 == 0) 1f else .93f), CampusMaterial.ROOF))
     }
 }
+
+/** Imported assets enter the same CPU scene as built-in artwork, never a native GLB loader. */
+private fun importedFaces(mesh: StaticModelPreview.Mesh?, x: Float, z: Float, floor: Float,
+    width: Float, height: Float, depth: Float, color: Color): List<CampusFace>? =
+    fitImportedScene(mesh,x,z,floor,width,height,depth)?.map { vertices ->
+        val a=vertices[0];val b=vertices[1];val c=vertices[2]
+        val ux=b.x-a.x;val uy=b.y-a.y;val uz=b.z-a.z
+        val vx=c.x-a.x;val vy=c.y-a.y;val vz=c.z-a.z
+        val nx=uy*vz-uz*vy;val ny=uz*vx-ux*vz;val nz=ux*vy-uy*vx
+        val n=sqrt(nx*nx+ny*ny+nz*nz).coerceAtLeast(1e-7f)
+        CampusFace(vertices,shade(color,.55f+.45f*abs(ny)/n))
+    }
+
+private fun facilityPresentationMesh(f: CampusFacility, level: CraftCapability, imported: StaticModelPreview.Mesh?): List<CampusFace> =
+    if(f.craft==FilmCraft.SET_CONSTRUCTION)
+        importedFaces(imported,f.x,f.z,0f,1.10f,facilityHeight(level),1.08f,districtColor(f.district)) ?: facilityMesh(f,level)
+    else facilityMesh(f,level)
 
 /** District-specific architectural meshes, shared by campus, picking and inspection previews. */
 private fun facilityMesh(f: CampusFacility, level: CraftCapability): List<CampusFace> = buildList {
@@ -761,13 +782,15 @@ private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, 
 }
 
 /** Film-set props are illustrative production activity, not studio-owned inventory. */
-private fun shootingSetMesh(genre: Genre): List<CampusFace> = buildList {
+private fun shootingSetMesh(genre: Genre, importedSet: StaticModelPreview.Mesh? = null,
+    importedCamera: StaticModelPreview.Mesh? = null): List<CampusFace> = buildList {
     val dark=Color(0xFF303B47); val wood=Color(0xFFC49E71); val wall=Color(0xFFC6B79F)
     fun prop(x:Float,z:Float,w:Float,d:Float,y0:Float,y1:Float,color:Color, material:CampusMaterial?=null) {
         addAll(boxFaces(x,z,w,d,y0,y1,color,material))
     }
     prop(0f,0f,2.90f,2.14f,0f,.035f,Color(0xFF7B827F))
-    when(genre) {
+    val customSet=importedFaces(importedSet,0f,-.48f,.035f,2.48f,1.15f,.95f,wall)
+    if(customSet!=null) addAll(customSet) else when(genre) {
         Genre.ACTION -> {
             // Urban backlot facade and picture vehicle.
             prop(0f,-.90f,2.6f,.22f,.035f,1.05f,wall,CampusMaterial.WALL)
@@ -815,7 +838,7 @@ private fun shootingSetMesh(genre: Genre): List<CampusFace> = buildList {
         prop(x,.69f,.24f,.15f,.73f,.90f,dark)
         prop(x,.61f,.18f,.025f,.76f,.87f,Color(0xFFFFE2A6))
     }
-    addAll(cameraRig(-.62f,.71f))
+    addAll(importedFaces(importedCamera,-.62f,.71f,.035f,.48f,.66f,.45f,dark) ?: cameraRig(-.62f,.71f))
     // Equipment carts, dolly rails, practical set dressing and additional rig lighting.
     for(z in listOf(.72f,.95f))prop(-.32f,z,1.42f,.035f,.04f,.065f,dark)
     for(x in listOf(-.94f,.25f))prop(x,.835f,.045f,.25f,.045f,.075f,dark)
@@ -964,10 +987,13 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
     val materials = if (quality != CampusQuality.LOW) rememberCampusMaterials() else null
     val stations=remember(stage){liveSceneStations(stage)}
     var selectedStation by remember(stage){mutableStateOf<LiveSceneStation?>(null)}
-    val mesh=remember(stage,genre) {
+    val sceneModels=LocalModelPresentation.current
+    val importedSet=sceneModels[ModelSlot.FILM_SET]
+    val importedCamera=sceneModels[ModelSlot.CAMERA]
+    val mesh=remember(stage,genre,importedSet,importedCamera) {
         when(stage) {
             0 -> productionOfficeMesh(false)
-            1 -> shootingSetMesh(genre)
+            1 -> shootingSetMesh(genre,importedSet,importedCamera)
             2 -> productionOfficeMesh(true)
             else -> releaseSetMesh()
         }
@@ -1085,7 +1111,8 @@ internal fun EmpireFacilityModelPreview(craft: FilmCraft, ownedLevel: CraftCapab
     val materials=rememberCampusMaterials()
     val plannedLevel=ownedLevel ?: CraftCapability.BASIC
     val f=CampusFacility(craft,district,0f,0f)
-    val mesh=remember(craft,plannedLevel) { facilityMesh(f,plannedLevel) }
+    val importedBuilding=LocalModelPresentation.current[ModelSlot.BUILDING]
+    val mesh=remember(craft,plannedLevel,importedBuilding) { facilityPresentationMesh(f,plannedLevel,importedBuilding) }
     val interiorMesh=remember(craft,equipmentLevel,ownedLevel) { facilityInteriorMesh(craft,equipmentLevel,ownedLevel==null) }
     var interior by remember(craft) { mutableStateOf(false) }
     var yaw by remember(craft) { mutableFloatStateOf(.60f) }
@@ -1244,8 +1271,9 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     var quality by remember(graphics) { mutableStateOf(campusQuality(graphics.getString("quality", null))) }
     var showQuality by remember { mutableStateOf(false) }
     val materials = if (quality != CampusQuality.LOW) rememberCampusMaterials() else null
-    val ownedMeshes = remember(assets.levels,layout) { layout.mapNotNull { f ->
-        assets.level(f.craft,CraftAssetKind.FACILITY)?.let { f.craft to facilityMesh(f,it) }
+    val importedBuilding=LocalModelPresentation.current[ModelSlot.BUILDING]
+    val ownedMeshes = remember(assets.levels,layout,importedBuilding) { layout.mapNotNull { f ->
+        assets.level(f.craft,CraftAssetKind.FACILITY)?.let { f.craft to facilityPresentationMesh(f,it,importedBuilding) }
     }.toMap() }
     var yaw by remember { mutableFloatStateOf(CAMPUS_DEFAULT_YAW) }
     var zoom by remember { mutableFloatStateOf(1f) }
@@ -1306,11 +1334,11 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                         zoom = (zoom * pinch).coerceIn(.7f,3.5f)
                     }
                 }
-                .pointerInput(facilities, cameraYaw, viewZoom, panX, panY, assets, layout, placementSelection) {
+                .pointerInput(facilities, cameraYaw, viewZoom, panX, panY, assets, layout, placementSelection, importedBuilding) {
                     detectTapGestures { touch ->
                         if (facilities) {
                             val pixels = CampusCamera(size.width.toFloat(),size.height.toFloat(),cameraYaw,viewZoom,panX,panY)
-                            val hit=pixels.pickFacility(touch,assets,layout)
+                            val hit=pixels.pickFacility(touch,assets,layout,importedBuilding)
                             if(hit!=null){ if(placementSelection==null) expanded=false; currentOnCraft(hit) }
                             else if(placementSelection!=null) currentGroundTap?.invoke(pixels.groundAt(touch))
                         }

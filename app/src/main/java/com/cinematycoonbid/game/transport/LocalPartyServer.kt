@@ -69,15 +69,10 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private var codeRevealKind=""
     private var codeRevealIndex=-1
     private fun codeReset(){codeHost=null;codeRoom="";codeGuests.clear();codeTokens.clear();codeNames.clear();codeRoles.clear();codeConnections.clear();codeAutoAssign=true;codeScreens.clear();codeCards=JSONArray();codeTurn="red";codeWinner="";codeNote="";codeClue="";codeClueCount=0;codeClueTeam="";codeRevealSeq=0;codeRevealKind="";codeRevealIndex=-1}
-    private fun codeState(secret:Boolean):JSONObject {
-        val cards=CodewordsRules.visibleCards(codeCards,secret)
-        return JSONObject().put("type","code_state").put("code",codeRoom).put("cards",cards)
-            .put("turn",codeTurn).put("winner",codeWinner).put("note",codeNote)
-            .put("revealSeq",codeRevealSeq).put("revealKind",codeRevealKind).put("revealIndex",codeRevealIndex)
-            .put("clue",codeClue).put("clueCount",codeClueCount).put("clueTeam",codeClueTeam)
-            .put("autoAssign",codeAutoAssign)
-            .put("members",JSONArray().apply { codeNames.forEach { (id,name)->put(JSONObject().put("id",id).put("name",name).put("role",codeRoles[id]?: "player").put("online",codeConnections.containsValue(id))) } })
-    }
+    private fun codeState(secret:Boolean):JSONObject =
+        CodewordsRules.snapshot(codeRoom,codeCards,secret,codeTurn,codeWinner,codeNote,codeRevealSeq,codeRevealKind,
+            codeRevealIndex,codeClue,codeClueCount,codeClueTeam,codeAutoAssign,
+            codeNames.map { (id,name)->CodewordsRules.PublicMember(id,name,codeRoles[id]?:"player",codeConnections.containsValue(id)) })
     private fun codeBroadcast(){
         send(codeHost,codeState(false))
         codeScreens.forEach { send(it,codeState(false)) }
@@ -224,18 +219,10 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         listOf("Which film stars Keanu Reeves as a retired assassin?","The Matrix","John Wick","Speed","Constantine","1")
     )
     private fun triviaReset(){triviaHost=null;triviaRoom="";triviaPlayers.clear();triviaScreens.clear();triviaIndex=-1;triviaRevealed=false;triviaFinished=false;triviaDeadline=0L;triviaAdvanceAt=0L;triviaDeck=emptyList();triviaQuestions=emptyList()}
-    private fun triviaState():JSONObject{
-        val q=if(triviaIndex in triviaQuestions.indices)triviaQuestions[triviaIndex] else null
-        val players=JSONArray()
-        triviaPlayers.values.sortedWith(compareByDescending<TriviaPlayer>{it.score}.thenBy{it.name}).forEach{players.put(JSONObject().put("name",it.name).put("score",it.score).put("answered",it.answer>=0))}
-        return JSONObject().put("type","trivia_state").put("code",triviaRoom).put("index",triviaIndex).put("total",triviaDeck.size)
-            .put("finished",triviaFinished).put("revealed",triviaRevealed).put("deadline",if(triviaDeadline>0)triviaDeadline else JSONObject.NULL)
-            .put("remainingMs", (triviaDeadline-System.currentTimeMillis()).coerceAtLeast(0L))
-            .put("question",q?.prompt?:JSONObject.NULL)
-            .put("options",JSONArray(q?.options.orEmpty()))
-            .put("visual",q?.visual.orEmpty()).put("questionType",q?.kind?:"text")
-            .put("correct",if(triviaRevealed&&q!=null)q.correct else JSONObject.NULL).put("players",players)
-    }
+    private fun triviaState():JSONObject =
+        TriviaRoundRules.snapshot(triviaRoom,triviaIndex,triviaDeck.size,triviaFinished,triviaRevealed,triviaDeadline,
+            System.currentTimeMillis(),triviaQuestions.getOrNull(triviaIndex),
+            triviaPlayers.values.map { TriviaRoundRules.PublicScore(it.name,it.score,it.answer>=0) })
     private fun triviaBroadcast(){
         val public=triviaState()
         send(triviaHost,public)

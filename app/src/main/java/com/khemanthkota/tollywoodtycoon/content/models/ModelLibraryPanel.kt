@@ -14,12 +14,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Independent local preview. Gameplay geometry and economic identities are untouched. */
+/** Independent local preview and opt-in visual scene replacements. */
 @Composable
 internal fun ModelLibraryPanel() {
     val context=LocalContext.current
@@ -32,6 +33,7 @@ internal fun ModelLibraryPanel() {
     var loading by remember { mutableStateOf(true) }
     var mesh by remember { mutableStateOf<StaticModelPreview.Mesh?>(null) }
     var damaged by remember { mutableStateOf(false) }
+    var liveEnabled by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
     var confirm by remember { mutableStateOf(false) }
@@ -40,7 +42,12 @@ internal fun ModelLibraryPanel() {
         loading=true
         mesh=null
         damaged=false
-        try { mesh=withContext(Dispatchers.IO) { store.load(slot) } }
+        liveEnabled=false
+        try {
+            val loaded=withContext(Dispatchers.IO) { store.load(slot) to ModelPresentation.isEnabled(context,slot) }
+            mesh=loaded.first
+            liveEnabled=loaded.second
+        }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (_: Exception) { damaged=true; message="Stored model is unreadable. Remove this category before re-importing." }
         finally { loading=false }
@@ -54,6 +61,8 @@ internal fun ModelLibraryPanel() {
                 try {
                     withContext(Dispatchers.IO) {
                         requireNotNull(context.contentResolver.openInputStream(uri)) { "Could not open model" }.use { store.install(target,it) }
+                        // A replacement must be reviewed and enabled explicitly.
+                        ModelPresentation.setEnabled(context,target,false)
                     }
                     message="Imported and encrypted"
                     reload++
@@ -65,7 +74,7 @@ internal fun ModelLibraryPanel() {
     }
     val enabled=!busy&&!loading&&pending==null
     Text("3D model library",style=MaterialTheme.typography.titleMedium,color=Color(0xFFFFCF68))
-    Text("Local previews only. Import a static, untextured GLB (up to 2 MiB, 8,000 triangles).",style=MaterialTheme.typography.bodySmall,color=Color.White)
+    Text("Import a static, untextured GLB (up to 2 MiB, 8,000 triangles).",style=MaterialTheme.typography.bodySmall,color=Color.White)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
         ModelSlot.entries.forEach { item ->
             FilterChip(selected=slot==item,enabled=enabled,onClick={ slotName=item.name; message="" },
@@ -73,7 +82,30 @@ internal fun ModelLibraryPanel() {
         }
     }
     if (loading || busy) Text("Checking model…",color=Color.White)
-    mesh?.let { ModelWireframe(it) }
+    mesh?.let { current ->
+        ModelWireframe(current)
+        val eligible=ModelPresentation.eligible(current)
+        Text("Scene: ${ModelPresentation.target(slot)}",color=Color.White,style=MaterialTheme.typography.bodySmall)
+        if(!eligible) Text("Preview only. Live scenes require at most ${ModelPresentation.MAX_LIVE_TRIANGLES} triangles.",
+            color=Color.White,style=MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+            Text("Use in gameplay",color=Color.White)
+            Switch(checked=liveEnabled&&eligible,enabled=enabled&&eligible,modifier=Modifier.testTag("model-use-in-gameplay"),
+                onCheckedChange={ selected ->
+                    val target=slot
+                    busy=true
+                    scope.launch {
+                        try {
+                            withContext(Dispatchers.IO){ModelPresentation.setEnabled(context,target,selected)}
+                            liveEnabled=selected
+                            message=if(selected) "Enabled for next Cinema Empire session" else "Built-in scene restored"
+                        } catch(e:kotlinx.coroutines.CancellationException){throw e}
+                        catch(_:Exception){message="Could not change scene preference"}
+                        finally{busy=false}
+                    }
+                })
+        }
+    }
     if (!loading && mesh==null && !damaged) Text("No ${slot.label.lowercase()} model imported.",color=Color.White)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
         TextButton(enabled=enabled&&!damaged,onClick={ pending=slot.name; pick.launch(arrayOf("*/*")) }) {
@@ -88,7 +120,7 @@ internal fun ModelLibraryPanel() {
             confirm=false
             busy=true
             scope.launch {
-                try { withContext(Dispatchers.IO){store.remove(slot)}; message="Model removed"; reload++ }
+                try { withContext(Dispatchers.IO){store.remove(slot); ModelPresentation.setEnabled(context,slot,false)}; message="Model removed"; reload++ }
                 catch(e:kotlinx.coroutines.CancellationException){throw e}
                 catch(_:Exception){message="Could not remove model"}
                 finally{busy=false}

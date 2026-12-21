@@ -18,3 +18,7 @@ The portable source JSON is unchanged. On import the application validates the e
 ## Imported 3D preview assets
 
 Building, film-set and camera files use separate atomic encrypted copies in the app's no-backup storage with authenticated category markers. Category swaps, damaged files and invalid replacement imports are rejected. Raw user geometry is decoded only by the bounded CPU preview parser; no native rendering or gameplay attachment. Original GLB files remain portable plaintext; bundled assets and executable scripts are not encrypted by this feature.
+
+## Release asset boundary gate
+
+Optimized APK verification now rejects authoring source files, source maps, imported encrypted stores, authoring/staging paths and unexpected bundled GLBs under assets/. This prevents accidental production distribution of development inputs, not extraction of required browser assets. The three bundled studio models and required HTML/JS remain available. Do not rely on local encryption for secrecy of executable assets; private repository ownership is still a separate decision.

@@ -19,6 +19,18 @@ with zipfile.ZipFile(apks[0]) as apk:
                  "assets/scripts/party-hub.js", "assets/data/trivia-lan-bank.json",
                  "assets/models/studio/backlot.glb", "cinema/people.tsv", "cinema/stories.jsonl.gz"):
         assert path in names, f"Missing runtime dependency {path}"
+    # Source packs, debug source maps, authoring files and imported encrypted stores must never ship.
+    # Bundled runtime HTML/JS is intentionally readable (also served to offline browsers).
+    authoring_suffixes = (".map", ".kt", ".java", ".py", ".ts", ".blend", ".fbx", ".obj", ".enc")
+    for path in names:
+        low = path.lower()
+        if low.startswith("assets/"):
+            assert not low.endswith(authoring_suffixes), f"Authoring/private asset packaged: {path}"
+            assert not any(part in low.split("/") for part in
+                           ("content-packs", "recovery-snapshots", "staging", "model-previews-v1")), f"Private source directory packaged: {path}"
+            if low.endswith(".glb"):
+                assert low in ("assets/models/studio/backlot.glb", "assets/models/studio/editing.glb",
+                               "assets/models/studio/soundstage.glb"), f"Unexpected bundled GLB: {path}"
     dex = [apk.read(n) for n in names if re.fullmatch(r"classes\d*\.dex", n)]
     assert dex, "No DEX found"
     for name in ("networkDiagnostics", "copyPartyLink", "setAuctionActive", "findWirelessDisplays",

@@ -6,6 +6,19 @@ import java.util.Random
 
 /** Board rules do not know about WebSockets, credentials, room membership or clocks. */
 internal object CodewordsRules {
+    data class PublicMember(val id:String,val name:String,val role:String,val online:Boolean)
+    /** Public snapshots never receive credentials or connection objects. */
+    fun snapshot(code:String,board:JSONArray,secret:Boolean,turn:String,winner:String,note:String,
+        revealSeq:Int,revealKind:String,revealIndex:Int,clue:String,clueCount:Int,clueTeam:String,
+        autoAssign:Boolean,members:List<PublicMember>):JSONObject =
+        JSONObject().put("type","code_state").put("code",code).put("cards",visibleCards(board,secret))
+            .put("turn",turn).put("winner",winner).put("note",note)
+            .put("revealSeq",revealSeq).put("revealKind",revealKind).put("revealIndex",revealIndex)
+            .put("clue",clue).put("clueCount",clueCount).put("clueTeam",clueTeam)
+            .put("autoAssign",autoAssign).put("members",JSONArray().apply {
+                members.forEach { put(JSONObject().put("id",it.id).put("name",it.name).put("role",it.role).put("online",it.online)) }
+            })
+
     data class Reveal(val kind: String, val turn: String, val winner: String, val note: String, val clearClue: Boolean)
 
     fun newBoard(names: JSONArray, random: Random): JSONArray {

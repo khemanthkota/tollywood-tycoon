@@ -98,3 +98,7 @@ Up to 12 themes share the existing encrypted, bounded presentation store; activa
 ## Phase 9 — Local 3D model preview library
 
 `content/models/` maintains isolated, authenticated at-rest storage for one Building, Film set and Camera model each. A bounded CPU triangle reader projects wireframes in Compose; no untrusted GLB is passed to Filament, a WebView, the game engine or LAN transport. Imports update preview slots only, independent of theme/profile/artwork imports and all saves. Future live scene replacement requires explicit renderer and gameplay validation. Model source folders remain independent.
+
+## Phase 10 — Live presentation adapter and public-state boundaries
+
+Explicit opt-in validated model triangles feed the existing CPU campus/shooting scene renderer through `empire/studio/ImportedSceneGeometry.kt`, bounded at 1,200 triangles per category and fit into existing presentation envelopes. No new economic objects or game save fields. The native Filament prototype is unchanged. Codewords and trivia snapshot serialization is now in the independent game-rule modules; transport retains credential authorization, clocks and socket dispatch. Release verification rejects authoring/private asset leaks. Public browser-executable files are not encrypted.

@@ -16,6 +16,10 @@ import kotlinx.coroutines.withContext
 import com.khemanthkota.tollywoodtycoon.content.ContentPack
 import com.khemanthkota.tollywoodtycoon.content.ContentPackStore
 import com.khemanthkota.tollywoodtycoon.content.LocalContentPack
+import com.khemanthkota.tollywoodtycoon.content.LocalModelPresentation
+import com.khemanthkota.tollywoodtycoon.content.ModelPresentation
+import com.khemanthkota.tollywoodtycoon.content.ModelSlot
+import com.khemanthkota.tollywoodtycoon.content.StaticModelPreview
 import com.khemanthkota.tollywoodtycoon.useCinemaEdgeToEdge
 import com.khemanthkota.tollywoodtycoon.ui.theme.CinemaBidTheme
 
@@ -26,8 +30,15 @@ class CombinedEmpireActivity : ComponentActivity() {
         setContent {
             CinemaBidTheme {
                 var contentPack by remember { mutableStateOf<ContentPack?>(null) }
-                LaunchedEffect(Unit) { contentPack = withContext(Dispatchers.IO) { ContentPackStore(this@CombinedEmpireActivity).load() } }
-                CompositionLocalProvider(LocalContentPack provides contentPack) {
+                var models by remember { mutableStateOf<Map<ModelSlot,StaticModelPreview.Mesh>>(emptyMap()) }
+                LaunchedEffect(Unit) {
+                    val loaded=withContext(Dispatchers.IO) {
+                        ContentPackStore(this@CombinedEmpireActivity).load() to ModelPresentation.load(this@CombinedEmpireActivity)
+                    }
+                    contentPack=loaded.first
+                    models=loaded.second
+                }
+                CompositionLocalProvider(LocalContentPack provides contentPack, LocalModelPresentation provides models) {
                     Scaffold(modifier = Modifier.fillMaxSize(), contentWindowInsets = WindowInsets.safeDrawing) { padding ->
                         EmpireCareers(onBack = ::finish, modifier = Modifier.padding(padding).consumeWindowInsets(padding))
                     }
