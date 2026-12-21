@@ -19,4 +19,8 @@ Version 1 changes the native game-selection background/hero and selected Empire 
 
 The imported copy is encrypted using a key owned by AndroidKeyStore; older stored plaintext packs are migrated automatically when valid. Your source JSON remains portable and is not encrypted or modified by the app. Keep the original JSON in a safe location for re-import if the installation key is lost. See [release protection](../docs/RELEASE_PROTECTION.md).
 
-3D model source files use the [model staging and preflight guide](models/README.md). They are not yet imported into the live renderer.
+3D model source files use the [model staging and preflight guide](models/README.md). Eligible models can optionally appear in the bounded CPU scene; imported models are never passed directly to the native renderer.
+
+## Independent authoring folders
+
+Keep theme-only examples under `themes/`, portrait/biography updates under `profiles/`, two-dimensional artwork under `artwork/`, and GLB files under `models/buildings/`, `models/film-sets/`, or `models/cameras/`. Import only the file you want to update; current runtime storage combines JSON categories into one atomic encrypted private store, while model categories use separate encrypted files. Importing one section does not reset the other sections or alter a career. Christmas, Diwali and [Sankranti](themes/sankranti/sankranti-example.json) color-only examples are included. Repo tests validate the example JSON against the app's actual parser and current identity allowlists. New gameplay identities and game-specific web/TV skins are outside this format.

@@ -26,6 +26,11 @@ for module in sorted(modules):
     sources = list((base / "src/main/kotlin").rglob("*.kt"))
     tests = list((base / "src/test/kotlin").rglob("*.kt"))
     assert sources and tests, f"{module} requires engine source and tests"
+    for source in sources:
+        body = source.read_text()
+        assert not re.search(r"^\s*import\s+(?:android\.|androidx\.|com\.khemanthkota\.tollywoodtycoon\.content\.)", body, re.M), (
+            f"Engine source depends on Android or content presentation: {source}"
+        )
     source_count += len(sources)
     test_count += len(tests)
     assert "libs.plugins.kotlin.jvm" in build, module

@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "id": "sankranti-harvest",
+  "name": "Sankranti Harvest",
+  "theme": {
+    "label": "Sankranti Harvest",
+    "gradient": [
+      "#17463C",
+      "#B87931",
+      "#F7DC8C"
+    ],
+    "stageColor": "#C47839"
+  }
+}

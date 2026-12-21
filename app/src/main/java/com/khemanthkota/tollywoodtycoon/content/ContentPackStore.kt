@@ -10,21 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import com.khemanthkota.tollywoodtycoon.empire.Director
-import com.khemanthkota.tollywoodtycoon.empire.EmpireCampusBuilding
-import com.khemanthkota.tollywoodtycoon.empire.EmpireAssetCatalog
-import com.khemanthkota.tollywoodtycoon.empire.Talent
 import java.io.File
 import java.io.InputStream
 
 internal class ContentPackStore(context: Context) {
     private val file = AtomicFile(File(context.noBackupFilesDir, "cinema-content-pack-v1.json"))
-    private val rosterIds = (Talent.entries.map { "talent:" + it.name } +
-        Director.entries.map { "director:" + it.name }).toSet()
-
-    private val artworkIds = (EmpireCampusBuilding.entries.map { "building:" + it.name } +
-        EmpireAssetCatalog.allTechnologies.map { "asset:" + it.id } +
-        listOf("stage:planning", "stage:shooting", "stage:editing", "stage:premiere")).toSet()
 
     data class LoadResult(val pack: ContentPack?, val warning: String? = null)
 
@@ -128,7 +118,7 @@ internal class ContentPackStore(context: Context) {
         check(!file.baseFile.exists()) { "Could not remove content pack" }
     }
 
-    private fun parse(raw: ByteArray, allowLibrary: Boolean = true) = ContentPackFormat.parse(raw, rosterIds, artworkIds, allowLibrary) { encoded, limit ->
+    private fun parse(raw: ByteArray, allowLibrary: Boolean = true) = ContentPackFormat.parse(raw, ContentPackTargets.rosterIds, ContentPackTargets.artworkIds, allowLibrary) { encoded, limit ->
         require(encoded.matches(Regex("[A-Za-z0-9+/]+={0,2}"))) { "Invalid image encoding" }
         val image = Base64.decode(encoded, Base64.NO_WRAP)
         require(image.size <= ContentPackFormat.MAX_IMAGE_BYTES) { "Image too large" }

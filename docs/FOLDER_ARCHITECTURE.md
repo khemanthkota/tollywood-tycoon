@@ -1,4 +1,4 @@
-# Cinema Tycoon folder architecture (phase 27)
+# Cinema Tycoon folder architecture (phase 32)
 
 ## How the project is separated
 
@@ -26,6 +26,12 @@ At this checkpoint: 14 independent JVM modules (11 Empire and 3 multiplayer), 80
 
 ## Protection and validation
 
-Imported local JSON and model copies are AES-256-GCM encrypted with an installation key in AndroidKeyStore. Portable original files, bundled datasets, packaged HTML/JS/CSS and current career saves are **not** encrypted by this feature. Release R8 obfuscation and build exclusions protect against accidental packaging of authoring assets; neither guarantees secrecy. Do not delete original packs or the installation key. A career-save encryption backend and explicit QA migration hook now exist. Portable password-encrypted backup/export and separate-slot restore are implemented for validation. Normal local saves remain unchanged by default. The career menu offers optional per-slot local protection, gated by authenticated readback of a current portable backup; dedicated device validation is pending.
+Imported local JSON and model copies are AES-256-GCM encrypted with an installation key in AndroidKeyStore. Portable original files, bundled datasets and packaged HTML/JS/CSS are **not** encrypted by this feature. Career saves have a separate optional encryption and recovery flow. Release R8 obfuscation and build exclusions protect against accidental packaging of authoring assets; neither guarantees secrecy. Do not delete original packs or the installation key. A career-save encryption backend and explicit QA migration hook now exist. Portable password-encrypted backup/export and separate-slot restore are implemented for validation. Normal local saves remain unchanged by default. The career menu offers optional per-slot local protection, gated by authenticated readback of a current portable backup; Phase 31 passed all three hosted workflows.
 
 Hotspot QA runs `tools/check_project_layout.py` in addition to artwork, Empire, multiplayer, browser and Gradle checks; protected release QA checks optimized APK boundaries, and emulator QA exercises device saves and encryption. No changes in this audit modify gameplay or user data.
+
+## Phase 32 content independence gate
+
+The runtime content allowlists now have one presentation-side source, derived from stable engine IDs. Repository examples are parsed using that exact allowlist and importer in JVM QA. The architecture gate rejects Android and content-presentation imports from all JVM engine sources. An Android regression test uses isolated content/model directories and a disposable career: installs themes, existing actor/actress/director presentation, building/equipment/stage imagery, and building/film-set/camera models; then removes selected sections, verifies the other categories and compares the saved career JSON, cash journal and talent economics before and after. The PNG in this test is a generated tiny fixture, not new game artwork. JSON sections intentionally share a single atomic encrypted local file rather than risk partial per-section updates; 3D previews use separate category-bound encrypted files. The Phase 32 test is pending until hosted QA completes.
+
+See [content pack authoring](../content-packs/README.md); the Sankranti sample is a color-only theme. The six reserved artwork roots remain reserved, not populated with new visual/audio content. New game mechanics, cast IDs and web/TV skins still require development changes. Executable packaged assets cannot be guaranteed secret; owner-approved release or merge and physical device testing remain separate gates.

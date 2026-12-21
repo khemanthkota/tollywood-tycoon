@@ -1,3 +1,3 @@
 # Sankranti
 
-This folder holds optional theme JSON packs and authorized source artwork. Reserved for future theme packs. No theme artwork has been generated. V1 supports colors, a launcher hero image and Empire stage lighting; game-specific animation and seasonal scenery overlays are future capabilities.
+Import [sankranti-example.json](sankranti-example.json) through Theme → Content packs for a harvest-inspired color palette. It does not include new artwork. Add an authorized hero image yourself if desired. Version 1 supports colors, a launcher hero image and Empire stage lighting; game-specific animation and seasonal scenery overlays are future capabilities.
