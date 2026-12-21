@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One transport-independent Codewords board. Caller authorizes and serializes actions. */
-internal class CodewordsRoundState {
+class CodewordsRoundState {
     private var cards=JSONArray()
     var autoAssign=true
     var turn="red"; private set

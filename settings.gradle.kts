@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Tollywood Tycoon"
 include(":app")
- 
+include(":engines:auction", ":engines:codewords", ":engines:trivia")

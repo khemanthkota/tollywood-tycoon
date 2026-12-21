@@ -75,6 +75,9 @@ android {
 }
 
 dependencies {
+    implementation(project(":engines:auction"))
+    implementation(project(":engines:codewords"))
+    implementation(project(":engines:trivia"))
     implementation("com.google.android.gms:play-services-cast-framework:22.0.0")
     // Cast pulls in an older Fragment; Activity Result permission callbacks require >= 1.3.0.
     implementation("androidx.fragment:fragment:1.6.2")

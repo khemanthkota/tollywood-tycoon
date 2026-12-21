@@ -5,7 +5,7 @@ import java.util.Collections
 import java.util.Locale
 import java.util.Random
 
-internal data class TriviaQuestion(
+data class TriviaQuestion(
     val industry: String,
     val difficulty: String,
     val prompt: String,
@@ -29,7 +29,7 @@ private fun triviaKey(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase(Locale.ROOT)
         .replace(triviaSeparators, " ").trim()
 
-internal fun selectTriviaRound(
+fun selectTriviaRound(
     bank: List<TriviaQuestion>,
     industry: String,
     difficulty: String,

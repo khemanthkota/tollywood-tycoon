@@ -3,7 +3,7 @@ package com.cinematycoonbid.game
 import org.json.JSONObject
 
 /** Question lifecycle and timing, independent of host sockets and player credentials. */
-internal class TriviaRoundState {
+class TriviaRoundState {
     private var questions=emptyList<TriviaQuestion>()
     private var duration=30
     var index=-1; private set

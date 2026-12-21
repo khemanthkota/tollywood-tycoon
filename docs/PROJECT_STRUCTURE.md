@@ -110,3 +110,13 @@ Explicit opt-in validated model triangles feed the existing CPU campus/shooting 
 ## Phase 12 — Game-owned player state
 
 AuctionContestant owns budget, acquired contracts, submission and result ranking. TriviaScoreCard owns one response and accumulated score per player. CodewordsRoster owns names and roles. The shared transport stores socket/credential associations only and delegates game data operations under the existing lock. CI checks the engine components do not depend on Android or socket/server types. The Kotlin sources still build in one Android app; this is not a split APK or independent deployment.
+
+## Phase 13 — compiled LAN game modules
+```
+engines/
+  auction/    # Auction rules, lots, budget, settlement; JVM-only tests
+  codewords/  # Board, clue, turn, roster, snapshot rules; JVM-only tests
+  trivia/     # Question selection, scoring, round state; JVM-only tests
+app/          # Shared Android UI, LAN server, network/TV, asset integration, Empire
+````
+Each engine is a Kotlin/JVM library targeting Java 11. They do not depend on Android, transport, or one another. Kotlin packages and public wire formats remain stable; app owns host authorization, threading and asset loading. Android provides org.json at runtime. For local JVM verification use `bash gradlew :engines:auction:test :engines:codewords:test :engines:trivia:test`; app integration and packaged-bank tests remain `:app:testDebugUnitTest`. These are build-time boundaries, not separate apps, dynamic downloads or encryption.

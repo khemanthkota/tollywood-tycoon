@@ -1,7 +1,7 @@
 package com.cinematycoonbid.game
 
 /** Player names and team assignments separate from sockets and reconnect credentials. */
-internal class CodewordsRoster {
+class CodewordsRoster {
     private val names=linkedMapOf<String,String>()
     private val roles=linkedMapOf<String,String>()
     val size get()=names.size

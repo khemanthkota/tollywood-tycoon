@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Auction cast, budget and result math; caller owns authentication and room state. */
-internal object AuctionRules {
+object AuctionRules {
     fun submittedMovie(contracts: JSONArray, budget: Int, m: JSONObject): JSONObject {
         val ids=m.optJSONArray("ids")?:JSONArray();val selected=mutableListOf<JSONObject>();val used=mutableSetOf<Int>()
         for(i in 0 until ids.length()) {val n=ids.optInt(i,-1);if(n<0||n>=contracts.length()||!used.add(n))error("Invalid cast");selected.add(contracts.getJSONObject(n))}

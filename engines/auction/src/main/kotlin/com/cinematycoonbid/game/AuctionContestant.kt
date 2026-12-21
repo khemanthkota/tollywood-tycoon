@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Game-owned budget, contracts and movie submission; no socket or credential fields. */
-internal class AuctionContestant(val id:String,val name:String) {
+class AuctionContestant(val id:String,val name:String) {
     var budget=100; private set
     private val contracts=JSONArray()
     private var movie:JSONObject?=null

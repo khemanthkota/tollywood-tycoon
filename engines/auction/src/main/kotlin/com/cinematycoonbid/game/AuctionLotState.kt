@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Auction lots, bid clock and sold/unsold history are separate from connection authorization. */
-internal class AuctionLotState {
+class AuctionLotState {
     var lot:JSONObject?=null; private set
     var highId:String?=null; private set
     var highAmount=0; private set

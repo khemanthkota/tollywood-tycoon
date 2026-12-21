@@ -1,3 +1,8 @@
+## Phase 13 — Independently compiled multiplayer game engines (unmerged QA)
+- Phase 12 c2df346 passed hotspot 50842486205, protected release 50842486114 (successful retry after plugin download failure), and Android device 50842486162 (58/58).
+- Auction, Codewords and Trivia now have separate JVM Gradle modules under engines/, with 10 original source files moved intact except module-visible API declarations. Nine pure unit-test files moved to their owning modules; transport and packaged-bank tests stay in app. JVM-only JSON dependency is compile-only in production; Android supplies JSON at runtime. CI now explicitly executes module unit tests, verifies boundaries and builds the same single APK.
+- Gameplay rules, asset URLs, identity, hotspot/TV transport and content stay unchanged. CI validation of this phase is pending; no merge or release. Native Cinema Empire remains in app for future staged extraction.
+
 ## Phase 12 — Independent multiplayer player and settlement state (unmerged QA)
 - Phase 11 commit ece0b1b passed hotspot 50839489921, protected release 50839489918 and full Android device 50839489932 (58/58, zero failures/errors/skipped).
 - AuctionContestant now owns the 100-credit budget, contract settlement, movie submission and ranked results. TriviaScoreCard owns responses and cumulative score, with duplicate reveal credit prevention. CodewordsRoster owns names and team assignments, including unique captains. The transport only holds connection/credential wrappers and calls game state methods. Reconnects reuse existing player progress. Public JSON shapes and existing game rules retained. Added direct player-state tests and a source boundary guard; new CI pending.

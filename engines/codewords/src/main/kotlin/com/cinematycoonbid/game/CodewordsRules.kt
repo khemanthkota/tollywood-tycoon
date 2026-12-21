@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.util.Random
 
 /** Board rules do not know about WebSockets, credentials, room membership or clocks. */
-internal object CodewordsRules {
+object CodewordsRules {
     data class PublicMember(val id:String,val name:String,val role:String,val online:Boolean)
     /** Public snapshots never receive credentials or connection objects. */
     fun snapshot(code:String,board:JSONArray,secret:Boolean,turn:String,winner:String,note:String,

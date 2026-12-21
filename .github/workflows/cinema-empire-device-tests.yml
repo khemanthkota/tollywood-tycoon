@@ -4,6 +4,10 @@ on:
     branches: [issue-41-empire-finances, release/closed-testing-1.2.2, feature/filament-studio-prototype, fix/universal-hotspot-party]
     paths:
       - 'app/src/**'
+      - 'engines/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle/libs.versions.toml'
       - 'app/build.gradle.kts'
       - '.github/workflows/cinema-empire-device-tests.yml'
   pull_request:

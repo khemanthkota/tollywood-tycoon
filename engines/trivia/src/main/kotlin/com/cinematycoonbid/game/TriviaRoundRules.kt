@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.io.InputStream
 
 /** Question data decoding and scoring, independent of LAN connections. */
-internal object TriviaRoundRules {
+object TriviaRoundRules {
     fun loadBank(openAsset: (String) -> InputStream): List<TriviaQuestion> {
         val raw=openAsset("data/trivia-lan-bank.json").bufferedReader().use{it.readText()}
         val arr=JSONArray(raw)

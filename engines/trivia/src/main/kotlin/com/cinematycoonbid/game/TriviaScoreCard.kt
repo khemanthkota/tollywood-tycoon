@@ -1,7 +1,7 @@
 package com.cinematycoonbid.game
 
 /** Per-player trivia response and score; reconnecting reuses the same instance. */
-internal class TriviaScoreCard(val name:String) {
+class TriviaScoreCard(val name:String) {
     var score=0; private set
     var answer=-1; private set
     private var credited=false

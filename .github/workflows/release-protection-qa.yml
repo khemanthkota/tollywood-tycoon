@@ -6,6 +6,10 @@ on:
     paths:
       - 'app/build.gradle.kts'
       - 'app/src/**'
+      - 'engines/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - 'gradle/libs.versions.toml'
       - 'tools/check_release_protection.py'
       - '.github/workflows/release-protection-qa.yml'
 permissions:
