@@ -6,7 +6,7 @@ internal fun CraftQuoteMarket.Companion.forProduction(day: Int, production: Prod
         production.duration(it.ordinal)
     } + production.eventLedger.delayDays
     val blendedGenres = (plan.hybrid?.genres?.size ?: 1) - 1
-    val storyScope = production.script?.scope?.quoteWeight
+    val storyScope = (production.originalBrief?.scope ?: production.script?.scope)?.quoteWeight
         ?: if (plan.genre == Genre.ACTION || plan.genre == Genre.THRILLER) 1 else 0
     return CraftQuoteMarket(day, plan.hybrid?.scale ?: ProductionScale.INDEPENDENT, plannedDays, blendedGenres + storyScope,
         itemized = plan.itemizedBudget, compactBudget = plan.originalBudget.takeIf { plan.itemizedBudget })

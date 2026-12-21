@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 // Quotes are in whole lakh throughout the native ledger. The catalog is advisory,
 // never a second invoice for cast, crew, equipment or rights.
-class CatalogStory(row: JSONObject) {
+class CatalogStory(row: JSONObject) : StoryWorkloadDetail {
     val id = row.getString("id")
     val title = row.getString("title")
     val genre = Genre.valueOf(row.getString("genre"))
@@ -16,11 +16,11 @@ class CatalogStory(row: JSONObject) {
     val partner = row.getString("partner")
     val premise = row.getString("premise")
     val quality = row.getDouble("quality").roundToInt()
-    val runtime = row.getInt("runtime")
-    val work = List(9) { row.getJSONArray("workload").getInt(it) }
-    val importance = FilmCraft.entries.associateWith { row.getJSONObject("importance").getInt(it.name) }
-    val locations = row.getInt("locations")
-    val days = List(3) { row.getJSONArray("days").getInt(it) }
+    override val runtime = row.getInt("runtime")
+    override val work = List(9) { row.getJSONArray("workload").getInt(it) }
+    override val importance = FilmCraft.entries.associateWith { row.getJSONObject("importance").getInt(it.name) }
+    override val locations = row.getInt("locations")
+    override val days = List(3) { row.getJSONArray("days").getInt(it) }
     val minimum = row.getDouble("minimum")
     val recommended = row.getDouble("recommended")
     val premium = row.getDouble("premium")
@@ -29,12 +29,12 @@ class CatalogStory(row: JSONObject) {
         "Independent" -> StoryProductionScope.STANDARD
         else -> StoryProductionScope.AMBITIOUS
     }
-    val needs = row.getJSONArray("needs").let { a ->
+    override val needs = row.getJSONArray("needs").let { a ->
         List(a.length()) { FilmCraft.valueOf(a.getString(it)) }.toSet()
     }
-    val roles = row.getJSONArray("roles").let { a -> List(a.length(), a::getString) }
-    val major = List(roles.size) { row.getJSONArray("major").getBoolean(it) }
-    val background = row.getInt("support") - roles.size
+    override val roles = row.getJSONArray("roles").let { a -> List(a.length(), a::getString) }
+    override val major = List(roles.size) { row.getJSONArray("major").getBoolean(it) }
+    override val background = row.getInt("support") - roles.size
     val brief get() = "${days[0]} days prep · ${days[1]} shooting · ${days[2]} post · $locations locations\n" +
         "${roles.size} named supporting · $background background performers\n" +
         "Budget guide in K CC · $minimum minimum · $recommended recommended · $premium premium"

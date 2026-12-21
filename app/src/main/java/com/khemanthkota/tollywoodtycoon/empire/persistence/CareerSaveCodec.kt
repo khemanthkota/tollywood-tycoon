@@ -37,7 +37,8 @@ private fun decodeProduction(p: JSONObject): Production =
         script = StoryScript.fromSave(p.optString("storyScript")),
         originalPremise = p.optString("originalPremise").takeIf { it.isNotBlank() },
         craftFees = CraftQuotePersistence.decode(p.optJSONObject("craftFees")),
-        craftSuppliers = CraftQuotePersistence.decodeSuppliers(p.optJSONObject("craftSuppliers"))
+        craftSuppliers = CraftQuotePersistence.decodeSuppliers(p.optJSONObject("craftSuppliers")),
+        originalBrief = p.optJSONObject("originalBrief")?.let(::decodeOriginalBrief)
     )
 
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
@@ -49,6 +50,7 @@ private fun encodeProduction(p: Production): JSONObject = JSONObject().put("titl
             .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh)
             .put("event", p.event).put("seed", p.seed).put("primary",p.plan.hybrid?.primary?.name ?: "").put("secondary",p.plan.hybrid?.secondary?.name ?: "").put("tertiary",p.plan.hybrid?.tertiary?.name ?: "").put("scale",p.plan.hybrid?.scale?.name ?: "INDEPENDENT").put("potential",p.capability?.qualityPotential ?: -1).put("eventLedger",EmpireEventPersistence.encode(p.eventLedger))
             .put("storyScript", p.script?.name ?: "").put("originalPremise", p.originalPremise ?: "")
+            .put("originalBrief", p.originalBrief?.let(::encodeOriginalBrief))
             .put("craftFees", CraftQuotePersistence.encode(p.craftFees))
             .put("craftSuppliers", CraftQuotePersistence.encodeSuppliers(p.craftSuppliers))
 

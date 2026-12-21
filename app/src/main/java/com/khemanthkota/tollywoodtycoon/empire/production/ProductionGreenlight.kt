@@ -65,12 +65,17 @@ internal fun Save.rentalBlockedUntil(): Int? {
     return (technology + craft).maxOrNull()
 }
 
-internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: String?, endDay: Int, sourcing: CraftSourcingPlan? = null): Save? {
+internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: String?, endDay: Int, sourcing: CraftSourcingPlan? = null, originalBrief: OriginalStoryBrief? = null): Save? {
     if (rentalBlockedUntil() != null || pending != null || plan.title.isBlank() || plan.leadActor == null || plan.leadActress == null) return null
     if (script != null) {
         if (script !in storyLibrary.owned || script.genre != plan.genre || premise != null ||
             activeAdaptation(script) != null) return null
     } else if (premise.isNullOrBlank() || premise.length > 240) return null
+    if (originalBrief != null) {
+        if (script != null || premise == null || originalBrief != OriginalStoryPlanner.generate(premise, plan.genre, originalBrief.scope)) return null
+        val required = plan.copy(operationsQuote = null, ensemble = null).scoped(null, originalBrief)
+        if (required.ensemble != plan.ensemble || required.operationsQuote != plan.operationsQuote) return null
+    }
     val generation = generationalRoster()
     if (plan.leads.any { it !in generation.performers } ||
         plan.supportingCast.any { !generation.canCastSupporting(it.role, it.talent) } ||
@@ -84,7 +89,7 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
     }
     val hires = plan.hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 }.orEmpty()
     val movie = EmpireEngine.start(career, plan, AssetEconomy(owned, mapOf("player" to career.cash)),
-        startDay = gameDay, endDay = endDay, hiredCapabilities = hires, script = script, originalPremise = premise)
+        startDay = gameDay, endDay = endDay, hiredCapabilities = hires, script = script, originalPremise = premise, originalBrief = originalBrief)
     val approved = if (requiresOwnedCrew) {
         val market = resourceMarket(movie)
         val budget = productionFundsAvailable(reserves.cash, plan.chargeableBase, reserves.payroll, contingency = crisis)

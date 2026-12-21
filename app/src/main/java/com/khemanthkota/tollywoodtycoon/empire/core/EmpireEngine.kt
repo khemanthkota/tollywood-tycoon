@@ -41,7 +41,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val directorFee get() = lock(creativeControl.directorFee(director))
     val chemistryTestCost get() = if (chemistryTest) lock(CHEMISTRY_TEST_COST) else 0
     val remuneration get() = primaryLeadFee + otherLeadFee + supportingFees + directorFee
-    val coreOperationsCost get() = if (!itemizedBudget) 60 else if(pricing==0) when(originalBudget){in 0..74->8;in 75..199->20;in 200..999->60;else->120} else lock(
+    val coreOperationsCost get() = if (!itemizedBudget) 60 else if(pricing==0 && operationsQuote==null) when(originalBudget){in 0..74->8;in 75..199->20;in 200..999->60;else->120} else lock(
         (operationsQuote ?: 12) + 4 * ((hybrid?.scale?.target ?: 1) - 1) + (if (ensemble == null) supportingCast.size * 2 else 0) +
         2 * ((hybrid?.genres?.size ?: 1) - 1) + (if (genre == Genre.ACTION || genre == Genre.THRILLER) 3 else 0))
     val minimumCost get() = remuneration + chemistryTestCost + coreOperationsCost + (ensemble?.fee ?: 0)
@@ -50,7 +50,11 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
 enum class Response(val cost: Int, val quality: Int, val delay: Int) {
     REPAIR(15, 0, 3), RENT(30, 2, 1), COMPROMISE(0, -9, 0)
 }
-data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null, val originalPremise: String? = null, val craftFees: Map<FilmCraft, Int> = emptyMap(), val craftSuppliers: Map<FilmCraft, String> = emptyMap())
+data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val capability: CapabilityAssessment? = null, val eventLedger: EventLedger = EventLedger(), val script: StoryScript? = null, val originalPremise: String? = null, val craftFees: Map<FilmCraft, Int> = emptyMap(), val craftSuppliers: Map<FilmCraft, String> = emptyMap(), val originalBrief: OriginalStoryBrief? = null) {
+    init {
+        require(originalBrief == null || (script == null && !originalPremise.isNullOrBlank() && originalBrief.genre == plan.genre))
+    }
+}
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
     val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val supportingCast: List<SupportingCastMember> = emptyList(), val performance: FilmPerformance? = null, val exhibition: ExhibitionRun? = null, val credits: FilmCredits? = null,
     val posterGenre: StoryGenre? = null, val posterStory: StoryScript? = null, val posterPremise: String? = null) {
@@ -59,16 +63,17 @@ data class FilmResult(val title: String, val quality: Int, val gross: Int,
 object EmpireEngine {
     fun start(career: Career, plan: FilmPlan, economy: AssetEconomy? = null,
               studio: String = "player", startDay: Int = 0, endDay: Int = 30,
-              hiredCapabilities: Map<String,Int> = emptyMap(), script: StoryScript? = null, originalPremise: String? = null): Production {
+              hiredCapabilities: Map<String,Int> = emptyMap(), script: StoryScript? = null, originalPremise: String? = null, originalBrief: OriginalStoryBrief? = null): Production {
         require(plan.title.isNotBlank())
         require(career.completed >= maxOf(plan.castMembers.maxOf { it.requiredFilms }, plan.director.requiredFilms)) {
             "Complete more films to unlock the selected cast or director."
         }
         require(script == null || script.genre == plan.genre)
-        require(plan.supportingCast.all { supportingCharacter(it.role, plan.genre, script) != null }) {
+        require(plan.supportingCast.all { supportingCharacter(it.role, plan.genre, script, originalBrief) != null }) {
             "Select roles that are available for this story."
         }
         require(originalPremise == null || (script == null && originalPremise.isNotBlank() && originalPremise.length <= 240))
+        require(originalBrief == null || (originalPremise != null && script == null && originalBrief.genre == plan.genre))
         require(plan.budget >= plan.minimumCost && plan.chargeableBase <= career.cash)
         val random = Random(career.seed)
         val capability = plan.hybrid?.let { film ->
@@ -77,7 +82,7 @@ object EmpireEngine {
                 plan.director.skill, setOf(film.primary))
             EmpireProductionCapabilities.assess(film,director,economy,studio,startDay,endDay,hiredCapabilities)
         }
-        return Production(plan, career.completed >= 2 && random.nextInt(100) < 55, random.nextInt(), capability, script = script, originalPremise = originalPremise)
+        return Production(plan, career.completed >= 2 && random.nextInt(100) < 55, random.nextInt(), capability, script = script, originalPremise = originalPremise, originalBrief = originalBrief)
     }
     fun finish(career: Career, production: Production, response: Response? = null, crafts: Map<FilmCraft,CraftInvestment> = emptyMap()): Pair<Career, FilmResult> = finishWithRights(career, production, response, crafts, null)
     internal fun finishWithRights(career: Career, production: Production, response: Response?, crafts: Map<FilmCraft,CraftInvestment>, rightsBook: RightsBook?, forecast: ReleaseForecast? = null,
@@ -105,10 +110,10 @@ object EmpireEngine {
             production.script?.suitability(talent)?.qualityDelta ?: talent.originalGenreQuality(p.genre)
         val leadFit = characterFit(p.cast) + (p.otherLead?.let(::characterFit) ?: 0) / 2
         val ensembleFit = p.supportingCast.sumOf {
-            supportingCharacter(it.role, p.genre, production.script)?.qualityAdjustment(it.talent) ?: 0
+            supportingCharacter(it.role, p.genre, production.script, production.originalBrief)?.qualityAdjustment(it.talent) ?: 0
         }
         val chemistry = p.screenTestPartner?.let {
-            val pair = castChemistry(p.cast, it, p.genre, production.script)
+            val pair = castChemistry(p.cast, it, p.genre, production.script, production.originalBrief)
             if (p.chemistryTest) pair.rehearsedQuality else pair.quality
         } ?: 0
         val scriptQuality = if (p.itemizedBudget) production.script?.productionQualityAdjustment ?: 0 else 0

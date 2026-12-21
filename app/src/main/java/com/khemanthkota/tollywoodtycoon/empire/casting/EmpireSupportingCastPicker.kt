@@ -33,11 +33,12 @@ internal fun EmpireSupportingCastPicker(
     onProfile: (CelebrityProfile) -> Unit,
     quote: (SupportingRole, Talent) -> SupportingCastMember,
     profileOpen: Boolean = false,
+    originalBrief: OriginalStoryBrief? = null,
     onSelect: (Map<SupportingRole, Talent>) -> Unit
 ) {
     var roleToCast by remember { mutableStateOf<SupportingRole?>(null) }
     SupportingRole.entries.forEach { role ->
-        val character = supportingCharacter(role, genre, script) ?: return@forEach
+        val character = supportingCharacter(role, genre, script, originalBrief) ?: return@forEach
         Text("${role.label} · ${character.description}")
         val talent = selected[role]
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -71,7 +72,7 @@ internal fun EmpireSupportingCastPicker(
         }
     }
     roleToCast?.let { role ->
-        val character = supportingCharacter(role, genre, script) ?: return@let
+        val character = supportingCharacter(role, genre, script, originalBrief) ?: return@let
         val occupied = selected.filterKeys { it != role }.values.toSet() + leads
         val quotes = generation.supportingPerformers.filter {
             generation.canCastSupporting(role, it) && roster.canBrowse(it) && it !in occupied

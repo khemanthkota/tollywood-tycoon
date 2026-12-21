@@ -29,7 +29,7 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
         if (start == null) maxOf(gameDay + 1, stageReadyDay)
         else start + movie.duration(phase.ordinal)
     }
-    val packages = movie.script?.detail?.takeIf { movie.plan.pricing>0 }?.let {
+    val packages = movie.storyWorkload?.takeIf { movie.plan.pricing>0 || movie.originalBrief != null }?.let {
         storyPackages(movie,it,gameDay,craftAssets,bookings + craftAssets.busyRoles(gameDay),
             slots.movies.flatMap { slot -> slot.production.craftSuppliers.values }.toSet())
     }
@@ -66,7 +66,7 @@ internal fun Save.reserveStageCrew(): Save {
     return copy(crafts = planned.assignments, pending = movie.copy(craftFees = planned.fees, craftSuppliers = planned.suppliers))
 }
 
-internal fun productionCraftNeeds(movie: Production): Set<FilmCraft> = movie.script?.detail?.needs.orEmpty() + when (movie.plan.genre) {
+internal fun productionCraftNeeds(movie: Production): Set<FilmCraft> = movie.storyWorkload?.needs.orEmpty() + when (movie.plan.genre) {
         Genre.ACTION -> setOf(FilmCraft.STUNTS, FilmCraft.PRACTICAL_EFFECTS, FilmCraft.CINEMATOGRAPHY)
         Genre.COMEDY -> setOf(FilmCraft.WRITING, FilmCraft.ACTING, FilmCraft.EDITING)
         Genre.ROMANCE -> setOf(FilmCraft.MUSIC, FilmCraft.CHOREOGRAPHY, FilmCraft.COSTUME)

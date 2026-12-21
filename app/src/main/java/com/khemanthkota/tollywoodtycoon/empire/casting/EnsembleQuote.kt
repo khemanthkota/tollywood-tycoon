@@ -18,7 +18,7 @@ internal val SupportingRole.storyIndex get() = when(this) {
     SupportingRole.SUPPORTING -> 2
 }
 
-internal fun FilmPlan.ensembleQuote(story: CatalogStory): EnsembleQuote {
+internal fun FilmPlan.ensembleQuote(story: StoryWorkloadDetail): EnsembleQuote {
     val unfilled = story.roles.indices.filterNot { index -> supportingCast.any { it.role.storyIndex == index } }
     val shoot = story.days[1]
     // Call-sheet assumptions until individual scenes have attendance lists.
@@ -29,7 +29,7 @@ internal fun FilmPlan.ensembleQuote(story: CatalogStory): EnsembleQuote {
     val extraDays = story.background * story.work[6].coerceIn(1,shoot)
     // One pooled invoice, indexed once before rounding. Crowd scenes are calls, not extra people.
     val rupees = days * 8000L + extraDays * 1500L
-    val fee = ((rupees * pricing + 99999999999L) / 100000000000L).toInt()
+    val fee = ((rupees * (pricing.takeIf { it > 0 } ?: 1_000_000) + 99999999999L) / 100000000000L).toInt()
     return EnsembleQuote(unfilled.size,story.background,days,extraDays,fee)
 }
 

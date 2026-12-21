@@ -104,6 +104,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     var selectedScript by remember { mutableStateOf<StoryScript?>(null) }
     var originalSelected by remember { mutableStateOf(false) }
     var originalPremise by remember { mutableStateOf("") }
+    var originalScope by remember { mutableStateOf<StoryProductionScope?>(null) }
     var showScripts by remember { mutableStateOf(false) }
     var learningOpen by remember { mutableStateOf(false) }
     var secondaryGenres by remember { mutableStateOf(emptyList<StoryGenre>()) }
@@ -992,6 +993,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     p.script?.let { Text("Story · ${it.title}") }
                     p.script?.detail?.let { Text(it.brief) }
                     p.originalPremise?.let { Text("Original story · $it") }
+                    p.originalBrief?.let { Text(it.brief) }
                 }
             }
             val payrollReserve = monthlyPayroll
@@ -1250,10 +1252,13 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val ownedScripts = save.storyLibrary.owned
             val script = selectedScript?.takeIf { it in ownedScripts && it.genre == genre }
             val premise = originalPremise.trim().takeIf { originalSelected && it.isNotEmpty() }
-            val estimateDay = save.gameDay + (script?.detail?.days?.sum() ?: ProductionEventSchedule.baseDuration) + creativeControl.preproductionDaysAdjustment
+            val originalBrief = remember(premise, genre, originalScope) {
+                premise?.let { OriginalStoryPlanner.generate(it, genre, originalScope) }
+            }
+            val estimateDay = save.gameDay + (script?.detail?.days?.sum() ?: originalBrief?.days?.sum() ?: ProductionEventSchedule.baseDuration) + creativeControl.preproductionDaysAdjustment
             var searchCast by remember { mutableStateOf(false) }
             var searchedRole by remember { mutableStateOf<LeadRole?>(null) }
-            val activeSupporting = supportingSelection.filterKeys { supportingCharacter(it, genre, script) != null }
+            val activeSupporting = supportingSelection.filterKeys { supportingCharacter(it, genre, script, originalBrief) != null }
             var chemistryTest by remember(cast, leadActress, genre, script) { mutableStateOf(false) }
             val testCost = if (chemistryTest) save.marketCost(CHEMISTRY_TEST_COST,save.gameDay) else 0
             val leadQuote = save.leadRemuneration(cast)
@@ -1273,10 +1278,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val hybrid = genrePlan(StoryGenre.valueOf(genre.name), secondaryGenres, c.completed, scale)
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
                 supportingCast, chemistryTest, leadPremiumLakh = leadQuote.total - cast.fee, otherLead = leadActress,
-                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script)
+                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script, originalBrief)
             val sourcingBudget = productionFundsAvailable(productionCash, draft.chargeableBase, payrollReserve, contingency = contingency)
-            val draftMarket = remember(save,draft,script) { save.resourceMarket(Production(draft, false, c.seed, script = script)) }
-            var sourcing by remember(draftMarket.copy(day = (draftMarket.day / 7) * 7, stageStarts = emptyMap())) { mutableStateOf(if (draft.ensemble!=null && save.requiresOwnedCrew)
+            val draftMarket = remember(save,draft,script,originalBrief,premise) {
+                save.resourceMarket(Production(draft, false, c.seed, script = script, originalPremise = premise, originalBrief = originalBrief))
+            }
+            var sourcing by remember(draftMarket.copy(day = (draftMarket.day / 7) * 7, stageStarts = emptyMap())) { mutableStateOf(if (script != null && draft.ensemble!=null && save.requiresOwnedCrew)
                 CraftSourcingPlan(emptyMap()).autoPlan(CraftStage.PRE_PRODUCTION,Long.MAX_VALUE,baseBudget,draftMarket)
                 else CraftSourcingPlan(emptyMap())) }
             var showDraftSourcing by remember { mutableStateOf(false) }
@@ -1392,9 +1399,25 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }
             }
             if (originalSelected) {
-                Text("Enter your own movie idea. No story rights purchase is needed. This option does not hire a writer or develop a separate script.", style = MaterialTheme.typography.bodySmall)
+                Text("Describe your movie. The game estimates cast, locations, crew and shooting requirements from your genre and words. No story rights fee.", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(originalPremise, { originalPremise = it.take(240) },
                     modifier = Modifier.fillMaxWidth(), label = { Text("Story premise") }, maxLines = 3)
+                originalBrief?.let { brief ->
+                    Text("Production scope", style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(selected = originalScope == null, onClick = { originalScope = null }, label = { Text("Auto") })
+                        StoryProductionScope.entries.forEach { option ->
+                            FilterChip(selected = originalScope == option, onClick = { originalScope = option }, label = { Text(option.label) })
+                        }
+                    }
+                    EmpirePanel(accent = EmpireMint) {
+                        Text("${brief.scope.label} production · estimated", style = MaterialTheme.typography.titleSmall)
+                        Text(brief.brief)
+                        if (brief.signals.isNotEmpty()) Text(brief.signals.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                        Text("Required crafts: " + brief.needs.joinToString(", ") { it.name.replace('_', ' ').lowercase() }, style = MaterialTheme.typography.bodySmall)
+                        Text("Review the crew and budget quotes before starting. Writing is included in crew quotes; no AI screenplay is generated.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
             script?.let {
                 Text(it.premise)
@@ -1496,15 +1519,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             if (script != null || premise != null) {
                 script?.detail?.let { Text(it.brief) }
+                originalBrief?.let { Text(it.brief) }
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
                 EmpireSupportingCastPicker(
                     activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, generation, save.slots, c,
-                    director, supportingFeePool, onProfile = { selectedCelebrity = it }, quote = save::quoteSupportingCast, profileOpen = selectedCelebrity != null
+                    director, supportingFeePool, onProfile = { selectedCelebrity = it }, quote = save::quoteSupportingCast, profileOpen = selectedCelebrity != null, originalBrief = originalBrief
                 ) { supportingSelection = it }
                 FilterChip(selected = chemistryTest, onClick = { chemistryTest = !chemistryTest },
                     label = { Text("Test lead chemistry · ${CineCredits.lakh(CHEMISTRY_TEST_COST)}") })
                 if (chemistryTest) {
-                    val chemistry = castChemistry(cast, leadActress, genre, script)
+                    val chemistry = castChemistry(cast, leadActress, genre, script, originalBrief)
                     if (c.difficulty != EconomicDifficulty.EXPERT) Text(
                         if (c.difficulty == EconomicDifficulty.ACCESSIBLE) "${chemistry.label} · Rehearsal adds 1 quality point"
                         else "${chemistry.label} · Rehearsal may help"
@@ -1549,9 +1573,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 onOptimize = if (save.requiresOwnedCrew && hasStory) ::openDraftSourcing else null,
                 onAdoptEstimate = if (estimate.total <= Int.MAX_VALUE) { { budget = estimate.total.toString() } } else null,
                 forecast = if (hasStory && (missingCrew.isEmpty() || !save.requiresOwnedCrew)) {
-                    remember(save, draft, script, sourcing, estimateDay) {
+                    remember(save, draft, script, originalBrief, sourcing, estimateDay) {
                         save.previewTheatricalRevenue(
-                            Production(draft, false, 0, script = script, craftFees = sourcing.fees), sourcing.assignments, estimateDay)
+                            Production(draft, false, 0, script = script, craftFees = sourcing.fees, originalPremise = premise, originalBrief = originalBrief), sourcing.assignments, estimateDay)
                     }
                 } else null,
             )
@@ -1567,7 +1591,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 if (showDraftSourcing) {
                     EmpireCraftSourcing(CraftStage.PRE_PRODUCTION, sourcing, sourcingBudget, baseBudget, draftMarket,
                         difficulty = c.difficulty,
-                        production = Production(draft, false, c.seed, script = script, originalPremise = premise),
+                        production = Production(draft, false, c.seed, script = script, originalPremise = premise, originalBrief = originalBrief),
                         onAssign = { roles, source ->
                             sourcing.assign(CraftStage.PRE_PRODUCTION, roles, source, sourcingBudget, draftMarket)?.let { sourcing = it }
                         },
@@ -1605,7 +1629,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (projected < 0) Text("Projected cash after premiere and scheduled bills: ${CineCredits.lakh(projected)}. Review crew or cast costs.")
             var confirmOverrun by remember(draft, sourcing) { mutableStateOf(false) }
             fun startProduction(approved: FilmPlan = draft) {
-                val updated = save.greenlight(approved, script, premise, estimateDay, sourcing)
+                val updated = save.greenlight(approved, script, premise, estimateDay, sourcing, originalBrief)
                 if (updated == null) {
                     error = "Review story rights, bookings, and available funds before greenlight."
                 } else if (store.write(updated)) {
@@ -1617,6 +1641,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     selectedScript = null
                     originalSelected = false
                     originalPremise = ""
+                    originalScope = null
                     supportingSelection = emptyMap()
                     secondaryGenres = emptyList()
                 } else error = "Save failed."

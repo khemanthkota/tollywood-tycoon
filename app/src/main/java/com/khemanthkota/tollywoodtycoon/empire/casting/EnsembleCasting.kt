@@ -28,8 +28,8 @@ internal data class SupportingCharacter(val description: String, val specialty: 
     }
 }
 
-internal fun supportingCharacter(role: SupportingRole, genre: Genre, script: StoryScript?): SupportingCharacter? =
-    script?.detail?.let { story ->
+internal fun supportingCharacter(role: SupportingRole, genre: Genre, script: StoryScript?, original: OriginalStoryBrief? = null): SupportingCharacter? =
+    (script?.detail ?: original)?.let { story ->
         val index = role.storyIndex
         SupportingCharacter(story.roles[index], genre)
     } ?: when (script) {
@@ -140,8 +140,8 @@ internal enum class PairChemistry(val label: String, val quality: Int) {
     val rehearsedQuality get() = quality + 1
 }
 
-internal fun castChemistry(lead: Talent, coLead: Talent, genre: Genre, script: StoryScript?): PairChemistry {
-    val character = requireNotNull(supportingCharacter(SupportingRole.CO_LEAD, genre, script))
+internal fun castChemistry(lead: Talent, coLead: Talent, genre: Genre, script: StoryScript?, original: OriginalStoryBrief? = null): PairChemistry {
+    val character = requireNotNull(supportingCharacter(SupportingRole.CO_LEAD, genre, script, original))
     val fit = character.suitability(coLead)
     return when {
         fit == CharacterSuitability.AGAINST_TYPE -> PairChemistry.STRAINED
