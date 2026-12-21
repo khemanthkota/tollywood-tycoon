@@ -23,3 +23,5 @@ rootProject.name = "Tollywood Tycoon"
 include(":app")
 include(":engines:auction", ":engines:codewords", ":engines:trivia")
 include(":engines:empire-finance", ":engines:empire-production", ":engines:empire-assets")
+
+include(":engines:empire-distribution")

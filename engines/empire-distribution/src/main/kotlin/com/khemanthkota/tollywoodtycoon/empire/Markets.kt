@@ -7,7 +7,7 @@ class Sales{
  val total get()=cash.sum()
  val paid get()=sold.sum()
 }
-internal object Markets{
+object Markets{
  val size=intArrayOf(30,120,350,3000,500)
  val seats=intArrayOf(150,180,200,190,170)
  val cost=intArrayOf(120,150,190,240,1008)

@@ -40,7 +40,8 @@ MODULES = {
         "EmpireAssetCompetition",
         "EmpireTechnologyRoadmap",
         "AssetRentalDesk"
-    ]
+    ],
+    "empire-distribution": ["Circuit", "Markets", "PriceIndex", "ScreenAllocation"]
 }
 for module, names in MODULES.items():
     base = ROOT / "engines" / module

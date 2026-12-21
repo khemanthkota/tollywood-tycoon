@@ -8,7 +8,7 @@ data class Rollout(val opening:Price,val later:Price,val window:Int,val reach:Re
  init{require(window==3 || window==7)}
  fun price(age:Int)=if(age<window)opening else later
 }
-internal object IndexBook{
+object IndexBook{
  fun index(day:Int,rate:Double=.04)=(1+rate).pow(day/365)
  fun money(real:Double,day:Int,rate:Double=.04)=(real*index(day,rate)*100).roundToLong()/100.0
  fun ticket(real:Int,day:Int,rate:Double=Prices.rate) = if (rate == Prices.rate) Prices.at(real,day) else (real*index(day,rate)).roundToInt()
@@ -32,13 +32,13 @@ data class Track(val plan:Rollout,val runtime:Int,val age:Int=0,val rooms:List<R
  }
 }
 data class Order(val movie:Picture,val track:Track,val pressure:Double=1.0,val promo:Boolean=false,val screenLimit:Int=100,val priceOverride:Price?=null)
-internal class DayBook(val before:Track){
+class DayBook(val before:Track){
  val rooms=before.rooms.toMutableList()
  var sold=0;var screens=0;var shows=0;var capacity=0;var advanced=0
  var gross=0L;var fee=0L;var levy=0L;var theater=0L;var producer=0L;var distributor=0L;var home=0L
  fun next()=before.copy(age=before.age+1,rooms=rooms,paid=before.paid+gross,net=before.net+producer)
 }
-internal object Circuit{
+object Circuit{
  val cities=listOf(0,1,2,4)
  fun play(day:Int,free:Int,holiday:Boolean,orders:Map<Int,Order>,held:List<Track> = emptyList(),tax:Int=10,rate:Double=0.0):Map<Int,DayBook>{
  val books=orders.mapValues{DayBook(it.value.track)}
@@ -80,7 +80,7 @@ internal object Circuit{
  requests[id]=minOf(viable,request,ceiling,ceil(pool*o.screenLimit/100.0).toInt())
  turns[id]=show;intents[id]=interest;prices[id]=nominal;wants[id]=wanted
  }
- val assignments=LiveDistribution.allocate(requests,supply)
+ val assignments=ScreenAllocation.allocate(requests,supply)
  check(assignments.values.sum()<=supply)
  for((id,n)in assignments){
  val o=orders.getValue(id);val m=o.movie;val t=o.track;val b=books.getValue(id)
@@ -111,4 +111,4 @@ internal object Circuit{
  return books
  }
 }
-internal fun Price.nextPrice() = Price.entries[(ordinal+1)%Price.entries.size]
+fun Price.nextPrice() = Price.entries[(ordinal+1)%Price.entries.size]
