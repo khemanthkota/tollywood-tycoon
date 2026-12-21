@@ -1,3 +1,8 @@
+## Phase 28 — Career encryption backend and migration QA (unmerged)
+- Phase 26 and 27 passed all three workflows. Added separate AES-256-GCM career envelope, installation-owned key, authenticated slot identity, explicit validated migration with atomic preference commit, and continued encrypted writes for an already-protected career. Invalid protected data cannot be silently overwritten; stale writers retain existing protection.
+- No automatic migration or player-facing toggle: normal career and backup behavior remains unchanged until independent portable recovery/export and restore are implemented. The Android installation key is not portable. QA uses disposable isolated slots.
+- Added JVM authentication/random-IV tests and device migration, financial transition, stale-writer, tampering and cross-slot rejection tests. No game economics, save JSON schema, release or merge changes. New CI validation pending.
+
 ## Phase 27 — Complete folder and protection audit (unmerged QA)
 - Verified 14 independent JVM modules, all registered with the app/settings and hotspot unit-test tasks; no dependency cycles. Inventory: 80 engine Kotlin files, 46 engine test files, 80 catalogued artwork/model assets, 13 registered artwork roots, 24 scripts and 25 styles. Six reserved roots intentionally contain no dedicated visuals/audio. No new art generated.
 - Added repository-wide module graph and asset-boundary audit in hotspot QA, documented folder locations and safe content upload scope. Corrected stale model/artwork documentation.

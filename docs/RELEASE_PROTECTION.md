@@ -12,7 +12,7 @@ The portable source JSON is unchanged. On import the application validates the e
 
 - This does not encrypt the Git repository, packaged HTML/JavaScript, film datasets, or career saves. Offline executable content can ultimately be inspected; obfuscation is not secrecy.
 - Repository visibility is an owner decision. Never publish release mappings alongside distributable builds.
-- Save encryption needs a separate upgrade and recovery plan; avoid changes to existing careers until device migration is tested.
+- Career-save encryption backend is staged in QA; normal player saves remain unchanged until portable recovery and explicit opt-in are validated.
 - Content packs currently overlay native themes, existing profiles and supported building/equipment/stage artwork; new roster identities, other asset types and web-game theme integration remain separate features.
 
 ## Imported 3D preview assets
@@ -24,3 +24,9 @@ Building, film-set and camera files use separate atomic encrypted copies in the 
 Optimized APK verification now rejects authoring source files, source maps, imported encrypted stores, authoring/staging paths and unexpected bundled GLBs under assets/. This prevents accidental production distribution of development inputs, not extraction of required browser assets. The three bundled studio models and required HTML/JS remain available. Do not rely on local encryption for secrecy of executable assets; private repository ownership is still a separate decision.
 
 See the [folder architecture audit](FOLDER_ARCHITECTURE.md) for module and content import boundaries.
+
+## Career-save encryption migration (phase 28, backend only)
+
+The version-1 career JSON can be wrapped in an authenticated AES-256-GCM envelope under a separate AndroidKeyStore alias. Each encryption uses a fresh IV and authenticates the career slot. The explicit internal migration method validates the existing JSON, reads back the encrypted payload for exact equality, then replaces the same preference value in one commit. Stale writers, unreadable envelopes, wrong keys and cross-slot swaps are rejected; subsequent successful saves for protected slots stay encrypted. No normal gameplay path calls migration yet. Normal saves and backups remain unchanged.
+
+Device-bound keys cannot reliably survive app data removal, uninstall or device transfer. The encrypted preference may be included in current Android backups but the installation key is not portable. Do not enable player-facing migration until an independent portable recovery/export and restore path has been implemented and tested; an encrypted copy alone is not a usable cross-device backup. Keep legacy saves untouched until then. QA uses isolated disposable career slots.
