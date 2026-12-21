@@ -1,3 +1,8 @@
+## Phase 29 — Portable encrypted career backup and restore (unmerged QA)
+- Added password-derived portable v1 AES-256-GCM file with authenticated format/salt, randomized IV and PBKDF2-HMAC-SHA256. It preserves the exact career JSON including journal plus tutorial preference, works independently of AndroidKeyStore, bounds imports and validates before creating a separate slot. No existing career overwrite. Inaccessible slots remain listed without blocking independent recovery.
+- Added career menu export/restore document picker and transient masked passphrase entry; crypto and document IO run off the UI thread. No automatic local save migration yet. Restore uses current normal local save policy. Backup passphrase is not persisted and cannot be recovered; the 32 MiB plaintext payload limit is specific to backups.
+- Added JVM round-trip/wrong-password/tamper tests and Android device restore test including encrypted source, stale-slot isolation and journal. Phase 28 validation was still running at preparation; Phase 29 validation pending. No release or merge.
+
 ## Phase 28 — Career encryption backend and migration QA (unmerged)
 - Phase 26 and 27 passed all three workflows. Added separate AES-256-GCM career envelope, installation-owned key, authenticated slot identity, explicit validated migration with atomic preference commit, and continued encrypted writes for an already-protected career. Invalid protected data cannot be silently overwritten; stale writers retain existing protection.
 - No automatic migration or player-facing toggle: normal career and backup behavior remains unchanged until independent portable recovery/export and restore are implemented. The Android installation key is not portable. QA uses disposable isolated slots.

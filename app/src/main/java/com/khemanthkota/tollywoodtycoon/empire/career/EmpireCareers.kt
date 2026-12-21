@@ -44,7 +44,7 @@ import kotlin.random.Random
 internal fun empireCareerPreferences(context: Context, slot: String) =
     context.getSharedPreferences(if (slot == "legacy") "cinema_empire_v1" else "cinema_empire_career_$slot", Context.MODE_PRIVATE)
 
-internal data class CareerSlot(val id: String, val name: String, val tutorials: Boolean, val difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD)
+internal data class CareerSlot(val id: String, val name: String, val tutorials: Boolean, val difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD, val available: Boolean = true)
 
 internal class EmpireCareerSlots(private val context: Context) {
     private val index = context.getSharedPreferences("cinema_empire_slots", Context.MODE_PRIVATE)
@@ -53,8 +53,12 @@ internal class EmpireCareerSlots(private val context: Context) {
         .mapNotNull { id ->
             val prefs = empireCareerPreferences(context, id)
             if (!prefs.contains("career")) return@mapNotNull null
-            val save = CareerStore(context, id).load()
-            CareerSlot(id, save.studioIdentity.name, prefs.getBoolean("tutorials", false), save.career.difficulty)
+            try {
+                val save = CareerStore(context, id).load()
+                CareerSlot(id, save.studioIdentity.name, prefs.getBoolean("tutorials", false), save.career.difficulty)
+            } catch (_: Exception) {
+                CareerSlot(id, "Unavailable career", false, available = false)
+            }
         }
 
     fun create(identity: StudioIdentity, difficulty: EconomicDifficulty, tutorials: Boolean): CareerSlot? {
@@ -67,6 +71,36 @@ internal class EmpireCareerSlots(private val context: Context) {
             return null
         }
         return CareerSlot(id, identity.name, tutorials, difficulty)
+    }
+
+    fun exportBackup(id: String, password: CharArray): ByteArray {
+        val prefs = empireCareerPreferences(context, id)
+        val (raw, tutorials) = synchronized(prefs) {
+            val stored = requireNotNull(prefs.getString("career", null)) { "Career no longer exists." }
+            CareerSaveProtection.open(stored, id) to prefs.getBoolean("tutorials", false)
+        }
+        return CareerPortableBackup.export(raw, tutorials, password)
+    }
+
+    fun restoreBackup(envelope: ByteArray, password: CharArray): CareerSlot? {
+        // Authenticate and fully decode before creating or changing any slot.
+        val restored = CareerPortableBackup.restore(envelope, password)
+        return synchronized(index) {
+            val id = UUID.randomUUID().toString()
+            val prefs = empireCareerPreferences(context, id)
+            if (prefs.contains("career")) return@synchronized null
+            if (!prefs.edit().putString("career", restored.rawCareer)
+                    .putBoolean("tutorials", restored.tutorials).commit()) {
+                prefs.edit().clear().commit()
+                return@synchronized null
+            }
+            if (!index.edit().putStringSet("ids", index.getStringSet("ids", emptySet()).orEmpty() + id).commit()) {
+                prefs.edit().clear().commit()
+                return@synchronized null
+            }
+            val saved = restored.snapshot.save
+            CareerSlot(id, saved.studioIdentity.name, restored.tutorials, saved.career.difficulty)
+        }
     }
 
     fun restart(id: String): Boolean {
@@ -96,6 +130,9 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var simulation by rememberSaveable { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf<CareerConfirmation?>(null) }
     var error by remember { mutableStateOf("") }
+    var backupNotice by remember { mutableStateOf("") }
+    var backupOpen by remember { mutableStateOf(false) }
+    var backupSlot by remember { mutableStateOf<CareerSlot?>(null) }
     fun open(slot: CareerSlot, fresh: Boolean = false) {
         setup = fresh && slot.tutorials
         active = slot.id
@@ -143,18 +180,27 @@ fun EmpireCareers(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 shape=RoundedCornerShape(14.dp)) {
                 Text("Simulation Mode · Unlimited funds",style=MaterialTheme.typography.titleMedium)
             }
+            OutlinedButton(onClick = { backupSlot = null; backupOpen = true }, modifier = Modifier.fillMaxWidth()) { Text("Restore encrypted backup") }
             if (slots.isEmpty()) Text("Your saved studios will appear here.", color = CinemaPalette.Muted)
             slots.forEach { slot ->
                 EmpirePanel(modifier = Modifier.fillMaxWidth(), accent = EmpireMint) {
                     Text(slot.name, color = Color.White, style = MaterialTheme.typography.titleLarge)
-                    Text("${slot.difficulty.playerLabel} difficulty", color = CinemaPalette.Muted)
-                    EmpireActionButton("Continue career", { open(slot) }, Modifier.fillMaxWidth())
-                    TextButton(onClick = { confirmation = CareerConfirmation(slot, true) }) { Text("Restart career") }
+                    if (slot.available) {
+                        Text("${slot.difficulty.playerLabel} difficulty", color = CinemaPalette.Muted)
+                        EmpireActionButton("Continue career", { open(slot) }, Modifier.fillMaxWidth())
+                        TextButton(onClick = { backupSlot = slot; backupOpen = true }) { Text("Export encrypted backup") }
+                        TextButton(onClick = { confirmation = CareerConfirmation(slot, true) }) { Text("Restart career") }
+                    } else Text("This career cannot be opened. Restore an encrypted backup to recover your progress.", color = CinemaPalette.Muted)
                     TextButton(onClick = { confirmation = CareerConfirmation(slot, false) }) { Text("Delete career") }
                 }
             }
+            if (backupNotice.isNotEmpty()) Text(backupNotice, color = EmpireMint)
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
         }
+    }
+    if (backupOpen) {
+        CareerBackupDialog(storage, backupSlot, onDismiss = { backupOpen = false; backupSlot = null },
+            onSuccess = { message -> slots = storage.list(); backupNotice = message; error = ""; backupOpen = false; backupSlot = null })
     }
     if (creating) {
         var name by rememberSaveable { mutableStateOf("") }
