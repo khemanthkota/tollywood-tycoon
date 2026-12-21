@@ -15,6 +15,16 @@ class UniversalPartySessionTest {
             assertEquals(player, party.join(party.code, "", player.token))
         }
     }
+    @Test fun organizerPlayerHasIndependentIdentity() {
+        val party = UniversalPartySession()
+        val player = party.registerOrganizer(party.organizerToken, "Host")
+        assertNotEquals(party.organizerToken, player.token)
+        assertEquals(player, party.organizerPlayer(party.organizerToken))
+        assertEquals(player, party.registerOrganizer(party.organizerToken, "Another name"))
+        assertEquals(1, party.snapshot().members.size)
+        assertTrue(runCatching { party.organizerPlayer(player.token) }.isFailure)
+        assertTrue(runCatching { party.switchGame(player.token, UniversalPartySession.Game.BID) }.isFailure)
+    }
     @Test fun guestCannotSwitchGames() {
         val party = UniversalPartySession()
         val player = party.join(party.code, "Guest")

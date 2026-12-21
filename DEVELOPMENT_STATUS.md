@@ -1,3 +1,9 @@
+## Shared local party: mobile play and organizer participation (unmerged QA)
+- Full available mobile viewport for active games with compact Play/Host/Menu toolbar; room settings and QR invitations remain accessible without unloading game frames.
+- Optional named organizer player identity at room creation (enabled by default); distinct private player and organizer credentials retained on reconnect. Organizer can play Auction, Codewords and Trivia on the same phone and switch back to host controls. Public snapshots remain token-free.
+- Separate frame readiness, retry and round checks; auction start waits for the organizer's own player connection when participating.
+- Local Node regression suite: 21/21 passed (party hub, TV connection, selected Codewords). Android build/unit tests and physical multi-phone verification pending. Existing hotspot connection flow unchanged; reported Samsung connection case deferred until device is available.
+
 ## Hotspot party round recovery and compact mobile controls (unmerged QA)
 - Physical tester confirmed hotspot QR and registration worked; screenshot showed Codewords preparing while nested legacy host/join appeared and host disconnected.
 - Shared game rounds now retain state if their host frame disconnects. Authenticated organizer reattachment for all three games is scoped to the active party and round; stale credentials rejected. Standalone host disconnect behavior retained.

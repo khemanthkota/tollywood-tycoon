@@ -4,13 +4,13 @@ const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
 const script=readFileSync(require.resolve('../app/src/main/assets/party-hub.js'),'utf8');
 function hub(host,network={addresses:['192.168.1.4'],hotspotAddresses:[]}) {
-  const elements=new Map(),sockets=[],frames=[],messages=[],copied=[],saved=[],qrCalls=[];
-  const frameWindow={postMessage:m=>messages.push(m)};
+  const elements=new Map(),sockets=[],frames=[],messages=[],playerFrames=[],playerMessages=[],copied=[],saved=[],qrCalls=[];
+  const frameWindow={postMessage:m=>messages.push(m)},playerWindow={postMessage:m=>playerMessages.push(m)};
   function element(id){
     if(!elements.has(id)){
-      const e={value:'',hidden:false,dataset:{},textContent:'',children:[],checked:false,contentWindow:frameWindow,
+      const e={value:'',hidden:false,dataset:{},textContent:'',children:[],checked:false,contentWindow:id==='playerFrame'?playerWindow:frameWindow,
         removeAttribute(k){delete this[k];},setAttribute(){},replaceChildren(){this.children=[];},appendChild(c){this.children.push(c);}};
-      if(id==='frame')Object.defineProperty(e,'src',{get(){return this.url},set(v){this.url=v;frames.push(v)}});
+      if(id==='frame'||id==='playerFrame')Object.defineProperty(e,'src',{get(){return this.url},set(v){this.url=v;(id==='frame'?frames:playerFrames).push(v)}});
       elements.set(id,e);
     }return elements.get(id);
   }
@@ -25,7 +25,7 @@ function hub(host,network={addresses:['192.168.1.4'],hotspotAddresses:[]}) {
   const loc={hostname:host?'':'192.168.1.4',protocol:host?'file:':'http:',origin:host?'null':'http://192.168.1.4:8080',search:host?'':'?code=123456'};
   const bridge=host?{start:()=>network.addresses[0]||'ERROR: No local network',address:()=>network.addresses[0]||'',networkDiagnostics:()=>JSON.stringify(network),qr:url=>{qrCalls.push(url);return 'qr:'+url;},copyPartyLink:(...args)=>copied.push(args),openHotspotSettings:()=>copied.push(['settings'])}:undefined;
   vm.runInNewContext(script,{window:{CinemaLocalParty:bridge,addEventListener:(event,fn)=>{onWindowMessage=fn;}},document:{getElementById:element,querySelectorAll:()=>games,createElement:()=>element(Symbol())},location:loc,URLSearchParams,WebSocket:Socket,sessionStorage:{getItem:()=>null,setItem(...args){saved.push(args);}},setTimeout:()=>1,clearTimeout(){},confirm:()=>true});
-  return {element,games,sockets,frames,messages,copied,saved,qrCalls,frameReady(overrides={}){const q=new URLSearchParams(frames.at(-1).split('?')[1]);onWindowMessage({source:frameWindow,origin:loc.origin,data:{type:'cinema_party_ready',round:Number(q.get('round')),attempt:Number(q.get('attempt')),...overrides}});}};
+  return {element,games,sockets,frames,messages,playerFrames,playerMessages,copied,saved,qrCalls,playerReady(overrides={}){const q=new URLSearchParams(playerFrames.at(-1).split('?')[1]);onWindowMessage({source:playerWindow,origin:loc.origin,data:{type:'cinema_party_ready',round:Number(q.get('round')),attempt:Number(q.get('attempt')),...overrides}});},frameReady(overrides={}){const q=new URLSearchParams(frames.at(-1).split('?')[1]);onWindowMessage({source:frameWindow,origin:loc.origin,data:{type:'cinema_party_ready',round:Number(q.get('round')),attempt:Number(q.get('attempt')),...overrides}});}};
 }
 const state=(game,round,ready)=>({type:'party_state',code:'123456',game,round,ready,members:[{name:'Maya'}],results:[]});
 test('organizer starts one room, selects games and initializes each module without showing independent hosting',()=>{
@@ -153,4 +153,33 @@ test('all child modules reject stale round/attempt and automatically start only 
   receive({source:parent,data:init});assert.deepEqual(calls,[button]);
   receive({source:parent,data:init});assert.deepEqual(calls,[button]);
  }
+});
+
+test('host can play with a distinct member credential and switch views without reloading either game',()=>{
+ const h=hub(true);h.element('hostPlayerEnabled').checked=true;h.element('hostPlayerName').value='Hemanth';
+ h.element('create').onclick();const ws=h.sockets[0];ws.onopen();assert.equal(ws.sent[0].hostName,'Hemanth');
+ ws.receive({type:'party_created',code:'123456',token:'organizer-secret',hostPlayer:{id:'host-id',name:'Hemanth',token:'player-secret'}});
+ ws.receive(state('lobby',0,false));ws.receive(state('bid',1,false));h.frameReady();
+ assert.equal(h.messages[0].host,true);assert.equal(h.messages[0].token,'organizer-secret');
+ assert.equal(h.playerFrames.length,0);assert.equal(h.element('room').hidden,true);assert.equal(h.element('frame').hidden,false);
+ ws.receive(state('bid',1,true));h.playerReady();
+ assert.equal(h.playerMessages[0].host,false);assert.equal(h.playerMessages[0].token,'player-secret');assert.equal(h.playerMessages[0].address,'127.0.0.1');
+ assert.equal(h.element('playerFrame').hidden,false);assert.equal(h.element('frame').hidden,true);
+ h.element('hostView').onclick();assert.equal(h.element('frame').hidden,false);assert.equal(h.element('playerFrame').hidden,true);
+ h.element('partyMenu').onclick();assert.equal(h.element('room').hidden,false);assert.equal(h.element('frame').hidden,true);
+ h.element('partyMenu').onclick();assert.equal(h.element('room').hidden,true);assert.equal(h.element('frame').hidden,false);
+ h.element('playView').onclick();assert.equal(h.element('playerFrame').hidden,false);
+ assert.equal(h.frames.length,1);assert.equal(h.playerFrames.length,1);
+ h.playerReady({type:'cinema_party_failed',message:'Player failed'});assert.equal(h.element('gameFailure').hidden,false);
+ h.element('retryGame').onclick();assert.equal(h.playerFrames.length,2);assert.equal(h.frames.length,1);
+ ws.receive(state('trivia',2,false));assert.equal(h.element('playerFrame').hidden,true);h.frameReady();
+ ws.receive(state('trivia',2,true));h.playerReady();assert.equal(h.playerMessages.at(-1).token,'player-secret');assert.equal(h.playerMessages.at(-1).round,2);
+});
+test('guest gameplay fills available viewport and menu does not reload game',()=>{
+ const h=hub(false);h.element('name').value='Maya';h.element('join').onclick();const ws=h.sockets[0];ws.onopen();
+ ws.receive({type:'party_joined',token:'member'});ws.receive(state('codewords',1,true));h.frameReady();
+ assert.equal(h.element('partyMain').dataset.active,'true');assert.equal(h.element('room').hidden,true);assert.equal(h.element('gameToolbar').hidden,false);
+ assert.equal(h.element('playView').hidden,true);assert.equal(h.element('hostView').hidden,true);
+ h.element('partyMenu').onclick();assert.equal(h.element('room').hidden,false);assert.equal(h.element('frame').hidden,true);
+ h.element('partyMenu').onclick();assert.equal(h.element('frame').hidden,false);assert.equal(h.frames.length,1);
 });

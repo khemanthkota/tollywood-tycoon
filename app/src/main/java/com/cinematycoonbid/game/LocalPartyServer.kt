@@ -566,6 +566,14 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 state.members.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) }
             })
     }
+    private fun organizerResponse(party: UniversalPartySession): JSONObject {
+        val response = JSONObject().put("type", "party_created").put("code", party.code).put("token", party.organizerToken)
+        // Never include this credential in the public party snapshot.
+        party.organizerPlayer(party.organizerToken)?.let { member ->
+            response.put("hostPlayer", JSONObject().put("id", member.id).put("name", member.name).put("token", member.token))
+        }
+        return response
+    }
     private fun universalHandle(c: WebSocket, m: JSONObject): Boolean {
         val type = m.optString("type")
         if (!type.startsWith("party_")) return false
@@ -575,19 +583,19 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 check(universalParty == null) { "Party already exists" }
                 var party = UniversalPartySession()
                 while (party.code in listOf(room,codeRoom,triviaRoom)) party = UniversalPartySession()
+                m.optString("hostName").takeIf { it.isNotBlank() }?.let { party.registerOrganizer(party.organizerToken, it) }
                 universalParty = party
                 partyRound = 0
                 partyHttpSeen=0;partyTvSockets.clear()
                 while(partyResults.length()>0) partyResults.remove(0)
                 universalSockets.add(c)
-                send(c, JSONObject().put("type", "party_created").put("code", party.code)
-                    .put("token", party.organizerToken))
+                send(c, organizerResponse(party))
             }
             "party_resume" -> {
                 val party = universalParty ?: error("Party not found")
                 require(m.optString("token") == party.organizerToken) { "Invalid organizer credential" }
                 universalSockets.add(c)
-                send(c,JSONObject().put("type","party_created").put("code",party.code).put("token",party.organizerToken))
+                send(c, organizerResponse(party))
             }
             "party_end" -> {
                 val party = universalParty ?: error("Party not found")
@@ -701,6 +709,8 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     }
     private fun startBidGame() {
         if(phase!="lobby")error("Game already started")
+        val organizerPlayer = universalParty?.takeIf { it.code == room }?.let { it.organizerPlayer(it.organizerToken) }
+        if(organizerPlayer != null && players[organizerPlayer.id]?.ws?.isOpen != true) error("Open Play and wait for your player connection before starting.")
         if(players.values.none { it.ws?.isOpen == true }) error("Wait for at least one player")
         players.values.removeAll { it.ws?.isOpen != true }
         phase="auction";broadcast()

@@ -112,4 +112,41 @@ class UniversalPartyProtocolTest {
         assertNull(server.publicTvState("party",code))
         assertEquals("Party ended",tv.latest("room_ended").getString("message"))
     }
+
+    @Test fun organizerCanPlayAllGamesWithoutLeakingOrganizerCredential() {
+        val questions = JSONArray(List(10) { index ->
+            JSONObject().put("industry","tollywood").put("difficulty","expert")
+                .put("question","Who directed Film ${index+1}?").put("correct",0).put("options",JSONArray(listOf("Arun","Meena","Ravi","Gita")))
+        })
+        val server = LocalPartyServer { questions.toString().byteInputStream() }
+        val hub=Connection();hub.send(server,"party_create","hostName" to "Host")
+        val created=hub.latest("party_created")
+        val code=created.getString("code");val organizer=created.getString("token")
+        val member=created.getJSONObject("hostPlayer");val playerToken=member.getString("token");val id=member.getString("id")
+        assertNotEquals(organizer,playerToken)
+        val resumed=Connection();resumed.send(server,"party_resume","token" to organizer)
+        assertEquals(playerToken,resumed.latest("party_created").getJSONObject("hostPlayer").getString("token"))
+        val tv=Connection();tv.send(server,"party_watch","code" to code)
+        assertFalse(tv.latest("party_state").toString().contains(playerToken))
+        assertFalse(tv.latest("party_state").toString().contains(organizer))
+        hub.send(server,"party_switch","game" to "bid","token" to organizer)
+        val host=Connection();host.send(server,"create","partyToken" to organizer,"partyRound" to 1)
+        assertTrue(runCatching { host.send(server,"start") }.isFailure)
+        val bidder=Connection();bidder.send(server,"join","code" to code,"partyRound" to 1,"partyMemberToken" to playerToken)
+        host.send(server,"start")
+        assertEquals(id,bidder.latest("joined").getString("id"))
+        assertTrue(runCatching { bidder.send(server,"party_switch","game" to "trivia","token" to playerToken) }.isFailure)
+        hub.send(server,"party_switch","game" to "trivia","token" to organizer)
+        val triviaHost=Connection();triviaHost.send(server,"trivia_create","partyToken" to organizer,"partyRound" to 2,"industry" to "tollywood","difficulty" to "expert")
+        val answerer=Connection();answerer.send(server,"trivia_join","code" to code,"partyRound" to 2,"partyMemberToken" to playerToken)
+        assertEquals(playerToken,answerer.latest("trivia_joined").getString("token"))
+        hub.send(server,"party_switch","game" to "codewords","token" to organizer)
+        val codeHost=Connection();codeHost.send(server,"code_create","partyToken" to organizer,"partyRound" to 3,"names" to JSONArray(List(25){"Card ${it+1}"}))
+        val codePlayer=Connection();codePlayer.send(server,"code_join","code" to code,"partyRound" to 3,"partyMemberToken" to playerToken)
+        assertEquals(playerToken,codePlayer.latest("code_joined").getString("token"))
+        val public=tv.latest("party_state")
+        assertEquals(id,public.getJSONArray("members").getJSONObject(0).getString("id"))
+        assertFalse(public.toString().contains(playerToken))
+        assertFalse(public.toString().contains(organizer))
+    }
 }

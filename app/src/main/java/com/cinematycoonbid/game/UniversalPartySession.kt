@@ -12,6 +12,7 @@ internal class UniversalPartySession(private val random: SecureRandom = SecureRa
     val code = (100000 + random.nextInt(900000)).toString()
     val organizerToken = UUID.randomUUID().toString()
     private val members = linkedMapOf<String, Member>()
+    private var organizerMember: Member? = null
     private var game = Game.LOBBY
     private var revision = 0L
 
@@ -29,6 +30,17 @@ internal class UniversalPartySession(private val random: SecureRandom = SecureRa
         members[member.id] = member
         revision++
         return member
+    }
+
+    @Synchronized fun registerOrganizer(token: String, name: String): Member {
+        require(token == organizerToken) { "Only the organizer can register as a player" }
+        organizerMember?.let { return it }
+        return join(code, name).also { organizerMember = it }
+    }
+
+    @Synchronized fun organizerPlayer(token: String): Member? {
+        require(token == organizerToken) { "Invalid organizer credential" }
+        return organizerMember
     }
 
     @Synchronized fun member(token: String): Member = members.values.firstOrNull { it.token == token } ?: error("Invalid party member credential")
