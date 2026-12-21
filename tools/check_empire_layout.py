@@ -57,7 +57,7 @@ MODULES = {
     "empire-studio": ["Career", "StudioIdentity", "StudioIdentityPersistence", "StudioBusinessAssets", "EmpireMastery", "StudioOperatingCosts"],
     "empire-market": ["AudienceTrends", "EmpireMarket", "MarketIntelligence", "ReleaseMarketCalendar", "GenreBlends", "EmpirePosterDesign"],
     "empire-sourcing": ["CraftQuotes", "StoryPackages", "StudioRelationships", "ContractedTalentCrafts"],
-    "empire-story": ["StoryCatalog", "StoryCatalogData", "StoryMarketRules", "StoryAssessment",
+    "empire-story": ["StoryCatalog", "StoryCatalogData", "OriginalStoryPlanner", "StoryMarketRules", "StoryAssessment",
                      "StoryLibraryPersistence", "EventCatalogRules", "EmpireEventPersistence",
                      "EmpirePreproductionEvents", "EmpireShootingEvents", "EmpirePostproductionEvents",
                      "EmpireDistributionEvents", "EmpireMarketingEvents"]
