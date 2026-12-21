@@ -1,0 +1,27 @@
+name: Protected release QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/universal-hotspot-party]
+    paths:
+      - 'app/build.gradle.kts'
+      - 'app/src/**'
+      - 'tools/check_release_protection.py'
+      - '.github/workflows/release-protection-qa.yml'
+permissions:
+  contents: read
+jobs:
+  protected-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build optimized unsigned release and compile device encryption test
+        run: bash gradlew :app:assembleRelease :app:assembleDebugAndroidTest --stacktrace
+      - name: Verify mapping and runtime assets (no release or mapping uploaded)
+        run: python3 tools/check_release_protection.py

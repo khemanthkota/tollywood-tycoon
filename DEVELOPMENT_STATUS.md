@@ -1,3 +1,9 @@
+## Project structure phase 6 — release and imported-content protection (unmerged QA)
+- Prior phase 5 Android and browser CI succeeded. Release optimization now covers application-owned Kotlin code; explicit keep boundaries protect WebView bridges, Cast provider and stable enum identities. Protected-release QA checks the actual mapping, expected runtime files and bridge identifiers without distributing a release APK or mapping.
+- Imported content packs validated before AES-256-GCM encryption using a per-install AndroidKeyStore key. Valid older plaintext packs migrate by atomic replacement; wrong-key/tampered data retains the file and reports a recovery warning. Source JSON and game saves unchanged. Added JVM cipher tests and Android instrumentation coverage of stored-pack migration, tampering and invalid-import preservation.
+- Local browser/transport Node tests 47/47 passed again; Python protection checker syntax passes. Android release build, JVM tests, and device-test compilation pending CI. Physical release gameplay and AndroidKeyStore device tests remain pending. No publishing or merge.
+- Packaged web scripts/assets, career save encryption, repository visibility and more content types remain separate follow-up. No new images or gameplay/economic changes.
+
 ## Project structure phase 5 — multiplayer rules and transport boundaries (unmerged QA)
 - Prior native Empire folder refactor Android build and full browser workflow both succeeded.
 - Organized 14 Android LAN/TV/app sources and eight existing tests under responsibility folders without changing package names. Extracted pure Codewords board creation, masked public board, assignment and reveal rules; Auction cast/budget validation and result scoring; trivia bank loading and scoring; explicit transport asset allowlist/MIME table. LocalPartyServer delegates to these functions while retaining connection authorization, room state, clocks, reconnect, QR, snapshots and message handling.

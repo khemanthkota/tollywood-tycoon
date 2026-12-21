@@ -8,7 +8,7 @@ import java.io.InputStream
 /** Presentation-only data. Never used to compute game rules, prices or saved identities. */
 internal data class ContentPack(
     val id: String, val name: String, val theme: PackTheme?,
-    val profiles: Map<String, PackProfile>
+    val profiles: Map<String, PackProfile>, val encryptedAtRest: Boolean = false
 )
 internal data class PackTheme(
     val label: String, val gradient: List<String>, val heroImage: ByteArray?, val stageColor: String?
@@ -21,14 +21,14 @@ internal object ContentPackFormat {
     private val packId = Regex("[a-z0-9][a-z0-9_-]{0,63}")
     private val hex = Regex("#[0-9a-fA-F]{6}")
 
-    fun readBounded(input: InputStream): ByteArray {
+    fun readBounded(input: InputStream, maximum: Int = MAX_BYTES): ByteArray {
         val output = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
             if (count == 0) continue
-            require(output.size() + count <= MAX_BYTES) { "Content pack exceeds 5 MiB" }
+            require(output.size() + count <= maximum) { "Content pack exceeds storage limit" }
             output.write(buffer, 0, count)
         }
         return output.toByteArray()

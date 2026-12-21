@@ -81,3 +81,8 @@ The Android LAN package has folder groups `app/`, `transport/`, `party/`, `tv/`,
 - `transport/PartyAssetRoutes.kt`: explicit network asset allowlist/MIME types.
 
 The existing `transport/LocalPartyServer.kt` still owns the synchronized server, room state, authentication, timers and message dispatch. No transport protocol changes or game data changes. Further extraction of individual round state and handlers can be tested against the existing integration tests.
+
+
+## Phase 6 — Release and local content protection
+
+The release optimization scope now includes application-owned Kotlin code, with explicit WebView and Cast boundaries and stable enum names for saved identities. The protected-release QA workflow builds an unsigned release, checks actual mapping and required runtime assets, and compiles the Android encryption instrumentation test. Imported JSON content packs use device-bound authenticated encryption and migrate older local packs atomically. See [release protection](RELEASE_PROTECTION.md). Existing game saves, packaged web assets and repository visibility are unchanged.

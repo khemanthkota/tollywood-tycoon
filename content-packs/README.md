@@ -12,4 +12,8 @@ On the home screen, open **Theme → Content packs → Import pack** and choose 
 - Example profile entry: `{"id":"talent:NEWCOMER","biography":"Updated fictional profile biography"}`. For images, encode bytes as standard base64 without a data URI prefix. Use authorized images only.
 
 ## Scope
-Version 1 changes the native game-selection background/hero and selected Empire stage lighting and profile presentation. It does NOT add new playable actors, modify fees/skills, change web game themes, share content over LAN, update trivia/story banks, or provide publisher signing/encryption. These require separate future steps. The original executable engine and stored identities remain untouched. This is a single active local pack, not an online content catalog.
+Version 1 changes the native game-selection background/hero and selected Empire stage lighting and profile presentation. It does NOT add new playable actors, modify fees/skills, change web game themes, share content over LAN, update trivia/story banks, or provide publisher signing. These require separate future steps. The original executable engine and stored identities remain untouched. This is a single active local pack, not an online content catalog.
+
+## Local storage protection
+
+The imported copy is encrypted using a key owned by AndroidKeyStore; older stored plaintext packs are migrated automatically when valid. Your source JSON remains portable and is not encrypted or modified by the app. Keep the original JSON in a safe location for re-import if the installation key is lost. See [release protection](../docs/RELEASE_PROTECTION.md).

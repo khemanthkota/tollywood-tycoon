@@ -64,7 +64,9 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                 var packMessage by remember { mutableStateOf("") }
                 var confirmRemove by remember { mutableStateOf(false) }
                 LaunchedEffect(contentStore) {
-                    contentPack = withContext(Dispatchers.IO) { contentStore.load() }
+                    val stored = withContext(Dispatchers.IO) { contentStore.loadWithStatus() }
+                    contentPack = stored.pack
+                    packMessage = stored.warning.orEmpty()
                     packBusy = false
                 }
                 val importPack = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -75,7 +77,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                 contentPack = withContext(Dispatchers.IO) {
                                     requireNotNull(contentResolver.openInputStream(uri)) { "Could not open file" }.use(contentStore::install)
                                 }
-                                packMessage = "Content pack installed"
+                                packMessage = "Content pack installed and encrypted"
                             } catch (e: kotlinx.coroutines.CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -185,6 +187,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                 }
                                 Text("Content packs", color = FrameGold, style = MaterialTheme.typography.titleMedium)
                                 Text(contentPack?.let { "${it.name} · ${it.profiles.size} profile updates" } ?: "Built-in content", color = Color.White)
+                                contentPack?.let { Text(if (it.encryptedAtRest) "Encrypted on this device" else "Previous pack not yet encrypted", color = Color.White, style = MaterialTheme.typography.bodySmall) }
                                 Text("Import a validated JSON pack for launcher artwork, Empire lighting and existing celebrity biographies or portraits.", color = Color.White, style = MaterialTheme.typography.bodySmall)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                     TextButton(enabled = !packBusy, onClick = { importPack.launch(arrayOf("*/*")) }) {

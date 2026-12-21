@@ -1,0 +1,10 @@
+# Android WebView calls these methods by name, not via Kotlin references.
+-keepattributes RuntimeVisibleAnnotations
+-keepclasseswithmembers,allowoptimization class com.cinematycoonbid.game.** {
+    @android.webkit.JavascriptInterface <methods>;
+}
+# Google Cast options provider is instantiated by manifest-qualified name.
+-keep class com.cinematycoonbid.game.CinemaCastOptions { *; }
+# Stable enum names are saved in career data and used as content-pack IDs.
+-keep,allowoptimization enum com.khemanthkota.tollywoodtycoon.** { *; }
+-keep,allowoptimization enum com.cinematycoonbid.game.** { *; }
