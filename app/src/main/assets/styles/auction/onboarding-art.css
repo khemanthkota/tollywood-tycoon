@@ -1,0 +1,56 @@
+
+/* Film City onboarding shares the live auction's original scene artwork and gold marquee. */
+#auctionOnboarding{--city-art:url("../../images/auction/city.webp");--stage-art:url("../../images/auction/stage.webp");--page:#241137;--rim:#ffd274;--ink:#49213b;--paper:#fff0cf;--gold:#ffd47b;--button:linear-gradient(#ffb340,#ed6816 62%,#b93b13);margin:0!important;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#69407c 0,transparent 50%),linear-gradient(180deg,#341a4d,var(--page) 70%,#160c23)!important;color:#fff5d9;font:16px system-ui,sans-serif}
+:root[data-cinema-theme="MIDNIGHT"] #auctionOnboarding{--page:#111d38;--paper:#dfeafa;--ink:#172f50;--rim:#a8c7ef;--gold:#c5dcff;--button:linear-gradient(#6ca6dc,#34699c)}
+:root[data-cinema-theme="GOLDEN"] #auctionOnboarding{--page:#512a21;--paper:#fff0cf;--ink:#562d1b;--rim:#ffd274}
+#auctionOnboarding>header{position:relative!important;display:grid!important;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;min-height:76px;padding:8px 14px!important;background:linear-gradient(0deg,#301039a8,transparent),var(--city-art) center 47%/cover!important;border-bottom:2px solid var(--rim)!important}
+#auctionOnboarding>header>div:first-child{margin:0 auto!important;min-width:0}
+#auctionOnboarding>header h1{margin:0!important;padding:6px 16px!important;max-width:228px;font:950 clamp(21px,6vw,32px)/.98 system-ui!important;text-align:center;text-transform:uppercase;letter-spacing:.025em;color:#fff0ab!important;background:linear-gradient(#a14136,#46162e);border:3px solid var(--rim);border-radius:13px;outline:2px dotted #fff0a2;outline-offset:-6px;box-shadow:0 3px #86451f,0 6px 12px #170922;text-shadow:0 2px #6a271e,0 4px 4px #250d25}
+#auctionOnboarding .welcome-settings{margin:0!important;position:static!important}
+#auctionOnboarding .welcome-settings>summary{display:grid!important;place-items:center!important;width:44px;min-height:44px;padding:0!important;font-size:24px!important;list-style:none;background:linear-gradient(#9c4cb8,#542175)!important;border:2px solid var(--rim)!important;border-radius:12px;color:#fff0b6!important;box-shadow:0 2px #8c4e31}
+#auctionOnboarding .welcome-settings>summary::-webkit-details-marker{display:none}
+#auctionOnboarding .welcome-settings>div{position:absolute;z-index:15;right:10px;top:69px;width:min(340px,94vw);margin:0!important;padding:10px!important;background:#261734!important;border:2px solid var(--rim)!important;border-radius:13px;box-shadow:0 10px 26px #0009}
+#auctionOnboarding .welcome-settings p{font-size:13px;margin:0 0 8px}
+#auctionOnboarding .welcome-settings .cinema-audio{margin:0!important}
+#auctionOnboarding main{max-width:650px;margin:auto!important;padding:8px 10px 24px!important}
+#auctionOnboarding .onboard-panel{margin:0 auto 10px!important;padding:0!important;max-width:620px;border:0!important;background:transparent!important;box-shadow:none!important}
+#auctionOnboarding .onboard-panel[hidden]{display:none!important}
+#auctionOnboarding .onboard-heading{margin:4px 0 9px;text-align:center;color:#fff2c5}
+#auctionOnboarding .onboard-heading .eyebrow{display:block;font-size:11px;color:var(--gold)!important;letter-spacing:.08em;line-height:1.25}
+#auctionOnboarding .onboard-heading h2{margin:3px 0!important;font-size:clamp(21px,5.7vw,29px)!important;line-height:1.15;color:#fff2c5!important;text-shadow:0 2px 4px #150820}
+#auctionOnboarding .onboard-heading p{font-size:13px;line-height:1.3;margin:4px 0;color:#ffdfb4!important}
+#auctionOnboarding .welcome-scene{min-height:clamp(144px,42vw,230px);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;border:2px solid var(--rim);border-radius:15px;overflow:hidden;padding:12px 10px;background:linear-gradient(0deg,#210b32ed 4%,#28114140 78%),var(--stage-art) center 46%/cover;box-shadow:0 3px #8f4d29}
+#auctionOnboarding .welcome-scene h2{font-size:clamp(24px,6.8vw,36px)!important;color:#fff0ab!important;margin:0!important;text-shadow:0 2px 4px #170721;line-height:1.06}
+#auctionOnboarding .welcome-scene p{font-size:13px;color:#fff4d8!important;margin:7px 0 0;line-height:1.35;max-width:32ch}
+#auctionOnboarding .onboard-how{margin:9px 0!important;gap:5px}
+#auctionOnboarding .onboard-how>div{padding:8px 3px!important;min-height:66px;border:2px solid var(--rim)!important;border-radius:12px;background:linear-gradient(135deg,#8034a4,#40154f)!important;box-shadow:0 2px #935e36}
+#auctionOnboarding .onboard-how>div:nth-child(2){background:linear-gradient(135deg,#187f9c,#17425f)!important}
+#auctionOnboarding .onboard-how>div:nth-child(3){background:linear-gradient(135deg,#bc3a70,#6d1749)!important}
+#auctionOnboarding .onboard-how b{font-size:14px;color:#fff1ba!important}
+#auctionOnboarding .onboard-how small{font-size:11px;line-height:1.2;margin-top:4px;color:#fff3e0!important}
+#auctionOnboarding :is(.primary-action,.back-action,.tutorial-action){min-height:44px;border:2px solid var(--rim)!important;border-radius:12px!important;font:800 15px/1.2 system-ui!important;padding:10px 12px!important;color:#fff5cf!important;text-decoration:none;box-shadow:0 2px #794421}
+#auctionOnboarding .primary-action{background:var(--button)!important;color:#fffbea!important;text-shadow:0 1px #9d2d12}
+#auctionOnboarding #welcomeNext{display:block;width:100%;min-height:50px;font-size:19px!important}
+#auctionOnboarding .secondary-links{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}
+#auctionOnboarding .tutorial-action,#auctionOnboarding .back-action{display:grid;place-items:center;text-align:center;background:linear-gradient(#6b367f,#3a194d)!important;margin:0!important;font-size:13px!important}
+#auctionOnboarding .onboard-form{background:var(--paper)!important;color:var(--ink);padding:12px!important;border:2px solid var(--rim);border-radius:15px;box-shadow:0 3px #935c37}
+#auctionOnboarding .player-label{margin:0 0 10px;color:var(--ink)!important;font-weight:800;font-size:14px}
+#auctionOnboarding .onboard-form :is(select,input){width:100%;min-height:44px;margin:4px 0 0!important;padding:8px 10px!important;border:1px solid #bb8d62!important;border-radius:10px;background:#fffaf0!important;color:#43213c!important;font:650 14px system-ui!important;box-shadow:none!important}
+#auctionOnboarding .player-names{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:42vh;overflow:auto;padding:2px 2px 6px;overscroll-behavior:contain}
+#auctionOnboarding .player-names label{font-size:12px;font-weight:750;color:var(--ink)!important;min-width:0}
+#auctionOnboarding .onboard-actions{margin:11px 0 0;align-items:stretch;gap:8px}
+#auctionOnboarding .onboard-actions .primary-action{flex:1}
+#auctionOnboarding .industry-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+#auctionOnboarding .industry-card{position:relative;display:grid!important;grid-template-columns:38px minmax(0,1fr) 15px;grid-template-rows:auto auto;align-content:center;column-gap:5px;row-gap:2px;min-height:77px!important;padding:8px 7px!important;border:2px solid var(--rim)!important;border-radius:12px!important;background:linear-gradient(145deg,var(--shade1),var(--shade2))!important;box-shadow:0 2px #916135;overflow:hidden}
+#auctionOnboarding .industry-card:before{inset:-55% -40% auto auto;opacity:.55}
+#auctionOnboarding .industry-card:after{background:linear-gradient(0deg,#08031255,transparent)}
+#auctionOnboarding .industry-card .industry-icon{grid-column:1;grid-row:1/3;align-self:center;justify-self:center;margin:0!important;font-size:28px!important}
+#auctionOnboarding .industry-card h2{grid-column:2;grid-row:1;font:850 clamp(14px,4.2vw,20px)/1.1 system-ui!important;color:#fff2cb!important;margin:0!important;min-width:0}
+#auctionOnboarding .industry-card p{grid-column:2;grid-row:2;color:#fff3df!important;margin:0!important;font-size:11px;line-height:1.2}
+#auctionOnboarding .industry-card .industry-action{grid-column:3;grid-row:1/3;align-self:center;font-size:18px!important;border:0;padding:0;display:block!important;color:#ffe0a0!important}
+#auctionOnboarding .industry-mix{min-height:62px!important}
+#auctionOnboarding .industry-glow{display:none}
+#auctionOnboarding #industryBack{margin:10px 0 0!important;width:100%}
+#auctionOnboarding .note{font-size:11px;line-height:1.3;color:#e2c9ad!important;text-align:center;margin:9px 0!important}
+#auctionOnboarding :is(button,a,select,input,summary):focus-visible{outline:3px solid #fff0a3!important;outline-offset:2px}
+@media(max-width:350px){#auctionOnboarding main{padding-inline:7px!important}#auctionOnboarding .industry-card{grid-template-columns:29px minmax(0,1fr) 12px;padding:7px 5px!important}#auctionOnboarding .industry-card .industry-icon{font-size:24px!important}}

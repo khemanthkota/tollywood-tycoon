@@ -6,7 +6,7 @@ const {runInNewContext} = require('node:vm');
 
 function loadPage(name,party=null,search=null,cast=false) {
   const source = readFileSync(join(__dirname, '../app/src/main/assets', name + '.html'), 'utf8');
-  const external = {'codewords-lan':'scripts/codewords/lan.js','trivia-lan':'scripts/trivia/lan.js'}[name];
+  const external = {'codewords-lan':'scripts/codewords/lan.js','trivia-lan':'scripts/trivia/lan.js','multiplayer':'scripts/auction/lan.js','tv':'scripts/tv/display.js'}[name];
   const script = external ? readFileSync(join(__dirname, '../app/src/main/assets', external), 'utf8') : [...source.matchAll(/<script>(.*?)<\/script>/gs)][0][1];
   const elements = new Map();
   const intervals = new Set();

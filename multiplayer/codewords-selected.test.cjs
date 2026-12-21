@@ -50,6 +50,6 @@ test('single-device captain key and guesser view use the same selected marks',()
 });
 test('public TV and shared screen mark chosen cards without revealing any unchosen colors',()=>{
  const page=ui(),s={cards,turn:'red'};
- vm.runInNewContext(fragment(file('tv.html'),'function renderCode(s){','let previousLot=')+';renderCode(s);',{...page,s,cinemaReveal(){},pict:{}});
+ vm.runInNewContext(fragment(file('scripts/tv/display.js'),'function renderCode(s){','let previousLot=')+';renderCode(s);',{...page,s,cinemaReveal(){},pict:{}});
  verify(page.$('board'),false);
 });

@@ -4,6 +4,7 @@
 ```
 app/src/main/assets/
   *.html              # Stable game entry points (Auction, Codewords, Trivia, Party, TV)
+  images/             # Extracted original Auction and shared web art
   scripts/            # Shared rules, audio, credits, roster, party and TV controllers
   styles/             # Shared cinema theme and UI styles
   data/               # Trivia question banks
@@ -32,7 +33,7 @@ Keep HTML entry URLs at the asset root so existing WebView navigation, QR codes 
 - Source protection is a later release phase: private repository (owner decision), release obfuscation, selective dataset and save encryption with appropriate key handling. Offline clients cannot guarantee secrecy of executable assets.
 
 ## Follow-up phases
-1. Continue extracting Auction, onboarding, party hub and TV page scripts/styles, then split game logic further by responsibility with regression tests.
+1. Split game logic further by responsibility (controller, state, presentation), preserving behavior and using browser regression tests.
 2. Group native Empire files by finance, production, casting, distribution, simulation, and UI. Keep package names until imports, tooling and persistence have been audited.
 3. Split shared LAN transport from individual game engines and protocol tests without changing message formats.
 4. Validate Android builds, hotspot, TV and standalone gameplay at each checkpoint. Only merge when approved.
@@ -44,3 +45,7 @@ The `content/` native package validates and stores presentation-only JSON separa
 ## Artwork organization
 
 Existing character portraits, campus artwork, posters, production scenes, default launch artwork and studio GLB models are organized in category directories, with reserved folders for cameras, equipment, film-set assets, theaters, audio and animations. `app/src/main/artwork/catalog.json` records the existing assets. Seasonal content-pack folders are under `content-packs/themes/`. No new images or 3D models were created. Android resources are merged by Gradle, preserving their existing names; the only runtime change is the path to already existing GLB model files. See [artwork guide](../app/src/main/artwork/README.md).
+
+## Phase 3 — Auction and shared party/TV pages
+
+`scripts/auction/` and `styles/auction/` contain onboarding, single-device and LAN controllers, tutorial and visual rules. `styles/party/` contains lobby styles, and `scripts/tv/` and `styles/tv/` contain compatibility helpers, display and theme logic and TV layout. `images/auction/` and `images/shared/` hold eight byte-identical WebP images extracted from data URIs. Legacy page URLs and game rules are unchanged; the LAN server explicitly serves the required assets. Native engine splitting and release protections remain follow-up.

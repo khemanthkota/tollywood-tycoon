@@ -417,12 +417,31 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 "/scripts/trivia/lan.js" -> "scripts/trivia/lan.js"
                 "/styles/trivia/lan.css" -> "styles/trivia/lan.css"
                 "/styles/trivia/lan-controls.css" -> "styles/trivia/lan-controls.css"
+                "/scripts/auction/lan.js" -> "scripts/auction/lan.js"
+                "/styles/auction/lan.css" -> "styles/auction/lan.css"
+                "/styles/auction/lan-art.css" -> "styles/auction/lan-art.css"
+                "/styles/party/lobby.css" -> "styles/party/lobby.css"
+                "/scripts/tv/compat.js" -> "scripts/tv/compat.js"
+                "/scripts/tv/display.js" -> "scripts/tv/display.js"
+                "/scripts/tv/theme.js" -> "scripts/tv/theme.js"
+                "/styles/tv/display.css" -> "styles/tv/display.css"
+                "/styles/tv/reveal.css" -> "styles/tv/reveal.css"
+                "/styles/tv/layout.css" -> "styles/tv/layout.css"
+                "/styles/tv/screen-fit.css" -> "styles/tv/screen-fit.css"
+                "/styles/tv/legacy-fallback.css" -> "styles/tv/legacy-fallback.css"
+                "/images/auction/stage.webp" -> "images/auction/stage.webp"
+                "/images/shared/soundstage.webp" -> "images/shared/soundstage.webp"
+                "/images/shared/theater.webp" -> "images/shared/theater.webp"
+                "/images/shared/editing.webp" -> "images/shared/editing.webp"
+                "/images/shared/trivia.webp" -> "images/shared/trivia.webp"
+                "/images/shared/codewords.webp" -> "images/shared/codewords.webp"
                 else -> ""
             }
             if(filename.isEmpty()) return newFixedLengthResponse(Response.Status.NOT_FOUND,"text/plain","Not found")
             val mime = when {
                 filename.endsWith(".js") -> "text/javascript; charset=utf-8"
                 filename.endsWith(".css") -> "text/css; charset=utf-8"
+                filename.endsWith(".webp") -> "image/webp"
                 else -> "text/html; charset=utf-8"
             }
             return try {

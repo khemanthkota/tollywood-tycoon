@@ -1,0 +1,357 @@
+
+:root{
+ --auction-stage-art:url("../../images/auction/stage.webp");
+ --auction-city-art:url("../../images/auction/city.webp");
+ --auction-award-art:url("../../images/auction/award.webp");
+}
+/* Film City auction concept: presentation uses the existing auction state,
+   timers, visibility rules and accessible buttons. Midnight/Golden keep their
+   selected palette; the default Cinematic theme uses the approved artwork. */
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) body{
+  background-color:#281640!important;
+  background-image:linear-gradient(180deg,#171f5b33,#36113bdd 62%,#29173d),var(--auction-city-art)!important;
+  background-size:cover,auto 34vh!important;
+  background-position:center,center top!important;
+  background-repeat:no-repeat!important;
+}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) header{
+  background:linear-gradient(180deg,#17204355,#211338ed),var(--auction-city-art) center/cover!important;
+  border-bottom:2px solid #f4b94a;
+  padding:14px 12px 10px;
+}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) header h1{
+  color:#ffdc80;text-shadow:0 2px 0 #722710,0 4px 8px #000;
+  font:900 clamp(23px,6vw,34px)/1.15 system-ui,sans-serif;
+}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) :is(#settingsPage,#namesPage,.auction-stage){
+  background:linear-gradient(155deg,#482377f5,#29133af7)!important;
+  border:2px solid #e8ae43!important;
+  box-shadow:0 6px 0 #9b4b2422,0 10px 26px #0007;
+}
+#settingsPage .auction-main-config{
+  border:1px solid #d9a450;border-radius:13px;padding:9px;gap:7px;
+  background:linear-gradient(160deg,#fff4d9,#f5d9a0);
+}
+#settingsPage .auction-main-config label{color:#412441;font-weight:750;margin:2px 0}
+#settingsPage .auction-main-config select{background:#fff8e8;color:#33233a;border-color:#bd945f;min-height:44px}
+#settingsPage .auction-mode-select{color:#412441}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) :is(#nextSetup,#startGame,#revealNext,#revealNextBottom,#closeAuction,#toMovies){
+  background:linear-gradient(#ffbd41,#ed750a 65%,#b94000)!important;color:#fff8e9!important;
+  text-shadow:0 1px #722b13;border:2px solid #ffdd80!important;box-shadow:0 3px 0 #7c300a;
+  min-height:48px;font-weight:800;
+}
+#auctionTimerPanel[hidden]{display:none!important}
+#auctionTimerPanel{padding:8px 10px!important}
+#auctionTimerPanel>.toolbar:first-child{justify-content:center;gap:12px;flex-wrap:wrap}
+#timerSeconds{order:-1;font-size:clamp(28px,7vw,40px)}
+#timerCall{font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) #auctionTimerPanel{
+  background:linear-gradient(135deg,#a92a26,#73201f)!important;
+  border:2px solid #ffc959!important;
+}
+#profileFeature .profile.featured{min-width:0;align-items:center;gap:11px;margin:7px 0;padding:8px;border:2px solid #e7b459}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) #profileFeature .profile.featured{
+  background:linear-gradient(90deg,#39147544,#291145ec),var(--auction-stage-art) center/cover;
+}
+#profileFeature .featured .portrait{width:clamp(95px,30vw,150px);height:clamp(120px,36vw,174px);border:2px solid #f6ca68}
+#profileFeature .profile-copy{min-width:0}
+#profileFeature .profile-copy>b{font-size:clamp(20px,5.3vw,30px);line-height:1.08;overflow-wrap:anywhere}
+#profileFeature .profile-copy>small{display:inline-block;background:#f6d17a;color:#38203d;padding:4px 8px;border-radius:12px;font-weight:750;margin:5px 0}
+#profileFeature .profile-copy p{font-size:12px;line-height:1.3}
+#auctionDetail>p{display:none} /* same live bid and category are displayed directly on the profile and bid panel */
+#auctionDetail .bid-history{margin:4px 0}
+#highestBidder{padding:0!important;overflow:hidden;border-radius:14px!important;border:2px solid #ffcf68!important}
+#highestBidder .bid-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#highestBidder .bid-summary-cell{padding:10px 8px;text-align:center;min-width:0;overflow-wrap:anywhere}
+#highestBidder .bid-summary-cell:first-child{background:linear-gradient(150deg,#672173,#3b164d)}
+#highestBidder .bid-summary-cell:last-child{background:linear-gradient(150deg,#0d6779,#123f50);border-left:1px solid #e2b861}
+#highestBidder small{display:block;color:#fff4df;font-size:12px;font-weight:700}
+#highestBidder strong{display:block;color:#fff0bb;font-size:clamp(19px,5.5vw,32px);font-weight:900;line-height:1.2;margin:3px 0}
+#highestBidder .bid-summary-person{font-size:12px;color:#fff;line-height:1.3}
+#quickBidders .bid-player{min-height:78px;border:2px solid #edbb64;box-shadow:0 3px 0 #120c21;overflow-wrap:anywhere}
+#quickBidders .bid-player:disabled{cursor:not-allowed;opacity:.6}
+#quickBidders .bid-player-name{color:#fff;font-weight:800}
+#quickBidders .bid-player small{display:block;background:#fff6dc;color:#30213f;padding:2px 6px;border-radius:12px;font-weight:700}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) #quickBidders .bid-player:nth-child(4n+1){background:linear-gradient(145deg,#8a36c4,#4d1e78)}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) #quickBidders .bid-player:nth-child(4n+2){background:linear-gradient(145deg,#118090,#184e65)}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) #quickBidders .bid-player:nth-child(4n+3){background:linear-gradient(145deg,#2469bd,#163a78)}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) #quickBidders .bid-player:nth-child(4n+4){background:linear-gradient(145deg,#bb3876,#7d2059)}
+#quickBidders .bid-player.leading-bidder{background:linear-gradient(145deg,#087c53,#16462f)!important;border:3px solid #ffe580!important;opacity:1!important}
+#quickBidders .bid-player.leading-bidder strong{color:#fff3ab}
+#auctionCelebration:not(.unsold-celebration) .celebration-stage{
+  width:min(94vw,580px);padding:22px 12px;border:3px solid #ffd76b;border-radius:22px;
+  background:linear-gradient(180deg,#5d200c20,#461e33dd),var(--auction-award-art) center top/auto 100%;
+  box-shadow:0 0 40px #f4af4999;
+}
+#auctionCelebration:not(.unsold-celebration) .celebration-result{
+  display:inline-block;padding:8px 20px;background:linear-gradient(#c34523,#7d171b);
+  border:3px solid #ffd365;border-radius:16px;box-shadow:0 3px 12px #0009;color:#ffde81;
+}
+#auctionCelebration .celebration-detail{background:#180e2ccc;border-radius:10px;padding:10px;margin-top:10px;overflow-wrap:anywhere}
+#auctionCelebration .celebration-hammer{width:clamp(105px,30vw,200px);height:clamp(105px,30vw,200px)}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) #winnerRevealGate{
+  background:linear-gradient(180deg,#38163322,#211336dd),var(--auction-award-art) center/cover;
+  border:2px solid #ffce6d;border-radius:16px;padding:20px;
+}
+@media(max-width:480px){main{padding:7px 9px 86px}.auction-stage{padding:8px!important}.auction-heading{gap:7px;margin-bottom:4px}.auction-heading svg{width:31px;height:31px}#profileFeature .profile-copy p{margin:4px 0}#quickBidders .bid-player{padding:6px;min-height:76px}}
+
+
+/* Full-size live auction composition: the portrait, bid and four bidder tiles form one screen. */
+#liveBack,.live-marquee-title,.live-trivia-link{display:none}
+body.live-auction{background:linear-gradient(180deg,#361443,#210f32 60%,#11091c);min-height:100vh}
+body.live-auction>header{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:6px;padding:7px 12px 8px!important;min-height:82px;border-bottom:2px solid #fbc358;background:linear-gradient(180deg,#16254322,#271437cc),var(--auction-city-art) center/cover!important}
+body.live-auction>header>h1,body.live-auction>header>p,body.live-auction>header>.trivia-link{display:none!important}
+body.live-auction #liveBack{display:block;min-height:43px;width:43px;padding:0;font-size:30px;color:#fff4cc;background:linear-gradient(#ed8e29,#a23a29);border:2px solid #ffe1a0;border-radius:13px;box-shadow:0 3px 5px #210c24}
+body.live-auction .live-marquee-title{display:block;justify-self:center;text-align:center;font:900 clamp(19px,5.6vw,30px)/.95 system-ui,sans-serif;letter-spacing:.045em;padding:7px 18px;color:#ffe79b;background:linear-gradient(#662d7c,#351341);border:3px solid #ffc757;border-radius:12px;box-shadow:0 0 0 2px #a85c20,0 5px 12px #090417;text-shadow:0 2px 0 #753124,0 3px 5px #130b20}
+body.live-auction .header-tools{position:static;margin:0!important;justify-self:end}
+body.live-auction .header-tools>details{margin:0}
+body.live-auction .header-tools>details>summary{font-size:0;padding:0;width:43px;min-height:43px;border:2px solid #ffe1a0;border-radius:13px;background:linear-gradient(#a94ab9,#532278);color:#ffe4a3}
+body.live-auction .header-tools>details>summary:before{content:'⚙';font-size:25px}
+body.live-auction .header-tools>details[open]>div{position:absolute;z-index:80;top:70px;right:8px;width:min(340px,94vw);margin:0;background:#231632;border:2px solid #e4b558;box-shadow:0 12px 32px #000a}
+body.live-auction .live-trivia-link{display:inline-block;color:#ffd57a;padding:9px}
+body.live-auction main{max-width:600px;padding:7px 9px 48px!important}
+body.live-auction #contextHint,body.live-auction #stepLabel{display:none!important}
+body.live-auction #saveStatus{font-size:10px;text-align:right;margin:0 2px 4px;line-height:1.1;min-height:0}
+body.live-auction #auctionPage>.auction-stage{padding:0!important;margin:0;border:0;background:none;box-shadow:none;border-radius:0}
+#auctionPage .auction-heading{display:none}
+#auctionPage .auction-summary-line{margin:0 0 5px;text-align:center}
+#auctionPage .auction-summary-line p{font-size:10px;line-height:1.2;color:#f9d69b;margin:0}
+#auctionPage[data-lot-state=live] .auction-summary-line,#auctionPage[data-lot-state=sold] .auction-summary-line{display:none}
+#auctionPage[data-lot-state=live] #surprisePanel,#auctionPage[data-lot-state=sold] #surprisePanel{margin:0;padding:0;border:0}
+#auctionPage[data-lot-state=live] #surprisePanel>*,#auctionPage[data-lot-state=sold] #surprisePanel>*{display:none}
+#auctionPage[data-lot-state=sold] #surprisePanel:has(#returnPassed:not([hidden]))>.page-nav{display:flex;margin:4px 0}
+#auctionPage[data-lot-state=sold] #surprisePanel:has(#returnPassed:not([hidden]))>.page-nav>#revealNext,#auctionPage[data-lot-state=sold] #surprisePanel:has(#returnPassed:not([hidden]))>.page-nav>#passLot{display:none}
+#surprisePanel .mystery-card{min-height:220px;border:3px solid #fac760;border-radius:18px;background:linear-gradient(180deg,#28113c20,#211132df),var(--auction-stage-art) center/cover;box-shadow:0 0 0 2px #743b67}
+#surprisePanel .mystery-symbol{font-size:68px;text-shadow:0 2px 12px #000}
+#auctionPage[data-lot-state=waiting] #surprisePanel .page-nav{margin:8px 0;display:grid;grid-template-columns:1fr}
+#auctionPage[data-lot-state=waiting][data-mode=surprise] #revealNext{display:block;width:100%}
+#auctionPage[data-lot-state=waiting] #surprisePanel .mystery-card h3{display:block;color:#fff3cb;text-shadow:0 2px 6px #000}
+#auctionPage[data-lot-state=waiting] #surprisePanel .mystery-card p{display:block;color:#fff3cb}
+#auctionPage[data-lot-state=waiting] #passLot,#auctionPage[data-lot-state=waiting] #auctionDock{display:none!important}
+#auctionPage #revealNext,#auctionPage #revealNextBottom{min-height:54px;background:linear-gradient(#ffad36,#f26b14 52%,#b62e10)!important;color:#fff6d7;border:2px solid #ffd782;box-shadow:0 3px 0 #782f27;font-size:19px;font-weight:900}
+#auctionPage #auctionTimerPanel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:3px 8px!important;margin:0 0 6px!important;border:2px solid #f6c25c!important;border-radius:16px;background:linear-gradient(#b42b30,#6f162d)!important;box-shadow:0 3px 7px #100918}
+#auctionPage #auctionTimerPanel>.toolbar:first-child{display:flex;justify-content:center;gap:8px;flex-wrap:nowrap}
+#auctionPage #timerSeconds{font-size:clamp(25px,6vw,36px);color:#fff3bb;text-shadow:0 2px #78211b;font-variant-numeric:tabular-nums}
+#auctionPage #timerCall{font-size:clamp(12px,3.5vw,18px);color:#fff4df;line-height:1}
+#auctionPage .timer-actions{display:flex;align-items:center;gap:4px}
+#auctionPage .timer-actions button{min-height:38px;padding:4px 8px;color:#fff4ce;border:1px solid #ffdb7e;background:#3d2045;border-radius:9px;font-size:12px}
+#auctionPage #timerPause{display:none!important}
+#auctionPage #lowBatteryBanner{grid-column:1/-1}
+#auctionPage[data-lot-state=sold] #auctionTimerPanel{display:none!important}
+#auctionPage #profileFeature .profile.featured{display:grid!important;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:9px;min-height:176px;padding:0 8px 0 0!important;margin:0 0 5px!important;overflow:hidden;border:2px solid #f8c769!important;border-radius:18px;background:radial-gradient(circle at 15% 40%,#7c469c70,transparent 55%),linear-gradient(90deg,#35164b12,#2a124de8),var(--auction-stage-art) center/cover!important;box-shadow:0 3px 9px #10071b}
+#auctionPage #profileFeature .featured .portrait{width:100%!important;height:clamp(166px,43vw,238px)!important;margin:0;border:none;border-radius:0;background:radial-gradient(ellipse at 45% 35%,#b97fba55,#341c55 74%);font-size:clamp(42px,14vw,80px);box-shadow:none}
+#auctionPage #profileFeature .featured .portrait img{object-fit:cover;object-position:center 21%}
+#auctionPage #profileFeature .profile-copy{padding:8px 2px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;color:white}
+#auctionPage #profileFeature .profile-copy>b{font-size:clamp(23px,6.3vw,36px);line-height:1.02;color:#fff4df;letter-spacing:-.02em;text-shadow:0 2px 5px #000;overflow-wrap:anywhere}
+#auctionPage #profileFeature .profile-copy>small{max-width:100%;margin:0;padding:3px 8px;font-size:12px;background:linear-gradient(#ffeab4,#dcaa58);color:#3c1b38;white-space:normal;border-radius:20px}
+#auctionPage #profileFeature .profile-copy>p{font-size:11px;line-height:1.2;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#ffe0b3}
+#auctionPage #profileFeature .profile-copy>a{font-size:10px;line-height:1.1;color:#f9d192}
+#auctionPage .lot-progress{display:block;color:#3c2135;background:#fff0cc;border:2px dotted #b16b3f;padding:3px 6px;font-size:11px;font-weight:900;letter-spacing:.04em;max-width:100%}
+#auctionPage #highestBidder{margin:0 0 6px!important;border:2px solid #ffc765!important;border-radius:15px!important}
+#auctionPage #highestBidder .bid-summary-cell{padding:7px 3px}
+#auctionPage #highestBidder .bid-summary-cell:first-child{background:linear-gradient(145deg,#751e83,#3a114f)}
+#auctionPage #highestBidder .bid-summary-cell:last-child{background:linear-gradient(145deg,#136d82,#0b3449)}
+#auctionPage #highestBidder small{font-size:11px;font-weight:800}
+#auctionPage #highestBidder strong{font-size:clamp(22px,6vw,37px);margin:3px 0;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+#auctionPage #highestBidder .bid-summary-person{display:inline-block;max-width:100%;padding:2px 6px;border-radius:9px;background:#ffcb65;color:#492334;font-weight:800;font-size:11px}
+#auctionPage #quickBidders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0!important}
+#auctionPage #quickBidders .bid-player{min-height:72px;padding:5px 8px!important;gap:2px;border:2px solid #f4c568!important;border-radius:14px;background:linear-gradient(135deg,#9d3ed4,#4a166f);box-shadow:0 2px 0 #9e6225,0 4px 6px #13091f}
+#auctionPage #quickBidders .bid-player-name{font-size:clamp(13px,3.9vw,18px);line-height:1.1;color:white}
+#auctionPage #quickBidders .bid-player-name:before{content:'● ';color:#f9d89a;font-size:.72em}
+#auctionPage #quickBidders .bid-player strong{font-size:clamp(19px,5.7vw,29px);line-height:1.05;color:#fff2c6;text-shadow:0 2px 3px #25152e}
+#auctionPage #quickBidders .bid-player small{font-size:10px;line-height:1.2;margin-top:2px;padding:3px 6px}
+#auctionPage #quickBidders .bid-player.leading-bidder strong{color:#ffe26f}
+#auctionPage #quickBidders .bid-player:not(.leading-bidder):disabled{opacity:.52}
+#auctionPage #quickBidders[data-many=true]{max-height:235px;overflow:auto;padding:2px 2px 5px}
+#auctionPage .auction-primary-actions{display:flex;gap:6px;margin:7px 0}
+#auctionPage .auction-primary-actions>button{flex:1;min-height:42px;padding:5px;font-size:13px}
+#auctionPage #closeAuction{background:linear-gradient(#f8a331,#c75220);color:#fff6d8;border:2px solid #ffc96b}
+#auctionPage[data-lot-state=live] #correctAuction{display:none}
+#auctionPage[data-lot-state=sold] #quickBidders,#auctionPage[data-lot-state=sold] #closeAuction{display:none!important}
+#auctionPage #auctionDock{position:static;width:100%;transform:none;padding:0;background:transparent;border:0;box-shadow:none;margin:5px 0}
+#auctionPage[data-lot-state=sold][data-mode=surprise] #auctionDock:not([hidden]){display:block}
+#auctionPage #auctionDock p,#auctionPage #passLotBottom{display:none!important}
+#auctionPage #auctionDock .page-nav{display:block;margin:0}
+#auctionPage #revealNextBottom{width:100%;margin:0}
+#auctionPage[data-lot-state=live] #auctionDock{display:none!important}
+#auctionPage .auction-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}
+#auctionPage .auction-actions button{min-height:44px;padding:4px;font-size:clamp(11px,3vw,14px);line-height:1.1;color:#fff0d0;border:2px solid #dca453;border-radius:11px;background:linear-gradient(#73327b,#391747);font-weight:800}
+#auctionPage[data-lot-state=waiting] .auction-actions{display:none}
+#auctionPage #auctionDetail .bid-history:not([open]){display:none}
+#auctionPage #auctionDetail .bid-history[open]{display:block;margin:5px 0}
+#auctionPage #auctionToolbox{border:1px solid #b98a58;border-radius:11px;background:#2a173d;margin:7px 0;padding:0 9px}
+#auctionPage #auctionToolbox>summary{font-size:13px;color:#f7d689;padding:10px 0}
+#auctionPage #auctionToolbox .purchase-inspector{margin:7px 0}
+#auctionPage .auction-finish{margin:8px 0}
+#auctionPage .auction-finish button{width:100%;font-size:13px;min-height:40px}
+#auctionPage .auction-finish p{display:none}
+#auctionPage #manualSelectionPanel{margin:0 0 5px}
+#auctionPage[data-lot-state=sold] #profileFeature .profile.featured{background:linear-gradient(90deg,#3b183122,#41172de8),var(--auction-award-art) center/cover!important;border-color:#ffda78!important}
+@media(max-width:370px){#auctionPage #profileFeature .profile.featured{min-height:154px}#auctionPage #profileFeature .featured .portrait{height:154px!important}#auctionPage #quickBidders .bid-player{min-height:66px}}
+/* Midnight and Golden still change the stage surface, without reducing contrast. */
+:root[data-cinema-theme=MIDNIGHT] body.live-auction{background:#111d38}
+:root[data-cinema-theme=GOLDEN] body.live-auction{background:#512a21}
+:root[data-cinema-theme=MIDNIGHT] #auctionPage #profileFeature .profile.featured{background:linear-gradient(90deg,#0e22402a,#0e2240f0),var(--auction-stage-art) center/cover!important}
+:root[data-cinema-theme=GOLDEN] #auctionPage #profileFeature .profile.featured{background:linear-gradient(90deg,#63371918,#4a2416f0),var(--auction-stage-art) center/cover!important}
+#auctionCelebration #celebrationPhoto{display:block;width:clamp(110px,36vw,220px);height:clamp(125px,23vh,220px);object-fit:cover;object-position:center 20%;margin:0 auto 6px;border:3px solid #ffd16a;border-radius:16px;box-shadow:0 0 25px #f7ce72aa}
+#auctionCelebration .celebration-stage:has(#celebrationPhoto:not([hidden])) .celebration-hammer{width:clamp(68px,22vw,125px);height:clamp(68px,22vw,125px);margin:-32px 0 -8px auto}
+#auctionPage #quickBidders.battle-view .bid-player{min-height:100px}
+#auctionPage #quickBidders.battle-view .bid-player strong{font-size:clamp(24px,7vw,36px)}
+#auctionPage #auctionHint:empty{display:none}
+
+/* Film City R6: compact live controls, honest missing-photo card, persistent winner stage. */
+body.live-auction .live-marquee-title{background:radial-gradient(circle at 50% 0,#a74536,#47162f 70%);text-shadow:0 2px #7c3218,0 3px 5px #16051b;outline:2px dotted #fff09a;outline-offset:-6px}
+#auctionPage #profileFeature .profile-copy>b{font-size:clamp(17px,5.3vw,29px);line-height:1.13;overflow-wrap:normal;word-break:normal;max-width:100%}
+#auctionPage #profileFeature .profile-copy>b.long-name{font-size:clamp(15px,4.5vw,25px);overflow-wrap:anywhere}
+#auctionPage #profileFeature .featured .portrait>span{position:relative;z-index:0;display:flex;align-items:center;flex-direction:column;justify-content:center;width:100%;height:100%;font:900 clamp(28px,9vw,56px)/1 system-ui;color:#ffe6b4;text-shadow:0 2px 4px #000;isolation:isolate}
+#auctionPage #profileFeature .featured .portrait>span:before{content:'';width:64%;height:66%;position:absolute;top:10%;z-index:-1;background:radial-gradient(ellipse at 50% 27%,#bda1ce 0 19%,transparent 20%),radial-gradient(ellipse at 50% 90%,#bda1ce 0 46%,transparent 47%);opacity:.4}
+#auctionPage #profileFeature .featured .portrait>span:after{content:'PHOTO UNAVAILABLE';margin-top:8px;font:700 9px/1.2 system-ui;letter-spacing:.08em;text-align:center}
+#auctionPage #profileFeature .featured .portrait img{z-index:1}
+#auctionPage #profileFeature .profile-copy .profile-links{display:flex;gap:4px;flex-wrap:wrap;line-height:1.15;font-size:10px}
+#auctionPage #profileFeature .profile-copy .profile-links a{color:#ffe4ae}
+#auctionPage #quickBidders button:nth-child(4n+3):not(.leading-bidder){background:linear-gradient(145deg,#166bb5,#102f69)}
+#auctionPage #quickBidders button:nth-child(4n+4):not(.leading-bidder){background:linear-gradient(145deg,#be3678,#5d164e)}
+#auctionPage[data-lot-state=sold] #profileFeature .profile.featured{display:flex!important;flex-direction:column;gap:0;padding:0!important;background:var(--auction-award-art) center/cover!important}
+#auctionPage[data-lot-state=sold] #profileFeature .featured .portrait{height:clamp(164px,42vw,236px)!important;max-width:none;background:radial-gradient(ellipse,#df7c3a50,#2b103240)}
+#auctionPage[data-lot-state=sold] #profileFeature .featured .portrait img{object-fit:contain;object-position:center 20%}
+#auctionPage[data-lot-state=sold] #profileFeature .featured .portrait:after{content:'🏆 SOLD!';position:absolute;z-index:2;bottom:6px;left:50%;transform:translateX(-50%) rotate(-3deg);width:max-content;padding:5px 19px;border:3px solid #ffd46b;border-radius:13px;background:linear-gradient(#a63a1c,#70212d);box-shadow:0 2px 0 #9d5623,0 4px 18px #000a;font:900 clamp(24px,7vw,38px)/1.1 system-ui;color:#fff1a3;text-shadow:0 2px #6f2b14}
+#auctionPage[data-lot-state=sold] #profileFeature .profile-copy{background:#fff0cb;color:#45253c;padding:7px 12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px}
+#auctionPage[data-lot-state=sold] #profileFeature .profile-copy>b{color:#48213c;text-shadow:none;grid-column:1/-1}
+#auctionPage[data-lot-state=sold] #profileFeature .profile-copy{align-self:stretch;width:100%;min-width:0;border-top:2px solid #f8cf75}
+#auctionPage[data-lot-state=sold] #profileFeature .profile-copy>small{background:#ffe3aa;border:1px solid #d4a05d}
+#auctionPage[data-lot-state=sold] #profileFeature .profile-copy .profile-links{min-width:0}
+#auctionPage[data-lot-state=sold] #profileFeature .lot-progress{justify-self:end;white-space:nowrap}
+#auctionPage[data-lot-state=sold] #profileFeature .profile-copy>small{grid-column:1/-1;justify-self:start}
+#auctionPage[data-lot-state=sold] #profileFeature .profile-copy>p{display:none}
+#auctionPage[data-lot-state=sold] #profileFeature .profile-links a{color:#673429}
+#auctionPage[data-lot-state=sold] #highestBidder{background:#fff0cb!important}
+#auctionPage[data-lot-state=sold] #highestBidder .bid-summary-cell{background:#fff0cb;color:#45243b}
+#auctionPage[data-lot-state=sold] #highestBidder .bid-summary-cell strong{color:#542476;text-shadow:none}
+#auctionPage[data-lot-state=sold] #highestBidder .bid-summary-cell:last-child strong{color:#176583}
+#auctionPage[data-lot-state=sold] #highestBidder .bid-summary-cell small{color:#4f2a3e}
+@media(max-width:420px) and (max-height:740px){
+ body.live-auction>header{min-height:56px;padding:4px 9px!important}
+ body.live-auction .live-marquee-title{font-size:19px;padding:5px 15px}
+ body.live-auction main{padding:4px 6px 28px!important}
+ body.live-auction #saveStatus{margin:0;line-height:1}
+ #auctionPage #auctionTimerPanel{margin-bottom:4px!important;padding:2px 5px!important}
+ #auctionPage #timerSeconds{font-size:23px}
+ #auctionPage[data-lot-state=live] #profileFeature .profile.featured{min-height:120px;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:6px;margin-bottom:4px!important;padding-right:5px!important}
+ #auctionPage[data-lot-state=live] #profileFeature .featured .portrait{height:126px!important}
+ #auctionPage[data-lot-state=live] #profileFeature .profile-copy{padding:5px 0;gap:3px}
+ #auctionPage[data-lot-state=live] #profileFeature .profile-copy>p{display:none}
+ #auctionPage #profileFeature .profile-copy>small{font-size:10px;padding:2px 6px}
+ #auctionPage .lot-progress{font-size:10px;padding:2px 4px}
+ #auctionPage #highestBidder{margin-bottom:4px!important}
+ #auctionPage #highestBidder .bid-summary-cell{padding:4px 2px}
+ #auctionPage #highestBidder strong{font-size:22px;margin:1px 0}
+ #auctionPage #quickBidders{gap:4px}
+ #auctionPage #quickBidders .bid-player{min-height:59px;padding:4px 6px!important}
+ #auctionPage #quickBidders .bid-player strong{font-size:19px}
+ #auctionPage #quickBidders .bid-player small{font-size:10px;padding:2px 5px;margin:0}
+ #auctionPage #quickBidders[data-many=true]{max-height:174px}
+ #auctionPage .auction-primary-actions{margin:5px 0}
+ #auctionPage .auction-primary-actions>button{min-height:42px}
+ #auctionPage .auction-actions{gap:4px;margin:4px 0}
+ #auctionPage .auction-actions button{min-height:44px}
+ #auctionPage[data-lot-state=sold] #profileFeature .featured .portrait{height:155px!important}
+ #auctionPage #auctionToolbox{margin:5px 0}
+ #auctionPage #auctionToolbox>summary{padding:7px 0}
+}
+
+
+/* A single, prominent start control sits on the current celebrity's card. */
+#auctionPage .auction-profile-wrap{position:relative;display:flow-root}
+#auctionPage #timerStartNoBid[hidden]{display:none!important}
+#auctionPage #timerStartNoBid{position:absolute;z-index:6;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;width:min(82%,330px);min-height:52px;padding:7px 12px!important;border:3px solid #fff1a0!important;border-radius:16px!important;background:linear-gradient(180deg,#ffcf56 0%,#ff981b 49%,#e1540c 52%,#aa320e 100%)!important;color:#fffef0!important;font:900 clamp(19px,5.5vw,26px)/1.08 system-ui!important;text-transform:uppercase;letter-spacing:.025em;text-shadow:0 2px 0 #a54113,0 3px 4px #7d200d;box-shadow:0 0 0 3px #b66722,0 0 17px 3px #ffd46dbb,0 5px 10px #210b20c9;outline:1px dotted #fff6ad;outline-offset:-7px;cursor:pointer;animation:auctionStartGlow 1.8s ease-in-out infinite}
+#auctionPage #timerStartNoBid span{font-size:.86em;color:#fff5b4}
+#auctionPage #timerStartNoBid:active{transform:translateX(-50%) scale(.98)}
+#auctionPage #timerStartNoBid:focus-visible{outline:3px solid white!important;outline-offset:4px}
+#auctionPage .auction-profile-wrap:has(#timerStartNoBid:not([hidden])) #profileFeature .profile-copy{align-self:start;padding-top:8px;padding-bottom:57px;gap:4px}
+#auctionPage .auction-profile-wrap:has(#timerStartNoBid:not([hidden])) #profileFeature :is(.profile-copy>p,.profile-links){display:none}
+@keyframes auctionStartGlow{0%,100%{box-shadow:0 0 0 3px #b66722,0 0 11px 2px #ffc65c99,0 5px 10px #210b20c9}50%{box-shadow:0 0 0 3px #df9438,0 0 23px 5px #ffdf85dd,0 5px 10px #210b20c9}}
+@media(max-width:420px) and (max-height:740px){#auctionPage #timerStartNoBid{min-height:46px;bottom:9px;font-size:clamp(17px,5.3vw,22px)!important}#auctionPage .auction-profile-wrap:has(#timerStartNoBid:not([hidden])) #profileFeature .profile-copy{padding-top:5px;padding-bottom:50px}}
+@media(prefers-reduced-motion:reduce){#auctionPage #timerStartNoBid{animation:none}}
+
+/* Film City studio and awards: same marquee, compact controls, warm studio panels. */
+body[data-game-step=movies] main,body[data-game-step=results] main{padding-bottom:22px!important}
+#moviesPage>.card,#moviesPage #players>.card,#resultsPage>.card{margin:0 0 8px!important;padding:0!important;border:0!important;border-radius:15px;background:transparent!important;box-shadow:none!important}
+#moviesPage .studio-navigation .page-nav{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;margin:0 0 6px!important;gap:7px}
+#moviesPage .studio-navigation .player-switch{min-width:0;margin:0;color:#ffe3a8;font-size:11px;font-weight:800}
+#moviesPage #studioPlayer{margin:3px 0 0!important;min-height:44px;padding:7px 8px!important;background:linear-gradient(#713681,#3d194f)!important;color:#fff3cc!important;border:2px solid #f4c86d!important;font-size:13px;font-weight:800}
+#moviesPage #previewResults{min-height:44px;padding:6px 10px!important;font-size:13px}
+#moviesPage .studio-card{color:#ffeccd}
+#moviesPage .studio-budget{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:9px 11px;background:linear-gradient(140deg,#702b91,#351644);border:2px solid #f4c86d;border-radius:14px;box-shadow:0 2px #9b5d2d}
+#moviesPage .studio-budget small{display:block;color:#ffe6a8;font-size:10px;font-weight:800}
+#moviesPage .studio-budget h2{font:900 clamp(17px,5vw,26px)/1.05 system-ui;margin:3px 0!important;color:#fff2cc;overflow-wrap:anywhere}
+#moviesPage .studio-balance{text-align:center;border:1px solid #f3d36d;border-radius:10px;padding:5px 9px;background:linear-gradient(#177341,#06552d)}
+#moviesPage .studio-balance b{font-size:clamp(19px,5vw,26px);color:#fff4b1!important}
+#moviesPage .studio-balance b.bad{color:#ffd6c8!important}
+#moviesPage .studio-costs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:7px 0}
+#moviesPage .studio-costs>div{padding:6px 8px;text-align:center;background:linear-gradient(#8c368d,#43174e);border:1px solid #f5c56c;border-radius:10px}
+#moviesPage .studio-costs>div:last-child{background:linear-gradient(#197387,#0a3b50)}
+#moviesPage .studio-costs small{display:block;color:#ffe3a8;font-size:11px}
+#moviesPage .studio-costs strong{color:#fff3c9;font-size:18px}
+#moviesPage :is(.purchases,.studio-name){background:#38204c!important;border:1px solid #b98953!important;border-radius:10px;padding:5px 8px!important;margin:5px 0!important;color:#ffdda2;font-size:12px}
+#moviesPage .studio-name summary,#moviesPage .purchases summary{cursor:pointer;color:#ffe1ac;padding:3px 0}
+#moviesPage .movie{margin:8px 0!important;padding:10px!important;background:linear-gradient(#fff4d9,#f7e0b6)!important;color:#49233b;border:2px solid #f4c56c!important;border-radius:13px;box-shadow:0 2px #a9713d}
+#moviesPage .movie .toolbar{gap:5px}
+#moviesPage .movie h3{font-size:19px;margin:0!important;color:#52213e;overflow-wrap:anywhere}
+#moviesPage .movie label:not(.pick){font-size:12px;font-weight:800;color:#5d303b;margin:6px 0}
+#moviesPage .movie :is(input:not([type=checkbox]),select){min-height:42px;margin:3px 0 0!important;padding:7px 8px!important;background:#fffaf0!important;color:#442336!important;border:1px solid #bc9268!important;font:650 13px system-ui!important}
+#moviesPage .movie .studio-role{display:flex;justify-content:space-between;align-items:center;gap:5px;margin:7px 0 2px;color:#5c2e43;font-size:13px}
+#moviesPage .studio-role small{font-size:10px;color:#84573b;font-weight:600}
+#moviesPage .cast-list{max-height:160px;overflow:auto;display:grid;gap:3px;margin:3px 0}
+#moviesPage .cast-list .pick{min-height:40px;display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:6px;margin:0!important;padding:6px 7px!important;background:#fffaf0!important;color:#4b2840!important;border:1px solid #d0a678!important;border-radius:8px;font-size:13px;font-weight:650}
+#moviesPage .cast-list .pick:has(input:checked){background:#e9f6dd!important;border-color:#519b57!important}
+#moviesPage .cast-list .pick input{accent-color:#176a39;width:17px;height:17px;margin:0!important}
+#moviesPage .cast-list .pick b{color:#65317b;white-space:nowrap}
+#moviesPage .movie .hint{color:#694a48!important;font-size:11px;line-height:1.25;margin:4px 0!important}
+#moviesPage .movie .warning{color:#842d26!important;font-size:12px}
+#moviesPage .studio-movie-results{padding:7px!important;margin:7px 0!important;background:linear-gradient(#60336a,#30163e)!important;border:1px solid #d0a55f;border-radius:10px;color:#fff1cc}
+#moviesPage .studio-result-title{display:flex;justify-content:space-between;gap:5px;font-weight:850;font-size:13px;margin-bottom:5px}
+#moviesPage .studio-result-title small{color:#ffdba0;font-size:10px}
+#moviesPage .studio-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#moviesPage .studio-metrics>div{padding:6px 3px;border-radius:8px;text-align:center;background:#fff0ca;color:#532d41;min-width:0}
+#moviesPage .studio-metrics small{display:block;font-size:10px;line-height:1.1}
+#moviesPage .studio-metrics strong{display:block;font-size:clamp(13px,3.8vw,19px);line-height:1.2}
+#moviesPage .studio-metrics .studio-profit{background:linear-gradient(#24854a,#12552c);color:#fff3b5!important}
+#moviesPage .studio-metrics .studio-profit.bad{background:#a33732;color:#ffe0d5!important}
+#moviesPage .movie button.secondary{background:#6c397b!important;color:#fff2cc!important;border:1px solid #b98345!important;font-size:12px;min-height:40px}
+#moviesPage :is(#previewResults,#prevPlayer,#nextPlayer,[data-add]),#resultsPage :is(#backMovies,#reset){border:2px solid #f4c56c!important;border-radius:11px;background:linear-gradient(#7c3486,#43184f)!important;color:#fff1c7!important;font-weight:800}
+#moviesPage #nextPlayer,#moviesPage [data-add]{background:linear-gradient(#27874a,#105a32)!important}
+#moviesPage>#players+ .page-nav{margin:8px 0!important;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:6px}
+#moviesPage>#players+ .page-nav button{font-size:13px;min-height:44px;padding:7px}
+#resultsPage #winnerRevealGate{min-height:clamp(235px,72vw,365px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:16px 10px!important;margin:0!important;border:2px solid #ffce67!important;border-radius:16px;background:linear-gradient(0deg,#2c123cf2 0%,#39132a00 86%),var(--auction-award-art) center/cover!important;box-shadow:0 3px #a36633;text-align:center}
+#resultsPage #winnerRevealGate h3{font-size:clamp(23px,7vw,34px);color:#fff0aa;text-shadow:0 2px 5px #210e19;margin:0!important}
+#resultsPage #winnerRevealGate p{font-size:12px;color:#ffedce;margin:5px 0!important}
+#resultsPage #startWinnerReveal{width:100%;max-width:330px;min-height:52px;padding:7px 10px;margin:9px 0 0!important;border:3px solid #ffe497!important;border-radius:13px;background:linear-gradient(#ffb738,#f26a12 53%,#b7350e)!important;color:#fff5c6!important;box-shadow:0 2px #9a5329,0 0 16px #ffcf6277;font-size:clamp(17px,5.4vw,22px);font-weight:900;text-shadow:0 2px #9e3915}
+#resultsPage #winnerCountdown{display:grid;place-items:center;min-height:250px;border:2px solid #ffd681;border-radius:15px;background:linear-gradient(#40224455,#27102fbb),var(--auction-award-art) center/cover!important;text-shadow:0 0 18px #ffd574,0 3px #6a2b21}
+#resultsPage #board .winner-card{margin:0 0 8px!important;min-height:clamp(238px,69vw,345px);display:flex;align-items:flex-end;justify-content:center;padding:8px!important;overflow:hidden;border:2px solid #ffd576!important;border-radius:15px;background:linear-gradient(0deg,#32133bf5 0%,#32133b9a 35%,#36132b00 90%),var(--auction-award-art) center/cover!important;box-shadow:0 3px #9f5e2f;text-align:center}
+#resultsPage .winner-card:before{display:none}
+#resultsPage .winner-hero-content{width:100%;min-width:0}
+#resultsPage .winner-card h2{margin:0!important;font-size:13px;color:#ffe49b;text-transform:uppercase;letter-spacing:.08em;text-shadow:0 2px #351335}
+#resultsPage .winner-card .banner{margin:3px 0 5px!important;padding:6px 8px;border-radius:11px;border:2px solid #ffd36a;background:linear-gradient(#8b2ba6,#45135e)!important;color:#fff4af;font-size:clamp(22px,6.7vw,34px);font-weight:950;text-shadow:0 2px #532148;overflow-wrap:anywhere;line-height:1.05}
+#resultsPage .winner-prize{max-width:80%;margin:auto;padding:4px 10px;border:2px solid #f9d372;border-radius:12px;background:linear-gradient(#297c40,#0e502e);box-shadow:0 2px #935522;color:#fff6b0}
+#resultsPage .winner-prize.negative-profit{background:linear-gradient(#a44742,#72251e)}
+#resultsPage .winner-prize small{display:block;font-size:11px;font-weight:900}
+#resultsPage .winner-prize strong{display:block;font-size:clamp(27px,8vw,42px);line-height:1.08}
+#resultsPage .winner-worth{font-size:12px;margin:4px 0!important;color:#ffedc3}
+#resultsPage .provisional-winner{background:linear-gradient(0deg,#32133bf5,#32133ba0),var(--auction-award-art) center/cover!important}
+#resultsPage .results-heading{display:flex;justify-content:space-between;align-items:start;gap:5px;margin:10px 0 5px}
+#resultsPage .results-heading h3{margin:0!important;font-size:16px;color:#ffe7ad}
+#resultsPage .results-heading details{max-width:65%;color:#ffe4b3;font-size:11px;text-align:right}
+#resultsPage .results-heading details p{color:#ffe5bf;font-size:11px}
+#resultsPage .results-table{display:block;width:100%!important;border-spacing:0}
+#resultsPage .results-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#resultsPage .results-table tbody{display:grid;gap:6px}
+#resultsPage .results-table tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px;background:linear-gradient(#fff2d1,#ecd3aa)!important;border:2px solid #f5c86e;border-radius:12px;color:#47243a}
+#resultsPage .results-table td{border:0!important;padding:4px 3px!important;text-align:center!important;font-size:clamp(12px,3.7vw,17px);font-weight:800;min-width:0}
+#resultsPage .results-table td:first-child{grid-column:1/-1;text-align:left!important;background:#65277c;color:#fff1c1;border-radius:7px;padding:6px!important}
+#resultsPage .results-table .status-note{font-weight:500;font-size:10px;margin:2px 0;color:#fff0db}
+#resultsPage .results-table td[data-label]:before{display:block;content:attr(data-label);font-size:10px;color:#76513d;font-weight:750}
+#resultsPage .results-table td.good{color:#17683a!important}
+#resultsPage .results-table td.bad{color:#a42d2c!important}
+#resultsPage .trophy-navigation{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0!important}
+#resultsPage #reset{color:#ffdacf!important;background:linear-gradient(#853b43,#5b202c)!important}
+@media(prefers-reduced-motion:reduce){#resultsPage .winner-revealed .winner-card,#resultsPage #winnerCountdown{animation:none!important}}

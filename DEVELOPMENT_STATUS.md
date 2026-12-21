@@ -1,3 +1,10 @@
+## Project structure phase 3 — Auction and shared party/TV page modules (unmerged QA)
+- Earlier categorized-artwork Android build, inventory verification and unit tests succeeded.
+- Extracted Auction onboarding, single-device game, LAN controller, tutorial, party lobby and TV display scripts/styles into distinct folders, preserving HTML entry URLs, order, legacy-compatible TV script initialization and rules. Privacy page CSS also separated.
+- Moved eight unique original WebP images from embedded CSS into reusable images/auction and images/shared files, deduplicating repeated base64 without creating art. Relative paths verified; LAN server explicitly allows needed assets and serves WebP MIME.
+- Updated browser regression and TV geometry smoke fixtures to read extracted files. All new JavaScript syntax checks and 47/47 local Node tests passed. Local full-browser geometry smoke could not start because Chromium binary was missing; enabled existing real-browser QA workflow on this development branch and added TV geometry stage.
+- Android build/unit tests, real browser and physical device results pending. Native Cinema Empire and shared transport modularization still pending; no changes to game economics, save schemas or encryption.
+
 ## Categorized artwork and seasonal content folders (unmerged QA)
 - Prior content pack Android build and unit tests passed. Reorganized 80 existing visual/model assets without regenerating media: 24 actor, 24 actress and 13 director portraits including age variants; two campus/building visuals, four production-stage artworks, four posters, six default-theme visuals, and three studio GLB models.
 - Android Gradle merges category resource roots preserving original resource names and file qualifiers; existing GLB loader and generator now use assets/models/studio/. All moved media use their original Git blob IDs (no recompression or duplication).

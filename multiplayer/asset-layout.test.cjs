@@ -31,3 +31,32 @@ test('Codewords and Trivia keep page logic and stylesheet files in separate game
     assert.ok(html.includes('styles/'+game+'/'));
   }
 });
+
+test('Auction, party and TV keep page scripts and styles external', () => {
+  for (const name of ['index.html','game.html','multiplayer.html','how-to-play.html','party-modes.html','tv.html','privacy.html']) {
+    const html = readFileSync(join(root,name),'utf8');
+    assert.doesNotMatch(html,/<script(?: id="[^"]+")?>/,name + ': inline script');
+    assert.doesNotMatch(html,/<style(?:\s|>)/,name + ': inline stylesheet');
+  }
+});
+test('Former embedded WebP artwork resolves from separate image folders', () => {
+  const {dirname,relative,resolve} = require('node:path');
+  const files = ['styles/cinema-ui.css','styles/auction/onboarding-art.css','styles/auction/standalone-art.css','styles/auction/lan-art.css'];
+  const lanStyles = new Set(['styles/cinema-ui.css','styles/auction/lan-art.css']);
+  for (const name of files) {
+    const css = readFileSync(join(root,name),'utf8');
+    assert.doesNotMatch(css,/data:image\/webp;base64,/);
+    const matches = [...css.matchAll(/url\("(\.\.[^"]+\.webp)"\)/g)];
+    assert.ok(matches.length > 0, name);
+    for (const match of matches) {
+      const image = resolve(root,dirname(name),match[1]);
+      const path = relative(root,image).replaceAll('\\','/');
+      assert.match(path,/^images\//);
+      const bytes = readFileSync(image);
+      assert.equal(bytes.subarray(0,4).toString(),'RIFF');
+      assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+      if (lanStyles.has(name)) assert.ok(server.includes('"/'+path+'" -> "'+path+'"'),'LAN route missing '+path);
+    }
+  }
+  assert.ok(server.includes('filename.endsWith(".webp") -> "image/webp"'));
+});

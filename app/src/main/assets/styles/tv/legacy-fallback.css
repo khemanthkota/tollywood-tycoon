@@ -1,0 +1,40 @@
+
+/* Remote-control focus for browsers that do not understand :is() or :focus-visible. */
+#display button:focus,#display select:focus,#display input:focus,#display summary:focus,#setup button:focus,#setup select:focus,#setup input:focus{outline:4px solid #fff3b0;outline-offset:4px}
+/* inset is newer than the positioning it abbreviates. */
+.cinema-reveal{top:0;right:0;bottom:0;left:0}
+.bidhero:before{top:-50%;right:-50%;bottom:-50%;left:-50%}
+/* Browsers without clamp() drop those declarations entirely, leaving tiny text and no board size. */
+@supports not (font-size:clamp(1px,2px,3px)){
+ body{font-size:24px;font-family:system-ui,sans-serif}
+ main{width:96%;max-width:1600px}
+ h1{font-size:48px}
+ #stage{font-size:30px}
+ #display>.header{font-size:24px}
+ #category{font-size:26px}
+ #portrait{height:28vh;font-size:110px}
+ #celebrity{font-size:68px}
+ #bid{font-size:54px}
+ #clock{font-size:28px}
+ #players .player{font-size:21px}
+ .bidhero{padding:3vh 50px;grid-column-gap:44px}
+ .winnerFlash{font-size:44px}
+ .cinema-reveal .cinema-title{font-size:76px}
+ #codeClue{font-size:28px}
+ #board{height:59vh;grid-gap:8px;padding:10px;grid-template-rows:repeat(5,minmax(0,1fr))}
+ #board .tile{font-size:22px}
+ #board .picture{font-size:32px}
+ #board .caption{font-size:18px}
+ #triviaView{padding:20px 24px}
+ #triviaQuestion{font-size:46px;padding:14px 24px}
+ #triviaClock{font-size:38px}
+ #triviaOptions .triviaVisual{font-size:56px}
+ #triviaOptions .triviaoption{font-size:32px}
+ #triviaScores span{font-size:22px}
+}
+/* Flex gap arrived after clamp(), so these rows need margins wherever aspect-ratio (newer than both) is missing. */
+@supports not (aspect-ratio:1){
+ #players .player,#triviaScores span{margin:6px}
+ #tvAuctionControls>*{margin:6px}
+ #display>.header>*{margin:0 6px}
+}

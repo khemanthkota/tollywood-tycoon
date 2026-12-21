@@ -1,7 +1,7 @@
 name: Cinema Auction browser QA
 on:
   push:
-    branches: ['release/closed-testing-1.2.2']
+    branches: ['release/closed-testing-1.2.2', 'fix/universal-hotspot-party']
     paths:
       - 'app/src/main/assets/**'
       - 'scripts/auction-browser-smoke.cjs'
@@ -24,6 +24,11 @@ jobs:
           "$RUNNER_TEMP/auction-qa/node_modules/.bin/playwright" install --with-deps chromium
       - name: Run mobile auction smoke and layout tests
         run: NODE_PATH="$RUNNER_TEMP/auction-qa/node_modules" node scripts/auction-browser-smoke.cjs
+      - name: Check TV lobby geometry with the same Chromium
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/auction-qa/node_modules"
+          export CHROME_BIN="$(node -p 'require("playwright").chromium.executablePath()')"
+          node multiplayer/tv-lobby-layout.cjs
       - name: Retain screenshots for visual comparison
         if: always()
         uses: actions/upload-artifact@v4
