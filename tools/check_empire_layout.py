@@ -39,14 +39,15 @@ MODULES = {
         "EmpireAssets",
         "EmpireAssetCompetition",
         "EmpireTechnologyRoadmap",
-        "AssetRentalDesk"
+        "AssetRentalDesk",
+        "EmpireProductionCapabilities"
     ],
     "empire-distribution": ["Circuit", "Markets", "PriceIndex", "ScreenAllocation",
                             "RightsContracts", "CommercialOutcomeRules", "OttBonusContract", "StreamingSchedule"],
     "empire-talent": ["Genre", "CelebrityRoster", "CelebritySkillRatings", "DirectorCreativeControl",
                       "TalentContractLedger", "TalentRelationships", "StudioNotifications",
                       "GenerationalRoster", "TalentCareerAge", "TalentScouting"],
-    "empire-crafts": ["EmpireProductionCrafts", "EmpireManagers", "CraftStaffRules", "StudioCraftStaffPersistence"],
+    "empire-crafts": ["EmpireProductionCrafts", "EmpireManagers", "CraftStaffRules", "StudioCraftStaffPersistence", "StudioCraftAssets", "CraftQuotePersistence"],
     "empire-story": ["StoryCatalog", "StoryCatalogData", "StoryMarketRules", "StoryAssessment",
                      "StoryLibraryPersistence", "EventCatalogRules", "EmpireEventPersistence",
                      "EmpirePreproductionEvents", "EmpireShootingEvents", "EmpirePostproductionEvents",

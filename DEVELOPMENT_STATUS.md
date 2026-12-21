@@ -1,3 +1,8 @@
+## Phase 21 — Independent production capabilities and equipment ownership (unmerged QA)
+- Phase 19 12162b6 and Phase 20 f05fd04 both passed all three workflows (hotspot, protected release and Cinema Empire device tests).
+- Moved existing hybrid film/capability assessment into empire-assets without changing any calculations or asset IDs. Moved the 29-craft equipment/facility pricing, ownership, investment basis, rental state, resale, maintenance and JSON codec plus accepted quote persistence into empire-crafts with no new engine dependencies.
+- Kept Save cash movement, rival transactions, operating reserves, and sandbox orchestration in the app; existing save keys and prices unchanged. Added independent capability, equipment, rental and save-codec regression tests; retained app integration tests. This checkpoint requires new CI validation. No release or merge.
+
 ## Phase 20 — Generational casting and scouting engine (unmerged QA)
 - Moved deterministic recruitment, career-age and retirement rules, optional newcomer market overlay and scouting cooldown/eligibility into the existing talent JVM module. The talent module explicitly depends on the production module's existing UTC calendar helpers; no app dependency.
 - Kept Save history, form calculations, profile presentation and career integration in the app. Maintained enum IDs, roster seeds, date calculations, existing casting/scouting rules and saved data.

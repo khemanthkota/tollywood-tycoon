@@ -2,7 +2,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import org.json.JSONObject
 
-internal object CraftQuotePersistence {
+object CraftQuotePersistence {
     fun encode(fees: Map<FilmCraft, Int>): JSONObject = JSONObject().apply {
         fees.forEach { (role, fee) -> put(role.name, fee) }
     }
