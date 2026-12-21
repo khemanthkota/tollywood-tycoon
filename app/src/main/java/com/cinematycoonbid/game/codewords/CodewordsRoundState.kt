@@ -1,0 +1,44 @@
+package com.cinematycoonbid.game
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One transport-independent Codewords board. Caller authorizes and serializes actions. */
+internal class CodewordsRoundState {
+    private var cards=JSONArray()
+    var autoAssign=true
+    var turn="red"; private set
+    var winner=""; private set
+    private var note=""
+    private var clue=""
+    private var clueCount=0
+    private var clueTeam=""
+    var revealSeq=0; private set
+    private var revealKind=""
+    private var revealIndex=-1
+
+    fun reset() {
+        cards=JSONArray(); autoAssign=true; turn="red"; winner=""; note=""
+        clearClue(); revealSeq=0; revealKind=""; revealIndex=-1
+    }
+    fun start(board:JSONArray, automatic:Boolean) {
+        reset(); cards=board; autoAssign=automatic; note="Red starts. Captains give clues."
+    }
+    private fun clearClue(){clue="";clueCount=0;clueTeam=""}
+    fun submitClue(word:String,count:Int) {
+        if(word.isBlank()||word.length>40||word.contains(Regex("\\s")))error("Enter one clue word (up to 40 characters)")
+        if(count !in 0..9)error("Clue number must be between 0 and 9")
+        clue=word;clueCount=count;clueTeam=turn
+        note=turn.uppercase()+" captain clue: "+word+" · "+count
+    }
+    fun endTurn(){turn=CodewordsRules.otherTeam(turn);note="Turn ended";clearClue()}
+    fun guess(index:Int) {
+        val reveal=CodewordsRules.reveal(cards,index,turn)
+        revealSeq++;revealIndex=index;revealKind=reveal.kind
+        turn=reveal.turn;winner=reveal.winner;note=reveal.note
+        if(reveal.clearClue)clearClue()
+    }
+    fun snapshot(code:String,secret:Boolean,members:List<CodewordsRules.PublicMember>):JSONObject =
+        CodewordsRules.snapshot(code,cards,secret,turn,winner,note,revealSeq,revealKind,revealIndex,
+            clue,clueCount,clueTeam,autoAssign,members)
+}

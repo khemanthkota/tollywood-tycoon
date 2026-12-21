@@ -102,3 +102,7 @@ Up to 12 themes share the existing encrypted, bounded presentation store; activa
 ## Phase 10 — Live presentation adapter and public-state boundaries
 
 Explicit opt-in validated model triangles feed the existing CPU campus/shooting scene renderer through `empire/studio/ImportedSceneGeometry.kt`, bounded at 1,200 triangles per category and fit into existing presentation envelopes. No new economic objects or game save fields. The native Filament prototype is unchanged. Codewords and trivia snapshot serialization is now in the independent game-rule modules; transport retains credential authorization, clocks and socket dispatch. Release verification rejects authoring/private asset leaks. Public browser-executable files are not encrypted.
+
+## Phase 11 — Transport-independent multiplayer round state
+
+`codewords/CodewordsRoundState.kt`, `trivia/TriviaRoundState.kt`, and `auction/AuctionLotState.kt` now own game board/lot and question transitions, reset, bid and deadline rules. `LocalPartyServer` authorizes requests and delegates actions under the existing synchronized room lock; player connection state and settlement stay in transport. Unit tests exercise these state components without sockets. No game URLs, host credentials, public message keys or rules intentionally changed.
