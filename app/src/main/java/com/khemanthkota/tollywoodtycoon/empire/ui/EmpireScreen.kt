@@ -2569,7 +2569,7 @@ private fun EmpirePlanningWindow(title: String, onClose: () -> Unit, content: @C
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    TextButton(onClick = onClose) { Text("Done") }
+                    TextButton(onClick = onClose, modifier = Modifier.testTag("planning-window-done")) { Text("Done") }
                 }
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp), content = content)

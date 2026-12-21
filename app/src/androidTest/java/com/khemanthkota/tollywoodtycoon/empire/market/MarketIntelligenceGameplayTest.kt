@@ -35,13 +35,14 @@ class MarketIntelligenceGameplayTest {
             compose.onNodeWithText("Rival studios").performScrollTo().assertIsDisplayed()
 
             compose.onNode(hasText("Produce") and isSelectable()).performClick()
+            compose.openPlanning("Story")
             val signal = MarketIntelligence.genreSignals(0, ProductionEventSchedule.baseDuration, career.rivals)
                 .first { it.genre == Genre.DRAMA }
             compose.onNodeWithText("DRAMA · ${signal.demandAtPremiere}%")
                 .performScrollTo().performClick()
             compose.onNodeWithTag("genre-demand-today").performScrollTo().assertIsDisplayed()
             compose.onNode(hasAnyAncestor(hasTestTag("genre-demand-today")) and hasText("${signal.demandToday}%")).assertIsDisplayed()
-            compose.onNodeWithTag("genre-rival-count").assertIsDisplayed()
+            compose.onNodeWithTag("genre-rival-count").performScrollTo().assertIsDisplayed()
             compose.onNode(hasAnyAncestor(hasTestTag("genre-rival-count")) and hasText("${signal.rivalsFocused}")).assertIsDisplayed()
         } finally {
             val editor = prefs.edit()

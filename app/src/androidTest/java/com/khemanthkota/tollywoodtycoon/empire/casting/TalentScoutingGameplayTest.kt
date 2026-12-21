@@ -43,7 +43,10 @@ class TalentScoutingGameplayTest {
 
             compose.onNode(hasText("Produce") and isSelectable()).performClick()
             compose.onNodeWithText("Movie title").performScrollTo().performTextInput("Scouted debut")
+            compose.openPlanning("Budget")
             compose.onNodeWithText("Total budget (K CC)").performScrollTo().performTextReplacement("350")
+            compose.finishPlanning()
+            compose.openPlanning("Cast")
             val recruited = store.load()
             val castIndex = recruited.generationalRoster().performers.filter { candidate ->
                 candidate.role == prospect.role && recruited.talentRoster.isAvailable(candidate, recruited.career.completed)
@@ -52,8 +55,11 @@ class TalentScoutingGameplayTest {
             val roster = if (prospect.role == LeadRole.ACTOR) "lead-cast-roster" else "lead-actress-roster"
             compose.onNodeWithTag(roster).performScrollTo().performScrollToIndex(castIndex)
             compose.onNodeWithContentDescription("Select ${prospect.displayName}").performClick()
-            compose.onNodeWithText("Original story").performScrollTo().performClick()
+            compose.finishPlanning()
+            compose.openPlanning("Story")
+            compose.onNodeWithText("Write your own premise").performScrollTo().performClick()
             compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A touring troupe returns to its first stage.")
+            compose.finishPlanning()
             compose.onNodeWithText("Start Production").performScrollTo().performClick()
             val overrun = compose.onAllNodesWithText("Start anyway")
             if (overrun.fetchSemanticsNodes().isNotEmpty()) overrun[0].performClick()

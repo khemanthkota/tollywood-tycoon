@@ -37,6 +37,7 @@ class CastingProfilesTest {
             compose.setContent { MaterialTheme { EmpireScreen(onBack = {}) } }
 
             compose.onNodeWithTag("studio-plan-movie").performScrollTo().performClick()
+            compose.openPlanning("Cast")
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.NEWCOMER.displayName)
             compose.onNodeWithContentDescription("Open profile for ${Talent.NEWCOMER.displayName}")
@@ -49,6 +50,8 @@ class CastingProfilesTest {
             compose.onNodeWithText("Close").performClick()
             compose.onNodeWithText("Close").performClick() // Returning from the profile restores the picker.
 
+            compose.finishPlanning()
+            compose.openPlanning("Director")
             compose.onNodeWithText("Find a director").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Director.DEBUT.displayName)
             compose.onNodeWithContentDescription("Open profile for ${Director.DEBUT.displayName}")
