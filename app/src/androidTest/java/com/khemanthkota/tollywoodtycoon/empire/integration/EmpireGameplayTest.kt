@@ -1,11 +1,14 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import android.view.KeyEvent
+import android.view.View
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
@@ -26,7 +29,10 @@ class EmpireGameplayTest {
     @Test fun reducedMotionKeepsStudioTabsFocusableAndSelectable() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val selected = mutableStateOf("Studio")
+        lateinit var hostView: View
         compose.setContent {
+            val view = LocalView.current
+            SideEffect { hostView = view }
             androidx.compose.material3.MaterialTheme {
                 CompositionLocalProvider(LocalEmpireReducedMotion provides true) {
                     EmpireBottomNavigation(selected.value) { selected.value = it }
@@ -34,25 +40,42 @@ class EmpireGameplayTest {
             }
         }
 
-        // The phone emulator starts in touch mode, where a tab does not take keyboard focus.
-        instrumentation.setInTouchMode(false)
+        // A real D-pad event must reach the focused activity. On a phone emulator,
+        // changing touch mode alone can race the previous test/activity transition.
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.runOnIdle { hostView.hasWindowFocus() }
+        }
         try {
+            instrumentation.setInTouchMode(false)
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_LEFT)
+            instrumentation.waitForIdleSync()
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.runOnIdle { hostView.hasWindowFocus() && !hostView.isInTouchMode }
+            }
             val studio = compose.onNodeWithText("Studio")
             studio.performSemanticsAction(SemanticsActions.RequestFocus)
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodes(hasText("Studio") and isFocused()).fetchSemanticsNodes().isNotEmpty()
+            }
             studio.assertIsFocused().assertIsSelected()
 
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT)
             instrumentation.waitForIdleSync()
-            compose.waitForIdle()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodes(hasText("Produce") and isFocused()).fetchSemanticsNodes().isNotEmpty()
+            }
             val produce = compose.onNodeWithText("Produce")
             produce.assertIsFocused().assertIsNotSelected()
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
             instrumentation.waitForIdleSync()
-            compose.waitForIdle()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodes(hasText("Produce") and isSelected()).fetchSemanticsNodes().isNotEmpty()
+            }
             produce.assertIsSelected()
             studio.assertIsNotSelected()
         } finally {
             instrumentation.setInTouchMode(true)
+            instrumentation.waitForIdleSync()
         }
     }
 
