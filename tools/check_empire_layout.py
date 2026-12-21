@@ -44,8 +44,10 @@ MODULES = {
     "empire-distribution": ["Circuit", "Markets", "PriceIndex", "ScreenAllocation",
                             "RightsContracts", "CommercialOutcomeRules", "OttBonusContract", "StreamingSchedule"],
     "empire-talent": ["Genre", "CelebrityRoster", "CelebritySkillRatings", "DirectorCreativeControl",
-                      "TalentContractLedger", "TalentRelationships", "StudioNotifications"]
+                      "TalentContractLedger", "TalentRelationships", "StudioNotifications"],
+    "empire-crafts": ["EmpireProductionCrafts", "EmpireManagers", "CraftStaffRules", "StudioCraftStaffPersistence"]
 }
+ALLOWED_DEPENDENCIES = {"empire-crafts": {":engines:empire-finance"}}
 for module, names in MODULES.items():
     base = ROOT / "engines" / module
     engine_files = list((base / "src/main/kotlin").rglob("*.kt"))
@@ -55,7 +57,10 @@ for module, names in MODULES.items():
         assert not re.search(r"^\s*import\s+(android\.|androidx\.|org\.java_websocket\.|fi\.iki\.elonen\.)", f.read_text(), re.M), f.name
     build = (base / "build.gradle.kts").read_text()
     assert "libs.plugins.kotlin.jvm" in build, module
-    assert not re.search(r"project\s*\(|com\.android|androidx|java-websocket|nanohttpd", build), module
+    assert not re.search(r"com\.android|androidx|java-websocket|nanohttpd", build), module
+    project_deps = re.findall(r'project\s*\(\s*"([^"]+)"\s*\)', build)
+    assert set(project_deps) == ALLOWED_DEPENDENCIES.get(module, set()), module
+    assert len(project_deps) == len(re.findall(r"project\s*\(", build)), module
     assert f'":engines:{module}"' in (ROOT / "settings.gradle.kts").read_text(), module
     assert f'implementation(project(":engines:{module}"))' in (ROOT / "app/build.gradle.kts").read_text(), module
 print(f"Verified {sum(map(len, MODULES.values()))} independent Empire engine source boundaries.")

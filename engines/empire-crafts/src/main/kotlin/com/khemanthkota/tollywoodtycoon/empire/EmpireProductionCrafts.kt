@@ -43,25 +43,25 @@ enum class CraftInvestment(val cost: Int, val quality: Int, val sourceLabel: Str
     EXEMPT(0, 0, "Skip for this story"),
     CONTRACTED_TALENT(0, 70, "Included in cast or director contract");
 
-    internal fun payableFee(quotedFee: Int?): Int = if (cost == 0) 0 else quotedFee ?: cost
+    fun payableFee(quotedFee: Int?): Int = if (cost == 0) 0 else quotedFee ?: cost
 
     companion object {
-        internal val sourceOptions = listOf(IN_HOUSE, FREELANCE, OUTSOURCED)
+        val sourceOptions = listOf(IN_HOUSE, FREELANCE, OUTSOURCED)
     }
 }
 data class CraftAssessment(val extraCost: Int, val quality: Int)
 object EmpireProductionCrafts {
-    internal const val IN_HOUSE_DEPARTMENT_CAPACITY = 2
+    const val IN_HOUSE_DEPARTMENT_CAPACITY = 2
 
-    internal fun departments(stage: CraftStage): Map<Department, List<FilmCraft>> =
+    fun departments(stage: CraftStage): Map<Department, List<FilmCraft>> =
         FilmCraft.entries.filter { it.stage == stage }.groupBy(EmpireManagers::department)
 
-    internal fun inHouseUsed(choices: Map<FilmCraft, CraftInvestment>, department: Department, phase: CraftStage): Int =
+    fun inHouseUsed(choices: Map<FilmCraft, CraftInvestment>, department: Department, phase: CraftStage): Int =
         choices.count { (craft, investment) ->
             investment == CraftInvestment.IN_HOUSE && craft.stage == phase && EmpireManagers.department(craft) == department
         }
 
-    internal fun source(
+    fun source(
         choices: Map<FilmCraft, CraftInvestment>,
         stage: CraftStage,
         roles: List<FilmCraft>,

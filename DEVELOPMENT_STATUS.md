@@ -1,3 +1,8 @@
+## Phase 18 — Independent craft staffing and management engine (unmerged QA)
+- Phase 17 2c87bcd passed hotspot 50874399061, protected release 50874399056 and device 50874399074 (58/58, no failures/errors/skips).
+- Moved existing 29-craft enums, assignment rules, manager delegation, specialist recruitment/training/contract/salary calculations and staff JSON codec into a ninth JVM Gradle module. Its only engine dependency is the existing finance module for payroll; no app or Android dependency. Career Save application and ledger settlement remain in app. Existing rates, weights, IDs, formulas and JSON keys retained.
+- Added eight existing pure regression scenarios and a staff persistence test to the new module; kept the app integration tests, and updated layout validation to allow only the declared crafts-to-finance dependency. New compilation, tests and device validation pending. No economic tuning, content change, merge or release.
+
 ## Phase 17 — Independent talent roster and contract engine (unmerged QA)
 - Phase 16 5b94e9e passed hotspot 50862378520, protected release 50862378507 and device 50862378482 (58/58, zero failures/errors/skips).
 - Extracted the existing genre enum and complete actor/actress/director roster, skill rules, creative control, standalone contract ledger, crew relationships and notification inbox into an eighth independent Gradle JVM module. Stable enum IDs/ordinals, names, fees, skills, terms and calculations are unchanged. Career-scoped agreements, generation/scouting, profile presentation, resources and actual save persistence remain in app.

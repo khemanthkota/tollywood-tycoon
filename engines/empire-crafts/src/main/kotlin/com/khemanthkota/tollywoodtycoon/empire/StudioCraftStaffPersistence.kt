@@ -2,7 +2,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import org.json.JSONObject
 
-internal object StudioCraftStaffPersistence {
+object StudioCraftStaffPersistence {
     fun encode(staff: CraftStaff): JSONObject = JSONObject().apply {
         put("contractEnds", JSONObject().apply {
             staff.contractEnds.forEach { (role, end) -> put(role.name, end) }

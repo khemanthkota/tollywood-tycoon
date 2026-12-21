@@ -26,3 +26,4 @@ include(":engines:empire-finance", ":engines:empire-production", ":engines:empir
 
 include(":engines:empire-distribution")
 include(":engines:empire-talent")
+include(":engines:empire-crafts")
