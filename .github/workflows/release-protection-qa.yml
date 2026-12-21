@@ -11,6 +11,8 @@ on:
       - 'build.gradle.kts'
       - 'gradle/libs.versions.toml'
       - 'tools/check_release_protection.py'
+      - 'tools/gradle-ci-retry.sh'
+      - 'tools/test-gradle-ci-retry.sh'
       - '.github/workflows/release-protection-qa.yml'
 permissions:
   contents: read
@@ -25,7 +27,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - run: bash tools/test-gradle-ci-retry.sh
       - name: Build optimized unsigned release and compile device encryption test
-        run: bash gradlew :app:assembleRelease :app:assembleDebugAndroidTest --stacktrace
+        run: bash tools/gradle-ci-retry.sh :app:assembleRelease :app:assembleDebugAndroidTest --stacktrace
       - name: Verify mapping and runtime assets (no release or mapping uploaded)
         run: python3 tools/check_release_protection.py
