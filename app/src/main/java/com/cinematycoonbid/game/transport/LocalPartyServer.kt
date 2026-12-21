@@ -49,17 +49,15 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private var codeRoom=""
     private val codeGuests=linkedMapOf<WebSocket,String>()
     private val codeTokens=linkedMapOf<String,String>()
-    private val codeNames=linkedMapOf<String,String>()
-    private val codeRoles=linkedMapOf<String,String>()
+    private val codeRoster=CodewordsRoster()
     private val codeConnections=linkedMapOf<WebSocket,String>()
     private val codeRound=CodewordsRoundState()
     private fun codeReset(){
-        codeHost=null;codeRoom="";codeGuests.clear();codeTokens.clear();codeNames.clear();codeRoles.clear()
+        codeHost=null;codeRoom="";codeGuests.clear();codeTokens.clear();codeRoster.reset()
         codeConnections.clear();codeScreens.clear();codeRound.reset()
     }
     private fun codeState(secret:Boolean):JSONObject =
-        codeRound.snapshot(codeRoom,secret,codeNames.map { (id,name)->
-            CodewordsRules.PublicMember(id,name,codeRoles[id]?:"player",codeConnections.containsValue(id)) })
+        codeRound.snapshot(codeRoom,secret,codeRoster.publicMembers { codeConnections.containsValue(it) })
     private fun codeBroadcast(){
         send(codeHost,codeState(false))
         codeScreens.forEach { send(it,codeState(false)) }
@@ -102,19 +100,16 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 }
                 val id=existingId?:member?.id?:UUID.randomUUID().toString()
                 if(existingId==null){
-                    if(codeNames.size>=24)error("Room full")
+                    if(codeRoster.size>=24)error("Room full")
                     val name=member?.name ?: m.optString("name").trim().take(32)
-                    if(name.isBlank())error("Enter your name to join")
-                    codeNames[id]=name
-                    val assigned=if(!codeRound.autoAssign)"player" else CodewordsRules.automaticRole(codeRoles.values)
-                    codeRoles[id]=assigned
+                    codeRoster.register(id,name,codeRound.autoAssign)
                     codeTokens[id]=member?.token ?: UUID.randomUUID().toString()
                 }
                 val previousSockets=codeConnections.filterValues{it==id}.keys.toList()
                 previousSockets.forEach{ codeConnections.remove(it);codeGuests.remove(it) }
                 codeConnections[c]=id
-                codeGuests[c]=codeRoles[id]?: "player"
-                send(c,JSONObject().put("type","code_joined").put("role",codeRoles[id]).put("token",codeTokens.getValue(id)))
+                codeGuests[c]=codeRoster.role(id)?: "player"
+                send(c,JSONObject().put("type","code_joined").put("role",codeRoster.role(id)).put("token",codeTokens.getValue(id)))
                 codeBroadcast()
             }
             "code_assignment_mode"->{
@@ -125,11 +120,8 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             "code_assign"->{
                 if(c!=codeHost)error("Only the organizer can assign roles")
                 val id=m.optString("id")
-                if(!codeNames.containsKey(id))error("Player not found")
                 val role=m.optString("role")
-                if(role !in listOf("player","red","blue","redCaptain","blueCaptain"))error("Invalid role")
-                if(role.endsWith("Captain")&&codeRoles.any{it.key!=id&&it.value==role})error("Captain already assigned")
-                codeRoles[id]=role
+                codeRoster.assign(id,role)
                 codeConnections.forEach { (socket,memberId)->
                     if(memberId==id){
                         codeGuests[socket]=role
@@ -163,7 +155,10 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     }
 
 
-    private data class TriviaPlayer(val name:String,val token:String=UUID.randomUUID().toString(),var score:Int=0,var answer:Int=-1)
+    private class TriviaPlayer(name:String,val token:String=UUID.randomUUID().toString()) {
+        val progress=TriviaScoreCard(name)
+        val name get()=progress.name
+    }
     private val triviaPlayers=linkedMapOf<WebSocket,TriviaPlayer>()
     private val triviaScreens=linkedSetOf<WebSocket>()
     private var triviaHost:WebSocket?=null
@@ -191,12 +186,12 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private fun triviaReset(){triviaHost=null;triviaRoom="";triviaPlayers.clear();triviaScreens.clear();triviaRound.reset()}
     private fun triviaState():JSONObject =
         triviaRound.snapshot(triviaRoom,System.currentTimeMillis(),
-            triviaPlayers.values.map { TriviaRoundRules.PublicScore(it.name,it.score,it.answer>=0) })
+            triviaPlayers.values.map { it.progress.publicScore() })
     private fun triviaBroadcast(){
         val public=triviaState()
         send(triviaHost,public)
         triviaScreens.forEach{send(it,public)}
-        triviaPlayers.forEach{(c,p)->send(c,JSONObject(public.toString()).put("yourAnswer",p.answer))}
+        triviaPlayers.forEach{(c,p)->send(c,JSONObject(public.toString()).put("yourAnswer",p.progress.answer))}
         if (universalParty?.code == triviaRoom) broadcastParty()
     }
     private fun triviaHandle(c:WebSocket,m:JSONObject):Boolean{
@@ -243,22 +238,21 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 if(c!=triviaHost)error("Host only")
                 if(triviaRound.finished)error("Round finished")
                 if(triviaRound.index>=0&&!triviaRound.revealed)error("Reveal answers first")
-                if(triviaRound.next(System.currentTimeMillis()))triviaPlayers.values.forEach{it.answer=-1}
+                if(triviaRound.next(System.currentTimeMillis()))triviaPlayers.values.forEach{it.progress.nextQuestion()}
                 triviaBroadcast()
             }
             "trivia_answer"->{
                 val player=triviaPlayers[c]?:error("Join as a player first")
-                if(!triviaRound.answerAvailable(System.currentTimeMillis())||player.answer>=0)error("Answer unavailable")
+                if(!triviaRound.answerAvailable(System.currentTimeMillis())||player.progress.answer>=0)error("Answer unavailable")
                 if(m.has("index")&&m.optInt("index",-1)!=triviaRound.index)error("Question has changed")
                 val answer=m.optInt("answer",-1)
-                if(answer !in 0..3)error("Invalid answer")
-                player.answer=answer;triviaBroadcast()
+                player.progress.submit(answer);triviaBroadcast()
             }
             "trivia_reveal"->{
                 if(c!=triviaHost)error("Host only")
                 if(!triviaRound.hasQuestion||triviaRound.revealed)error("No active unanswered question")
                 val correct=triviaRound.reveal(System.currentTimeMillis())
-                triviaPlayers.values.forEach{it.score+=TriviaRoundRules.pointsFor(it.answer,correct)}
+                triviaPlayers.values.forEach{it.progress.reveal(correct)}
                 triviaBroadcast()
             }
             else->error("Unknown Trivia action")
@@ -277,7 +271,11 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         }
     }
 
-    private data class Player(val id:String,val name:String,val token:String=UUID.randomUUID().toString(),var budget:Int=100,val contracts:JSONArray=JSONArray(),var movie:JSONObject?=null,var ws:WebSocket?=null)
+    private class Player(id:String,name:String,val token:String=UUID.randomUUID().toString(),var ws:WebSocket?=null) {
+        val contestant=AuctionContestant(id,name)
+        val id get()=contestant.id
+        val name get()=contestant.name
+    }
     private val http = object : NanoHTTPD(8080) {
         override fun serve(session: IHTTPSession): Response {
             val path = session.uri.substringBefore('?')
@@ -585,7 +583,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private fun send(c:WebSocket?,o:JSONObject){try{if(c?.isOpen==true)c.send(o.toString())}catch(_:Exception){}}
     private fun state():JSONObject {
         val list=JSONArray()
-        players.values.forEach { p->list.put(JSONObject().put("id",p.id).put("name",p.name).put("budget",p.budget).put("contracts",p.contracts).put("movie",if(p.movie!=null)JSONObject().put("submitted",true) else JSONObject.NULL)) }
+        players.values.forEach { p->list.put(p.contestant.publicState()) }
         val auctionTime = if (bidHostResumeUntil > 0) bidHostResumeUntil - 30_000 else System.currentTimeMillis()
         val remaining = auctionLot.remaining(auctionTime)
         val high=auctionLot.highId?.let{players[it]}?.let{JSONObject().put("id", it.id).put("name",it.name).put("amount",auctionLot.highAmount)}
@@ -599,7 +597,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
         if(auctionLot.lot==null)return
         var outcome="Unsold"
         val p=auctionLot.highId?.let{players[it]}
-        if(p!=null && p.budget>=auctionLot.highAmount) {p.budget-=auctionLot.highAmount;p.contracts.put(JSONObject(auctionLot.lot.toString()).put("price",auctionLot.highAmount));outcome=p.name+" · "+CineCredits.crore(auctionLot.highAmount)}
+        if(p!=null && p.contestant.award(requireNotNull(auctionLot.lot),auctionLot.highAmount)) outcome=p.name+" · "+CineCredits.crore(auctionLot.highAmount)
         auctionLot.close(outcome);broadcast()
     }
     private fun startBidGame() {
@@ -698,21 +696,17 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             "bid" -> {if(isHost||p==null||phase!="auction"||auctionLot.lot==null||host==null)error("Bidding unavailable")
                 val now=System.currentTimeMillis()
                 if(auctionLot.deadline>0&&now>=auctionLot.deadline){endLot();error("Auction closed")}
-                auctionLot.bid(p.id,p.budget,m.optString("lotId").takeIf{m.has("lotId")},
+                auctionLot.bid(p.id,p.contestant.budget,m.optString("lotId").takeIf{m.has("lotId")},
                     m.optInt("amount",-1).takeIf{m.has("amount")},mode=="auto",now)
                 broadcast()
             }
             "mode" -> {if(!isHost||auctionLot.lot!=null)error("Host only, between lots");mode=if(m.optString("mode")=="auto")"auto" else "manual";seconds=m.optInt("seconds",30).takeIf{it in listOf(15,30,45,60)}?:30;broadcast()}
             "submit" -> {
                 if(isHost||p==null||phase!="movies")error("Movie submissions unavailable")
-                p.movie=AuctionRules.submittedMovie(p.contracts,p.budget,m);broadcast()
+                p.contestant.submit(m);broadcast()
             }
-            "results" -> {if(!isHost||phase!="movies")error("Host only during movie making");if(players.values.any{it.movie==null})error("Wait for all players")
-                phase="results";results=JSONArray()
-                val scored=players.values.map{p->
-                    AuctionRules.score(p.name,p.movie!!)
-                }.sortedByDescending{it.getDouble("profit")}
-                scored.forEach{results!!.put(it)}
+            "results" -> {if(!isHost||phase!="movies")error("Host only during movie making");val ranked=AuctionContestant.rank(players.values.map{it.contestant})
+                phase="results";results=ranked
                 broadcast()
             }
             else -> error("Unknown action")
@@ -730,11 +724,11 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
             if(running&&host!=null&&auctionLot.deadline>0&&System.currentTimeMillis()>=auctionLot.deadline)endLot()
             if(running&&triviaRound.deadline>0&&System.currentTimeMillis()>=triviaRound.deadline&&!triviaRound.revealed){
                 val correct=triviaRound.reveal(System.currentTimeMillis())
-                triviaPlayers.values.forEach{it.score+=TriviaRoundRules.pointsFor(it.answer,correct)}
+                triviaPlayers.values.forEach{it.progress.reveal(correct)}
                 triviaBroadcast()
             }
             if(running&&triviaRound.advanceAt>0&&System.currentTimeMillis()>=triviaRound.advanceAt){
-                if(triviaRound.next(System.currentTimeMillis()))triviaPlayers.values.forEach{it.answer=-1}
+                if(triviaRound.next(System.currentTimeMillis()))triviaPlayers.values.forEach{it.progress.nextQuestion()}
                 triviaBroadcast()
             }} }
     }.apply {isDaemon=true;start()} }

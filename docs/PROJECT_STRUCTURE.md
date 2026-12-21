@@ -106,3 +106,7 @@ Explicit opt-in validated model triangles feed the existing CPU campus/shooting 
 ## Phase 11 — Transport-independent multiplayer round state
 
 `codewords/CodewordsRoundState.kt`, `trivia/TriviaRoundState.kt`, and `auction/AuctionLotState.kt` now own game board/lot and question transitions, reset, bid and deadline rules. `LocalPartyServer` authorizes requests and delegates actions under the existing synchronized room lock; player connection state and settlement stay in transport. Unit tests exercise these state components without sockets. No game URLs, host credentials, public message keys or rules intentionally changed.
+
+## Phase 12 — Game-owned player state
+
+AuctionContestant owns budget, acquired contracts, submission and result ranking. TriviaScoreCard owns one response and accumulated score per player. CodewordsRoster owns names and roles. The shared transport stores socket/credential associations only and delegates game data operations under the existing lock. CI checks the engine components do not depend on Android or socket/server types. The Kotlin sources still build in one Android app; this is not a split APK or independent deployment.
