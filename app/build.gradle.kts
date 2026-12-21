@@ -12,7 +12,25 @@ val sideBySideDebug = providers.gradleProperty("sideBySideDebug").map(String::to
 
 val filamentPhysicalQa = providers.gradleProperty("filamentPhysicalQa").map(String::toBoolean).getOrElse(false)
 
+// Category roots are Android resource directories, merged without changing R IDs.
+val artworkResourceRoots = listOf(
+    "characters/actors",
+    "characters/actresses",
+    "characters/directors",
+    "buildings",
+    "film-sets/stage-art",
+    "film-sets/designs",
+    "cameras",
+    "equipment",
+    "posters",
+    "themes/default",
+    "audio",
+    "animations",
+    "theaters"
+)
+
 android {
+    sourceSets.getByName("main").res.srcDirs(*artworkResourceRoots.map { "src/main/artwork/$it/res" }.toTypedArray())
     namespace = "com.khemanthkota.tollywoodtycoon"
     compileSdk {
         version = release(37)

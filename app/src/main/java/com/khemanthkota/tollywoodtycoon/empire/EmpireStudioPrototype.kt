@@ -288,7 +288,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             current.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
             val bytes = when (scene) {
                 StudioScene.Recording, StudioScene.Wardrobe, StudioScene.Effects -> StudioRoomModels.build(scene.name)
-                else -> context.assets.open("studio3d/${scene.name.lowercase()}.glb").use { it.readBytes() }
+                else -> context.assets.open("models/studio/${scene.name.lowercase()}.glb").use { it.readBytes() }
             }
             current.loadModelGlb(ByteBuffer.allocateDirect(bytes.size).put(bytes).apply { rewind() })
             checkNotNull(current.asset)

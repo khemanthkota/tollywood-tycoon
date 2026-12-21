@@ -7,12 +7,13 @@ app/src/main/assets/
   scripts/            # Shared rules, audio, credits, roster, party and TV controllers
   styles/             # Shared cinema theme and UI styles
   data/               # Trivia question banks
-  studio3d/           # 3D models
+  models/studio/      # 3D models
 app/src/main/java/
   com/cinematycoonbid/game/             # Android WebView, hotspot, TV and LAN servers
   com/khemanthkota/tollywoodtycoon/     # App launcher and native Cinema Empire
     empire/                           # Native career, finance, casting, production, simulation
-app/src/main/res/                     # Android images, icons and UI resources
+app/src/main/artwork/                 # Categorized artwork resource roots; unchanged R IDs
+app/src/main/res/                     # Android icons and platform UI resources
 app/src/test/                         # Native unit tests
 multiplayer/                          # Optional Node server and browser tests
 trivia/                               # Question generation and validation tools
@@ -39,3 +40,7 @@ Keep HTML entry URLs at the asset root so existing WebView navigation, QR codes 
 ## Independent local content packs (v1)
 
 The `content/` native package validates and stores presentation-only JSON separately from game logic and saves. `content-packs/` contains the format and a starter seasonal theme. The launcher and Empire profile renderer consume presentation overlays keyed by existing enum IDs; the game engine continues to use original roster identities and economics. See [content packs](../content-packs/README.md) for scope and limits.
+
+## Artwork organization
+
+Existing character portraits, campus artwork, posters, production scenes, default launch artwork and studio GLB models are organized in category directories, with reserved folders for cameras, equipment, film-set assets, theaters, audio and animations. `app/src/main/artwork/catalog.json` records the existing assets. Seasonal content-pack folders are under `content-packs/themes/`. No new images or 3D models were created. Android resources are merged by Gradle, preserving their existing names; the only runtime change is the path to already existing GLB model files. See [artwork guide](../app/src/main/artwork/README.md).

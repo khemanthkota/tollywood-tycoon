@@ -1,3 +1,10 @@
+## Categorized artwork and seasonal content folders (unmerged QA)
+- Prior content pack Android build and unit tests passed. Reorganized 80 existing visual/model assets without regenerating media: 24 actor, 24 actress and 13 director portraits including age variants; two campus/building visuals, four production-stage artworks, four posters, six default-theme visuals, and three studio GLB models.
+- Android Gradle merges category resource roots preserving original resource names and file qualifiers; existing GLB loader and generator now use assets/models/studio/. All moved media use their original Git blob IDs (no recompression or duplication).
+- Added reserved source folders for film-set designs, cameras, equipment, theaters, audio and animations; added Christmas/Diwali/Sankranti/default content-pack folders and moved existing Diwali example. Added catalog, instructions and CI layout check.
+- Existing engine, roster, save schema and gameplay unchanged. The category folders alone do not add new runtime asset types to the Content Manager. Existing compiled artwork replacements require rebuilding until rendering/import adapters exist. No encryption work in this checkpoint.
+- Projected Git tree inventory checked; Android compilation/resource merge and physical game verification pending.
+
 ## Independent content packs v1 — local presentation overlays (unmerged QA)
 - Added strict versioned JSON format, bounded reads and image checks, private no-backup AtomicFile storage, replacement after validation, and a removal action. Import through the native home Theme panel.
 - Packs currently change the native launcher gradient/hero image, Empire stage lighting and biographies/portraits of existing roster identities. No game engine, fees, skill, role, ID, saves, multiplayer or web game logic changes.

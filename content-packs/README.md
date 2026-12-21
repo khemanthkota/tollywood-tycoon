@@ -1,6 +1,6 @@
 # Local content packs — v1
 
-On the home screen, open **Theme → Content packs → Import pack** and choose a JSON file. `diwali-example.json` is a theme-only example. The pack is kept locally and replaces the previous pack only after full validation. Removing it restores built-in presentation; it does not delete saves.
+On the home screen, open **Theme → Content packs → Import pack** and choose a JSON file. `themes/diwali/diwali-example.json` is a theme-only example. The pack is kept locally and replaces the previous pack only after full validation. Removing it restores built-in presentation; it does not delete saves.
 
 ## Format
 

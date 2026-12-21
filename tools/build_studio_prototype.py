@@ -4,7 +4,7 @@ import math
 import random
 import bpy
 
-OUT = Path("app/src/main/assets/studio3d").resolve()
+OUT = Path("app/src/main/assets/models/studio").resolve()
 random.seed(23)
 
 def material(name, color, grain=0, emit=0, metal=0):

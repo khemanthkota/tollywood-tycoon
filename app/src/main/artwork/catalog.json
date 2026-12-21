@@ -1,0 +1,501 @@
+{
+  "formatVersion": 1,
+  "description": "Built-in artwork and model inventory; preserved resource IDs. Replace a file at its existing path to retain its identity.",
+  "resourceRoots": [
+    "characters/actors",
+    "characters/actresses",
+    "characters/directors",
+    "buildings",
+    "film-sets/stage-art",
+    "film-sets/designs",
+    "cameras",
+    "equipment",
+    "posters",
+    "themes/default",
+    "audio",
+    "animations",
+    "theaters"
+  ],
+  "assets": [
+    {
+      "id": "empire_campus_materials",
+      "category": "buildings",
+      "path": "artwork/buildings/res/drawable-nodpi/empire_campus_materials.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_aadi",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_aadi.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_aadi_mature",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_aadi_mature.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_aadi_senior",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_aadi_senior.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_aarohi",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_aarohi.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_amar",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_amar.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_anika",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_anika.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_anirudh",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_anirudh.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_anya",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_anya.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_avani",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_avani.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_dev",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_dev.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_devi",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_devi.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_dheeraj",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_dheeraj.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_divya",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_divya.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_eesha",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_eesha.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_gautam",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_gautam.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_giri",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_giri.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_harsha",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_harsha.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_ira",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_ira.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_ishaan",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_ishaan.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_ishita",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_ishita.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_kalyan",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_kalyan.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_karthik",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_karthik.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_kavya",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_kavya.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_keerthi",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_keerthi.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_kiran",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_kiran.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_kiran_suddala",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_kiran_suddala.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_lasya",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_lasya.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_leela",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_leela.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_madhav",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_madhav.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_malini",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_malini.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_manasa",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_manasa.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_maya",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_maya.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_meera",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_meera.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_naveen",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_naveen.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_navya",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_navya.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_nikhil",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_nikhil.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_nila",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_nila.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_nishanth",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_nishanth.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_parthiv",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_parthiv.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_pooja",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_pooja.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_ravi",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_ravi.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_rayan",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_rayan.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_rohan",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_rohan.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_sahiti",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_sahiti.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_sahiti_mature",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_sahiti_mature.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_sahiti_senior",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_sahiti_senior.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_sanjana",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_sanjana.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_sarath",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_sarath.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_siri",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_siri.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_sravya",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_sravya.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_sravya_mature",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_sravya_mature.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_sravya_senior",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_sravya_senior.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_sujata",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_sujata.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_suman",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_suman.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_suresh",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_suresh.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_tara",
+      "category": "characters/actresses",
+      "path": "artwork/characters/actresses/res/drawable-nodpi/empire_portrait_tara.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_tarun",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_tarun.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_veda",
+      "category": "characters/directors",
+      "path": "artwork/characters/directors/res/drawable-nodpi/empire_portrait_veda.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_vihan",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_vihan.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_vihan_mature",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_vihan_mature.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_portrait_vihan_senior",
+      "category": "characters/actors",
+      "path": "artwork/characters/actors/res/drawable-nodpi/empire_portrait_vihan_senior.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_poster_city",
+      "category": "posters",
+      "path": "artwork/posters/res/drawable-nodpi/empire_poster_city.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_poster_market",
+      "category": "posters",
+      "path": "artwork/posters/res/drawable-nodpi/empire_poster_market.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_poster_orbit",
+      "category": "posters",
+      "path": "artwork/posters/res/drawable-nodpi/empire_poster_orbit.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_poster_period",
+      "category": "posters",
+      "path": "artwork/posters/res/drawable-nodpi/empire_poster_period.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_stage_editing",
+      "category": "film-sets/stage-art",
+      "path": "artwork/film-sets/stage-art/res/drawable-nodpi/empire_stage_editing.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_stage_planning",
+      "category": "film-sets/stage-art",
+      "path": "artwork/film-sets/stage-art/res/drawable-nodpi/empire_stage_planning.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_stage_premiere",
+      "category": "film-sets/stage-art",
+      "path": "artwork/film-sets/stage-art/res/drawable-nodpi/empire_stage_premiere.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_stage_shooting",
+      "category": "film-sets/stage-art",
+      "path": "artwork/film-sets/stage-art/res/drawable-nodpi/empire_stage_shooting.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "film_city_auction",
+      "category": "themes/default",
+      "path": "artwork/themes/default/res/drawable-nodpi/film_city_auction.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "film_city_campus",
+      "category": "buildings",
+      "path": "artwork/buildings/res/drawable-nodpi/film_city_campus.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "film_city_city",
+      "category": "themes/default",
+      "path": "artwork/themes/default/res/drawable-nodpi/film_city_city.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "film_city_codewords",
+      "category": "themes/default",
+      "path": "artwork/themes/default/res/drawable-nodpi/film_city_codewords.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "film_city_empire",
+      "category": "themes/default",
+      "path": "artwork/themes/default/res/drawable-nodpi/film_city_empire.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "film_city_party",
+      "category": "themes/default",
+      "path": "artwork/themes/default/res/drawable-nodpi/film_city_party.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "film_city_trivia",
+      "category": "themes/default",
+      "path": "artwork/themes/default/res/drawable-nodpi/film_city_trivia.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "backlot.glb",
+      "category": "models/studio",
+      "path": "assets/models/studio/backlot.glb",
+      "type": "asset"
+    },
+    {
+      "id": "editing.glb",
+      "category": "models/studio",
+      "path": "assets/models/studio/editing.glb",
+      "type": "asset"
+    },
+    {
+      "id": "soundstage.glb",
+      "category": "models/studio",
+      "path": "assets/models/studio/soundstage.glb",
+      "type": "asset"
+    }
+  ]
+}
