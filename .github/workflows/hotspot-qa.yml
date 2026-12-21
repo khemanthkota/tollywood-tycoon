@@ -30,7 +30,12 @@ jobs:
       - name: Prepare test APK
         run: |
           mkdir -p preview
-          cp app/build/outputs/apk/debug/*.apk "preview/Cinema-Hotspot-Party-${GITHUB_SHA:0:7}.apk"
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/debug/*.apk)
+          test "${#apks[@]}" -eq 1
+          cp "${apks[0]}" "preview/Cinema-Hotspot-Party-${GITHUB_SHA:0:7}.apk"
+      - name: Verify QA APK identity, signature and checksum
+        run: bash tools/verify_qa_apk.sh "preview/Cinema-Hotspot-Party-${GITHUB_SHA:0:7}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: cinema-hotspot-party

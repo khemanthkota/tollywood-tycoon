@@ -7,7 +7,7 @@ import org.junit.Test
 
 class ContentPackExamplesTest {
     @Test fun repositoryExamplesUseLiveIdentityAllowlistAndSeparateFolders() {
-        val directory = requireNotNull(generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
+        val directory = requireNotNull(generateSequence(File(requireNotNull(System.getProperty("user.dir"))).absoluteFile) { it.parentFile }
             .map { File(it, "content-packs") }.firstOrNull { File(it, "README.md").isFile }) {
             "Run repository tests with the content-packs authoring directory present."
         }
