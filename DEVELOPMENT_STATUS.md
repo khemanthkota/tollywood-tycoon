@@ -1,3 +1,9 @@
+## Phase 27 — Complete folder and protection audit (unmerged QA)
+- Verified 14 independent JVM modules, all registered with the app/settings and hotspot unit-test tasks; no dependency cycles. Inventory: 80 engine Kotlin files, 46 engine test files, 80 catalogued artwork/model assets, 13 registered artwork roots, 24 scripts and 25 styles. Six reserved roots intentionally contain no dedicated visuals/audio. No new art generated.
+- Added repository-wide module graph and asset-boundary audit in hotspot QA, documented folder locations and safe content upload scope. Corrected stale model/artwork documentation.
+- Verified source uses AES-256-GCM/AndroidKeyStore for imported content/model copies; release R8 and APK exclusion gate are not encryption for bundled scripts, datasets or career saves. Existing save encryption remains a separate migration/recovery task. No changes to gameplay or save data.
+- Phase 25 all workflows passed; Phase 26 protected QA passed, other checks pending at audit time. Phase 27 new CI audit pending. No merge or release.
+
 ## Phase 26 — Career save and recovery boundary (unmerged QA)
 - Extracted career Save state and version-1 JSON serialization from the main Compose game screen into app/persistence. The Android CareerStore retains the same preference file/key, stale snapshot protection, synchronization, atomic commit, cash journal and notification behavior. JSON decoding completes before updating in-memory cash and journal; invalid versions are still rejected.
 - Moved existing OTT offer/negotiation codec into the distribution JVM module, with the same saved keys/defaults. Added direct JVM save codec tests for legacy defaults, active and parked productions, negotiated rights and cash journal round trips; retained device save/reload and duplicate settlement checks. No schema migration, gameplay change, merge or release.

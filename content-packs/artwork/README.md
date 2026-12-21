@@ -9,4 +9,4 @@ Supported artwork IDs:
 
 Format: `{"formatVersion":1,"id":"studio-art","name":"Studio art","artwork":[{"id":"asset:digital4k","image":"BASE64_IMAGE_HERE"}]}`. Replace the placeholder with your own authorized image before import.
 
-Artwork is two-dimensional presentation only. 3D mesh and texture upload is not enabled.
+Artwork is two-dimensional presentation only. 3D meshes use the separate limited [model library](../models/README.md); textures are not supported.

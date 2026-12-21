@@ -13,12 +13,14 @@ The portable source JSON is unchanged. On import the application validates the e
 - This does not encrypt the Git repository, packaged HTML/JavaScript, film datasets, or career saves. Offline executable content can ultimately be inspected; obfuscation is not secrecy.
 - Repository visibility is an owner decision. Never publish release mappings alongside distributable builds.
 - Save encryption needs a separate upgrade and recovery plan; avoid changes to existing careers until device migration is tested.
-- Content packs currently overlay themes and existing profiles; new roster identities, additional asset types, and web-game theme integration remain separate features.
+- Content packs currently overlay native themes, existing profiles and supported building/equipment/stage artwork; new roster identities, other asset types and web-game theme integration remain separate features.
 
 ## Imported 3D preview assets
 
-Building, film-set and camera files use separate atomic encrypted copies in the app's no-backup storage with authenticated category markers. Category swaps, damaged files and invalid replacement imports are rejected. Raw user geometry is decoded only by the bounded CPU preview parser; no native rendering or gameplay attachment. Original GLB files remain portable plaintext; bundled assets and executable scripts are not encrypted by this feature.
+Building, film-set and camera files use separate atomic encrypted copies in the app's no-backup storage with authenticated category markers. Category swaps, damaged files and invalid replacement imports are rejected. Raw user geometry is decoded only by the bounded CPU preview parser. A reviewed eligible model may optionally appear in the existing CPU gameplay scene, subject to the model guide's strict limits; no imported GLB is passed to a native renderer. Original GLB files remain portable plaintext; bundled assets and executable scripts are not encrypted by this feature.
 
 ## Release asset boundary gate
 
 Optimized APK verification now rejects authoring source files, source maps, imported encrypted stores, authoring/staging paths and unexpected bundled GLBs under assets/. This prevents accidental production distribution of development inputs, not extraction of required browser assets. The three bundled studio models and required HTML/JS remain available. Do not rely on local encryption for secrecy of executable assets; private repository ownership is still a separate decision.
+
+See the [folder architecture audit](FOLDER_ARCHITECTURE.md) for module and content import boundaries.
