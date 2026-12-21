@@ -30,6 +30,7 @@ internal fun CareerBackupDialog(storage: EmpireCareerSlots, slot: CareerSlot?,
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     val exporting = slot != null
+    val supported = remember { CareerBackupCipher.isAvailable() }
     fun clear() { password = ""; confirm = "" }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val chosen = slot
@@ -42,16 +43,13 @@ internal fun CareerBackupDialog(storage: EmpireCareerSlots, slot: CareerSlot?,
                     withContext(Dispatchers.IO) {
                         val backup = storage.exportBackup(chosen.id, secret)
                         try {
-                            requireNotNull(context.contentResolver.openOutputStream(uri, "w")).use { stream ->
-                                stream.write(backup); stream.flush()
-                            }
-                            if (protectAfterBackup) {
-                                val written = requireNotNull(context.contentResolver.openInputStream(uri))
-                                    .use { input -> CareerPortableBackup.readBounded(input) }
-                                try {
-                                    check(written.contentEquals(backup)) { "Backup readback differs." }
+                            CareerBackupTransfer.writeAndVerify(backup,
+                                openOutput = { requireNotNull(context.contentResolver.openOutputStream(uri, "w")) },
+                                openInput = { requireNotNull(context.contentResolver.openInputStream(uri)) }
+                            ) { written ->
+                                if (protectAfterBackup) {
                                     check(storage.protectWithBackup(chosen.id, written, secret)) { "Career changed or protection could not be committed." }
-                                } finally { written.fill(0) }
+                                }
                             }
                         } finally { backup.fill(0) }
                     }
@@ -60,7 +58,7 @@ internal fun CareerBackupDialog(storage: EmpireCareerSlots, slot: CareerSlot?,
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) {
                     message = if (protectAfterBackup) "Could not confirm protection. Keep any backup created. Close and check career status, or try another location."
-                        else "Export failed. No career was changed. Try another location."
+                        else "Could not verify the exported backup. No career was changed. Try another save location."
                 }
                 finally { secret.fill('\u0000'); busy = false }
             }
@@ -85,7 +83,7 @@ internal fun CareerBackupDialog(storage: EmpireCareerSlots, slot: CareerSlot?,
             }
         }
     }
-    val valid = password.length in CareerBackupCipher.MIN_PASSWORD..CareerBackupCipher.MAX_PASSWORD &&
+    val valid = supported && password.length in CareerBackupCipher.MIN_PASSWORD..CareerBackupCipher.MAX_PASSWORD &&
         (!exporting || password == confirm)
     AlertDialog(
         onDismissRequest = { if (!busy) { clear(); onDismiss() } },
@@ -104,6 +102,7 @@ internal fun CareerBackupDialog(storage: EmpireCareerSlots, slot: CareerSlot?,
                     modifier = Modifier.fillMaxWidth(), label = { Text("Confirm passphrase") }, enabled = !busy,
                     singleLine = true, visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                if (!supported) Text("Encrypted backup is unavailable on this device because its encryption provider is unsupported.", color = MaterialTheme.colorScheme.error)
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
             }

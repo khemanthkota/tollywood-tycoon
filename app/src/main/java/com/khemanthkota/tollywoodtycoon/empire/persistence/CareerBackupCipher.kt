@@ -22,6 +22,12 @@ internal object CareerBackupCipher {
     const val MAX_PASSWORD = 256
     private val random = SecureRandom()
 
+    /** Unsupported platform providers fail closed instead of downgrading encryption. */
+    fun isAvailable(): Boolean = runCatching {
+        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        Cipher.getInstance("AES/GCM/NoPadding")
+    }.isSuccess
+
     private fun derive(password: CharArray, salt: ByteArray): ByteArray {
         require(password.size in MIN_PASSWORD..MAX_PASSWORD) { "Backup passphrase must be 12–256 characters." }
         val spec = PBEKeySpec(password, salt, ITERATIONS, 256)
