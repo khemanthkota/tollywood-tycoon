@@ -1,3 +1,8 @@
+## Phase 19 — Independent story catalogue and event rules engine (unmerged QA)
+- Phase 18 be4378a passed hotspot 50879113058, protected release 50879118017 and device 50879118036 (58/58, zero failures/errors/skips).
+- Extracted all 1,500 existing story IDs, catalogue row decoder, marketplace rotation/search, rights library/codec, quality rules and 100 base production events/ledger/codec into a tenth JVM Gradle module. Existing 1,000-story compressed resource moved byte-for-byte to module resources, with generator paths updated; runtime resource name unchanged. Only the talent and craft modules are direct engine dependencies; no app/Android dependency.
+- Kept Save purchases/resales, production duration/scheduling, event settlement and UI in app. Added catalogue coverage, rotation, rights, resource and event regressions to independent module tests; retained integrated tests. Source separation only, no economic tuning, new stories, save key changes, merge or release. Build and device QA pending.
+
 ## Phase 18 — Independent craft staffing and management engine (unmerged QA)
 - Phase 17 2c87bcd passed hotspot 50874399061, protected release 50874399056 and device 50874399074 (58/58, no failures/errors/skips).
 - Moved existing 29-craft enums, assignment rules, manager delegation, specialist recruitment/training/contract/salary calculations and staff JSON codec into a ninth JVM Gradle module. Its only engine dependency is the existing finance module for payroll; no app or Android dependency. Career Save application and ledger settlement remain in app. Existing rates, weights, IDs, formulas and JSON keys retained.

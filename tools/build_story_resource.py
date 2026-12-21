@@ -11,8 +11,7 @@ root = Path(__file__).resolve().parents[1]
 source = Path(sys.argv[1]).read_bytes()
 assert hashlib.sha256(source).hexdigest() == '21d42366c0285c3c6022bb0de05197ab940f05cf2dab6dcaac2aa46335bdb5cf'
 stories = json.loads(source)['stories']
-java = root / 'app/src/main/java/com/khemanthkota/tollywoodtycoon/empire'
-enum = java / 'story/StoryAcquisition.kt'
+enum = root / 'engines/empire-story/src/main/kotlin/com/khemanthkota/tollywoodtycoon/empire/StoryCatalog.kt'
 text = enum.read_text(encoding='utf8')
 def norm(value):
     return re.sub('[^a-z0-9]', '', value.casefold())
@@ -66,7 +65,7 @@ for s in stories:
         minimum=f['minimum_viable_budget'],recommended=f['recommended_budget'],premium=f['premium_budget'],
         scale=f['production_scale'],roles=[c['role'] for c in cast],major=[c['importance']=='major' for c in cast],support=p['supporting_characters'],events=events))
 assert len(ids)==1000
-dest = root/'app/src/main/resources/cinema/stories.jsonl.gz'
+dest = root/'engines/empire-story/src/main/resources/cinema/stories.jsonl.gz'
 dest.parent.mkdir(parents=True,exist_ok=True)
 dest.write_bytes(gzip.compress(('\n'.join(json.dumps(r,ensure_ascii=False,separators=(',',':')) for r in rows)+'\n').encode(),mtime=0))
 entries = ''.join('    '+sid.replace('-','_')+'(StoryData.get("'+sid+'")),\n' for sid in ids)

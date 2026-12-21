@@ -3,7 +3,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal object EmpireEventPersistence {
+object EmpireEventPersistence {
     fun encode(ledger: EventLedger): JSONObject = JSONObject()
         .put("pending", ledger.pendingId ?: "")
         .put("decisions", encodeDecisions(ledger.decisions))

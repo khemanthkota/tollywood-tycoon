@@ -45,9 +45,16 @@ MODULES = {
                             "RightsContracts", "CommercialOutcomeRules", "OttBonusContract", "StreamingSchedule"],
     "empire-talent": ["Genre", "CelebrityRoster", "CelebritySkillRatings", "DirectorCreativeControl",
                       "TalentContractLedger", "TalentRelationships", "StudioNotifications"],
-    "empire-crafts": ["EmpireProductionCrafts", "EmpireManagers", "CraftStaffRules", "StudioCraftStaffPersistence"]
+    "empire-crafts": ["EmpireProductionCrafts", "EmpireManagers", "CraftStaffRules", "StudioCraftStaffPersistence"],
+    "empire-story": ["StoryCatalog", "StoryCatalogData", "StoryMarketRules", "StoryAssessment",
+                     "StoryLibraryPersistence", "EventCatalogRules", "EmpireEventPersistence",
+                     "EmpirePreproductionEvents", "EmpireShootingEvents", "EmpirePostproductionEvents",
+                     "EmpireDistributionEvents", "EmpireMarketingEvents"]
 }
-ALLOWED_DEPENDENCIES = {"empire-crafts": {":engines:empire-finance"}}
+ALLOWED_DEPENDENCIES = {"empire-crafts": {":engines:empire-finance"},
+                        "empire-story": {":engines:empire-talent", ":engines:empire-crafts"}}
+assert (ROOT / "engines/empire-story/src/main/resources/cinema/stories.jsonl.gz").is_file()
+assert not (ROOT / "app/src/main/resources/cinema/stories.jsonl.gz").exists()
 for module, names in MODULES.items():
     base = ROOT / "engines" / module
     engine_files = list((base / "src/main/kotlin").rglob("*.kt"))

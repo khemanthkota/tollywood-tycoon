@@ -3,7 +3,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal object StoryLibraryPersistence {
+object StoryLibraryPersistence {
     fun encode(library: StoryLibrary): JSONArray = JSONArray(library.owned.map { it.name }).apply {
         for ((script, amount) in library.unallocatedRights) {
             put(JSONObject().put("script", script.name).put("paidRights", amount))

@@ -1,6 +1,6 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal val StoryScript.scriptQuality: Int
+val StoryScript.scriptQuality: Int
     get() = detail?.quality ?: when (this) {
         StoryScript.LAST_CONVOY -> 78
         StoryScript.THIRD_FLOOR -> 82
@@ -11,5 +11,5 @@ internal val StoryScript.scriptQuality: Int
         else -> 64 + Math.floorMod(name.hashCode(), 29)
     }
 
-internal val StoryScript.productionQualityAdjustment: Int
+val StoryScript.productionQualityAdjustment: Int
     get() = (scriptQuality - 75) / 4

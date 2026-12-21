@@ -25,7 +25,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - run: bash tools/test-gradle-ci-retry.sh
-      - run: bash tools/gradle-ci-retry.sh :engines:auction:test :engines:codewords:test :engines:trivia:test :engines:empire-finance:test :engines:empire-production:test :engines:empire-assets:test :engines:empire-distribution:test :engines:empire-talent:test :engines:empire-crafts:test :app:assembleDebug :app:testDebugUnitTest -PsideBySideDebug=true --stacktrace
+      - run: bash tools/gradle-ci-retry.sh :engines:auction:test :engines:codewords:test :engines:trivia:test :engines:empire-finance:test :engines:empire-production:test :engines:empire-assets:test :engines:empire-distribution:test :engines:empire-talent:test :engines:empire-crafts:test :engines:empire-story:test :app:assembleDebug :app:testDebugUnitTest -PsideBySideDebug=true --stacktrace
       - name: Prepare test APK
         run: |
           mkdir -p preview
