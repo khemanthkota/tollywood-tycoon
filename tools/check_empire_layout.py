@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = Path("java/com/khemanthkota/tollywoodtycoon/empire")
-GROUPS = {"core", "career", "casting", "finance", "production", "distribution", "marketing", "market", "story", "studio", "simulation", "events", "learning", "ui", "integration"}
+GROUPS = {"core", "career", "casting", "finance", "production", "distribution", "marketing", "market", "story", "studio", "simulation", "events", "learning", "ui", "integration", "persistence"}
 for source_set in ("main", "test", "androidTest"):
     root = ROOT / "app/src" / source_set / PACK
     files = list(root.rglob("*.kt"))
@@ -18,6 +18,10 @@ for source_set in ("main", "test", "androidTest"):
 assert (ROOT / "app/src/main" / PACK / "story/StoryAcquisition.kt").is_file()
 assert (ROOT / "app/src/main" / PACK / "core/EmpireEngine.kt").is_file()
 assert (ROOT / "app/src/main" / PACK / "ui/EmpireScreen.kt").is_file()
+assert (ROOT / "app/src/main" / PACK / "persistence/CareerStore.kt").is_file()
+assert (ROOT / "app/src/main" / PACK / "persistence/CareerSaveCodec.kt").is_file()
+assert "class CareerStore(" not in (ROOT / "app/src/main" / PACK / "ui/EmpireScreen.kt").read_text()
+assert "android." not in (ROOT / "app/src/main" / PACK / "persistence/CareerSaveCodec.kt").read_text()
 
 # Independent engine sources must remain Android-free and have no duplicate app sources.
 import re
@@ -44,7 +48,7 @@ MODULES = {
         "EmpireProductionCapabilities"
     ],
     "empire-distribution": ["Circuit", "Markets", "PriceIndex", "ScreenAllocation",
-                            "RightsContracts", "CommercialOutcomeRules", "OttBonusContract", "StreamingSchedule"],
+                            "RightsContracts", "CommercialOutcomeRules", "OttBonusContract", "StreamingSchedule", "OttPersistence"],
     "empire-talent": ["Genre", "CelebrityRoster", "CelebritySkillRatings", "DirectorCreativeControl",
                       "TalentContractLedger", "TalentRelationships", "StudioNotifications",
                       "GenerationalRoster", "TalentCareerAge", "TalentScouting"],

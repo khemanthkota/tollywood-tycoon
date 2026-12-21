@@ -1,3 +1,8 @@
+## Phase 26 — Career save and recovery boundary (unmerged QA)
+- Extracted career Save state and version-1 JSON serialization from the main Compose game screen into app/persistence. The Android CareerStore retains the same preference file/key, stale snapshot protection, synchronization, atomic commit, cash journal and notification behavior. JSON decoding completes before updating in-memory cash and journal; invalid versions are still rejected.
+- Moved existing OTT offer/negotiation codec into the distribution JVM module, with the same saved keys/defaults. Added direct JVM save codec tests for legacy defaults, active and parked productions, negotiated rights and cash journal round trips; retained device save/reload and duplicate settlement checks. No schema migration, gameplay change, merge or release.
+- Phase 24 fully green; Phase 25 hotspot and protected build passed, device validation pending. Phase 26 requires new QA.
+
 ## Phase 25 — Independent film simulation and financial reporting (unmerged QA)
 - Moved core weighted film quality, seeded release/demand/gross/rights/revenue, career settlement and premiere cash arithmetic plus recognized profit/ROI/receivable matching/break-even into a fourteenth JVM engine. Retained original random draw order, arithmetic and legacy receivable ambiguity handling.
 - App adapters retain production plan validation, story and cast inputs, film result/save models, payment application and UI. No economic tuning, save keys or content change. Existing integrated tests retained; independent golden quality, deterministic release, settlement and financial reporting regression tests added. Phase 22 fully green; Phase 23 and 24 hotspot passed; additional validation pending. No merge or release.
