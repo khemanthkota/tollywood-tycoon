@@ -9,5 +9,5 @@ for(const q of out){
  if(!q.id||!q.prompt||!Array.isArray(q.options)||q.options.length!==4||!q.options.includes(q.answer))throw Error('Invalid draft '+q.id);
 }
 await mkdir('app/src/main/assets',{recursive:true});
-await writeFile('app/src/main/assets/trivia-beta-18000.json',JSON.stringify(out)+'\n');
+await writeFile('app/src/main/assets/data/trivia-beta-18000.json',JSON.stringify(out)+'\n');
 console.log('Exported '+out.length+' unverified beta questions');

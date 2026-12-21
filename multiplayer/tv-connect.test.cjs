@@ -1,6 +1,6 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {roomFrom} = require('../app/src/main/assets/tv-connect.js');
+const {roomFrom} = require('../app/src/main/assets/scripts/tv-connect.js');
 test('TV pairing parses all three public room links without including player URLs', () => {
   for (const mode of ['bid','code','trivia','party']) {
     const url = 'http://192.168.1.10:8080/tv.html?mode='+mode+'&code=123456';
@@ -15,7 +15,7 @@ test('TV pairing rejects malformed rooms and host addresses', () => {
 
 const fs = require('node:fs');
 const vm = require('node:vm');
-const script = fs.readFileSync(require.resolve('../app/src/main/assets/tv-connect.js'),'utf8');
+const script = fs.readFileSync(require.resolve('../app/src/main/assets/scripts/tv-connect.js'),'utf8');
 function panelFor(response,wireless=false,hotspot=false) {
   const calls=[];
   function element(tag) {

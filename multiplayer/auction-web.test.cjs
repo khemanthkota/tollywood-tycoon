@@ -25,7 +25,7 @@ function loadPage(name,party=null,search=null,cast=false) {
         toggle(name, on) { if (on) classes.add(name); else classes.delete(name); },
         contains(name) { return classes.has(name); },
       },
-      click(){if(node.onclick)node.onclick();}, addEventListener() {}, focus() {}, setAttribute() {}, removeAttribute() {},
+      querySelector(selector){return element(id+' '+selector);}, click(){if(node.onclick)node.onclick();}, addEventListener() {}, focus() {}, setAttribute() {}, removeAttribute() {},
       replaceChildren() { node.children = []; },
       appendChild(child) { node.children.push(child); },
       append(...children) { node.children.push(...children); },
@@ -54,7 +54,7 @@ function loadPage(name,party=null,search=null,cast=false) {
     respond(status,data){this.readyState=4;this.status=status;this.responseText=JSON.stringify(data);this.onreadystatechange();}
   }
   runInNewContext(script, {
-    CineCredits: require('../app/src/main/assets/cine-credits.js'),
+    CineCredits: require('../app/src/main/assets/scripts/cine-credits.js'),
     document: {
       getElementById: element,
       createElement: () => element(Symbol()),
@@ -64,7 +64,7 @@ function loadPage(name,party=null,search=null,cast=false) {
     },
     window: {addEventListener:(event,fn)=>{onMessage=fn;},CinemaCastTransport:cast?{connect:()=>new FakeSocket()}:undefined,CinemaLocalParty:party&&party.host?{start:()=>'192.168.1.4',address:()=>'192.168.1.4',qr:()=>''}:undefined}, parent, WebSocket: FakeSocket, XMLHttpRequest: FakeRequest,
     INDUSTRY_ROSTERS: {}, TELUGU_D: [], TELUGU_H: [], TELUGU_F: [],
-    location: {href: 'http://host.local:8080/' + name + '.html', protocol: 'http:', hostname: 'host.local', search: search===null?(party?'?party=1':''):search,origin:'http://host.local:8080'},
+    location: {href: 'http://host.local:8080/' + name + '.html', protocol: 'http:', hostname: 'host.local', search: search===null?(party?`?party=1&round=${party.round}&attempt=${party.attempt}`:''):search,origin:'http://host.local:8080'},
     sessionStorage: {getItem() {}, setItem() {}},
     URL, URLSearchParams, Date: {now: () => now + wallClockOffset}, performance: {now: () => now},
     setInterval(callback) { intervals.add(callback); return callback; },
@@ -179,7 +179,7 @@ for (const [name, prefix, hideClass, state] of [
 }
 
 test('Cine Credits display auction amounts without changing saved crore values', () => {
-  const credits = require('../app/src/main/assets/cine-credits.js');
+  const credits = require('../app/src/main/assets/scripts/cine-credits.js');
   assert.equal(credits.format(0.01), '1K CC');
   assert.equal(credits.format(1), '100K CC');
   assert.equal(credits.format(100), '10,000K CC');
@@ -263,7 +263,7 @@ test('shared TV HTTP compatibility follows selected games but cannot switch them
 });
 
 test('embedded host and player modules send authenticated requests automatically',()=>{
- const common={type:'cinema_party_init',code:'123456',name:'Maya',round:2,address:'192.168.1.4',settings:{mode:'manual',seconds:'30',difficulty:'hard',triviaIndustry:'all',codeIndustry:'tollywood',assignment:'auto'}};
+ const common={type:'cinema_party_init',code:'123456',name:'Maya',round:2,attempt:1,address:'192.168.1.4',settings:{mode:'manual',seconds:'30',difficulty:'hard',triviaIndustry:'all',codeIndustry:'tollywood',assignment:'auto'}};
  for(const [name,create,join] of [['multiplayer','create','join'],['trivia-lan','trivia_create','trivia_join'],['codewords-lan','code_create','code_join']]){
   const h=loadPage(name,{...common,host:true,token:'host-secret'});
   h.initialize();assert.equal(h.sent()[0].type,create);assert.equal(h.sent()[0].partyToken,'host-secret');assert.equal(h.sent()[0].partyRound,2);

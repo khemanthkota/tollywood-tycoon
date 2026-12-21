@@ -44,7 +44,7 @@ class TriviaQuestionsTest {
 
     @Test
     fun theBundledBankCanServeEveryIndustryAndDifficulty() {
-        val asset = listOf(File("src/main/assets/trivia-lan-bank.json"), File("app/src/main/assets/trivia-lan-bank.json"))
+        val asset = listOf(File("src/main/assets/data/trivia-lan-bank.json"), File("app/src/main/assets/data/trivia-lan-bank.json"))
             .first { it.isFile }
         val rows = JSONArray(asset.readText())
         val bank = (0 until rows.length()).map { index ->

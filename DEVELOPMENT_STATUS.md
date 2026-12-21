@@ -1,3 +1,9 @@
+## Project structure phase 1 — web asset organization (unmerged QA)
+- Moved nine shared JavaScript modules, two stylesheets and two trivia banks into scripts/, styles/ and data/ under app/src/main/assets. Original Git blob contents preserved; HTML entry URLs, QR codes, save keys, game rules and public protocol unchanged.
+- Updated HTML asset imports, native asset readers, explicit LAN server routes (with legacy aliases), trivia export workflow and browser test paths. Added asset-layout regression test and expanded hotspot QA to all multiplayer Node tests.
+- Updated older embedded-host test fixture to supply current round/attempt and DOM summary lookup. Local browser and multiplayer suite passed 44/44. Android unit/build and physical device checks pending.
+- Architecture and staged game/controller/native engine split documented in docs/PROJECT_STRUCTURE.md. Inline page logic and native game packages are not yet split.
+
 ## Shared local party: mobile play and organizer participation (unmerged QA)
 - Full available mobile viewport for active games with compact Play/Host/Menu toolbar; room settings and QR invitations remain accessible without unloading game frames.
 - Optional named organizer player identity at room creation (enabled by default); distinct private player and organizer credentials retained on reconnect. Organizer can play Auction, Codewords and Trivia on the same phone and switch back to host controls. Public snapshots remain token-free.

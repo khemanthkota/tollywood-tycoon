@@ -3,7 +3,7 @@ const { readFileSync } = require('node:fs');
 const { test } = require('node:test');
 const vm = require('node:vm');
 
-const script = readFileSync(require.resolve('../app/src/main/assets/cinema-feedback.js'), 'utf8');
+const script = readFileSync(require.resolve('../app/src/main/assets/scripts/cinema-feedback.js'), 'utf8');
 
 test('saved and OS motion controls gate effects while keeping static feedback', () => {
   let reducedAttribute;

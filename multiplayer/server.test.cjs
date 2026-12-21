@@ -13,7 +13,7 @@ function runServer() {
   }
   runInNewContext(readFileSync(join(__dirname, 'server.js'), 'utf8'), {
     require: name => ({
-      '../app/src/main/assets/cine-credits.js': require('../app/src/main/assets/cine-credits.js'),
+      '../app/src/main/assets/scripts/cine-credits.js': require('../app/src/main/assets/scripts/cine-credits.js'),
       'node:http': {createServer: () => Object.assign(new EventEmitter(), {listen() {}})},
       'node:crypto': require('node:crypto'),
       ws: {WebSocketServer: FakeServer, WebSocket: {OPEN: 1}},

@@ -30,7 +30,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/assets/trivia-beta-18000.json
+          git add app/src/main/assets/data/trivia-beta-18000.json
           if ! git diff --cached --quiet; then
             git commit -m "Update offline Android trivia beta bank (18000 drafts)"
             git push

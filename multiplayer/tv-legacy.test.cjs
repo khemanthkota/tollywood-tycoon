@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const asset = name => readFileSync(require.resolve('../app/src/main/assets/' + name), 'utf8');
 const tv = asset('tv.html');
 const inline = [...tv.matchAll(/<script(?: id="[^"]+")?>([\s\S]*?)<\/script>/g)].map(match => match[1]);
-const sources = { 'cinema-feedback.js': asset('cinema-feedback.js'), 'cine-credits.js': asset('cine-credits.js') };
+const sources = { 'cinema-feedback.js': asset('scripts/cinema-feedback.js'), 'cine-credits.js': asset('scripts/cine-credits.js') };
 inline.forEach((source, index) => { sources['tv.html script ' + index] = source; });
 
 // One unsupported token stops the whole script on a TV browser that never updates.

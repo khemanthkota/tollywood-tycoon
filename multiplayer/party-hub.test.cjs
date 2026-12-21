@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
-const script=readFileSync(require.resolve('../app/src/main/assets/party-hub.js'),'utf8');
+const script=readFileSync(require.resolve('../app/src/main/assets/scripts/party-hub.js'),'utf8');
 function hub(host,network={addresses:['192.168.1.4'],hotspotAddresses:[]}) {
   const elements=new Map(),sockets=[],frames=[],messages=[],playerFrames=[],playerMessages=[],copied=[],saved=[],qrCalls=[];
   const frameWindow={postMessage:m=>messages.push(m)},playerWindow={postMessage:m=>playerMessages.push(m)};

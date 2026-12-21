@@ -3,7 +3,7 @@ import test from 'node:test';
 import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
-const {codewordOutcome, playableQuestion} = require('../app/src/main/assets/cinema-rules.js');
+const {codewordOutcome, playableQuestion} = require('../app/src/main/assets/scripts/cinema-rules.js');
 
 test('uncovering the opponent’s final card wins immediately for the opponent', () => {
   const cards = [{color: 'blue', open: true}, {color: 'red', open: false}, {color: 'blue', open: false}];

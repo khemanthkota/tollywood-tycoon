@@ -230,7 +230,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private var triviaDeck=listOf<Int>()
     private var triviaQuestions=emptyList<TriviaQuestion>()
     private val triviaFullBank:List<TriviaQuestion> by lazy {
-        val raw=openAsset("trivia-lan-bank.json").bufferedReader().use{it.readText()}
+        val raw=openAsset("data/trivia-lan-bank.json").bufferedReader().use{it.readText()}
         val arr=JSONArray(raw)
         (0 until arr.length()).map { i->
             val item=arr.getJSONObject(i);val options=item.getJSONArray("options")
@@ -398,16 +398,18 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 "/codewords", "/codewords-lan.html" -> "codewords-lan.html"
                 "/tv.html" -> "tv.html"
                 "/party-modes.html" -> "party-modes.html"
-                "/party-hub.js" -> "party-hub.js"
+                "/party-hub.js", "/scripts/party-hub.js" -> "scripts/party-hub.js"
                 "/trivia-lan.html" -> "trivia-lan.html"
-                "/cinema-ui.css" -> "cinema-ui.css"
-                "/cinema-feedback.js" -> "cinema-feedback.js"
-                "/tv-connect.js" -> "tv-connect.js"
-                "/cine-credits.js" -> "cine-credits.js"
-                "/cinema-rules.js" -> "cinema-rules.js"
-                "/organizer-dashboard.js" -> "organizer-dashboard.js"
-                "/industries.js" -> "industries.js"
-                "/telugu-roster.js" -> "telugu-roster.js"
+                "/cinema-ui.css", "/styles/cinema-ui.css" -> "styles/cinema-ui.css"
+                "/cinema-feedback.js", "/scripts/cinema-feedback.js" -> "scripts/cinema-feedback.js"
+                "/tv-connect.js", "/scripts/tv-connect.js" -> "scripts/tv-connect.js"
+                "/cine-credits.js", "/scripts/cine-credits.js" -> "scripts/cine-credits.js"
+                "/cinema-rules.js", "/scripts/cinema-rules.js" -> "scripts/cinema-rules.js"
+                "/organizer-dashboard.js", "/scripts/organizer-dashboard.js" -> "scripts/organizer-dashboard.js"
+                "/industries.js", "/scripts/industries.js" -> "scripts/industries.js"
+                "/telugu-roster.js", "/scripts/telugu-roster.js" -> "scripts/telugu-roster.js"
+                "/cinema-audio.js", "/scripts/cinema-audio.js" -> "scripts/cinema-audio.js"
+                "/cinema-theme.css", "/styles/cinema-theme.css" -> "styles/cinema-theme.css"
                 else -> ""
             }
             if(filename.isEmpty()) return newFixedLengthResponse(Response.Status.NOT_FOUND,"text/plain","Not found")

@@ -1,4 +1,4 @@
-const CineCredits = require('../app/src/main/assets/cine-credits.js');
+const CineCredits = require('../app/src/main/assets/scripts/cine-credits.js');
 // Optional Cinema Tycoon Bid WebSocket server. Node 20+, npm install, npm start.
 const http = require('node:http');
 const crypto = require('node:crypto');
