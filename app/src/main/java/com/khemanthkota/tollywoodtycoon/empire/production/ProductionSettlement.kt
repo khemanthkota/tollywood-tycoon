@@ -72,7 +72,7 @@ internal fun Save.premiereAt(p:Production,response:Response?,strategy:Rollout?):
         else -> guaranteePayment.copy(amount = Math.addExact(guaranteePayment.amount, openingBonus.amount))
     }
     val receipts = film.revenue.toLong() - (payment?.amount ?: 0)
-    val newCash = Math.toIntExact(career.cash.toLong() + receipts - film.cost)
+    val newCash = FilmSimulationRules.premiereCash(career.cash, receipts, film.cost)
     val immediateHit = film.exhibition?.distribution == null && EmpireMastery.isHit(film)
     val next = rawNext.copy(
         cash = newCash,

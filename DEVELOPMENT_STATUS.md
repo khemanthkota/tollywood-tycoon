@@ -1,3 +1,7 @@
+## Phase 25 — Independent film simulation and financial reporting (unmerged QA)
+- Moved core weighted film quality, seeded release/demand/gross/rights/revenue, career settlement and premiere cash arithmetic plus recognized profit/ROI/receivable matching/break-even into a fourteenth JVM engine. Retained original random draw order, arithmetic and legacy receivable ambiguity handling.
+- App adapters retain production plan validation, story and cast inputs, film result/save models, payment application and UI. No economic tuning, save keys or content change. Existing integrated tests retained; independent golden quality, deterministic release, settlement and financial reporting regression tests added. Phase 22 fully green; Phase 23 and 24 hotspot passed; additional validation pending. No merge or release.
+
 ## Phase 24 — Independent studio and career rules (unmerged QA)
 - Moved Career state and unlock thresholds, studio branding and unchanged JSON codec, mastery levels/hit rules, theater acquisition/margins, and base monthly operating-cost calculation into a thirteenth JVM module. Moved independent concurrent production commitments and budget reservations into empire-finance.
 - Existing Save, indexed prices, theater booking history and actual cash settlement stay in app adapters; no tuning, save changes, release or merge. Added pure career, branding, theater, operating and portfolio regression tests, updated CI and boundaries. Phase 22 hotspot QA passed; latest other validation pending.

@@ -34,3 +34,5 @@ include(":engines:empire-sourcing")
 include(":engines:empire-market")
 
 include(":engines:empire-studio")
+
+include(":engines:empire-film")

@@ -98,11 +98,9 @@ object EmpireEngine {
         val rng = Random(production.seed)
         val craft = if (p.itemizedBudget) 5 else ((p.chargeableBase - p.remuneration - p.chemistryTestCost) / 12).coerceIn(0, 20)
         val leadSkill = p.otherLead?.let { p.cast.skill * .65 + it.skill * .35 } ?: p.cast.skill.toDouble()
-        val baseQuality = (leadSkill * .25 + p.director.skill * .45 + craft + rng.nextInt(-12, 13) + (choice?.quality ?: 0)).roundToInt().coerceIn(0, 100)
-        val adjustedQuality = (baseQuality + (production.craftQuality(crafts, assessment) - 70) * .5).roundToInt().coerceIn(0,100)
-        val underlyingQuality = production.capability?.let {
-            (adjustedQuality * .65 + it.qualityPotential * .35).roundToInt().coerceIn(0,100)
-        } ?: adjustedQuality
+        val underlyingQuality = FilmSimulationRules.underlyingQuality(leadSkill, p.director.skill, craft,
+            rng.nextInt(-12, 13), choice?.quality ?: 0, production.craftQuality(crafts, assessment),
+            production.capability?.qualityPotential)
         fun characterFit(talent: Talent): Int =
             production.script?.suitability(talent)?.qualityDelta ?: talent.originalGenreQuality(p.genre)
         val leadFit = characterFit(p.cast) + (p.otherLead?.let(::characterFit) ?: 0) / 2
@@ -114,28 +112,18 @@ object EmpireEngine {
             if (p.chemistryTest) pair.rehearsedQuality else pair.quality
         } ?: 0
         val scriptQuality = if (p.itemizedBudget) production.script?.productionQualityAdjustment ?: 0 else 0
-        val quality = (underlyingQuality + scriptQuality + p.creativeControl.qualityAdjustment(p.director, p.genre) +
-            production.eventLedger.balancedQualityDelta + leadFit + ensembleFit + chemistry + staff.qualityBonus(crafts) + equipmentBonus + sandboxOperationQuality + sandboxStageQuality).coerceIn(0, 100)
-        val genreDemand = when (p.genre) {
-            Genre.ACTION -> 1.15
-            Genre.COMEDY -> 1.05
-            Genre.ROMANCE -> 1.0
-            Genre.THRILLER -> 0.95
-            Genre.DRAMA -> 0.85
-        }
+        val quality = FilmSimulationRules.finalQuality(underlyingQuality, scriptQuality,
+            p.creativeControl.qualityAdjustment(p.director, p.genre), production.eventLedger.balancedQualityDelta,
+            leadFit, ensembleFit, chemistry, staff.qualityBonus(crafts), equipmentBonus, sandboxOperationQuality, sandboxStageQuality)
         val market = EmpireMarket.round(career.seed, career.rivals)
-        val demand = rng.nextInt(65, 136) / 100.0 * genreDemand * market.multiplier(p.genre) * EmpireMastery.multiplier(career.genreHits[p.genre] ?: 0)
         val blendDemand = p.hybrid?.audienceAdjustment(forecast?.day ?: 0) ?: 1.0
-        val opening = (30 + p.castAppeal * 2 + career.audience) * demand * blendDemand
-        val surprise = ReleaseSurprises.outcome(production.seed xor 0x5A17, quality)
-        val releaseFactor = forecast?.let {
-            val publicScreens = (it.availableScreens - it.studioScreens).coerceIn(0, 100)
-            val screenCapacity = (publicScreens.toLong() + it.studioScreens) / 100.0
-            it.occupancy / (.15 + p.castAppeal * .006) * screenCapacity
-        } ?: 1.0
-        val gross = if (rightsBook?.directStreaming == true) 0 else (opening * (0.8 + 5 * (quality / 100.0) * (quality / 100.0)) * surprise.multiplier * releaseFactor).roundToInt()
-        val rights = rightsBook?.totalRevenue(gross)?.let { Math.toIntExact(it) } ?: (p.castAppeal * 1.2 + quality * .8).roundToInt()
-        val revenue = (gross * (career.difficulty.boxOfficeSharePercent / 100.0)).roundToInt() + rights
+        val release = FilmSimulationRules.release(career, p.genre, p.castAppeal, quality, production.seed,
+            rng, market, blendDemand, rightsBook, forecast)
+        val gross = release.gross
+        val rights = release.rights
+        val revenue = release.revenue
+        val demand = release.demand
+        val surprise = release.surprise
         val result = FilmResult(p.title, quality, gross, rights, revenue, cost,
             (choice?.delay ?: 0) + production.eventLedger.delayDays, genre = p.genre,
             productionDecisions = production.eventLedger.decisions,
@@ -160,9 +148,7 @@ object EmpireEngine {
                 studioSharePercent = career.difficulty.boxOfficeSharePercent,
                 costItems = costs,
             ))
-        val next = career.copy(cash = career.cash + result.profit, completed = career.completed + 1,
-            credibility = (career.credibility + if (result.profit >= 0) 4 else -5).coerceIn(0, 100),
-            audience = (career.audience + (quality - 60) / 5).coerceIn(0, 100), seed = rng.nextInt(), rivals = EmpireMarket.settle(career.rivals, market), genreHits = if (EmpireMastery.isHit(result)) career.genreHits + (p.genre to ((career.genreHits[p.genre] ?: 0) + 1)) else career.genreHits)
+        val next = FilmSimulationRules.settleCareer(career, p.genre, quality, result.cost, result.profit, rng.nextInt(), market)
         return next to result
     }
 }

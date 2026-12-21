@@ -2,7 +2,11 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import kotlin.math.roundToLong
 
-internal data class FilmProfitAndLoss(
+data class FilmFinancialSnapshot(val title: String, val gross: Int, val rights: Int, val revenue: Int,
+                                 val cost: Int, val actualReleaseDay: Int, val ottSold: Boolean,
+                                 val prepaidStoryRights: Int = 0)
+
+data class FilmProfitAndLoss(
     val theatricalGross: Long,
     val studioBoxOfficeShare: Long,
     val recognizedRights: Long,
@@ -22,7 +26,7 @@ internal data class FilmProfitAndLoss(
     val collectedNet: Long? get() = collectedRevenue?.minus(productionCost)
 
     companion object {
-        fun forHistory(history: List<FilmResult>, pendingPayments: List<StreamingPayment>): List<FilmProfitAndLoss> {
+        fun summarize(history: List<FilmFinancialSnapshot>, pendingPayments: List<StreamingPayment>): List<FilmProfitAndLoss> {
             val byTitle = history.indices.groupBy { history[it].title }
             val outstanding = LongArray(history.size)
             val ambiguous = BooleanArray(history.size)
@@ -51,9 +55,19 @@ internal data class FilmProfitAndLoss(
                     recognizedRights = film.rights.toLong(),
                     productionCost = film.cost.toLong(),
                     outstandingRights = pending,
-                    prepaidStoryRights = film.performance?.prepaidStoryRights?.toLong() ?: 0,
+                    prepaidStoryRights = film.prepaidStoryRights.toLong(),
                 )
             }
         }
     }
+}
+
+fun FilmProfitAndLoss.additionalGrossToBreakEven(sharePercent: Int?): Long? {
+    if (profitAfterRights >= 0) return 0
+    if (sharePercent != null && sharePercent > 0) {
+        return (-profitAfterRights * 100 + sharePercent - 1) / sharePercent
+    }
+    if (studioBoxOfficeShare <= 0 || theatricalGross <= 0) return null
+    // Old saves retain the actual gross and studio receipts, so this is an estimate.
+    return (-profitAfterRights * theatricalGross + studioBoxOfficeShare - 1) / studioBoxOfficeShare
 }

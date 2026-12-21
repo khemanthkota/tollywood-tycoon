@@ -38,12 +38,3 @@ data class FilmPerformance(
     }
 }
 
-internal fun FilmProfitAndLoss.additionalGrossToBreakEven(sharePercent: Int?): Long? {
-    if (profitAfterRights >= 0) return 0
-    if (sharePercent != null && sharePercent > 0) {
-        return (-profitAfterRights * 100 + sharePercent - 1) / sharePercent
-    }
-    if (studioBoxOfficeShare <= 0 || theatricalGross <= 0) return null
-    // Old saves retain the actual gross and studio receipts, so this is an estimate.
-    return (-profitAfterRights * theatricalGross + studioBoxOfficeShare - 1) / studioBoxOfficeShare
-}
