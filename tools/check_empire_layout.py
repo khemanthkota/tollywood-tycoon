@@ -44,7 +44,8 @@ MODULES = {
     "empire-distribution": ["Circuit", "Markets", "PriceIndex", "ScreenAllocation",
                             "RightsContracts", "CommercialOutcomeRules", "OttBonusContract", "StreamingSchedule"],
     "empire-talent": ["Genre", "CelebrityRoster", "CelebritySkillRatings", "DirectorCreativeControl",
-                      "TalentContractLedger", "TalentRelationships", "StudioNotifications"],
+                      "TalentContractLedger", "TalentRelationships", "StudioNotifications",
+                      "GenerationalRoster", "TalentCareerAge", "TalentScouting"],
     "empire-crafts": ["EmpireProductionCrafts", "EmpireManagers", "CraftStaffRules", "StudioCraftStaffPersistence"],
     "empire-story": ["StoryCatalog", "StoryCatalogData", "StoryMarketRules", "StoryAssessment",
                      "StoryLibraryPersistence", "EventCatalogRules", "EmpireEventPersistence",
@@ -52,7 +53,8 @@ MODULES = {
                      "EmpireDistributionEvents", "EmpireMarketingEvents"]
 }
 ALLOWED_DEPENDENCIES = {"empire-crafts": {":engines:empire-finance"},
-                        "empire-story": {":engines:empire-talent", ":engines:empire-crafts"}}
+                        "empire-story": {":engines:empire-talent", ":engines:empire-crafts"},
+                        "empire-talent": {":engines:empire-production"}}
 assert (ROOT / "engines/empire-story/src/main/resources/cinema/stories.jsonl.gz").is_file()
 assert not (ROOT / "app/src/main/resources/cinema/stories.jsonl.gz").exists()
 for module, names in MODULES.items():

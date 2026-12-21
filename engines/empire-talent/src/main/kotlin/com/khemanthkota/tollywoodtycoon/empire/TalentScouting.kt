@@ -2,7 +2,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import kotlin.random.Random
 
-internal data class TalentRoster(
+data class TalentRoster(
     val discovered: Set<Talent> = emptySet(),
     val nextScoutingDay: Int = 0,
 ) {

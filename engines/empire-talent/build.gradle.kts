@@ -14,5 +14,6 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":engines:empire-production"))
     testImplementation(libs.junit)
 }

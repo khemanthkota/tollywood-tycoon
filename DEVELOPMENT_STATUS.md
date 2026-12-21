@@ -1,3 +1,8 @@
+## Phase 20 — Generational casting and scouting engine (unmerged QA)
+- Moved deterministic recruitment, career-age and retirement rules, optional newcomer market overlay and scouting cooldown/eligibility into the existing talent JVM module. The talent module explicitly depends on the production module's existing UTC calendar helpers; no app dependency.
+- Kept Save history, form calculations, profile presentation and career integration in the app. Maintained enum IDs, roster seeds, date calculations, existing casting/scouting rules and saved data.
+- Added independent 120-year roster, age, market-overlay and scouting tests; retained original app tests and updated the module boundary guard. Phase 19 build was still running when this checkpoint was prepared; Phase 20 validation pending. No release or merge.
+
 ## Phase 19 — Independent story catalogue and event rules engine (unmerged QA)
 - Phase 18 be4378a passed hotspot 50879113058, protected release 50879118017 and device 50879118036 (58/58, zero failures/errors/skips).
 - Extracted all 1,500 existing story IDs, catalogue row decoder, marketplace rotation/search, rights library/codec, quality rules and 100 base production events/ledger/codec into a tenth JVM Gradle module. Existing 1,000-story compressed resource moved byte-for-byte to module resources, with generator paths updated; runtime resource name unchanged. Only the talent and craft modules are direct engine dependencies; no app/Android dependency.

@@ -1,6 +1,6 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal enum class TalentCareerStage(val label: String) {
+enum class TalentCareerStage(val label: String) {
     EMERGING("Emerging"),
     ESTABLISHED("Established"),
     MATURE("Mature"),
@@ -8,7 +8,7 @@ internal enum class TalentCareerStage(val label: String) {
     RETIRED("Retired"),
 }
 
-internal data class GenerationalRoster(
+data class GenerationalRoster(
     val performers: List<Talent>,
     val directors: List<Director>,
     val specialAppearances: List<Talent> = emptyList(),
@@ -87,7 +87,7 @@ private class RecruitmentMarket<T : Enum<T>>(
     }
 }
 
-internal fun Save.generationalRoster(): GenerationalRoster = GenerationalRoster.onDay(gameDay, rosterSeed).let { native ->
+fun generationalRoster(gameDay: Int, rosterSeed: Int, marketEconomy: Boolean): GenerationalRoster = GenerationalRoster.onDay(gameDay, rosterSeed).let { native ->
     if (!marketEconomy) return@let native
     val year = careerYear(gameDay)
     val day = empireCalendarDayOfYear(gameDay)
@@ -98,7 +98,7 @@ internal fun Save.generationalRoster(): GenerationalRoster = GenerationalRoster.
     native.copy(performers = (native.performers + cast).distinct(), directors = (native.directors + directors).distinct())
 }
 
-internal fun careerYear(day: Int): Int = (empireCalendarYear(day) - 2026).coerceAtLeast(0)
+fun careerYear(day: Int): Int = (empireCalendarYear(day) - 2026).coerceAtLeast(0)
 private fun retiredAt(age: Int, retirementAge: Int, dayOfYear: Int, name: String, seed: Int): Boolean =
     age > retirementAge || (age == retirementAge && dayOfYear >= 1 + Math.floorMod(name.hashCode() + seed, 365))
 
@@ -108,7 +108,7 @@ private fun retirementAge(talent: Talent, seed: Int): Int =
 private fun retirementAge(director: Director, seed: Int): Int =
     70 + Math.floorMod(director.name.hashCode() xor seed, 22) + (director.skill - 70).coerceAtLeast(0) / 6
 
-internal fun careerStage(talent: Talent, day: Int, seed: Int, form: Int): TalentCareerStage {
+fun careerStage(talent: Talent, day: Int, seed: Int, form: Int): TalentCareerStage {
     val age = talent.ageAt(day)
     if (retiredAt(age, retirementAge(talent, seed), empireCalendarDayOfYear(day), talent.name, seed)) return TalentCareerStage.RETIRED
     val leadMomentum = form.coerceIn(-3, 3) + (talent.appeal - 50) / 15
@@ -120,37 +120,14 @@ internal fun careerStage(talent: Talent, day: Int, seed: Int, form: Int): Talent
     }
 }
 
-internal fun Save.careerStatus(talent: Talent): TalentCareerStage =
-    careerStage(talent, gameDay, rosterSeed, talentCareerForm(talent))
-
-internal fun Save.careerStatus(director: Director): TalentCareerStage {
+fun directorCareerStage(director: Director, gameDay: Int, rosterSeed: Int, priorCredits: () -> Int): TalentCareerStage {
     val age = director.ageAt(gameDay)
     return when {
         retiredAt(age, retirementAge(director, rosterSeed), empireCalendarDayOfYear(gameDay), director.name, rosterSeed) -> TalentCareerStage.RETIRED
         age >= 65 -> TalentCareerStage.SENIOR
         age >= 50 -> TalentCareerStage.MATURE
-        age >= 35 || history.count { it.credits?.director == director } >= 3 -> TalentCareerStage.ESTABLISHED
+        age >= 35 || priorCredits() >= 3 -> TalentCareerStage.ESTABLISHED
         else -> TalentCareerStage.EMERGING
     }
 }
 
-internal fun Save.talentCareerForm(talent: Talent): Int {
-    val earliest = gameDay - 365 * 5
-    val playerFilms = history.asSequence().filter { it.actualReleaseDay in earliest..gameDay && it.actualReleaseDay >= 0 }
-        .filter { it.credits?.leadActor == talent || it.credits?.leadActress == talent ||
-            it.supportingCast.any { cast -> cast.talent == talent } }
-        .mapNotNull { film -> film.commercialOutcome?.let { film.actualReleaseDay to it } }
-    val rivalFilms = rivalFilmCredits.asSequence().filter { it.day in earliest..gameDay }
-        .filter { it.credits.leadActor == talent || it.credits.leadActress == talent ||
-            it.supportingCast.any { cast -> cast.talent == talent } }
-        .mapNotNull { film ->
-            FilmCommercialOutcome.classify(film.profit.toLong(), film.budget.toLong())?.let { film.day to it }
-        }
-    return (playerFilms + rivalFilms).sortedByDescending { it.first }.take(5).map { (_, outcome) ->
-        when {
-            outcome.isHit -> 1
-            outcome == FilmCommercialOutcome.FLOP || outcome == FilmCommercialOutcome.DISASTER -> -1
-            else -> 0
-        }
-    }.sum().coerceIn(-3, 3)
-}
