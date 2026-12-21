@@ -1,3 +1,8 @@
+## Casting picker and profile visibility regression repair (unmerged QA)
+- Commit 1356748: hotspot QA 50808238343 and protected release 50808238450 passed; Android device run 50808238374 passed 54/57 (four previously failing scenarios now pass). Remaining three failures: actor profile button, Filmography tab, unbooked actor select button not displayed.
+- Made the roster picker body vertically scrollable with persistent Close action; kept horizontal cards and all filters/booking rules. Compose celebrity profile modal after planning dialogs; added stable profile/picker tags. Existing tests now scroll to actual actions, verify the expected profile identity, and retain all relationship, fee, skill, cast persistence and booking assertions.
+- No roster, economics, saved careers, content, or network behavior changes. Full emulator regression and Android build required to confirm. No merge or publish.
+
 ## Compact-planning Android regression repair (unmerged QA)
 - Device QA runs 50804357578 and 50805548349 each completed 57 tests (50 passed, 7 failed). Verified failure XML: six test classes failed because compact planning moved former inline controls into Story, Cast, Director, Budget and Film crew dialogs. No compile failures or content encryption failures.
 - Updated the seven existing scenarios to navigate the actual planning tile tags and dialog Done control. Original story selection uses the current Write your own premise label; crew planning uses the existing Film crew tile. Added a stable Done test tag and common test navigation helper. Actor/director selection, profile, market forecast, budget, greenlight, production/premiere, parked-film and scouting assertions remain in place.

@@ -29,8 +29,9 @@ class ExpandedRosterGameplayTest {
     @get:Rule val compose = createComposeRule()
 
     private fun selectSearchResult(person: Enum<*>) {
+        compose.onNodeWithTag("roster-results").performScrollTo()
         compose.onNodeWithTag("roster-select-${person.name}")
-            .assertIsDisplayed().assertIsEnabled().performClick()
+            .performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
     }
 
     @Test fun searchesForUnbookedCastAndDirectorBeforeGreenlight() {

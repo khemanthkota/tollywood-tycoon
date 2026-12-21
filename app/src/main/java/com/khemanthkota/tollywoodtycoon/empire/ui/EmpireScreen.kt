@@ -776,33 +776,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             return@Column
         }
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
-        selectedCelebrity?.let { profile ->
-            val talent = profile.talent
-            val agreement = talent?.let { actor ->
-                save.contracts.firstOrNull { it.talent == actor.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
-            }
-            val roleFees = if (talent == null) emptyList() else buildList {
-                if (talent in generation.performers) {
-                    val quote = save.leadRemuneration(talent)
-                    add("${if (quote.comeback) "Comeback lead" else "Lead"} estimate · ${CineCredits.lakh(save.marketCost(quote.total,save.gameDay))}")
-                }
-                if (talent in generation.supportingPerformers) {
-                    val quote = save.quoteSupportingCast(SupportingRole.SUPPORTING, talent)
-                    add("${if (talent in generation.specialAppearances) "Special appearance" else "Supporting"} estimate · ${CineCredits.lakh(quote.feeLakh)}")
-                }
-            }
-            val trust = (talent?.name ?: profile.director?.name)?.let(save.relationships::score)
-            EmpireCelebrityProfile(profile, trust, agreement,
-                studioFilms = profile.studioFilmography(save.history).size,
-                filmography = profile.careerCredits(save.history, save.rivalFilmCredits),
-                availability = save.celebrityAvailability(profile, generation), gameDay = save.gameDay,
-                difficulty = save.career.difficulty,
-                roleFees = roleFees,
-                careerStage = talent?.let { save.careerStatus(it) }
-                    ?: profile.director?.let { save.careerStatus(it) }) {
-                selectedCelebrity = null
-            }
-        }
         resultPopup?.takeIf { !incidentPending }?.let { (film, payment) ->
             val run = film.exhibition
             val closedRun = run?.complete == true
@@ -2546,6 +2519,34 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
         }
         EmpireBottomNavigation(tab) { name -> audio.cue(); tab = name }
+        // Compose the profile after its planning/picker dialogs so it is the topmost modal.
+        selectedCelebrity?.let { profile ->
+            val talent = profile.talent
+            val agreement = talent?.let { actor ->
+                save.contracts.firstOrNull { it.talent == actor.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
+            }
+            val roleFees = if (talent == null) emptyList() else buildList {
+                if (talent in generation.performers) {
+                    val quote = save.leadRemuneration(talent)
+                    add("${if (quote.comeback) "Comeback lead" else "Lead"} estimate · ${CineCredits.lakh(save.marketCost(quote.total,save.gameDay))}")
+                }
+                if (talent in generation.supportingPerformers) {
+                    val quote = save.quoteSupportingCast(SupportingRole.SUPPORTING, talent)
+                    add("${if (talent in generation.specialAppearances) "Special appearance" else "Supporting"} estimate · ${CineCredits.lakh(quote.feeLakh)}")
+                }
+            }
+            val trust = (talent?.name ?: profile.director?.name)?.let(save.relationships::score)
+            EmpireCelebrityProfile(profile, trust, agreement,
+                studioFilms = profile.studioFilmography(save.history).size,
+                filmography = profile.careerCredits(save.history, save.rivalFilmCredits),
+                availability = save.celebrityAvailability(profile, generation), gameDay = save.gameDay,
+                difficulty = save.career.difficulty,
+                roleFees = roleFees,
+                careerStage = talent?.let { save.careerStatus(it) }
+                    ?: profile.director?.let { save.careerStatus(it) }) {
+                selectedCelebrity = null
+            }
+        }
     }
         if (foreground) EmpireCinematicFeedback(cinematicCue, deadlineReducedMotion) {
             if (cinematicCue === it) cinematicCue = null

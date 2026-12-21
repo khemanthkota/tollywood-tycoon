@@ -45,6 +45,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -143,7 +144,7 @@ internal fun EmpireCelebrityProfile(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 CelebrityInitials(profile, 64.dp, gameDay)
-                Text(profile.name)
+                Text(profile.name, Modifier.testTag("celebrity-profile-name"))
             }
         },
         text = {
@@ -151,7 +152,8 @@ internal fun EmpireCelebrityProfile(
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     val pages = listOf("About", "Skills", "Filmography")
                     pages.forEach { label ->
-                        FilterChip(selected = section == label, onClick = { section = label }, label = { Text(label) })
+                        FilterChip(selected = section == label, onClick = { section = label }, label = { Text(label) },
+                            modifier = Modifier.testTag("celebrity-profile-tab-$label"))
                     }
                 }
                 Column(Modifier.heightIn(max = 285.dp).verticalScroll(rememberScrollState()),
@@ -186,7 +188,7 @@ internal fun EmpireCelebrityProfile(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("celebrity-profile-close")) { Text("Close") } }
     )
 }
 

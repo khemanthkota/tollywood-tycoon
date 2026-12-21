@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Card
@@ -86,7 +87,9 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Search results can extend below the keyboard or a short dialog viewport.
+            // Scroll the whole body; keep Close outside this scrolling area.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it.take(80) },
@@ -116,7 +119,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                         TextButton(enabled = index < results.lastIndex, onClick = { coroutineScope.launch { listState.animateScrollToItem((index + 1).coerceAtMost(results.lastIndex)) } }) { Text("Next") }
                     }
                 }
-                LazyRow(state = listState, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyRow(modifier = Modifier.testTag("roster-results"), state = listState, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(results, key = { it.person.name }) { item ->
                         val unlocked = item.requiredFilms <= completedFilms
                         val isSelected = item.person == selected
@@ -167,7 +170,7 @@ internal fun <T : Enum<T>> EmpireRosterPicker(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("roster-picker-close")) { Text("Close") } }
     )
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -40,26 +41,28 @@ class CastingProfilesTest {
             compose.openPlanning("Cast")
             compose.onNodeWithText("Find lead talent").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Talent.NEWCOMER.displayName)
+            compose.onNodeWithTag("roster-results").performScrollTo()
             compose.onNodeWithContentDescription("Open profile for ${Talent.NEWCOMER.displayName}")
-                .assertIsDisplayed().performClick()
-            compose.onNode(hasAnyAncestor(isDialog()) and hasText(Talent.NEWCOMER.displayName))
-                .assertIsDisplayed()
+                .performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithTag("celebrity-profile-name")
+                .assertIsDisplayed().assertTextEquals(Talent.NEWCOMER.displayName)
             compose.onNodeWithContentDescription("Studio trust")
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo,
                     ProgressBarRangeInfo(.62f, 0f..1f)))
-            compose.onNodeWithText("Close").performClick()
-            compose.onNodeWithText("Close").performClick() // Returning from the profile restores the picker.
+            compose.onNodeWithTag("celebrity-profile-close").performClick()
+            compose.onNodeWithTag("roster-picker-close").performClick() // Returning from the profile restores the picker.
 
             compose.finishPlanning()
             compose.openPlanning("Director")
             compose.onNodeWithText("Find a director").performScrollTo().performClick()
             compose.onNodeWithText("Search by name").performTextReplacement(Director.DEBUT.displayName)
+            compose.onNodeWithTag("roster-results").performScrollTo()
             compose.onNodeWithContentDescription("Open profile for ${Director.DEBUT.displayName}")
-                .assertIsDisplayed().performClick()
-            compose.onNode(hasAnyAncestor(isDialog()) and hasText(Director.DEBUT.displayName))
-                .assertIsDisplayed()
+                .performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithTag("celebrity-profile-name")
+                .assertIsDisplayed().assertTextEquals(Director.DEBUT.displayName)
             compose.onNodeWithText("Booking fee 20K CC").assertExists()
-            compose.onNodeWithText("Skills").performClick()
+            compose.onNodeWithTag("celebrity-profile-tab-Skills").performScrollTo().performClick()
             compose.onNodeWithText("Storytelling · estimated 60–69").assertExists()
         } finally {
             val editor = prefs.edit()
