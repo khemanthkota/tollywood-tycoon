@@ -76,6 +76,8 @@ android {
 
 dependencies {
     implementation("com.google.android.gms:play-services-cast-framework:22.0.0")
+    // Cast pulls in an older Fragment; Activity Result permission callbacks require >= 1.3.0.
+    implementation("androidx.fragment:fragment:1.6.2")
     implementation("com.google.android.filament:filament-utils-android:1.56.0")
     implementation("org.java-websocket:Java-WebSocket:1.5.7")
     implementation("org.nanohttpd:nanohttpd:2.3.1")

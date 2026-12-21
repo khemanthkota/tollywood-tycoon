@@ -1,3 +1,7 @@
+## Protected release QA — Fragment dependency correction (unmerged)
+- Phase 6 hotspot debug build and JVM tests succeeded (including the new cipher tests). Release compilation and device-test APK assembly succeeded; the protected release workflow failed at lintVitalRelease with InvalidFragmentVersionForActivityResult for the existing nearby-device and microphone permission callbacks in MainActivity.
+- Explicitly require AndroidX Fragment 1.6.2 (compatible with the Activity Result API) to replace the older transitive dependency. No lint suppressions, no changes to permissions or gameplay and no removal of release protection. New protected-release and hotspot workflows pending. Physical Android test execution remains pending.
+
 ## Project structure phase 6 — release and imported-content protection (unmerged QA)
 - Prior phase 5 Android and browser CI succeeded. Release optimization now covers application-owned Kotlin code; explicit keep boundaries protect WebView bridges, Cast provider and stable enum identities. Protected-release QA checks the actual mapping, expected runtime files and bridge identifiers without distributing a release APK or mapping.
 - Imported content packs validated before AES-256-GCM encryption using a per-install AndroidKeyStore key. Valid older plaintext packs migrate by atomic replacement; wrong-key/tampered data retains the file and reports a recovery warning. Source JSON and game saves unchanged. Added JVM cipher tests and Android instrumentation coverage of stored-pack migration, tampering and invalid-import preservation.
