@@ -9,7 +9,8 @@ import java.io.InputStream
 internal data class ContentPack(
     val id: String, val name: String, val theme: PackTheme?,
     val profiles: Map<String, PackProfile>, val encryptedAtRest: Boolean = false,
-    val artwork: Map<String, ByteArray> = emptyMap()
+    val artwork: Map<String, ByteArray> = emptyMap(),
+    val savedThemes: Map<String, PackTheme> = emptyMap(), val activeThemeId: String? = null
 )
 internal data class PackTheme(
     val label: String, val gradient: List<String>, val heroImage: ByteArray?, val stageColor: String?
@@ -19,6 +20,7 @@ internal data class PackProfile(val biography: String?, val portrait: ByteArray?
 internal object ContentPackFormat {
     const val MAX_BYTES = 5 * 1024 * 1024
     const val MAX_IMAGE_BYTES = 768 * 1024
+    const val MAX_THEMES = 12
     private val packId = Regex("[a-z0-9][a-z0-9_-]{0,63}")
     private val hex = Regex("#[0-9a-fA-F]{6}")
 
@@ -35,25 +37,36 @@ internal object ContentPackFormat {
         return output.toByteArray()
     }
 
-    fun parse(bytes: ByteArray, rosterIds: Set<String>, artworkIds: Set<String> = emptySet(), image: (String, Int) -> ByteArray): ContentPack {
+    fun parse(bytes: ByteArray, rosterIds: Set<String>, artworkIds: Set<String> = emptySet(), allowLibrary: Boolean = false, image: (String, Int) -> ByteArray): ContentPack {
         require(bytes.size <= MAX_BYTES) { "Content pack exceeds 5 MiB" }
         val pack = JSONObject(bytes.toString(Charsets.UTF_8))
-        pack.only("formatVersion", "id", "name", "theme", "profiles", "artwork")
+        if (allowLibrary) pack.only("formatVersion", "id", "name", "theme", "profiles", "artwork", "themes", "activeThemeId")
+        else pack.only("formatVersion", "id", "name", "theme", "profiles", "artwork")
         require(pack.opt("formatVersion") == 1) { "Unsupported content pack version" }
         val id = pack.str("id", 64)
         require(packId.matches(id)) { "Invalid pack ID" }
         val name = pack.str("name", 80)
-        val theme = if (pack.has("theme")) {
-            val t = pack.getJSONObject("theme")
-            t.only("label", "gradient", "heroImage", "stageColor")
-            val colors = t.getJSONArray("gradient")
-            require(colors.length() in 2..4) { "Theme needs 2–4 colors" }
-            val gradient = (0 until colors.length()).map { index ->
-                requireColor(colors.getString(index))
+        val savedThemes = linkedMapOf<String, PackTheme>()
+        val activeThemeId: String?
+        if (pack.has("themes")) {
+            require(allowLibrary && !pack.has("theme")) { "Unsupported theme library" }
+            val themes = pack.getJSONArray("themes")
+            require(themes.length() in 1..MAX_THEMES) { "Theme library supports up to 12 themes" }
+            for (i in 0 until themes.length()) {
+                val entry = themes.getJSONObject(i)
+                entry.only("id", "theme")
+                val key = entry.str("id", 64)
+                require(packId.matches(key) && key !in savedThemes) { "Invalid or duplicate theme ID" }
+                savedThemes[key] = parseTheme(entry.getJSONObject("theme"), image)
             }
-            PackTheme(t.str("label", 80), gradient, t.optionalImage("heroImage", 2048, image),
-                t.optionalString("stageColor", 7)?.let(::requireColor))
-        } else null
+            activeThemeId = pack.optionalString("activeThemeId", 64)
+            require(activeThemeId == null || activeThemeId in savedThemes) { "Unknown active theme" }
+        } else {
+            require(!pack.has("activeThemeId")) { "Active theme requires a library" }
+            if (pack.has("theme")) savedThemes[id] = parseTheme(pack.getJSONObject("theme"), image)
+            activeThemeId = if (pack.has("theme")) id else null
+        }
+        val theme = activeThemeId?.let { savedThemes[it] }
         val roster = linkedMapOf<String, PackProfile>()
         val profiles = if (pack.has("profiles")) pack.getJSONArray("profiles") else JSONArray()
         require(profiles.length() <= 200) { "Too many profiles in one pack" }
@@ -79,8 +92,17 @@ internal object ContentPackFormat {
             require(key !in artwork) { "Duplicate artwork ID: $key" }
             artwork[key] = requireNotNull(entry.optionalImage("image", 2048, image)) { "Artwork needs an image" }
         }
-        require(theme != null || roster.isNotEmpty() || artwork.isNotEmpty()) { "Nothing to import" }
-        return ContentPack(id, name, theme, roster.toMap(), artwork = artwork.toMap())
+        require(savedThemes.isNotEmpty() || roster.isNotEmpty() || artwork.isNotEmpty()) { "Nothing to import" }
+        return ContentPack(id, name, theme, roster.toMap(), artwork = artwork.toMap(), savedThemes = savedThemes.toMap(), activeThemeId = activeThemeId)
+    }
+
+    private fun parseTheme(t: JSONObject, image: (String, Int) -> ByteArray): PackTheme {
+        t.only("label", "gradient", "heroImage", "stageColor")
+        val colors = t.getJSONArray("gradient")
+        require(colors.length() in 2..4) { "Theme needs 2–4 colors" }
+        val gradient = (0 until colors.length()).map { requireColor(colors.getString(it)) }
+        return PackTheme(t.str("label", 80), gradient, t.optionalImage("heroImage", 2048, image),
+            t.optionalString("stageColor", 7)?.let(::requireColor))
     }
 
     private fun requireColor(value: String): String {

@@ -90,3 +90,7 @@ The release optimization scope now includes application-owned Kotlin code, with 
 ## Phase 7 — Independent presentation content sections
 
 One device-encrypted atomic store merges validated theme, profile and artwork sections. Importing a seasonal theme preserves profiles and other artwork; profile fields and existing artwork IDs are updated independently. The home screen can reset each section. New artwork entries support existing building district details, marketplace equipment previews and stage backgrounds. They do not replace meshes, add playable entities, or affect economics and saves. The combined content budget remains 5 MiB.
+
+## Phase 8 — Saved theme library and model preflight
+
+Up to 12 themes share the existing encrypted, bounded presentation store; activate, deactivate or delete independently without modifying profiles or artwork. Older single-theme files stay readable and normalize on update. The 3D model authoring folders and offline GLB preflight stage test copies only. No untrusted models are loaded by the runtime.

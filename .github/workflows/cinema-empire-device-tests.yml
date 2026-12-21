@@ -57,6 +57,19 @@ jobs:
             timeout -k 5s 20s adb logcat -d -v threadtime > app/build/empire-screenshots/emulator-logcat.txt || true;
             timeout -k 5s 20s adb shell dumpsys activity lastanr > app/build/empire-screenshots/emulator-last-anr.txt || true;
             exit "$result"
+      - name: Summarize device-test failures
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          for f in pathlib.Path('app/build/outputs/androidTest-results').rglob('TEST-*.xml'):
+              root=ET.parse(f).getroot()
+              print(f"{f.name}: {root.attrib}")
+              for case in root.iter('testcase'):
+                  for failure in list(case):
+                      if failure.tag in ('failure','error'):
+                          print(case.attrib, (failure.text or failure.get('message',''))[:1500])
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -61,7 +61,7 @@ internal class ContentPackStore(context: Context) {
     fun install(input: InputStream): ContentPack = synchronized(lock) {
         val raw = ContentPackFormat.readBounded(input)
         try {
-            parse(raw)
+            parse(raw, allowLibrary = false)
             val prior = readForUpdate()
             try {
                 val combined = ContentPackMerge.merge(prior, raw)
@@ -92,10 +92,14 @@ internal class ContentPackStore(context: Context) {
         } finally { stored.fill(0) }
     }
 
-    fun remove(section: ContentSection): ContentPack? = synchronized(lock) {
+    fun selectTheme(id: String?): ContentPack? = updateStored { ContentPackMerge.selectTheme(it, id) }
+    fun deleteTheme(id: String): ContentPack? = updateStored { ContentPackMerge.deleteTheme(it, id) }
+    fun remove(section: ContentSection): ContentPack? = updateStored { ContentPackMerge.remove(it, section) }
+
+    private fun updateStored(edit: (ByteArray) -> ByteArray?): ContentPack? = synchronized(lock) {
         val previous = readForUpdate() ?: return@synchronized null
         try {
-            val updated = ContentPackMerge.remove(previous, section)
+            val updated = edit(previous)
             if (updated == null) {
                 clear()
                 null
@@ -124,7 +128,7 @@ internal class ContentPackStore(context: Context) {
         check(!file.baseFile.exists()) { "Could not remove content pack" }
     }
 
-    private fun parse(raw: ByteArray) = ContentPackFormat.parse(raw, rosterIds, artworkIds) { encoded, limit ->
+    private fun parse(raw: ByteArray, allowLibrary: Boolean = true) = ContentPackFormat.parse(raw, rosterIds, artworkIds, allowLibrary) { encoded, limit ->
         require(encoded.matches(Regex("[A-Za-z0-9+/]+={0,2}"))) { "Invalid image encoding" }
         val image = Base64.decode(encoded, Base64.NO_WRAP)
         require(image.size <= ContentPackFormat.MAX_IMAGE_BYTES) { "Image too large" }

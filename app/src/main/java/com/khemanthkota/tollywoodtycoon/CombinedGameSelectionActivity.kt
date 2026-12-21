@@ -65,6 +65,24 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                 var confirmRemove by remember { mutableStateOf(false) }
                 var sectionToRemove by remember { mutableStateOf<ContentSection?>(null) }
                 var unreadablePack by remember { mutableStateOf(false) }
+                var themeToDelete by remember { mutableStateOf<String?>(null) }
+                fun selectSavedTheme(id: String?, builtIn: EmpireVisualTheme? = null) {
+                    packBusy = true
+                    scope.launch {
+                        try {
+                            if (contentPack?.savedThemes?.isNotEmpty() == true) {
+                                contentPack = withContext(Dispatchers.IO) { contentStore.selectTheme(id) }
+                            }
+                            if (builtIn != null) {
+                                theme = builtIn
+                                prefs.edit().putString("visualTheme", builtIn.name).apply()
+                            }
+                            packMessage = ""
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                        catch (e: Exception) { packMessage = "Could not switch theme" }
+                        finally { packBusy = false }
+                    }
+                }
                 LaunchedEffect(contentStore) {
                     val stored = withContext(Dispatchers.IO) { contentStore.loadWithStatus() }
                     contentPack = stored.pack
@@ -92,7 +110,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                 }
                 if (confirmRemove) AlertDialog(
                     onDismissRequest = { confirmRemove = false },
-                    title = { Text(sectionToRemove?.let { "Remove imported ${it.label.lowercase()}?" } ?: "Remove all imported content?") },
+                    title = { Text(if (sectionToRemove == ContentSection.THEME) "Remove all saved themes?" else sectionToRemove?.let { "Remove imported ${it.label.lowercase()}?" } ?: "Remove all imported content?") },
                     text = { Text("Only the selected presentation content returns to its built-in version. Games and saves are unchanged.") },
                     confirmButton = { TextButton(onClick = {
                         confirmRemove = false
@@ -113,6 +131,24 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                     }) { Text("Remove") } },
                     dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } }
                 )
+                themeToDelete?.let { id ->
+                    AlertDialog(onDismissRequest = { themeToDelete = null },
+                        title = { Text("Delete ${contentPack?.savedThemes?.get(id)?.label ?: "saved theme"}?") },
+                        text = { Text("Other themes, profiles, artwork and saves will remain unchanged.") },
+                        confirmButton = { TextButton(onClick = {
+                            themeToDelete = null
+                            packBusy = true
+                            scope.launch {
+                                try {
+                                    contentPack = withContext(Dispatchers.IO) { contentStore.deleteTheme(id) }
+                                    packMessage = "Theme deleted"
+                                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                                catch (e: Exception) { packMessage = "Could not delete theme" }
+                                finally { packBusy = false }
+                            }
+                        }) { Text("Delete") } },
+                        dismissButton = { TextButton(onClick = { themeToDelete = null }) { Text("Cancel") } })
+                }
                 val customTheme = contentPack?.theme
                 val customHero = rememberPackImage(customTheme?.heroImage, 1280)
                 DisposableEffect(prefs) {
@@ -187,10 +223,25 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                 if (customTheme != null) Text("Active theme: ${customTheme.label}", color = Color.White)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     EmpireVisualTheme.entries.forEach { choice ->
-                                        FilterChip(selected = customTheme == null && theme == choice, enabled = customTheme == null, onClick = {
-                                            theme = choice
-                                            prefs.edit().putString("visualTheme", choice.name).apply()
+                                        FilterChip(selected = customTheme == null && theme == choice, enabled = !packBusy, onClick = {
+                                            selectSavedTheme(null, choice)
                                         }, label = { Text(choice.label) })
+                                    }
+                                }
+                                contentPack?.takeIf { it.savedThemes.isNotEmpty() }?.let { pack ->
+                                    Text("Saved themes", color = FrameGold, style = MaterialTheme.typography.titleMedium)
+                                    pack.savedThemes.forEach { (id, saved) ->
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            FilterChip(
+                                                selected = pack.activeThemeId == id,
+                                                enabled = !packBusy,
+                                                onClick = { selectSavedTheme(id) },
+                                                modifier = Modifier.weight(1f),
+                                                label = { Text(saved.label, maxLines = 1) })
+                                            TextButton(enabled = !packBusy, onClick = { themeToDelete = id }) {
+                                                Text("Delete", color = FrameGold)
+                                            }
+                                        }
                                     }
                                 }
                                 Text("Content packs", color = FrameGold, style = MaterialTheme.typography.titleMedium)
@@ -206,12 +257,12 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                 contentPack?.let { pack ->
                                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                                         ContentSection.entries.filter { section -> when (section) {
-                                            ContentSection.THEME -> pack.theme != null
+                                            ContentSection.THEME -> pack.savedThemes.isNotEmpty()
                                             ContentSection.PROFILES -> pack.profiles.isNotEmpty()
                                             ContentSection.ARTWORK -> pack.artwork.isNotEmpty()
                                         } }.forEach { section ->
                                             TextButton(enabled = !packBusy, onClick = { sectionToRemove = section; confirmRemove = true }) {
-                                                Text("Reset ${section.label.lowercase()}", color = FrameGold)
+                                                Text(if (section == ContentSection.THEME) "Remove saved themes" else "Reset ${section.label.lowercase()}", color = FrameGold)
                                             }
                                         }
                                     }

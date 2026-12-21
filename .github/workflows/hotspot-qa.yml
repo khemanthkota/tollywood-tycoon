@@ -15,6 +15,7 @@ jobs:
         with:
           node-version: '22'
       - run: python3 tools/check_artwork_layout.py
+      - run: python3 -m unittest discover -s tools -p test_imported_glb.py
       - run: python3 tools/check_empire_layout.py
       - run: node --test multiplayer/*.test.cjs multiplayer/*.test.mjs
       - uses: actions/setup-java@v4

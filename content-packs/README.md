@@ -1,6 +1,6 @@
 # Local content packs — v1
 
-On the home screen, open **Theme → Content packs → Import pack** and choose a JSON file. `themes/diwali/diwali-example.json` is a theme-only example. Imported content is kept locally. After full validation, theme uploads replace only the theme, profile uploads update only supplied fields for existing IDs, and artwork uploads update only supplied artwork IDs. Reset individual categories or remove all imported content without affecting saves.
+On the home screen, open **Theme → Content packs → Import pack** and choose a JSON file. `themes/diwali/diwali-example.json` is a theme-only example. Imported content is kept locally. After full validation, theme uploads add a saved theme or replace the matching theme ID, profile uploads update only supplied fields for existing IDs, and artwork uploads update only supplied artwork IDs. Reset individual categories or remove all imported content without affecting saves.
 
 ## Format
 
@@ -13,8 +13,10 @@ On the home screen, open **Theme → Content packs → Import pack** and choose 
 - Example profile entry: `{"id":"talent:NEWCOMER","biography":"Updated fictional profile biography"}`. For images, encode bytes as standard base64 without a data URI prefix. Use authorized images only.
 
 ## Scope
-Version 1 changes the native game-selection background/hero and selected Empire stage lighting, profile presentation, production stage backgrounds and district/equipment previews. It does NOT add new playable actors, modify fees/skills, change web game themes, share content over LAN, update trivia/story banks, or provide publisher signing. These require separate future steps. The original executable engine and stored identities remain untouched. This is one active local theme with independent profile and artwork overlays, not yet a multi-theme catalog. Try the [Christmas winter color example](themes/christmas/christmas-example.json); add your own snowy hero image if desired.
+Version 1 changes the native game-selection background/hero and selected Empire stage lighting, profile presentation, production stage backgrounds and district/equipment previews. It does NOT add new playable actors, modify fees/skills, change web game themes, share content over LAN, update trivia/story banks, or provide publisher signing. These require separate future steps. The original executable engine and stored identities remain untouched. Save up to 12 local themes (subject to the shared 5 MiB limit). Import activates the theme; tap any saved theme or a built-in theme to switch without reimporting. Delete individual themes or remove all saved themes. Existing single-theme files migrate on the next content update. Try the [Christmas winter color example](themes/christmas/christmas-example.json); add your own snowy hero image if desired.
 
 ## Local storage protection
 
 The imported copy is encrypted using a key owned by AndroidKeyStore; older stored plaintext packs are migrated automatically when valid. Your source JSON remains portable and is not encrypted or modified by the app. Keep the original JSON in a safe location for re-import if the installation key is lost. See [release protection](../docs/RELEASE_PROTECTION.md).
+
+3D model source files use the [model staging and preflight guide](models/README.md). They are not yet imported into the live renderer.
