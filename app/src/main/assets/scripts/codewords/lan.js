@@ -1,0 +1,74 @@
+
+(()=>{'use strict';const $=id=>document.getElementById(id);let partyContext=null;let ws,host=false,role='player',state=null,ip='',roomCode='',retries=0,reconnectTimer;let previousRole='';const banks={tollywood:['Prabhas','Baahubali','RRR','Rajamouli','Allu Arjun','Pushpa','NTR','Ram Charan','Mahesh Babu','Pokiri','Chiranjeevi','Samantha','Anushka','Eega','Nani','Jersey','Rangasthalam','Sukumar','Trivikram','Kalki','Salaar','Magadheera','Devara','Pawan Kalyan','Arjun Reddy','Sai Pallavi','Kushi','Gabbar Singh','Dasara','Temper'],bollywood:['Sholay','Dangal','Aamir Khan','Shah Rukh Khan','Kajol','Lagaan','3 Idiots','Karan Johar','Hrithik Roshan','Krrish','Deepika Padukone','Pathaan','Jawan','Ranveer Singh','Gully Boy','Bajirao Mastani','Kareena Kapoor','Andhadhun','Queen','Don','Piku','Barfi','Rockstar','Tamasha','War','Singham','Stree','Animal','Chennai Express','Dil Se'],hollywood:['Titanic','Avatar','James Cameron','Inception','Christopher Nolan','Batman','Joker','Iron Man','Avengers','Spider-Man','Tom Cruise','Jurassic Park','Steven Spielberg','Harry Potter','Hogwarts','Star Wars','Darth Vader','Frozen','Elsa','Toy Story','Woody','The Matrix','Keanu Reeves','John Wick','Oppenheimer','Barbie','Interstellar','Gladiator','Superman','Wicked']};const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const send=x=>{if(partyContext&&(x.type==='code_create'||x.type==='code_join'))x=Object.assign({},x,{partyToken:partyContext.host?partyContext.token:'',partyMemberToken:partyContext.host?'':partyContext.token,partyRound:partyContext.round});if(ws?.readyState===1)ws.send(JSON.stringify(x))};const status=x=>$('status').textContent=x;
+function leaveRoom(message){
+ if(partyContext)parent.postMessage({type:'cinema_party_failed',round:partyContext.round,attempt:partyContext.attempt,message:message},location.protocol==='file:'?'*':location.origin);
+ clearTimeout(reconnectTimer);
+ const previous=ws;ws=null;previous?.close();
+ state=null;previousRole='';
+ $('setup').classList.remove('hide');
+ $('game').classList.add('hide');
+ document.body.classList.remove('host-board');
+ $('join').focus();
+ status(message);
+}
+function connect(address,onOpen){clearTimeout(reconnectTimer);if(ws&&ws.readyState<=1){ws.onclose=null;ws.close()}const current=new WebSocket('ws://'+address+':3000/ws');ws=current;let accepted=false;current.onopen=()=>{if(ws===current)onOpen()};current.onerror=()=>{if(ws===current)status('Connection failed. Check Wi-Fi and host address.')};current.onclose=()=>{if(ws!==current)return;if(state)render();if(partyContext&&retries<4){status('Reconnecting to game…');reconnectTimer=setTimeout(()=>connect(address,onOpen),Math.min(4000,500*2**retries++));}else if(!partyContext&&!host&&roomCode&&sessionStorage.getItem('code-token-'+roomCode)&&retries<12){
+ status('Disconnected. Reconnecting…');const delay=Math.min(10000,1000*Math.pow(1.5,retries++));
+ reconnectTimer=setTimeout(()=>connect(address,()=>send({type:'code_join',code:roomCode,name:sessionStorage.getItem('code-name-'+roomCode)||'Player',token:sessionStorage.getItem('code-token-'+roomCode)||''})),delay)
+ }else{
+ leaveRoom(partyContext?'Game connection lost. Retry without leaving the party.':host?'Host disconnected. Start a new room when ready.':'Disconnected. Check Wi-Fi and rejoin.');
+ }};current.onmessage=e=>{if(ws!==current)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='room_ended'){leaveRoom(m.message);return;}if(m.type==='error'){
+ if(m.message==='Reconnect credential is invalid'&&roomCode){
+  sessionStorage.removeItem('code-token-'+roomCode);sessionStorage.removeItem('code-role-'+roomCode);
+  leaveRoom('This room login has expired. Join again to enter as a player.');
+ }else if(!accepted)leaveRoom(m.message);
+ else status(m.message);
+ return;
+ }if(m.type==='code_created'||m.type==='code_joined'){accepted=true;retries=0;if(m.type==='code_joined'&&m.role){role=m.role;if(previousRole!==role){previousRole=role;status('Assigned role: '+role.replace('Captain',' Captain').toUpperCase())}}if(m.token&&roomCode){sessionStorage.setItem('code-token-'+roomCode,m.token);sessionStorage.setItem('code-role-'+roomCode,role)}if(m.code)$('code').value=m.code;if(m.type==='code_created'&&ip&&!partyContext){$('tvLink').textContent='Smart TV: http://'+ip+':8080/tv.html?mode=code&code='+m.code;const link='http://'+ip+':8080/codewords-lan.html?code='+encodeURIComponent(m.code);$('share').textContent='Join link: '+link;const qr=window.CinemaLocalParty?.qr?.(link);if(qr){$('qr').src=qr;$('qr').classList.remove('hide')}}if(m.type==='code_created')status('Connected');$('setup').classList.add('hide')}if(m.type==='code_state'){
+ const previous=state;state=m;render();
+ $('leave').textContent=host?'↪ End room':'↪ Leave room';
+ if(previous?.code===m.code&&m.revealSeq>previous.revealSeq){
+   const outcome=m.winner?'victory':m.revealKind==='correct'?'correct':'incorrect';
+   window.CinemaFeedback?.show($('note'),outcome);
+ }
+ }}}
+const pictures={'Prabhas':'👑','Baahubali':'⚔️','RRR':'🔥','Rajamouli':'🎬','Pushpa':'🌲','NTR':'🐯','Chiranjeevi':'🌟','Eega':'🐝','Kalki':'🚀','Salaar':'🗡️','Devara':'🌊','Jersey':'🏏','Sholay':'🔫','Dangal':'🤼','3 Idiots':'🎓','Krrish':'🦸','Pathaan':'🕵️','Jawan':'🪖','Queen':'👑','Don':'♠️','War':'⚔️','Stree':'👻','Titanic':'🚢','Avatar':'🌌','Batman':'🦇','Joker':'🃏','Iron Man':'🤖','Avengers':'🛡️','Spider-Man':'🕷️','Jurassic Park':'🦖','Harry Potter':'🪄','Hogwarts':'🏰','Star Wars':'🌠','Darth Vader':'🌑','Frozen':'❄️','Elsa':'❄️','Toy Story':'🧸','Woody':'🤠','The Matrix':'💊','John Wick':'🐕','Oppenheimer':'⚛️','Barbie':'🎀','Interstellar':'🪐','Gladiator':'🏛️','Superman':'🦸','Wicked':'🧙'};function render(){if(!state)return;$('game').classList.remove('hide');document.body.classList.toggle('host-board',host);$('joinInfo').classList.toggle('hide',!host);$('room').textContent=state.code;$('turn').textContent=state.winner?'Winner: '+state.winner.toUpperCase():'Turn: '+state.turn.toUpperCase();$('note').textContent=state.note;const roleLabel=role==='host'?'ORGANIZER':role==='player'?'WAITING FOR TEAM ASSIGNMENT':role.replace('Captain',' CAPTAIN').toUpperCase();$('myRole').textContent=host?'ORGANIZER':('YOUR ROLE: '+roleLabel+(role==='red'||role==='blue'?' · '+(state.turn===role?'YOUR TURN':'WAIT FOR YOUR TURN'):''));$('clueBox').classList.toggle('hide',!!state.winner);$('clueDisplay').textContent=state.clue?(state.clueTeam.toUpperCase()+' CLUE: '+state.clue+' · '+state.clueCount):'Waiting for captain clue';$('clueEntry').classList.toggle('hide',!host&&role!==state.turn+'Captain');$('remaining').textContent='25 cards · '+state.cards.filter(c=>c.open).length+' revealed';$('redScore').textContent='🔴 RED '+(state.cards.filter(c=>c.color==='red'&&c.open).length)+' / 9';$('blueScore').textContent='🔵 BLUE '+(state.cards.filter(c=>c.color==='blue'&&c.open).length)+' / 8';$('privacy').textContent=host?'Public TV board: no unrevealed secret colors are sent.':'Captains: keep this phone private. Do not cast captain view.';$('end').disabled=ws?.readyState!==WebSocket.OPEN||!!state.winner||(!host&&role!==state.turn&&role!==state.turn+'Captain');$('end').textContent='End '+state.turn.toUpperCase()+' turn · Pass to '+(state.turn==='red'?'BLUE':'RED');const lobby=$('lobby');lobby.classList.toggle('hide',!host);if(host){$('assignmentLive').value=state.autoAssign?'auto':'manual';const members=$('members');members.replaceChildren();(state.members||[]).forEach(member=>{const line=document.createElement('div');line.className='row';const name=document.createElement('span');name.textContent=member.name+(member.online?' · online':' · offline');const choice=document.createElement('select');['player','red','blue','redCaptain','blueCaptain'].forEach(value=>{const opt=document.createElement('option');opt.value=value;opt.textContent=value;choice.appendChild(opt)});choice.value=member.role;choice.onchange=()=>send({type:'code_assign',id:member.id,role:choice.value});line.append(name,choice);members.appendChild(line)})}const board=$('board');const previous=board.contains(document.activeElement)?Number(document.activeElement.dataset.card):-1;board.replaceChildren();state.cards.forEach((c,i)=>{const tile=document.createElement('button');tile.className='tile'+(c.color?' '+c.color:'')+(!c.open&&c.color?' secret':'')+(c.open?' revealed':'');if(pictures[c.name]&&i%2===0){const v=document.createElement('span');v.className='visual';v.textContent=pictures[c.name];const label=document.createElement('span');label.className='visual-label';label.textContent=c.name;tile.append(v,label)}else{tile.textContent=c.name}const color=c.color==='assassin'?'Black card':c.color;
+if(color){const label=document.createElement('span');label.className='codewords-team';if(c.open){const mark=document.createElement('span');mark.className='picked-mark';mark.textContent='✓';mark.setAttribute('aria-hidden','true');label.append(mark,document.createTextNode(color));}else label.textContent=color;tile.append(label)}
+tile.setAttribute('aria-label',c.name+(color?', '+color:'')+(c.open?', selected':', not selected'));
+tile.dataset.card=i;tile.type='button';
+tile.disabled=ws?.readyState!==WebSocket.OPEN||c.open||!!state.winner||(!host&&role!==state.turn);
+const {turn,revealSeq}=state;tile.onclick=()=>send({type:'code_guess',index:i,turn,revealSeq});
+board.appendChild(tile)});
+if(previous>=0){
+ const tiles=[...board.children];
+ const next=tiles.slice(previous).concat(tiles.slice(0,previous)).find(tile=>!tile.disabled);
+ (next||$('turn')).focus({preventScroll:true});
+}
+}
+$('host').onclick=()=>{if(!partyContext&&!window.CinemaLocalParty){status('Hosting requires the Android app, not a browser.');return}const address=partyContext?.host?'127.0.0.1':window.CinemaLocalParty.start();if(!address||address.startsWith('ERROR:')){status(address||'Cannot start server');return}ip=address;host=true;role='host';state=null;const pool=$('industry').value==='mix'?Object.values(banks).flat():banks[$('industry').value];const names=shuffle([...new Set(pool)]).slice(0,25);connect('127.0.0.1',()=>send({type:'code_create',names,autoAssign:$('assignment').value==='auto'}))};
+$('join').onclick=()=>{const code=$('code').value.trim();if(!/^\d{6}$/.test(code)){status('Enter a 6-digit room code');return}role='player';const name=$('playerName').value.trim();if(!name&&!sessionStorage.getItem('code-token-'+code)){status('Enter your name');return}sessionStorage.setItem('code-name-'+code,name||sessionStorage.getItem('code-name-'+code)||'Player');const address=new URLSearchParams(location.search).get('host')||location.hostname;if(!address||location.protocol==='file:'){status('Open the host QR link on your phone first');return}host=false;state=null;roomCode=code;retries=0;connect(address,()=>send({type:'code_join',code,name:sessionStorage.getItem('code-name-'+code)||'Player',token:sessionStorage.getItem('code-token-'+code)||''}))};
+$('leave').onclick=()=>{if(confirm(host?'End this room for everyone?':'Leave this room?'))leaveRoom(host?'Room ended.':'You left the room.');};
+$('end').onclick=()=>{if(state)send({type:'code_end',turn:state.turn,revealSeq:state.revealSeq})};$('sendClue').onclick=()=>send({type:'code_clue',clue:$('clueWord').value.trim(),count:Number($('clueCount').value)});$('copyJoin').onclick=async()=>{const link=$('share').textContent.replace(/^Join link:\s*/,'').trim();if(!link){$('copyStatus').textContent='Start a room first';return}try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(link)}else{const input=document.createElement('textarea');input.value=link;document.body.appendChild(input);input.select();try{if(!document.execCommand('copy'))throw Error('Copy unavailable')}finally{input.remove()}}$('copyStatus').textContent='Link copied! Share it with players.'}catch(e){$('copyStatus').textContent='Copy unavailable. Link: '+link}};$('assignmentLive').onchange=()=>send({type:'code_assignment_mode',autoAssign:$('assignmentLive').value==='auto'});const params=new URLSearchParams(location.search);if(params.has('code'))$('code').value=params.get('code');
+if(location.protocol==='http:'||location.protocol==='https:')$('hostOptions').classList.add('hide');
+const savedCode=params.get('code');
+if(params.get('party')!=='1'&&savedCode&&/^\d{6}$/.test(savedCode)&&sessionStorage.getItem('code-token-'+savedCode)){
+    roomCode=savedCode;role=sessionStorage.getItem('code-role-'+savedCode)||'player';
+    const address=params.get('host')||location.hostname;
+    if(address)connect(address,()=>send({type:'code_join',code:savedCode,name:sessionStorage.getItem('code-name-'+savedCode)||'Player',token:sessionStorage.getItem('code-token-'+savedCode)}));
+}
+
+if(new URLSearchParams(location.search).get('party')==='1'&&parent!==window){
+   document.body.classList.add('shared-party-game');
+   const style=document.createElement('style');style.textContent=".shared-party-game main>a[href=\"party-modes.html\"],.shared-party-game #setup,.shared-party-game #leave,.shared-party-game #tvLink,.shared-party-game #qrSection,.shared-party-game #partyJoinDetails,.shared-party-game main>h1,.shared-party-game main>p.muted{display:none!important}.shared-party-game main{padding:4px!important}.shared-party-game #status{margin:4px 0}.shared-party-game #share,.shared-party-game #copyJoin,.shared-party-game #copyStatus,.shared-party-game #qr{display:none!important}";document.head.appendChild(style);
+   let initialized=false;
+   const frameParams=new URLSearchParams(location.search);
+   const frameRound=Number(frameParams.get('round')),frameAttempt=Number(frameParams.get('attempt'));
+   window.addEventListener('message',event=>{
+     if(event.source!==parent||initialized||!event.data||event.data.type!=='cinema_party_init'||event.data.round!==frameRound||event.data.attempt!==frameAttempt)return;
+     if(location.protocol!=='file:'&&event.origin!==location.origin)return;
+     initialized=true;partyContext=event.data;
+     if(partyContext.host){$('joinInfo').open=partyContext.settings.assignment==='manual';$('joinInfo').querySelector('summary').textContent='Team assignments';$('industry').value=partyContext.settings.codeIndustry;$('assignment').value=partyContext.settings.assignment;$('host').click();}
+     else{host=false;role='player';roomCode=partyContext.code;sessionStorage.setItem('code-name-'+roomCode,partyContext.name);connect(partyContext.address||location.hostname,()=>send({type:'code_join',code:roomCode,name:partyContext.name,token:partyContext.token}));}
+   });
+   parent.postMessage({type:'cinema_party_ready',round:frameRound,attempt:frameAttempt},location.protocol==='file:'?'*':location.origin);
+ }
+})();

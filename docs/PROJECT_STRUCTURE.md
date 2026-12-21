@@ -23,8 +23,15 @@ docs/                                 # Architecture and testing notes
 
 Keep HTML entry URLs at the asset root so existing WebView navigation, QR codes and TV bookmarks work. The LAN server explicitly allows both legacy script/style URLs and their new organized paths; it does not expose arbitrary files or question banks. Data files remain byte-identical. No game rules or saved-game identifiers change in phase 1.
 
+## Phase 2 — Codewords and Trivia page modules
+
+- `scripts/codewords/standalone.js` and `lan.js` own the existing single-device and network controllers; corresponding styles are in `styles/codewords/`.
+- `scripts/trivia/` contains standalone and LAN controllers, existing facts and dialogue datasets in JavaScript, and the industry-tile helper. `styles/trivia/` holds their distinct presentation rules.
+- The original HTML entry points remain unchanged URLs and load these files in the original order. New LAN assets use exact allowlisted paths. No new question data is exposed via LAN.
+- Source protection is a later release phase: private repository (owner decision), release obfuscation, selective dataset and save encryption with appropriate key handling. Offline clients cannot guarantee secrecy of executable assets.
+
 ## Follow-up phases
-1. Extract large inline HTML scripts/styles into per-game controller, state, and presentation files, one game at a time, with browser regression tests.
+1. Continue extracting Auction, onboarding, party hub and TV page scripts/styles, then split game logic further by responsibility with regression tests.
 2. Group native Empire files by finance, production, casting, distribution, simulation, and UI. Keep package names until imports, tooling and persistence have been audited.
 3. Split shared LAN transport from individual game engines and protocol tests without changing message formats.
 4. Validate Android builds, hotspot, TV and standalone gameplay at each checkpoint. Only merge when approved.

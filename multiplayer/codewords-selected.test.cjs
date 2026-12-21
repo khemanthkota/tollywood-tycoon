@@ -26,7 +26,7 @@ function verify(board,privateKey){
  assert.equal(board.children[4].className.includes('assassin'),privateKey);
 }
 test('both captains can distinguish selected cards from either team, neutral and available cards',()=>{
- const source=fragment(file('codewords-lan.html'),'function render(){',"$('host').onclick");
+ const source=fragment(file('scripts/codewords/lan.js'),'function render(){',"$('host').onclick");
  for(const role of ['redCaptain','blueCaptain']){
   const page=ui(),state={code:'123456',cards,turn:'red',members:[],revealSeq:3};
   vm.runInNewContext(source+';render();',{...page,state,host:false,role,pictures:{},ws:{readyState:1},WebSocket:{OPEN:1}});
@@ -36,11 +36,11 @@ test('both captains can distinguish selected cards from either team, neutral and
 });
 test('normal player sees only revealed colors and cannot select an already used card',()=>{
  const page=ui(),state={code:'123456',cards:masked,turn:'red',members:[],revealSeq:3};
- vm.runInNewContext(fragment(file('codewords-lan.html'),'function render(){',"$('host').onclick")+';render();',{...page,state,host:false,role:'red',pictures:{},ws:{readyState:1},WebSocket:{OPEN:1}});
+ vm.runInNewContext(fragment(file('scripts/codewords/lan.js'),'function render(){',"$('host').onclick")+';render();',{...page,state,host:false,role:'red',pictures:{},ws:{readyState:1},WebSocket:{OPEN:1}});
  verify(page.$('board'),false);assert.equal(page.$('board').children[0].disabled,true);assert.equal(page.$('board').children[3].disabled,false);
 });
 test('single-device captain key and guesser view use the same selected marks',()=>{
- const source=fragment(file('cinema-codewords.html'),'function render(){','function guess(');
+ const source=fragment(file('scripts/codewords/standalone.js'),'function render(){','function guess(');
  const teamNames={red:'Red',blue:'Blue',neutral:'Neutral',assassin:'Black'};
  for(const key of [true,false]){
   const page=ui(),game={key,cards,turn:'red',winner:null};

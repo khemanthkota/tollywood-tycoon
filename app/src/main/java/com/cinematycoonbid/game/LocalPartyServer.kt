@@ -410,6 +410,13 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                 "/telugu-roster.js", "/scripts/telugu-roster.js" -> "scripts/telugu-roster.js"
                 "/cinema-audio.js", "/scripts/cinema-audio.js" -> "scripts/cinema-audio.js"
                 "/cinema-theme.css", "/styles/cinema-theme.css" -> "styles/cinema-theme.css"
+                "/scripts/codewords/lan.js" -> "scripts/codewords/lan.js"
+                "/styles/codewords/lan.css" -> "styles/codewords/lan.css"
+                "/styles/codewords/lan-reveals.css" -> "styles/codewords/lan-reveals.css"
+                "/styles/codewords/lan-controls.css" -> "styles/codewords/lan-controls.css"
+                "/scripts/trivia/lan.js" -> "scripts/trivia/lan.js"
+                "/styles/trivia/lan.css" -> "styles/trivia/lan.css"
+                "/styles/trivia/lan-controls.css" -> "styles/trivia/lan-controls.css"
                 else -> ""
             }
             if(filename.isEmpty()) return newFixedLengthResponse(Response.Status.NOT_FOUND,"text/plain","Not found")

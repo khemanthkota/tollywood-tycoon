@@ -1,0 +1,2 @@
+.codewords-team{display:block;font-size:.7rem;font-weight:700;margin-top:.25rem}
+.tile.revealed{filter:saturate(.55);box-shadow:inset 0 0 0 100vmax rgba(0,0,0,.12);border-style:dashed}.tile.revealed:disabled{opacity:1}.picked-mark{display:inline-block;color:#17141b;background:#fff1d3;border-radius:4px;padding:0 .2em;margin-right:.18em;font-size:1.5em;line-height:1.1;font-weight:900;vertical-align:middle}

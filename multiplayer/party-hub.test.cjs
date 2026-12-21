@@ -138,7 +138,7 @@ test('host game panels collapse, late iframe handshake ignored and retry preserv
 });
 
 test('all child modules reject stale round/attempt and automatically start only after current parent init',()=>{
- for(const [file,button] of [['codewords-lan.html','host'],['trivia-lan.html','host'],['multiplayer.html','create']]){
+ for(const [file,button] of [['scripts/codewords/lan.js','host'],['scripts/trivia/lan.js','host'],['multiplayer.html','create']]){
   const raw=readFileSync(require.resolve('../app/src/main/assets/'+file),'utf8');
   const start=raw.lastIndexOf("if(new URLSearchParams(location.search).get('party')==='1'&&parent!==window)");
   const end=raw.indexOf('})();</script>',start)>=0?raw.indexOf('})();</script>',start):raw.indexOf('})();',start);

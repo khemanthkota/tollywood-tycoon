@@ -1,3 +1,8 @@
+## Project structure phase 2 — separate Codewords and Trivia page modules (unmerged QA)
+- Extracted existing scripts and styles into scripts/codewords/, styles/codewords/, scripts/trivia/, styles/trivia/ for both offline and LAN play. Trivia fact and dialogue scripts separated from the controller. Original page URLs, script execution order, CSS ordering and gameplay preserved.
+- Updated explicit LAN asset routes and VM test readers; added structural tests to guard against reintroducing inline controllers and styles. All new JavaScript syntax checks and 45/45 local multiplayer/browser tests passed.
+- Android QA build/unit tests and physical validation pending. Auction and TV/party page refactoring, native module organization and release source protections remain follow-up. Repository visibility unchanged pending an explicit owner decision; no encryption performed yet.
+
 ## Project structure phase 1 — web asset organization (unmerged QA)
 - Moved nine shared JavaScript modules, two stylesheets and two trivia banks into scripts/, styles/ and data/ under app/src/main/assets. Original Git blob contents preserved; HTML entry URLs, QR codes, save keys, game rules and public protocol unchanged.
 - Updated HTML asset imports, native asset readers, explicit LAN server routes (with legacy aliases), trivia export workflow and browser test paths. Added asset-layout regression test and expanded hotspot QA to all multiplayer Node tests.
