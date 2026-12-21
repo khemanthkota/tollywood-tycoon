@@ -12,7 +12,7 @@ app/src/main/assets/
 app/src/main/java/
   com/cinematycoonbid/game/             # Android WebView, hotspot, TV and LAN servers
   com/khemanthkota/tollywoodtycoon/     # App launcher and native Cinema Empire
-    empire/                           # Native career, finance, casting, production, simulation
+    empire/                           # Native career game grouped by domain (same Kotlin package)
 app/src/main/artwork/                 # Categorized artwork resource roots; unchanged R IDs
 app/src/main/res/                     # Android icons and platform UI resources
 app/src/test/                         # Native unit tests
@@ -34,7 +34,7 @@ Keep HTML entry URLs at the asset root so existing WebView navigation, QR codes 
 
 ## Follow-up phases
 1. Split game logic further by responsibility (controller, state, presentation), preserving behavior and using browser regression tests.
-2. Group native Empire files by finance, production, casting, distribution, simulation, and UI. Keep package names until imports, tooling and persistence have been audited.
+2. Refine native Empire domain boundaries after physical source grouping. Preserve the existing package names and save contracts until a tested API boundary exists.
 3. Split shared LAN transport from individual game engines and protocol tests without changing message formats.
 4. Validate Android builds, hotspot, TV and standalone gameplay at each checkpoint. Only merge when approved.
 
@@ -49,3 +49,24 @@ Existing character portraits, campus artwork, posters, production scenes, defaul
 ## Phase 3 — Auction and shared party/TV pages
 
 `scripts/auction/` and `styles/auction/` contain onboarding, single-device and LAN controllers, tutorial and visual rules. `styles/party/` contains lobby styles, and `scripts/tv/` and `styles/tv/` contain compatibility helpers, display and theme logic and TV layout. `images/auction/` and `images/shared/` hold eight byte-identical WebP images extracted from data URIs. Legacy page URLs and game rules are unchanged; the LAN server explicitly serves the required assets. Native engine splitting and release protections remain follow-up.
+
+## Phase 4 — Native Cinema Empire source organization
+
+All 153 native Empire Kotlin source files and 111 unit/instrumentation tests have been physically grouped by domain without changing a single moved Kotlin blob or its package declaration. This is a source-tree refactor, not yet separate Gradle modules or engine APIs. The main directory `app/src/main/java/com/khemanthkota/tollywoodtycoon/empire/` contains:
+
+- `core/` — 8 source files
+- `career/` — 10 source files
+- `casting/` — 17 source files
+- `finance/` — 10 source files
+- `production/` — 14 source files
+- `distribution/` — 17 source files
+- `marketing/` — 5 source files
+- `market/` — 4 source files
+- `story/` — 7 source files
+- `studio/` — 15 source files
+- `simulation/` — 18 source files
+- `events/` — 8 source files
+- `learning/` — 11 source files
+- `ui/` — 9 source files
+
+Unit and instrumentation tests use corresponding domain folders and retain the same qualified class names. The story resource generator now targets `story/StoryAcquisition.kt`. Recovery snapshots remain untouched. A CI layout check confirms source files don't return to the flat folder. Existing imports, manifest activities, state serialization, engine math and gameplay remain unchanged.

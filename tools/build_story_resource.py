@@ -12,7 +12,7 @@ source = Path(sys.argv[1]).read_bytes()
 assert hashlib.sha256(source).hexdigest() == '21d42366c0285c3c6022bb0de05197ab940f05cf2dab6dcaac2aa46335bdb5cf'
 stories = json.loads(source)['stories']
 java = root / 'app/src/main/java/com/khemanthkota/tollywoodtycoon/empire'
-enum = java / 'StoryAcquisition.kt'
+enum = java / 'story/StoryAcquisition.kt'
 text = enum.read_text(encoding='utf8')
 def norm(value):
     return re.sub('[^a-z0-9]', '', value.casefold())

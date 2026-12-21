@@ -186,7 +186,12 @@ async function playOnboarding(browser,origin,size) {
     await page.locator('#welcomeStep').waitFor({state:'visible'});
     const header=await page.locator('body>header').evaluate(el=>({height:el.getBoundingClientRect().height,art:getComputedStyle(el).backgroundImage}));
     assert.ok(header.height<120,'Compact cinematic header, not the old oversized banner');
-    assert.match(header.art,/data:image\/webp/,'Film City artwork is visible');
+    assert.match(header.art,/\/images\/auction\/city\.webp/,'Film City artwork is visible');
+    assert.ok(await page.evaluate(async () => {
+      const image = new Image();
+      image.src = '/images/auction/city.webp';
+      try { await image.decode(); return image.naturalWidth > 0; } catch (_) { return false; }
+    }), 'Separated Film City WebP decodes in the browser');
     const fits=async (selector)=>{const rect=await page.locator(selector).boundingBox();assert.ok(rect&&rect.y>=0&&rect.y+rect.height<=size.height+2,selector+' fits initial screen');};
     const width=async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'No horizontal overflow');};
     await fits('#welcomeNext');await width();await snap(page,prefix+'-welcome');

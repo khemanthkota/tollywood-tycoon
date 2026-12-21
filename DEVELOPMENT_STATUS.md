@@ -1,3 +1,9 @@
+## Project structure phase 4 — native Cinema Empire domain folders (unmerged QA)
+- Physically grouped 153 native Empire source files into 14 responsibility folders (core, career, casting, finance, production, distribution, marketing, market, story, studio, simulation, events, learning, UI). Also grouped 87 unit and 24 instrumented test files by domain. All 264 original Kotlin blobs and package names retained; no engine or save logic modified.
+- Updated the story resource generator path, project documentation and native layout CI check. Recovery snapshots not modified. This is source organization, not yet separate Gradle modules or API boundaries.
+- Previous Phase 3 Android build and unit tests passed. Actual browser QA failed only at an outdated assertion expecting an embedded image data URI; updated the assertion to check the new URL and decode the actual WebP. Re-run pending.
+- Projected source tree inventory and Git blob identity verified; Android compile/tests and full-browser QA for this commit pending. Shared LAN engine separation and release source protections remain future work.
+
 ## Project structure phase 3 — Auction and shared party/TV page modules (unmerged QA)
 - Earlier categorized-artwork Android build, inventory verification and unit tests succeeded.
 - Extracted Auction onboarding, single-device game, LAN controller, tutorial, party lobby and TV display scripts/styles into distinct folders, preserving HTML entry URLs, order, legacy-compatible TV script initialization and rules. Privacy page CSS also separated.
