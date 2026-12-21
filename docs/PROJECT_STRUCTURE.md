@@ -120,3 +120,12 @@ engines/
 app/          # Shared Android UI, LAN server, network/TV, asset integration, Empire
 ````
 Each engine is a Kotlin/JVM library targeting Java 11. They do not depend on Android, transport, or one another. Kotlin packages and public wire formats remain stable; app owns host authorization, threading and asset loading. Android provides org.json at runtime. For local JVM verification use `bash gradlew :engines:auction:test :engines:codewords:test :engines:trivia:test`; app integration and packaged-bank tests remain `:app:testDebugUnitTest`. These are build-time boundaries, not separate apps, dynamic downloads or encryption.
+
+## Phase 14 — Empire independent JVM engines
+```
+engines/empire-finance/     # Loans, cash journal, taxes, currency, movie budget, difficulty
+engines/empire-production/  # Game date, film schedule, resource bookings and delays
+engines/empire-assets/      # Asset economy, rental, technology catalog, auctions/collateral
+app/                        # Integrated career state, production settlement, UI, persistence, content
+```
+All three libraries retain the original Empire package and existing game/save representations. They have no Android, UI, network or sibling-module dependency. The app integrates them in one APK, keeping existing resource IDs and offline content. Finance uses compile-only JSON with Android providing runtime JSON; the other modules need no JSON dependency. Independent tests run via `:engines:empire-finance:test`, `:engines:empire-production:test`, `:engines:empire-assets:test`. Cross-module integration tests remain in app.

@@ -48,24 +48,6 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val minimumCost get() = remuneration + chemistryTestCost + coreOperationsCost + (ensemble?.fee ?: 0)
     val chargeableBase get() = if (itemizedBudget) minimumCost else budget
 }
-enum class EconomicDifficulty(
-    val label: String,
-    val openingCash: Int,
-    val boxOfficeSharePercent: Int,
-    val loanRateAdjustmentBps: Int
-) {
-    ACCESSIBLE("Accessible", 1250, 50, -250),
-    STANDARD("Standard", 1000, 45, 0),
-    EXPERT("Expert", 800, 40, 300);
-
-    val newStudioCash get() = openingCash + 500
-
-    fun loanRateBps(credibility: Int): Int = 1800 - credibility * 10 + loanRateAdjustmentBps
-
-    companion object {
-        fun fromSave(value: String): EconomicDifficulty = entries.firstOrNull { it.name == value } ?: STANDARD
-    }
-}
 data class Career(val cash: Int = EconomicDifficulty.STANDARD.openingCash, val completed: Int = 0,
     val credibility: Int = 50, val audience: Int = 20, val seed: Int = 1, val rivals: List<RivalStudio> = EmpireMarket.initialRivals, val genreHits: Map<Genre, Int> = emptyMap(),
     val difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD) {

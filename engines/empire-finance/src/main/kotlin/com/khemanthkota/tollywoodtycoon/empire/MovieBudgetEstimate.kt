@@ -1,6 +1,6 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal data class MovieBudgetEstimate(
+data class MovieBudgetEstimate(
     val base: Int,
     val crew: Int,
     val decisions: Int,

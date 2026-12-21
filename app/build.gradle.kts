@@ -75,6 +75,9 @@ android {
 }
 
 dependencies {
+    implementation(project(":engines:empire-finance"))
+    implementation(project(":engines:empire-production"))
+    implementation(project(":engines:empire-assets"))
     implementation(project(":engines:auction"))
     implementation(project(":engines:codewords"))
     implementation(project(":engines:trivia"))

@@ -18,3 +18,40 @@ for source_set in ("main", "test", "androidTest"):
 assert (ROOT / "app/src/main" / PACK / "story/StoryAcquisition.kt").is_file()
 assert (ROOT / "app/src/main" / PACK / "core/EmpireEngine.kt").is_file()
 assert (ROOT / "app/src/main" / PACK / "ui/EmpireScreen.kt").is_file()
+
+# Independent engine sources must remain Android-free and have no duplicate app sources.
+import re
+MODULES = {
+    "empire-finance": [
+        "BusinessCalendar",
+        "CineCredits",
+        "EmpireFinance",
+        "MovieBudgetEstimate",
+        "StudioCashJournal",
+        "EconomicDifficulty"
+    ],
+    "empire-production": [
+        "EmpireCalendarDate",
+        "ProductionCalendar",
+        "EmpireProductionSchedule"
+    ],
+    "empire-assets": [
+        "EmpireAssets",
+        "EmpireAssetCompetition",
+        "EmpireTechnologyRoadmap",
+        "AssetRentalDesk"
+    ]
+}
+for module, names in MODULES.items():
+    base = ROOT / "engines" / module
+    engine_files = list((base / "src/main/kotlin").rglob("*.kt"))
+    assert {f.stem for f in engine_files} == set(names), module
+    for f in engine_files:
+        assert not list((ROOT / "app/src/main" / PACK).rglob(f.name)), f.name
+        assert not re.search(r"^\s*import\s+(android\.|androidx\.|org\.java_websocket\.|fi\.iki\.elonen\.)", f.read_text(), re.M), f.name
+    build = (base / "build.gradle.kts").read_text()
+    assert "libs.plugins.kotlin.jvm" in build, module
+    assert not re.search(r"project\s*\(|com\.android|androidx|java-websocket|nanohttpd", build), module
+    assert f'":engines:{module}"' in (ROOT / "settings.gradle.kts").read_text(), module
+    assert f'implementation(project(":engines:{module}"))' in (ROOT / "app/build.gradle.kts").read_text(), module
+print(f"Verified {sum(map(len, MODULES.values()))} independent Empire engine source boundaries.")

@@ -3,9 +3,9 @@ package com.khemanthkota.tollywoodtycoon.empire
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal data class CashMovement(val day: Int, val reason: String, val amount: Long)
+data class CashMovement(val day: Int, val reason: String, val amount: Long)
 
-internal data class CashJournal(val movements: List<CashMovement> = emptyList(), val started: Int? = null) {
+data class CashJournal(val movements: List<CashMovement> = emptyList(), val started: Int? = null) {
     fun record(day: Int, before: Int, after: Int, known: List<Pair<String, Long>>, fallback: String): CashJournal {
         val remainder = after.toLong() - before - known.sumOf { it.second }
         val entries = (known + (fallback to remainder)).filter { it.second != 0L }

@@ -1,18 +1,18 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 // Game currency: lakh. Twelve accounting periods per 365-day year.
-internal data class BusinessAccounts(val taxableProfit: Long = 0, val arrears: Long = 0, val lastTax: Long = 0) {
+data class BusinessAccounts(val taxableProfit: Long = 0, val arrears: Long = 0, val lastTax: Long = 0) {
     fun record(profit: Long) = copy(taxableProfit = Math.addExact(taxableProfit, profit))
 }
-internal data class BusinessDay(
+data class BusinessDay(
     val cash: Int, val accounts: BusinessAccounts,
     val arrearsPaid: Long = 0, val payrollPaid: Long = 0, val facilityPaid: Long = 0, val taxPaid: Long = 0,
 )
-internal data class BusinessCharges(val payroll: Int, val operating: Long, val tax: Long, val arrears: Long, val taxableResult: Long) {
+data class BusinessCharges(val payroll: Int, val operating: Long, val tax: Long, val arrears: Long, val taxableResult: Long) {
     val total: Long get() = Math.addExact(arrears, Math.addExact(operating, Math.addExact(payroll.toLong(), tax)))
 }
 
-internal object BusinessCalendar {
+object BusinessCalendar {
     fun monthBoundary(day: Int): Boolean {
         require(day > 0)
         return day.toLong()*12/365 != (day.toLong()-1)*12/365

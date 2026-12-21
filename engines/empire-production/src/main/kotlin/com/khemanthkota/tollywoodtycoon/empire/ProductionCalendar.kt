@@ -1,6 +1,6 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal data class FilmSchedule(
+data class FilmSchedule(
     val startDay: Int,
     val shootingDays: Int,
     val postDays: Int,
@@ -27,10 +27,10 @@ internal data class FilmSchedule(
             if (finish > releaseDay) missedReleaseCostLakh else 0.0)
     }
 }
-internal data class ScheduleCosts(val delayDays: Long, val overheadLakh: Double, val interestLakh: Double, val releasePenaltyLakh: Double) {
+data class ScheduleCosts(val delayDays: Long, val overheadLakh: Double, val interestLakh: Double, val releasePenaltyLakh: Double) {
     val totalLakh: Double get() = overheadLakh + interestLakh + releasePenaltyLakh
 }
-internal data class StudioCalendar(val day: Int = 0) {
+data class StudioCalendar(val day: Int = 0) {
     init { require(day >= 0) }
     fun advance(days: Int): StudioCalendar {
         require(days > 0 && days <= Int.MAX_VALUE - day)

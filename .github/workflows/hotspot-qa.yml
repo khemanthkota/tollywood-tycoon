@@ -24,7 +24,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - run: bash gradlew :engines:auction:test :engines:codewords:test :engines:trivia:test :app:assembleDebug :app:testDebugUnitTest -PsideBySideDebug=true --stacktrace
+      - run: bash gradlew :engines:auction:test :engines:codewords:test :engines:trivia:test :engines:empire-finance:test :engines:empire-production:test :engines:empire-assets:test :app:assembleDebug :app:testDebugUnitTest -PsideBySideDebug=true --stacktrace
       - name: Prepare test APK
         run: |
           mkdir -p preview

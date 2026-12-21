@@ -16,7 +16,7 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
         require(amount>0 && amount<=limit && cash.toLong()+amount<=Int.MAX_VALUE)
         return copy(cash=cash+amount,loans=loans+StudioLoan(id,amount,amount,difficulty.loanRateBps(credibility),months))
     }
-    internal fun productionBridge(
+    fun productionBridge(
         id: String,
         shortfall: Long,
         filmCommitments: Long,
@@ -38,7 +38,7 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
     }
 
     // Extend an existing loan without advancing cash or forgiving principal.
-    internal fun restructure(id: String, extraMonths: Int): FinanceLedger? {
+    fun restructure(id: String, extraMonths: Int): FinanceLedger? {
         val loan = loans.singleOrNull { it.id == id } ?: return null
         if (loan.outstanding <= 0 || extraMonths !in 6..24 ||
             loan.monthsRemaining > 60 - extraMonths ||
@@ -49,7 +49,7 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
         return copy(loans = loans.map { if (it.id == id) revised else it })
     }
 
-    internal fun nextPaymentDue(): Long = overdue.coerceAtLeast(0).toLong() +
+    fun nextPaymentDue(): Long = overdue.coerceAtLeast(0).toLong() +
         loans.sumOf { it.principalDue() + it.interestDue() }
 
     private fun StudioLoan.principalDue(): Long {
@@ -62,10 +62,10 @@ data class FinanceLedger(val cash:Int,val loans:List<StudioLoan> = emptyList(),v
 
     // Forecast only: monthly settlement remains the sole cash charge until
     // daily accrual is persisted and reconciled with the repayment ledger.
-    internal fun dailyInterestLakh(): Double =
+    fun dailyInterestLakh(): Double =
         loans.sumOf { it.outstanding.toDouble() * it.annualRateBps / 3_650_000.0 }
 
-    internal fun projectedDelayInterestLakh(days: Int): Double =
+    fun projectedDelayInterestLakh(days: Int): Double =
         dailyInterestLakh() * days.coerceAtLeast(0)
 
     fun month():FinanceLedger {

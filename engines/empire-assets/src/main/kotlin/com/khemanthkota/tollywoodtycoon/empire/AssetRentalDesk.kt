@@ -1,10 +1,10 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal data class AssetRentalQuote(val renter: String, val startDay: Int, val days: Int, val fee: Int) {
+data class AssetRentalQuote(val renter: String, val startDay: Int, val days: Int, val fee: Int) {
     val endDay: Int get() = startDay + days
 }
 
-internal fun AssetEconomy.rentalQuote(asset: StudioAsset, day: Int, days: Int): AssetRentalQuote? {
+fun AssetEconomy.rentalQuote(asset: StudioAsset, day: Int, days: Int): AssetRentalQuote? {
     require(days in listOf(10, 20, 30))
     if (assets.none { it == asset } || asset.owner != "player" || asset.auction ||
         asset.debt > 0 || asset.bookedUntil > day) return null

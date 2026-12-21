@@ -95,7 +95,7 @@ data class AssetEconomy(val assets: List<StudioAsset>, val balances: Map<String,
         return replace(a.copy(debt = a.debt-amount), balances + (owner to balance(owner)-amount))
     }
     // Voluntary recovery auction: accept only funded bids that cover secured debt.
-    internal fun recoveryAuction(id: String, owner: String, day: Int,
+    fun recoveryAuction(id: String, owner: String, day: Int,
         bidders: Map<String, AssetEligibility>, industry: IndustryTechnology,
         protectedAssets: Set<String>, seed: Int): AssetEconomy? {
         val a = assets.singleOrNull { it.id == id } ?: return null
@@ -162,7 +162,7 @@ object EmpireAssetCatalog {
         "orbital" to "special",
     )
 
-    internal fun listings(category: String, industry: IndustryTechnology): List<AssetTechnology> {
+    fun listings(category: String, industry: IndustryTechnology): List<AssetTechnology> {
         val base = technologies.filter { baseCategories.getValue(it.id) == category }
         val roadmap = EmpireTechnologyRoadmap.variants.filter { it.category == category }.map { it.technology }
         return (base + roadmap).filter { availableInIndustry(it, industry) }
@@ -175,9 +175,9 @@ object EmpireAssetCatalog {
     fun initialAssets(industry: IndustryTechnology) = allTechnologies.filter { availableInIndustry(it, industry) }.flatMap { t -> (1..t.supply).map { n -> StudioAsset("${t.id}-$n",t.id,null,t.price) } }
 }
 
-internal data class FacilityClose(val assets: List<StudioAsset>, val upkeep: Long)
+data class FacilityClose(val assets: List<StudioAsset>, val upkeep: Long)
 
-internal fun closeStudioFacilities(assets: List<StudioAsset>, day: Int): FacilityClose {
+fun closeStudioFacilities(assets: List<StudioAsset>, day: Int): FacilityClose {
     val economy = AssetEconomy(assets, emptyMap())
     val bookings = if (assets.any { it.renter != null && it.bookedUntil <= day }) economy.releaseBookings(day) else economy
     if (day % 365 != 0) return FacilityClose(bookings.assets, 0)
