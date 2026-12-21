@@ -30,7 +30,7 @@ internal class CareerStore(context: Context, private val slot: String = "legacy"
         journal = snapshot.journal
         return snapshot.save.also { lastSaved = it }
     }
-    /** Explicit migration hook for QA; no automatic migration from load or gameplay. */
+    /** Explicit migration, called after verified portable recovery or by isolated QA. */
     fun enableProtection(): Boolean = synchronized(prefs) {
         val raw = prefs.getString("career", null) ?: return@synchronized false
         if (raw != observedSnapshot || lastSaved == null) return@synchronized false
@@ -44,6 +44,11 @@ internal class CareerStore(context: Context, private val slot: String = "legacy"
         } catch (_: Exception) { return@synchronized false }
         val committed = prefs.edit().putString("career", sealedValue).commit()
         if (committed) observedSnapshot = sealedValue
+        else {
+            // SharedPreferences may change its in-memory value even when disk commit fails.
+            // Best-effort rollback; the caller must not report successful protection.
+            prefs.edit().putString("career", raw).commit()
+        }
         committed
     }
 

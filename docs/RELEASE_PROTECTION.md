@@ -38,3 +38,9 @@ Cinema Empire career menu: Export encrypted backup or Restore encrypted backup. 
 Normal local career encryption remains disabled by default; the recovery feature is being validated before any player-facing migration toggle. Restoring creates a normal local career under the existing save policy. Unsupported crypto providers and unreadable files fail closed.
 
 If a local career is unreadable, its slot remains listed as unavailable instead of blocking the career menu. The player can restore a portable backup independently; the unreadable original is not automatically deleted.
+
+## Player-directed local career encryption (phase 30)
+
+Phases 28 and 29 passed hosted build and device validation. The career menu now provides Protect local career for accessible unencrypted careers, and a Local save encrypted status for protected ones. Choose a passphrase and save a recovery file. The app closes the file, reopens it, compares the exact encrypted bytes, authenticates and decodes it, then compares the current career JSON and tutorial setting under the save lock. Only then may the existing explicit migration run. If anything changes or fails, success is not reported. This does not prove a cloud provider has synchronized the backup to its server; retain a separate copy and verify recovery. A failed preference commit triggers best-effort rollback. There is no automatic migration or plaintext downgrade.
+
+The portable backup captures only that moment in time. Export fresh backups periodically and retain the passphrases; uninstalling, clearing app data, or changing phones can remove the installation key. An imported career is independent and starts with normal local saves. Protect it separately if desired. Physical document-provider behavior remains a release QA gate.

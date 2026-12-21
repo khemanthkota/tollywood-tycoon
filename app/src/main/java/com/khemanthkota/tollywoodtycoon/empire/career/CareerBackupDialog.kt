@@ -3,6 +3,8 @@ package com.khemanthkota.tollywoodtycoon.empire
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,6 +21,7 @@ import kotlinx.coroutines.withContext
 /** Passwords are transient UI state, never persisted with rememberSaveable or logs. */
 @Composable
 internal fun CareerBackupDialog(storage: EmpireCareerSlots, slot: CareerSlot?,
+                                protectAfterBackup: Boolean = false,
                                 onDismiss: () -> Unit, onSuccess: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -42,11 +45,23 @@ internal fun CareerBackupDialog(storage: EmpireCareerSlots, slot: CareerSlot?,
                             requireNotNull(context.contentResolver.openOutputStream(uri, "w")).use { stream ->
                                 stream.write(backup); stream.flush()
                             }
+                            if (protectAfterBackup) {
+                                val written = requireNotNull(context.contentResolver.openInputStream(uri))
+                                    .use { input -> CareerPortableBackup.readBounded(input) }
+                                try {
+                                    check(written.contentEquals(backup)) { "Backup readback differs." }
+                                    check(storage.protectWithBackup(chosen.id, written, secret)) { "Career changed or protection could not be committed." }
+                                } finally { written.fill(0) }
+                            }
                         } finally { backup.fill(0) }
                     }
-                    onSuccess("Encrypted backup exported. Keep the file and passphrase safe.")
+                    onSuccess(if (protectAfterBackup) "Local career encrypted. Keep your verified backup and passphrase separately."
+                        else "Encrypted backup exported. Keep the file and passphrase safe.")
                 } catch (e: CancellationException) { throw e }
-                catch (_: Exception) { message = "Export failed. No career was changed. Try another location." }
+                catch (_: Exception) {
+                    message = if (protectAfterBackup) "Could not confirm protection. Keep any backup created. Close and check career status, or try another location."
+                        else "Export failed. No career was changed. Try another location."
+                }
                 finally { secret.fill('\u0000'); busy = false }
             }
         }
@@ -74,11 +89,13 @@ internal fun CareerBackupDialog(storage: EmpireCareerSlots, slot: CareerSlot?,
         (!exporting || password == confirm)
     AlertDialog(
         onDismissRequest = { if (!busy) { clear(); onDismiss() } },
-        title = { Text(if (exporting) "Export career backup" else "Restore career backup") },
+        title = { Text(if (protectAfterBackup) "Protect local career" else if (exporting) "Export career backup" else "Restore career backup") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (exporting) "Use a passphrase of at least 12 characters. Keep it separately; it cannot be recovered."
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (protectAfterBackup) "First save a password-encrypted recovery file. Only after verifying that file will this phone's career be encrypted. Keep the backup outside the app and export fresh backups as you play. Uninstalling or changing phones can lose the device key."
+                    else if (exporting) "Use a passphrase of at least 12 characters. Keep it separately; it cannot be recovered."
                     else "Enter the original backup passphrase. The restored studio will be a new career, not a replacement.")
+                if (protectAfterBackup) Text("Choose a passphrase of at least 12 characters. It cannot be recovered.")
                 OutlinedTextField(password, { password = it.take(CareerBackupCipher.MAX_PASSWORD) },
                     modifier = Modifier.fillMaxWidth(), label = { Text("Passphrase") }, enabled = !busy,
                     singleLine = true, visualTransformation = PasswordVisualTransformation(),
@@ -98,7 +115,7 @@ internal fun CareerBackupDialog(storage: EmpireCareerSlots, slot: CareerSlot?,
                     if (exporting) create.launch("cinema-career.cebackup")
                     else open.launch(arrayOf("*/*"))
                 } catch (_: Exception) { busy = false; clear(); message = "Could not open the document picker." }
-            }) { Text(if (exporting) "Choose save location" else "Choose backup file") }
+            }) { Text(if (protectAfterBackup) "Back up and protect" else if (exporting) "Choose save location" else "Choose backup file") }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = { clear(); onDismiss() }) { Text("Cancel") } }
     )

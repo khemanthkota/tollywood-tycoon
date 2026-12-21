@@ -7,7 +7,7 @@ import java.security.KeyStore
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
-/** Backend only until portable recovery and player-facing opt-in are validated. */
+/** Installation-bound protection; user migration requires a verified portable backup. */
 internal object CareerSaveProtection {
     private const val ALIAS = "cinema_career_save_aes_gcm_v1"
     private const val PREFIX = "CECAREER1:"
