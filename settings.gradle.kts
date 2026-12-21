@@ -30,3 +30,5 @@ include(":engines:empire-crafts")
 include(":engines:empire-story")
 
 include(":engines:empire-sourcing")
+
+include(":engines:empire-market")

@@ -2,7 +2,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import kotlin.random.Random
 
-internal object AudienceTrends {
+object AudienceTrends {
     private const val CYCLE_DAYS = 28
 
     fun multiplier(genre: Genre, day: Int): Double {

@@ -83,6 +83,7 @@ dependencies {
     implementation(project(":engines:empire-crafts"))
     implementation(project(":engines:empire-story"))
     implementation(project(":engines:empire-sourcing"))
+    implementation(project(":engines:empire-market"))
     implementation(project(":engines:auction"))
     implementation(project(":engines:codewords"))
     implementation(project(":engines:trivia"))

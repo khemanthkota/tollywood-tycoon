@@ -1,3 +1,8 @@
+## Phase 23 — Independent audience, market and marketing rules (unmerged QA)
+- Moved seeded rival studio competition, genre demand cycles, market signals, holiday/release forecasts, campaign spending and postponement costs, hybrid genre unlock and audience adjustment, and poster backdrop selection to a twelfth JVM module. Direct dependencies are the existing talent and asset engines.
+- Retained news feed integration, poster rendering, actual production and cash settlement in app; no economic formula, content, UI or save key changes. Added pure market and campaign regression tests, retained app integration tests, updated CI and source-boundary guard.
+- Phase 21 hotspot and protected builds passed; device and Phase 22 checks were still running during preparation. Phase 23 validation pending. No merge or release.
+
 ## Phase 22 — Independent crew sourcing and supplier pricing engine (unmerged QA)
 - Extracted existing market fees, supplier catalogue, story workload package pricing and pooled invoice rounding, locked bookings, crew optimization/auto planning, contracted talent role list and supplier relationship scoring into an eleventh JVM module. Only asset and craft engines are direct project dependencies.
 - App adapters retain Production/Save integration, story lookup, effective schedule, and cash settlement. Story package workload is explicitly passed as data; existing formulas, supplier IDs, fee rules and save keys are unchanged.

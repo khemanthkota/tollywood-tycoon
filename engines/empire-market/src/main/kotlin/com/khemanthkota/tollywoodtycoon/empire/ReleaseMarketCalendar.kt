@@ -1,18 +1,18 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal data class MarketHoliday(val day: Int,val name: String,val region: String,val demandBoost: Double) {
+data class MarketHoliday(val day: Int,val name: String,val region: String,val demandBoost: Double) {
     init { require(day >= 0 && name.isNotBlank() && region.isNotBlank() && demandBoost in 0.0..1.0) }
 }
-internal data class AnnouncedRelease(val id: String,val title: String,val day: Int,val region: String,val appeal: Int,val requestedScreens: Int) {
+data class AnnouncedRelease(val id: String,val title: String,val day: Int,val region: String,val appeal: Int,val requestedScreens: Int) {
     init { require(id.isNotBlank() && day >= 0 && appeal in 0..100 && requestedScreens > 0) }
 }
-internal data class ReleaseForecast(val day: Int,val holidays: List<String>,val rivals: List<AnnouncedRelease>,val demandMultiplier: Double,val availableScreens: Int,val occupancy: Double, val studioScreens: Int = 0, val genreTrend: Double = 1.0)
-internal fun recommendedReleaseDates(forecasts: Collection<ReleaseForecast>): List<ReleaseForecast> =
+data class ReleaseForecast(val day: Int,val holidays: List<String>,val rivals: List<AnnouncedRelease>,val demandMultiplier: Double,val availableScreens: Int,val occupancy: Double, val studioScreens: Int = 0, val genreTrend: Double = 1.0)
+fun recommendedReleaseDates(forecasts: Collection<ReleaseForecast>): List<ReleaseForecast> =
     forecasts.filter { it.availableScreens > 0 }
         .sortedWith(compareByDescending<ReleaseForecast> { it.occupancy * it.availableScreens }.thenBy { it.day })
         .take(3)
 
-internal data class ReleaseMarketCalendar(val holidays: List<MarketHoliday> = emptyList(),val releases: List<AnnouncedRelease> = emptyList(),val startWeekday: Int = 0) {
+data class ReleaseMarketCalendar(val holidays: List<MarketHoliday> = emptyList(),val releases: List<AnnouncedRelease> = emptyList(),val startWeekday: Int = 0) {
     init { require(startWeekday in 0..6) }
     fun forecast(
         day: Int,
@@ -51,7 +51,7 @@ internal data class ReleaseMarketCalendar(val holidays: List<MarketHoliday> = em
     }
 }
 
-internal object ReleaseSeasonPlanner {
+object ReleaseSeasonPlanner {
     fun around(day: Int, region: String, seed: Int): ReleaseMarketCalendar {
         val currentYear = day / 365
         val seasons = ((currentYear - 1).coerceAtLeast(0)..currentYear + 1).map { year(it, region, seed) }
@@ -87,7 +87,7 @@ internal object ReleaseSeasonPlanner {
     }
 }
 
-internal data class ReleaseCampaign(val releaseDay: Int,val marketingLakh: Int = 0,val postponementLakh: Long = 0,val wastedMarketingLakh: Int = 0) {
+data class ReleaseCampaign(val releaseDay: Int,val marketingLakh: Int = 0,val postponementLakh: Long = 0,val wastedMarketingLakh: Int = 0) {
     init { require(releaseDay >= 0 && marketingLakh >= 0 && postponementLakh >= 0 && wastedMarketingLakh in 0..marketingLakh) }
     fun postpone(newDay: Int, dailyHoldingLakh: Int, availableLakh: Long): ReleaseCampaign {
         require(newDay > releaseDay && dailyHoldingLakh >= 0)

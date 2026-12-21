@@ -2,14 +2,14 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import kotlin.math.roundToInt
 
-internal data class GenreMarketSignal(
+data class GenreMarketSignal(
     val genre: Genre,
     val demandToday: Int,
     val demandAtPremiere: Int,
     val rivalsFocused: Int,
 )
 
-internal object MarketIntelligence {
+object MarketIntelligence {
     fun genreSignals(day: Int, premiereDay: Int, rivals: List<RivalStudio>): List<GenreMarketSignal> {
         require(premiereDay >= day)
         return Genre.entries.map { genre ->
