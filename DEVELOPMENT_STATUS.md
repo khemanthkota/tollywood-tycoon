@@ -1,3 +1,8 @@
+## Phase 16 — Independent release rights, payments and verdict rules (unmerged QA)
+- Phase 15 b8eb99b passed hotspot 50859678999, protected release 50859679043 and device 50859678987 (58/58, no failures/errors/skips).
+- Expanded the existing distribution JVM module with pure rights contracts, negotiation, seeded audience surprise, scheduled streaming payment and commercial outcome rules. Theatrical bonus JSON encoding stays identical. App-dependent offer generation, FilmResult bonus recognition, history ordering and Save orchestration stay in app. No financial tuning, saved-game schema, content or gameplay changes.
+- Moved the existing independent streaming and rights tests into the module, retained integrated release tests in app and added negotiation-expiration, verdict threshold and bonus persistence tests. Updated the source boundary guard. New Gradle and device validation pending; no merge or release.
+
 ## Phase 15 — Independent theatrical distribution engine (unmerged QA)
 - CI reliability commit c04a56e passed both hotspot 50855323894 and protected release 50855323885; earlier phase 14 device run passed 58/58. Phase 14 hotspot retry also passed.
 - Extracted the existing theatrical circuit, market capacity data, pricing index and proportional screen allocation into a seventh independent JVM Gradle module. Kept existing package/API names, calculations and Track JSON fields; app-side save and distribution integration delegate to the same allocation implementation. No new content, economic tuning or production changes.

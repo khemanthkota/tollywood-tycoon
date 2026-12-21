@@ -2,10 +2,6 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import kotlin.math.roundToInt
 
-internal data class OttQuoteBasis(val guarantee: Int, val valuation: Int, val currentValuation: Int = valuation) {
-    init { require(guarantee >= 0 && valuation > 0 && currentValuation > 0) }
-}
-
 internal object OttValuation {
     fun openOffers(save: Save): List<RightsNegotiation> {
         val movie = save.pending ?: return emptyList()
