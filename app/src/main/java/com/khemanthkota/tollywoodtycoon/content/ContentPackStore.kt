@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.khemanthkota.tollywoodtycoon.empire.Director
+import com.khemanthkota.tollywoodtycoon.empire.EmpireCampusBuilding
+import com.khemanthkota.tollywoodtycoon.empire.EmpireAssetCatalog
 import com.khemanthkota.tollywoodtycoon.empire.Talent
 import java.io.File
 import java.io.InputStream
@@ -19,6 +21,10 @@ internal class ContentPackStore(context: Context) {
     private val file = AtomicFile(File(context.noBackupFilesDir, "cinema-content-pack-v1.json"))
     private val rosterIds = (Talent.entries.map { "talent:" + it.name } +
         Director.entries.map { "director:" + it.name }).toSet()
+
+    private val artworkIds = (EmpireCampusBuilding.entries.map { "building:" + it.name } +
+        EmpireAssetCatalog.allTechnologies.map { "asset:" + it.id } +
+        listOf("stage:planning", "stage:shooting", "stage:editing", "stage:premiere")).toSet()
 
     data class LoadResult(val pack: ContentPack?, val warning: String? = null)
 
@@ -45,20 +51,60 @@ internal class ContentPackStore(context: Context) {
                     if (migrated) null else "Could not encrypt the previous pack; re-import it to retry.")
             }
         } catch (_: Exception) {
-            LoadResult(null, "Stored content is invalid or its device key is unavailable. Re-import your original pack.")
+            LoadResult(null, "Stored content is invalid or its device key is unavailable. Remove all content, then re-import your original packs.")
         } finally {
             raw.fill(0)
         }
     }
 
-    /** Validate and encrypt before replacing the current pack. No plaintext persistence on install. */
+    /** Validate, merge presentation sections, and encrypt before atomic replacement. No plaintext persistence on install. */
     fun install(input: InputStream): ContentPack = synchronized(lock) {
         val raw = ContentPackFormat.readBounded(input)
         try {
-            val parsed = parse(raw)
-            writeEncrypted(raw)
-            parsed.copy(encryptedAtRest = true)
+            parse(raw)
+            val prior = readForUpdate()
+            try {
+                val combined = ContentPackMerge.merge(prior, raw)
+                try {
+                    val parsed = parse(combined)
+                    writeEncrypted(combined)
+                    parsed.copy(encryptedAtRest = true)
+                } finally { combined.fill(0) }
+            } finally { prior?.fill(0) }
         } finally { raw.fill(0) }
+    }
+
+    /** Refuse to overwrite unreadable previous content without an explicit remove-all. */
+    private fun readForUpdate(): ByteArray? {
+        val stored = try {
+            file.openRead().use { ContentPackFormat.readBounded(it, ContentPackCipher.MAX_ENVELOPE_BYTES) }
+        } catch (e: java.io.FileNotFoundException) {
+            if (file.baseFile.exists()) throw e
+            return null
+        }
+        try {
+            val plain = if (ContentPackCipher.isEncrypted(stored))
+                ContentPackCipher.decrypt(stored, ContentPackKey.get(create = false)) else stored.copyOf()
+            try { parse(plain); return plain }
+            catch (e: Exception) { plain.fill(0); throw e }
+        } catch (e: Exception) {
+            throw IllegalStateException("Existing pack cannot be read. Remove all content before importing again.", e)
+        } finally { stored.fill(0) }
+    }
+
+    fun remove(section: ContentSection): ContentPack? = synchronized(lock) {
+        val previous = readForUpdate() ?: return@synchronized null
+        try {
+            val updated = ContentPackMerge.remove(previous, section)
+            if (updated == null) {
+                clear()
+                null
+            } else try {
+                val parsed = parse(updated)
+                writeEncrypted(updated)
+                parsed.copy(encryptedAtRest = true)
+            } finally { updated.fill(0) }
+        } finally { previous.fill(0) }
     }
 
     private fun writeEncrypted(raw: ByteArray) {
@@ -78,7 +124,7 @@ internal class ContentPackStore(context: Context) {
         check(!file.baseFile.exists()) { "Could not remove content pack" }
     }
 
-    private fun parse(raw: ByteArray) = ContentPackFormat.parse(raw, rosterIds) { encoded, limit ->
+    private fun parse(raw: ByteArray) = ContentPackFormat.parse(raw, rosterIds, artworkIds) { encoded, limit ->
         require(encoded.matches(Regex("[A-Za-z0-9+/]+={0,2}"))) { "Invalid image encoding" }
         val image = Base64.decode(encoded, Base64.NO_WRAP)
         require(image.size <= ContentPackFormat.MAX_IMAGE_BYTES) { "Image too large" }

@@ -1,6 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import android.content.Context
+import com.khemanthkota.tollywoodtycoon.content.PackArtworkPreview
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -2204,6 +2205,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val eligible = AssetEconomy.eligible(t,eligibility,industry)
             Card { Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 Text(t.name, style = MaterialTheme.typography.titleMedium)
+                PackArtworkPreview("asset:" + t.id, t.name)
                 Text("${CineCredits.lakh(t.price)}", style = MaterialTheme.typography.headlineSmall)
                 Text(when {
                     !eligible -> "Locked · Requirements below"

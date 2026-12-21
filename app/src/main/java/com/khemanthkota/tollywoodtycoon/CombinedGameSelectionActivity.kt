@@ -63,10 +63,13 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                 var packBusy by remember { mutableStateOf(true) }
                 var packMessage by remember { mutableStateOf("") }
                 var confirmRemove by remember { mutableStateOf(false) }
+                var sectionToRemove by remember { mutableStateOf<ContentSection?>(null) }
+                var unreadablePack by remember { mutableStateOf(false) }
                 LaunchedEffect(contentStore) {
                     val stored = withContext(Dispatchers.IO) { contentStore.loadWithStatus() }
                     contentPack = stored.pack
                     packMessage = stored.warning.orEmpty()
+                    unreadablePack = stored.pack == null && stored.warning != null
                     packBusy = false
                 }
                 val importPack = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -77,7 +80,8 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                 contentPack = withContext(Dispatchers.IO) {
                                     requireNotNull(contentResolver.openInputStream(uri)) { "Could not open file" }.use(contentStore::install)
                                 }
-                                packMessage = "Content pack installed and encrypted"
+                                unreadablePack = false
+                                packMessage = "Content updated and encrypted"
                             } catch (e: kotlinx.coroutines.CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -88,16 +92,20 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                 }
                 if (confirmRemove) AlertDialog(
                     onDismissRequest = { confirmRemove = false },
-                    title = { Text("Remove current content pack?") },
-                    text = { Text("Built-in artwork and profiles will return. Your games and saves are unchanged.") },
+                    title = { Text(sectionToRemove?.let { "Remove imported ${it.label.lowercase()}?" } ?: "Remove all imported content?") },
+                    text = { Text("Only the selected presentation content returns to its built-in version. Games and saves are unchanged.") },
                     confirmButton = { TextButton(onClick = {
                         confirmRemove = false
                         packBusy = true
                         scope.launch {
                             try {
-                                withContext(Dispatchers.IO) { contentStore.clear() }
-                                contentPack = null
-                                packMessage = "Built-in content restored"
+                                val section = sectionToRemove
+                                contentPack = withContext(Dispatchers.IO) {
+                                    if (section == null) { contentStore.clear(); null }
+                                    else contentStore.remove(section)
+                                }
+                                unreadablePack = false
+                                packMessage = "Built-in ${section?.label?.lowercase() ?: "content"} restored"
                             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                             catch (e: Exception) { packMessage = "Could not remove content pack" }
                             finally { packBusy = false }
@@ -186,14 +194,27 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                     }
                                 }
                                 Text("Content packs", color = FrameGold, style = MaterialTheme.typography.titleMedium)
-                                Text(contentPack?.let { "${it.name} · ${it.profiles.size} profile updates" } ?: "Built-in content", color = Color.White)
+                                Text(contentPack?.let { "${it.theme?.label ?: "Built-in theme"} · ${it.profiles.size} profiles · ${it.artwork.size} artwork updates" } ?: "Built-in content", color = Color.White)
                                 contentPack?.let { Text(if (it.encryptedAtRest) "Encrypted on this device" else "Previous pack not yet encrypted", color = Color.White, style = MaterialTheme.typography.bodySmall) }
-                                Text("Import a validated JSON pack for launcher artwork, Empire lighting and existing celebrity biographies or portraits.", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                                Text("Import themes, profiles or artwork separately. New uploads preserve other categories.", color = Color.White, style = MaterialTheme.typography.bodySmall)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                     TextButton(enabled = !packBusy, onClick = { importPack.launch(arrayOf("*/*")) }) {
-                                        Text(if (contentPack == null) "Import pack" else "Replace pack", color = FrameGold)
+                                        Text("Import pack", color = FrameGold)
                                     }
-                                    if (contentPack != null) TextButton(enabled = !packBusy, onClick = { confirmRemove = true }) { Text("Remove pack", color = FrameGold) }
+                                    if (contentPack != null || unreadablePack) TextButton(enabled = !packBusy, onClick = { sectionToRemove = null; confirmRemove = true }) { Text("Remove all", color = FrameGold) }
+                                }
+                                contentPack?.let { pack ->
+                                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                                        ContentSection.entries.filter { section -> when (section) {
+                                            ContentSection.THEME -> pack.theme != null
+                                            ContentSection.PROFILES -> pack.profiles.isNotEmpty()
+                                            ContentSection.ARTWORK -> pack.artwork.isNotEmpty()
+                                        } }.forEach { section ->
+                                            TextButton(enabled = !packBusy, onClick = { sectionToRemove = section; confirmRemove = true }) {
+                                                Text("Reset ${section.label.lowercase()}", color = FrameGold)
+                                            }
+                                        }
+                                    }
                                 }
                                 if (packBusy) Text("Checking content…", color = Color.White)
                                 if (packMessage.isNotEmpty()) Text(packMessage, color = Color.White, style = MaterialTheme.typography.bodySmall)

@@ -1,6 +1,6 @@
 # Local content packs — v1
 
-On the home screen, open **Theme → Content packs → Import pack** and choose a JSON file. `themes/diwali/diwali-example.json` is a theme-only example. The pack is kept locally and replaces the previous pack only after full validation. Removing it restores built-in presentation; it does not delete saves.
+On the home screen, open **Theme → Content packs → Import pack** and choose a JSON file. `themes/diwali/diwali-example.json` is a theme-only example. Imported content is kept locally. After full validation, theme uploads replace only the theme, profile uploads update only supplied fields for existing IDs, and artwork uploads update only supplied artwork IDs. Reset individual categories or remove all imported content without affecting saves.
 
 ## Format
 
@@ -8,11 +8,12 @@ On the home screen, open **Theme → Content packs → Import pack** and choose 
 - Optional `theme`: `label`, `gradient` (2–4 hex #RRGGBB colors), optional `stageColor` for Empire stage lighting, optional `heroImage` (base64 PNG/JPEG/WebP, up to 2048×2048).
 - Optional `profiles`: list of up to 200 existing profile IDs and optional `biography` (max 1200 characters), `portrait` (base64 PNG/JPEG/WebP, up to 1024×1024).
 - Existing profile IDs are `talent:NEWCOMER`, `talent:ESTABLISHED`, etc., from `CelebrityRoster.kt`; directors use `director:DEBUT` etc. Match existing enum ID exactly. Names, fees, skill, roles, and saves are not changed.
-- A pack must contain a theme or at least one profile update. Maximum JSON file size 5 MiB; each decoded image ≤768 KiB. Plain JSON only, no executable scripts, external URLs, archive entries or engine fields.
+- Optional `artwork`: up to 200 entries with an existing artwork ID and base64 image; see [artwork guide](artwork/README.md).
+- A pack must contain a theme, at least one profile update or at least one artwork update. Maximum combined JSON file size 5 MiB; each decoded image ≤768 KiB. Plain JSON only, no executable scripts, external URLs, archive entries or engine fields.
 - Example profile entry: `{"id":"talent:NEWCOMER","biography":"Updated fictional profile biography"}`. For images, encode bytes as standard base64 without a data URI prefix. Use authorized images only.
 
 ## Scope
-Version 1 changes the native game-selection background/hero and selected Empire stage lighting and profile presentation. It does NOT add new playable actors, modify fees/skills, change web game themes, share content over LAN, update trivia/story banks, or provide publisher signing. These require separate future steps. The original executable engine and stored identities remain untouched. This is a single active local pack, not an online content catalog.
+Version 1 changes the native game-selection background/hero and selected Empire stage lighting, profile presentation, production stage backgrounds and district/equipment previews. It does NOT add new playable actors, modify fees/skills, change web game themes, share content over LAN, update trivia/story banks, or provide publisher signing. These require separate future steps. The original executable engine and stored identities remain untouched. This is one active local theme with independent profile and artwork overlays, not yet a multi-theme catalog. Try the [Christmas winter color example](themes/christmas/christmas-example.json); add your own snowy hero image if desired.
 
 ## Local storage protection
 

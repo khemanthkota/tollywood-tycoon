@@ -22,6 +22,7 @@ import androidx.compose.ui.res.painterResource
 import com.khemanthkota.tollywoodtycoon.R
 import com.khemanthkota.tollywoodtycoon.content.LocalContentPack
 import com.khemanthkota.tollywoodtycoon.content.packColor
+import com.khemanthkota.tollywoodtycoon.content.rememberPackImage
 
 internal enum class EmpireVisualTheme(val label: String) {
     CINEMATIC("Cinematic"), MIDNIGHT("Midnight blue"), GOLDEN("Golden studio")
@@ -58,7 +59,11 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
         label = "Stage lighting"
     )
     Box(Modifier.matchParentSize().background(lighting))
-    Image(
+    val stageId = when (stage) { 0 -> "stage:planning"; 1 -> "stage:shooting"; 2 -> "stage:editing"; else -> "stage:premiere" }
+    val imported = rememberPackImage(LocalContentPack.current?.artwork?.get(stageId), 1280)
+    if (imported != null) Image(imported, contentDescription = null,
+        modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop, alpha = opacity)
+    else Image(
         painter = painterResource(artwork),
         contentDescription = null,
         modifier = Modifier.matchParentSize(),

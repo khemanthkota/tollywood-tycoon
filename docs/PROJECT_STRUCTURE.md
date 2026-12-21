@@ -86,3 +86,7 @@ The existing `transport/LocalPartyServer.kt` still owns the synchronized server,
 ## Phase 6 — Release and local content protection
 
 The release optimization scope now includes application-owned Kotlin code, with explicit WebView and Cast boundaries and stable enum names for saved identities. The protected-release QA workflow builds an unsigned release, checks actual mapping and required runtime assets, and compiles the Android encryption instrumentation test. Imported JSON content packs use device-bound authenticated encryption and migrate older local packs atomically. See [release protection](RELEASE_PROTECTION.md). Existing game saves, packaged web assets and repository visibility are unchanged.
+
+## Phase 7 — Independent presentation content sections
+
+One device-encrypted atomic store merges validated theme, profile and artwork sections. Importing a seasonal theme preserves profiles and other artwork; profile fields and existing artwork IDs are updated independently. The home screen can reset each section. New artwork entries support existing building district details, marketplace equipment previews and stage backgrounds. They do not replace meshes, add playable entities, or affect economics and saves. The combined content budget remains 5 MiB.

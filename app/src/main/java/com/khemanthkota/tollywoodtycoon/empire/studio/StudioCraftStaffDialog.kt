@@ -1,5 +1,6 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import com.khemanthkota.tollywoodtycoon.content.PackArtworkPreview
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,6 +58,7 @@ internal fun StudioCraftStaffDialog(
         title = { Text(craft?.campusLabel ?: building?.title ?: "Craft ownership and staff") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                building?.let { PackArtworkPreview("building:" + it.name, it.title) }
                 craft?.let { EmpireFacilityModelPreview(it,assets.level(it,CraftAssetKind.FACILITY),
                     assets.level(it,CraftAssetKind.EQUIPMENT), it in activeCrafts) }
                 EmpirePanel(accent = EmpireMint) {

@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "id": "christmas-winter",
+  "name": "Christmas Winter",
+  "theme": {
+    "label": "Christmas Winter",
+    "gradient": [
+      "#143A59",
+      "#406B85",
+      "#D5E5F0"
+    ],
+    "stageColor": "#365D78"
+  }
+}

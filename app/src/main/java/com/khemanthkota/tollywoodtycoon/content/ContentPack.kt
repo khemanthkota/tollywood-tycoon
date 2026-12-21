@@ -8,7 +8,8 @@ import java.io.InputStream
 /** Presentation-only data. Never used to compute game rules, prices or saved identities. */
 internal data class ContentPack(
     val id: String, val name: String, val theme: PackTheme?,
-    val profiles: Map<String, PackProfile>, val encryptedAtRest: Boolean = false
+    val profiles: Map<String, PackProfile>, val encryptedAtRest: Boolean = false,
+    val artwork: Map<String, ByteArray> = emptyMap()
 )
 internal data class PackTheme(
     val label: String, val gradient: List<String>, val heroImage: ByteArray?, val stageColor: String?
@@ -34,10 +35,10 @@ internal object ContentPackFormat {
         return output.toByteArray()
     }
 
-    fun parse(bytes: ByteArray, rosterIds: Set<String>, image: (String, Int) -> ByteArray): ContentPack {
+    fun parse(bytes: ByteArray, rosterIds: Set<String>, artworkIds: Set<String> = emptySet(), image: (String, Int) -> ByteArray): ContentPack {
         require(bytes.size <= MAX_BYTES) { "Content pack exceeds 5 MiB" }
         val pack = JSONObject(bytes.toString(Charsets.UTF_8))
-        pack.only("formatVersion", "id", "name", "theme", "profiles")
+        pack.only("formatVersion", "id", "name", "theme", "profiles", "artwork")
         require(pack.opt("formatVersion") == 1) { "Unsupported content pack version" }
         val id = pack.str("id", 64)
         require(packId.matches(id)) { "Invalid pack ID" }
@@ -67,8 +68,19 @@ internal object ContentPackFormat {
             require(biography != null || portrait != null) { "Profile needs a biography or photo" }
             roster[key] = PackProfile(biography, portrait)
         }
-        require(theme != null || roster.isNotEmpty()) { "Nothing to import" }
-        return ContentPack(id, name, theme, roster.toMap())
+        val artwork = linkedMapOf<String, ByteArray>()
+        val assets = if (pack.has("artwork")) pack.getJSONArray("artwork") else JSONArray()
+        require(assets.length() <= 200) { "Too many artwork updates" }
+        for (index in 0 until assets.length()) {
+            val entry = assets.getJSONObject(index)
+            entry.only("id", "image")
+            val key = entry.str("id", 96)
+            require(key in artworkIds) { "Unknown existing artwork ID: $key" }
+            require(key !in artwork) { "Duplicate artwork ID: $key" }
+            artwork[key] = requireNotNull(entry.optionalImage("image", 2048, image)) { "Artwork needs an image" }
+        }
+        require(theme != null || roster.isNotEmpty() || artwork.isNotEmpty()) { "Nothing to import" }
+        return ContentPack(id, name, theme, roster.toMap(), artwork = artwork.toMap())
     }
 
     private fun requireColor(value: String): String {
