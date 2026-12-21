@@ -1,20 +1,20 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal enum class CrewRole { ACTOR, ACTRESS, DIRECTOR, WRITER, EDITOR, MUSIC_DIRECTOR }
-internal data class TalentBond(val trust: Int = 50, val friendship: Int = 20, val respect: Int = 50) {
+enum class CrewRole { ACTOR, ACTRESS, DIRECTOR, WRITER, EDITOR, MUSIC_DIRECTOR }
+data class TalentBond(val trust: Int = 50, val friendship: Int = 20, val respect: Int = 50) {
     init { require(listOf(trust, friendship, respect).all { it in 0..100 }) }
     fun projectOutcome(paidOnTime: Boolean, promisesKept: Boolean): TalentBond = copy(
         trust = (trust + if (paidOnTime && promisesKept) 8 else -15).coerceIn(0,100),
         respect = (respect + if (promisesKept) 5 else -10).coerceIn(0,100))
     fun gift(appropriate: Boolean): TalentBond = copy(friendship = (friendship + if (appropriate) 3 else -2).coerceIn(0,100))
 }
-internal data class CrewBooking(val personId: String, val filmId: String, val start: Int, val endExclusive: Int) {
+data class CrewBooking(val personId: String, val filmId: String, val start: Int, val endExclusive: Int) {
     init { require(personId.isNotBlank() && filmId.isNotBlank() && start >= 0 && endExclusive > start) }
     fun overlaps(other: CrewBooking): Boolean = personId == other.personId && start < other.endExclusive && other.start < endExclusive
 }
-internal enum class ExtensionDecision { ACCEPT, COUNTEROFFER, DATE_CONFLICT }
-internal data class ExtensionQuote(val decision: ExtensionDecision, val requiredLakh: Long)
-internal data class CrewCalendar(val bookings: List<CrewBooking> = emptyList()) {
+enum class ExtensionDecision { ACCEPT, COUNTEROFFER, DATE_CONFLICT }
+data class ExtensionQuote(val decision: ExtensionDecision, val requiredLakh: Long)
+data class CrewCalendar(val bookings: List<CrewBooking> = emptyList()) {
     fun quote(extension: CrewBooking, dailyFeeLakh: Int, offeredLakh: Long, bond: TalentBond): ExtensionQuote {
         require(dailyFeeLakh >= 0 && offeredLakh >= 0)
         val base = (extension.endExclusive.toLong() - extension.start) * dailyFeeLakh

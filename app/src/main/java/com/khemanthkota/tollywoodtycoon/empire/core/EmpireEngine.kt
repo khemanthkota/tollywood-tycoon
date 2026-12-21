@@ -4,7 +4,6 @@ import kotlin.random.Random
 import kotlin.math.roundToInt
 
 // All money is in lakh rupees. Fictional talent and simulated outcomes.
-enum class Genre { ACTION, COMEDY, ROMANCE, THRILLER, DRAMA }
 data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val director: Director, val budget: Int, val hybrid: HybridFilm? = null,
     val creativeControl: DirectorCreativeControl = DirectorCreativeControl.SHARED,

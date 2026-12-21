@@ -42,7 +42,9 @@ MODULES = {
         "AssetRentalDesk"
     ],
     "empire-distribution": ["Circuit", "Markets", "PriceIndex", "ScreenAllocation",
-                            "RightsContracts", "CommercialOutcomeRules", "OttBonusContract", "StreamingSchedule"]
+                            "RightsContracts", "CommercialOutcomeRules", "OttBonusContract", "StreamingSchedule"],
+    "empire-talent": ["Genre", "CelebrityRoster", "CelebritySkillRatings", "DirectorCreativeControl",
+                      "TalentContractLedger", "TalentRelationships", "StudioNotifications"]
 }
 for module, names in MODULES.items():
     base = ROOT / "engines" / module

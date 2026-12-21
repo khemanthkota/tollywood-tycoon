@@ -1,3 +1,8 @@
+## Phase 17 — Independent talent roster and contract engine (unmerged QA)
+- Phase 16 5b94e9e passed hotspot 50862378520, protected release 50862378507 and device 50862378482 (58/58, zero failures/errors/skips).
+- Extracted the existing genre enum and complete actor/actress/director roster, skill rules, creative control, standalone contract ledger, crew relationships and notification inbox into an eighth independent Gradle JVM module. Stable enum IDs/ordinals, names, fees, skills, terms and calculations are unchanged. Career-scoped agreements, generation/scouting, profile presentation, resources and actual save persistence remain in app.
+- Moved existing relationship and notice tests; added pure module regressions for roster identity, rating bounds, director terms and contract cash/booking settlement; integrated module tests and boundary guard into CI. Source extraction verified; full build/test/device validation pending. No merge, public release or new portraits.
+
 ## Phase 16 — Independent release rights, payments and verdict rules (unmerged QA)
 - Phase 15 b8eb99b passed hotspot 50859678999, protected release 50859679043 and device 50859678987 (58/58, no failures/errors/skips).
 - Expanded the existing distribution JVM module with pure rights contracts, negotiation, seeded audience surprise, scheduled streaming payment and commercial outcome rules. Theatrical bonus JSON encoding stays identical. App-dependent offer generation, FilmResult bonus recognition, history ordering and Save orchestration stay in app. No financial tuning, saved-game schema, content or gameplay changes.

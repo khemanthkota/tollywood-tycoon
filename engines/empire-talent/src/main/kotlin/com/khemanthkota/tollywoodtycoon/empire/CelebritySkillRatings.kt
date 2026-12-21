@@ -1,8 +1,8 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal data class CelebritySkill(val label: String, val score: Int)
+data class CelebritySkill(val label: String, val score: Int)
 
-internal fun Talent.performanceSpecialties(): List<Genre> {
+fun Talent.performanceSpecialties(): List<Genre> {
     if (specialty != null) return listOfNotNull(specialty, secondarySpecialty)
     return when (this) {
         Talent.NEWCOMER -> listOf(Genre.DRAMA, Genre.COMEDY)
@@ -16,7 +16,7 @@ internal fun Talent.performanceSpecialties(): List<Genre> {
     }
 }
 
-internal fun Talent.originalGenreQuality(genre: Genre): Int {
+fun Talent.originalGenreQuality(genre: Genre): Int {
     val favorites = performanceSpecialties()
     return when (genre) {
         favorites.getOrNull(0) -> 3
@@ -25,7 +25,7 @@ internal fun Talent.originalGenreQuality(genre: Genre): Int {
     }
 }
 
-internal fun Talent.performanceRatings(): List<CelebritySkill> {
+fun Talent.performanceRatings(): List<CelebritySkill> {
     fun genreRating(label: String, genre: Genre) = rating(label, skill - 8 + originalGenreQuality(genre) * 6, name)
     return listOf(
         CelebritySkill("Acting", skill),
@@ -41,7 +41,7 @@ internal fun Talent.performanceRatings(): List<CelebritySkill> {
     )
 }
 
-internal fun Director.directionRatings(): List<CelebritySkill> = listOf(
+fun Director.directionRatings(): List<CelebritySkill> = listOf(
     CelebritySkill("Storytelling", skill),
     rating("Genre craft", skill + 8, name),
     rating("Budget discipline", 86 - fee / 6, name),
