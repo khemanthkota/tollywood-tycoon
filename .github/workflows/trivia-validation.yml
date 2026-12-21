@@ -4,12 +4,18 @@ on:
     paths:
       - 'trivia/**'
       - '.github/workflows/trivia-validation.yml'
+      - 'app/src/main/assets/data/trivia-beta-18000.json'
   workflow_dispatch:
+    inputs:
+      refresh_candidates:
+        description: Fetch new research candidates (does not publish or replace the bank)
+        type: boolean
+        default: false
+permissions:
+  contents: read
 jobs:
   validate:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,24 +23,35 @@ jobs:
           node-version: '22'
       - name: Run trivia tests
         run: node --test trivia/*.test.mjs
+      - name: Validate existing offline beta bank
+        run: node trivia/beta-bank.mjs
+  research-refresh:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_candidates }}
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Import multilingual film-credit candidates
-        continue-on-error: true
         run: node trivia/import-wikidata-batched.mjs
       - name: Merge available source candidates
         run: node trivia/merge-sources.mjs trivia/candidates/wikidata-credits.json
       - name: Generate up to 18000 draft questions
         run: node trivia/generate-9000-drafts.mjs trivia/candidates/merged-credits.json
-      - name: Export full offline beta bank for Android
-        run: node trivia/export-android-beta.mjs
-      - name: Publish beta question asset to repository
+      - name: Export a candidate beta bank only if complete
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/assets/data/trivia-beta-18000.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update offline Android trivia beta bank (18000 drafts)"
-            git push
-          fi
+          node --input-type=module - <<'JS'
+          import {readFile,writeFile} from 'node:fs/promises';
+          import {execFileSync} from 'node:child_process';
+          const report=JSON.parse(await readFile('trivia/candidates/bulk-draft-report.json','utf8'));
+          const complete=report.generated===18000;
+          if(complete)execFileSync('node',['trivia/export-android-beta.mjs','trivia/candidates/trivia-beta-candidate.json'],{stdio:'inherit'});
+          else console.log('::warning::Source import incomplete: '+report.generated+'/18000 drafts. Existing Android bank retained.');
+          await writeFile(process.env.GITHUB_STEP_SUMMARY,'## Candidate refresh\n'+report.generated+'/18000 drafts. '+(complete?'Complete unverified candidate artifact available.':'Partial import; no replacement exported.')+' Existing Android bank unchanged.\n',{flag:'a'});
+          JS
       - name: Audit draft answers, ambiguity, sources and difficulty risks
         run: node trivia/audit-bulk-drafts.mjs
       - name: Quarantine flagged drafts and prepare fact-check queue
@@ -51,6 +68,7 @@ jobs:
         with:
           name: filmography-candidates-and-drafts
           path: |
+            trivia/candidates/trivia-beta-candidate.json
             trivia/candidates/wikidata-credits.json
             trivia/candidates/import-report.json
             trivia/candidates/merged-credits.json

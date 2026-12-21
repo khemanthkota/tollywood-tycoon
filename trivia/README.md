@@ -14,3 +14,7 @@ Each credit identifies a stable person ID and film ID, release date, role(s), so
 - Add language/industry filtering, appearance-type exclusions, milestone/debut questions, plausible distractors and review workflow.
 - Connect question data to the actual trivia gameplay. The current Android MainActivity is a starter screen, not a trivia UI.
 - Execute tests in CI and validate against authoritative filmography references.
+
+## Offline beta CI and candidate refresh
+
+Regular CI validates the committed 18,000-question unverified beta bank and runs deterministic trivia tests without external network access to film sources. The optional workflow-dispatch research refresh generates fresh candidate artifacts, reports source shortfalls, and does not change the checked-in Android bank. Complete candidate exports still require review before replacement. An incomplete import is never padded with fabricated questions.
