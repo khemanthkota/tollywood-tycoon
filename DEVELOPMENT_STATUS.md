@@ -1,3 +1,7 @@
+## Phase 24 — Independent studio and career rules (unmerged QA)
+- Moved Career state and unlock thresholds, studio branding and unchanged JSON codec, mastery levels/hit rules, theater acquisition/margins, and base monthly operating-cost calculation into a thirteenth JVM module. Moved independent concurrent production commitments and budget reservations into empire-finance.
+- Existing Save, indexed prices, theater booking history and actual cash settlement stay in app adapters; no tuning, save changes, release or merge. Added pure career, branding, theater, operating and portfolio regression tests, updated CI and boundaries. Phase 22 hotspot QA passed; latest other validation pending.
+
 ## Phase 23 — Independent audience, market and marketing rules (unmerged QA)
 - Moved seeded rival studio competition, genre demand cycles, market signals, holiday/release forecasts, campaign spending and postponement costs, hybrid genre unlock and audience adjustment, and poster backdrop selection to a twelfth JVM module. Direct dependencies are the existing talent and asset engines.
 - Retained news feed integration, poster rendering, actual production and cash settlement in app; no economic formula, content, UI or save key changes. Added pure market and campaign regression tests, retained app integration tests, updated CI and source-boundary guard.

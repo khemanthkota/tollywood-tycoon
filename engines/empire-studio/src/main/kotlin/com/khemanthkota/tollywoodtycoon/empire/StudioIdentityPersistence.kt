@@ -2,7 +2,7 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import org.json.JSONObject
 
-internal object StudioIdentityPersistence {
+object StudioIdentityPersistence {
     fun encode(identity: StudioIdentity): JSONObject = JSONObject()
         .put("name", identity.name)
         .put("tagline", identity.tagline)

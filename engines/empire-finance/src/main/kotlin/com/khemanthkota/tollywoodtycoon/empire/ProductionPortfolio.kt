@@ -1,6 +1,6 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal data class ProductionCommitment(
+data class ProductionCommitment(
     val id: String,
     val budget: Int,
     val craft: Int = 0,
@@ -13,17 +13,10 @@ internal data class ProductionCommitment(
     val total: Long get() = budget.toLong() + craft + contingency
 }
 
-internal fun Production.commitment(id: String, crafts: Map<FilmCraft, CraftInvestment>, response: Response?) =
-    ProductionCommitment(
-        id, plan.chargeableBase,
-        crewCost(crafts) + eventLedger.totalCost,
-        crisisReserve(response)
-    )
-
-internal fun premiereFundingGap(cash: Int, filmCost: Long, parkedCosts: Long): Long =
+fun premiereFundingGap(cash: Int, filmCost: Long, parkedCosts: Long): Long =
     (filmCost + parkedCosts - cash).coerceAtLeast(0)
 
-internal data class ProductionPortfolio(
+data class ProductionPortfolio(
     val cash: Int,
     val payroll: Int,
     val productions: List<ProductionCommitment> = emptyList()

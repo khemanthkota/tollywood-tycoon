@@ -28,7 +28,8 @@ MODULES = {
         "EmpireFinance",
         "MovieBudgetEstimate",
         "StudioCashJournal",
-        "EconomicDifficulty"
+        "EconomicDifficulty",
+        "ProductionPortfolio"
     ],
     "empire-production": [
         "EmpireCalendarDate",
@@ -48,6 +49,7 @@ MODULES = {
                       "TalentContractLedger", "TalentRelationships", "StudioNotifications",
                       "GenerationalRoster", "TalentCareerAge", "TalentScouting"],
     "empire-crafts": ["EmpireProductionCrafts", "EmpireManagers", "CraftStaffRules", "StudioCraftStaffPersistence", "StudioCraftAssets", "CraftQuotePersistence"],
+    "empire-studio": ["Career", "StudioIdentity", "StudioIdentityPersistence", "StudioBusinessAssets", "EmpireMastery", "StudioOperatingCosts"],
     "empire-market": ["AudienceTrends", "EmpireMarket", "MarketIntelligence", "ReleaseMarketCalendar", "GenreBlends", "EmpirePosterDesign"],
     "empire-sourcing": ["CraftQuotes", "StoryPackages", "StudioRelationships", "ContractedTalentCrafts"],
     "empire-story": ["StoryCatalog", "StoryCatalogData", "StoryMarketRules", "StoryAssessment",
@@ -59,7 +61,8 @@ ALLOWED_DEPENDENCIES = {"empire-crafts": {":engines:empire-finance"},
                         "empire-story": {":engines:empire-talent", ":engines:empire-crafts"},
                         "empire-talent": {":engines:empire-production"},
                         "empire-sourcing": {":engines:empire-assets", ":engines:empire-crafts"},
-                        "empire-market": {":engines:empire-assets", ":engines:empire-talent"}}
+                        "empire-market": {":engines:empire-assets", ":engines:empire-talent"},
+                        "empire-studio": {":engines:empire-assets", ":engines:empire-finance", ":engines:empire-market", ":engines:empire-talent"}}
 assert (ROOT / "engines/empire-story/src/main/resources/cinema/stories.jsonl.gz").is_file()
 assert not (ROOT / "app/src/main/resources/cinema/stories.jsonl.gz").exists()
 for module, names in MODULES.items():

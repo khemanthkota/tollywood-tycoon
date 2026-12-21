@@ -47,22 +47,6 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val minimumCost get() = remuneration + chemistryTestCost + coreOperationsCost + (ensemble?.fee ?: 0)
     val chargeableBase get() = if (itemizedBudget) minimumCost else budget
 }
-data class Career(val cash: Int = EconomicDifficulty.STANDARD.openingCash, val completed: Int = 0,
-    val credibility: Int = 50, val audience: Int = 20, val seed: Int = 1, val rivals: List<RivalStudio> = EmpireMarket.initialRivals, val genreHits: Map<Genre, Int> = emptyMap(),
-    val difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD) {
-    companion object {
-        fun newStudio(seed: Int, difficulty: EconomicDifficulty = EconomicDifficulty.STANDARD): Career =
-            Career(cash = difficulty.newStudioCash, seed = seed, difficulty = difficulty)
-    }
-
-    val unlocked get() = when {
-        completed < 2 -> 1
-        completed < 5 -> 2
-        completed < 10 -> 3
-        completed < 15 -> 4
-        else -> 5
-    }
-}
 enum class Response(val cost: Int, val quality: Int, val delay: Int) {
     REPAIR(15, 0, 3), RENT(30, 2, 1), COMPROMISE(0, -9, 0)
 }

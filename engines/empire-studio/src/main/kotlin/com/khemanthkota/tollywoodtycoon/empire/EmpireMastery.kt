@@ -6,7 +6,7 @@ enum class Mastery(val hits: Int, val trust: Int) {
 object EmpireMastery {
     fun level(hits: Int): Mastery = Mastery.values().last { hits >= it.hits }
     fun next(hits: Int): Mastery? = Mastery.values().firstOrNull { hits < it.hits }
-    fun isHit(result: FilmResult): Boolean =
-        result.quality >= 60 && result.cost > 0 && result.profit.toLong() * 100 >= result.cost.toLong() * 20
+    fun isHit(quality: Int, cost: Int, profit: Int): Boolean =
+        quality >= 60 && cost > 0 && profit.toLong() * 100 >= cost.toLong() * 20
     fun multiplier(hits: Int): Double = 1.0 + level(hits).trust / 100.0
 }
