@@ -14,3 +14,7 @@ The portable source JSON is unchanged. On import the application validates the e
 - Repository visibility is an owner decision. Never publish release mappings alongside distributable builds.
 - Save encryption needs a separate upgrade and recovery plan; avoid changes to existing careers until device migration is tested.
 - Content packs currently overlay themes and existing profiles; new roster identities, additional asset types, and web-game theme integration remain separate features.
+
+## Imported 3D preview assets
+
+Building, film-set and camera files use separate atomic encrypted copies in the app's no-backup storage with authenticated category markers. Category swaps, damaged files and invalid replacement imports are rejected. Raw user geometry is decoded only by the bounded CPU preview parser; no native rendering or gameplay attachment. Original GLB files remain portable plaintext; bundled assets and executable scripts are not encrypted by this feature.

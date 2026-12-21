@@ -27,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,7 +57,8 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                     it.name == prefs.getString("visualTheme", "CINEMATIC")
                 } ?: EmpireVisualTheme.CINEMATIC
                 var theme by remember { mutableStateOf(readTheme()) }
-                var showTheme by remember { mutableStateOf(false) }
+                var showTheme by rememberSaveable { mutableStateOf(false) }
+                var showModels by rememberSaveable { mutableStateOf(false) }
                 val contentStore = remember { ContentPackStore(this@CombinedGameSelectionActivity) }
                 val scope = rememberCoroutineScope()
                 var contentPack by remember { mutableStateOf<ContentPack?>(null) }
@@ -267,6 +269,8 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                         }
                                     }
                                 }
+                                TextButton(onClick = { showModels = !showModels }) { Text(if (showModels) "Hide 3D model library" else "3D model library", color = FrameGold) }
+                                if (showModels) ModelLibraryPanel()
                                 if (packBusy) Text("Checking content…", color = Color.White)
                                 if (packMessage.isNotEmpty()) Text(packMessage, color = Color.White, style = MaterialTheme.typography.bodySmall)
                             }

@@ -94,3 +94,7 @@ One device-encrypted atomic store merges validated theme, profile and artwork se
 ## Phase 8 — Saved theme library and model preflight
 
 Up to 12 themes share the existing encrypted, bounded presentation store; activate, deactivate or delete independently without modifying profiles or artwork. Older single-theme files stay readable and normalize on update. The 3D model authoring folders and offline GLB preflight stage test copies only. No untrusted models are loaded by the runtime.
+
+## Phase 9 — Local 3D model preview library
+
+`content/models/` maintains isolated, authenticated at-rest storage for one Building, Film set and Camera model each. A bounded CPU triangle reader projects wireframes in Compose; no untrusted GLB is passed to Filament, a WebView, the game engine or LAN transport. Imports update preview slots only, independent of theme/profile/artwork imports and all saves. Future live scene replacement requires explicit renderer and gameplay validation. Model source folders remain independent.

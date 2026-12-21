@@ -1,3 +1,9 @@
+## Phase 9 — Encrypted on-device model library (unmerged QA)
+- Commit 7415392 completed all three latest workflows successfully (50812779048 hotspot, 50812779088 protected release, 50812779159 device suite: 57/57 passed, 0 failures/errors/skipped).
+- Added local Building, Film set and Camera preview slots, each using a separately stored authenticated encrypted GLB with category binding. Import, validate, replace, preview with rotate/tilt and remove independently; game assets, saves, themes and profiles are unchanged.
+- Bounded CPU-only geometry parser, 2 MiB, 8,000 triangles; supports flat static untextured triangle scenes with local TRS, no nested node hierarchy or matrices, no extensions or remote resources. Not a native-renderer certification. No native mesh replacement or new shipped art. Added parser unit tests and encrypted slot-isolation Android test. New CI pending.
+- Packaged executable asset protection and further engine boundary extraction remain pending. Physical validation, native 3D scene integration and release approval remain pending. No merge/publish.
+
 ## Casting picker and profile visibility regression repair (unmerged QA)
 - Commit 1356748: hotspot QA 50808238343 and protected release 50808238450 passed; Android device run 50808238374 passed 54/57 (four previously failing scenarios now pass). Remaining three failures: actor profile button, Filmography tab, unbooked actor select button not displayed.
 - Made the roster picker body vertically scrollable with persistent Close action; kept horizontal cards and all filters/booking rules. Compose celebrity profile modal after planning dialogs; added stable profile/picker tags. Existing tests now scroll to actual actions, verify the expected profile identity, and retain all relationship, fee, skill, cast persistence and booking assertions.

@@ -10,6 +10,7 @@ import javax.crypto.SecretKey
 internal object ContentPackKey {
     private const val ALIAS = "cinema_content_pack_aes_gcm_v2"
 
+    @Synchronized
     fun get(create: Boolean): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
