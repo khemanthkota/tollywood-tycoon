@@ -4,6 +4,13 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.khemanthkota.tollywoodtycoon.content.*
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -50,6 +57,54 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                 } ?: EmpireVisualTheme.CINEMATIC
                 var theme by remember { mutableStateOf(readTheme()) }
                 var showTheme by remember { mutableStateOf(false) }
+                val contentStore = remember { ContentPackStore(this@CombinedGameSelectionActivity) }
+                val scope = rememberCoroutineScope()
+                var contentPack by remember { mutableStateOf<ContentPack?>(null) }
+                var packBusy by remember { mutableStateOf(true) }
+                var packMessage by remember { mutableStateOf("") }
+                var confirmRemove by remember { mutableStateOf(false) }
+                LaunchedEffect(contentStore) {
+                    contentPack = withContext(Dispatchers.IO) { contentStore.load() }
+                    packBusy = false
+                }
+                val importPack = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) {
+                        packBusy = true
+                        scope.launch {
+                            try {
+                                contentPack = withContext(Dispatchers.IO) {
+                                    requireNotNull(contentResolver.openInputStream(uri)) { "Could not open file" }.use(contentStore::install)
+                                }
+                                packMessage = "Content pack installed"
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                packMessage = (e.message ?: "Invalid content pack").take(160)
+                            } finally { packBusy = false }
+                        }
+                    }
+                }
+                if (confirmRemove) AlertDialog(
+                    onDismissRequest = { confirmRemove = false },
+                    title = { Text("Remove current content pack?") },
+                    text = { Text("Built-in artwork and profiles will return. Your games and saves are unchanged.") },
+                    confirmButton = { TextButton(onClick = {
+                        confirmRemove = false
+                        packBusy = true
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { contentStore.clear() }
+                                contentPack = null
+                                packMessage = "Built-in content restored"
+                            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                            catch (e: Exception) { packMessage = "Could not remove content pack" }
+                            finally { packBusy = false }
+                        }
+                    }) { Text("Remove") } },
+                    dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } }
+                )
+                val customTheme = contentPack?.theme
+                val customHero = rememberPackImage(customTheme?.heroImage, 1280)
                 DisposableEffect(prefs) {
                     val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                         if (key == "visualTheme") theme = readTheme()
@@ -57,7 +112,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                     prefs.registerOnSharedPreferenceChangeListener(listener)
                     onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
                 }
-                val backdrop = when (theme) {
+                val backdrop = customTheme?.let { Brush.verticalGradient(it.gradient.map { color -> color.packColor() }) } ?: when (theme) {
                     EmpireVisualTheme.CINEMATIC -> Brush.verticalGradient(listOf(Color(0xFF1798C8), Color(0xFF5B347D), Color(0xFF231641)))
                     EmpireVisualTheme.MIDNIGHT -> Brush.verticalGradient(listOf(Color(0xFF203D61), Color(0xFF101827)))
                     EmpireVisualTheme.GOLDEN -> Brush.verticalGradient(listOf(Color(0xFF674324), Color(0xFF211820)))
@@ -73,7 +128,9 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                         ) {
                             Box(Modifier.fillMaxWidth().height(heroHeight).clip(RoundedCornerShape(20.dp))
                                 .border(2.dp, FrameGold, RoundedCornerShape(20.dp))) {
-                                Image(painterResource(R.drawable.film_city_city), contentDescription = null,
+                                if (customHero != null) Image(customHero, contentDescription = null,
+                                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                else Image(painterResource(R.drawable.film_city_city), contentDescription = null,
                                     modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                                     alignment = Alignment.Center)
                                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
@@ -117,14 +174,26 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                 TextButton(onClick = { legacy("privacy.html") }) { Text("Privacy", color = FrameGold) }
                             }
                             if (showTheme) {
+                                if (customTheme != null) Text("Active theme: ${customTheme.label}", color = Color.White)
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     EmpireVisualTheme.entries.forEach { choice ->
-                                        FilterChip(selected = theme == choice, onClick = {
+                                        FilterChip(selected = customTheme == null && theme == choice, enabled = customTheme == null, onClick = {
                                             theme = choice
                                             prefs.edit().putString("visualTheme", choice.name).apply()
                                         }, label = { Text(choice.label) })
                                     }
                                 }
+                                Text("Content packs", color = FrameGold, style = MaterialTheme.typography.titleMedium)
+                                Text(contentPack?.let { "${it.name} · ${it.profiles.size} profile updates" } ?: "Built-in content", color = Color.White)
+                                Text("Import a validated JSON pack for launcher artwork, Empire lighting and existing celebrity biographies or portraits.", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    TextButton(enabled = !packBusy, onClick = { importPack.launch(arrayOf("*/*")) }) {
+                                        Text(if (contentPack == null) "Import pack" else "Replace pack", color = FrameGold)
+                                    }
+                                    if (contentPack != null) TextButton(enabled = !packBusy, onClick = { confirmRemove = true }) { Text("Remove pack", color = FrameGold) }
+                                }
+                                if (packBusy) Text("Checking content…", color = Color.White)
+                                if (packMessage.isNotEmpty()) Text(packMessage, color = Color.White, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }

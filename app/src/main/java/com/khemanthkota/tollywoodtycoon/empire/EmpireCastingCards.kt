@@ -1,6 +1,8 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.runtime.mutableStateOf
+import com.khemanthkota.tollywoodtycoon.content.LocalContentPack
+import com.khemanthkota.tollywoodtycoon.content.rememberPackImage
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -166,7 +168,7 @@ internal fun EmpireCelebrityProfile(
                             Text("${profile.role} · Age ${profile.ageAt(gameDay)}", style = MaterialTheme.typography.titleSmall)
                             careerStage?.let { Text("Career stage · ${it.label}", style = MaterialTheme.typography.labelLarge) }
                             Text(availability, style = MaterialTheme.typography.bodyMedium)
-                            Text(profile.biography)
+                            Text(profile.importedPresentation()?.biography ?: profile.biography)
                             firstPublicCreditYear(filmography)?.let { Text("Public film career since $it") }
                             Text("Public feature credits · ${filmography.size} · With your studio · $studioFilms")
                             Text(careerReputation(filmography), style = MaterialTheme.typography.bodySmall)
@@ -262,8 +264,20 @@ private fun ProfileBar(label: String, score: Int, color: Color) {
 }
 
 @Composable
+private fun CelebrityProfile.importedPresentation() = LocalContentPack.current?.profiles?.get(
+    talent?.let { "talent:" + it.name } ?: director?.let { "director:" + it.name } ?: ""
+)
+
+@Composable
 internal fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp, gameDay: Int = 0) {
+    val imported = rememberPackImage(profile.importedPresentation()?.portrait)
     val portrait = profile.portraitAt(gameDay)
+    if (imported != null) {
+        Surface(shape = CircleShape, modifier = Modifier.size(size)) {
+            Image(imported, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+        return
+    }
     if (portrait != null) {
         Surface(shape = CircleShape, modifier = Modifier.size(size)) {
             Image(painterResource(portrait), contentDescription = null, contentScale = ContentScale.Crop)
@@ -280,10 +294,13 @@ internal fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp, game
 
 @Composable
 internal fun CelebrityCastingPortrait(profile: CelebrityProfile, gameDay: Int = 0) {
+    val imported = rememberPackImage(profile.importedPresentation()?.portrait)
     val portrait = profile.portraitAt(gameDay)
     Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer,
         border = BorderStroke(1.dp, Color(0xFFD6AA63)), modifier = Modifier.width(78.dp).height(100.dp)) {
-        if (portrait != null) {
+        if (imported != null) {
+            Image(imported, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else if (portrait != null) {
             Image(painterResource(portrait), contentDescription = null,
                 contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {

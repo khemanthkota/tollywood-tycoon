@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.khemanthkota.tollywoodtycoon.R
+import com.khemanthkota.tollywoodtycoon.content.LocalContentPack
+import com.khemanthkota.tollywoodtycoon.content.packColor
 
 internal enum class EmpireVisualTheme(val label: String) {
     CINEMATIC("Cinematic"), MIDNIGHT("Midnight blue"), GOLDEN("Golden studio")
@@ -42,7 +44,7 @@ internal fun BoxScope.EmpireStageScene(stage: Int, reducedMotion: Boolean = fals
         label = "Production stage artwork"
     )
     val lighting by animateColorAsState(
-        targetValue = when (LocalEmpireVisualTheme.current) {
+        targetValue = LocalContentPack.current?.theme?.stageColor?.packColor() ?: when (LocalEmpireVisualTheme.current) {
             EmpireVisualTheme.MIDNIGHT -> Color(0xFF14243E)
             EmpireVisualTheme.GOLDEN -> Color(0xFF50341F)
             EmpireVisualTheme.CINEMATIC -> when (stage) {

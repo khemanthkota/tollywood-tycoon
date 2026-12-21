@@ -24,7 +24,7 @@ private data class TriviaQuestion(
 )
 
 private fun loadBetaQuestions(context: android.content.Context): List<TriviaQuestion> = try {
-    val text = context.assets.open("trivia-beta-18000.json").bufferedReader().use { it.readText() }
+    val text = context.assets.open("data/trivia-beta-18000.json").bufferedReader().use { it.readText() }
     val json = JSONArray(text)
     (0 until json.length()).mapNotNull { i ->
         val item = json.getJSONObject(i)

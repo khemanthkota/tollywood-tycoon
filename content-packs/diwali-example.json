@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "id": "diwali-demo",
+  "name": "Diwali festival",
+  "theme": {
+    "label": "Diwali lights",
+    "gradient": [
+      "#422147",
+      "#8A341B",
+      "#24152D"
+    ],
+    "stageColor": "#70401E"
+  },
+  "profiles": []
+}

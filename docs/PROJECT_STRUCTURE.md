@@ -35,3 +35,7 @@ Keep HTML entry URLs at the asset root so existing WebView navigation, QR codes 
 2. Group native Empire files by finance, production, casting, distribution, simulation, and UI. Keep package names until imports, tooling and persistence have been audited.
 3. Split shared LAN transport from individual game engines and protocol tests without changing message formats.
 4. Validate Android builds, hotspot, TV and standalone gameplay at each checkpoint. Only merge when approved.
+
+## Independent local content packs (v1)
+
+The `content/` native package validates and stores presentation-only JSON separately from game logic and saves. `content-packs/` contains the format and a starter seasonal theme. The launcher and Empire profile renderer consume presentation overlays keyed by existing enum IDs; the game engine continues to use original roster identities and economics. See [content packs](../content-packs/README.md) for scope and limits.

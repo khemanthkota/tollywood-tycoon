@@ -1,3 +1,9 @@
+## Independent content packs v1 — local presentation overlays (unmerged QA)
+- Added strict versioned JSON format, bounded reads and image checks, private no-backup AtomicFile storage, replacement after validation, and a removal action. Import through the native home Theme panel.
+- Packs currently change the native launcher gradient/hero image, Empire stage lighting and biographies/portraits of existing roster identities. No game engine, fees, skill, role, ID, saves, multiplayer or web game logic changes.
+- Added sample Diwali JSON and content-pack specification plus parser unit tests for unsupported fields, unknown/duplicate IDs, colors and sizes. Fixed remaining native trivia fallback asset path after the earlier folder migration.
+- Last modularization Android CI passed. Existing 45/45 browser regression tests passed locally; this native feature's Android compilation/unit tests and physical import validation pending. New roster entries, shared web/TV themes, content publishing/signatures and selective encryption remain future work.
+
 ## Project structure phase 2 — separate Codewords and Trivia page modules (unmerged QA)
 - Extracted existing scripts and styles into scripts/codewords/, styles/codewords/, scripts/trivia/, styles/trivia/ for both offline and LAN play. Trivia fact and dialogue scripts separated from the controller. Original page URLs, script execution order, CSS ordering and gameplay preserved.
 - Updated explicit LAN asset routes and VM test readers; added structural tests to guard against reintroducing inline controllers and styles. All new JavaScript syntax checks and 45/45 local multiplayer/browser tests passed.
