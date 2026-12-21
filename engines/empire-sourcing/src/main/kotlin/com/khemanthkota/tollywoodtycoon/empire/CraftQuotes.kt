@@ -2,9 +2,9 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import kotlin.random.Random
 
-internal data class CraftQuote(val fee: Int, val supplier: String?)
+data class CraftQuote(val fee: Int, val supplier: String?)
 
-internal data class CraftQuoteMarket(
+data class CraftQuoteMarket(
     val day: Int,
     val scale: ProductionScale,
     val plannedDays: Int = 80,
@@ -96,18 +96,6 @@ internal data class CraftQuoteMarket(
     }
 
     companion object {
-        fun forProduction(day: Int, production: Production): CraftQuoteMarket {
-            val plan = production.plan
-            val plannedDays = CraftStage.entries.sumOf {
-                production.duration(it.ordinal)
-            } + production.eventLedger.delayDays
-            val blendedGenres = (plan.hybrid?.genres?.size ?: 1) - 1
-            val storyScope = production.script?.scope?.quoteWeight
-                ?: if (plan.genre == Genre.ACTION || plan.genre == Genre.THRILLER) 1 else 0
-            return CraftQuoteMarket(day, plan.hybrid?.scale ?: ProductionScale.INDEPENDENT, plannedDays, blendedGenres + storyScope,
-                itemized = plan.itemizedBudget, compactBudget = plan.originalBudget.takeIf { plan.itemizedBudget })
-        }
-
         private val suppliers = mapOf(
             Department.CREATIVE to (listOf("Mitra Story Collective", "Nilaa Creative Desk") to listOf("Monsoon Script House", "Kitewing Creative")),
             Department.PRODUCTION to (listOf("Blue Banyan Crew", "Copper Crane Unit") to listOf("Palmline Production Services", "Gulmohar Stageworks")),
@@ -119,7 +107,7 @@ internal data class CraftQuoteMarket(
     }
 }
 
-internal data class CraftSourcingPlan(
+data class CraftSourcingPlan(
     val assignments: Map<FilmCraft, CraftInvestment>,
     val fees: Map<FilmCraft, Int> = emptyMap(),
     val suppliers: Map<FilmCraft, String> = emptyMap(),

@@ -1,3 +1,8 @@
+## Phase 22 — Independent crew sourcing and supplier pricing engine (unmerged QA)
+- Extracted existing market fees, supplier catalogue, story workload package pricing and pooled invoice rounding, locked bookings, crew optimization/auto planning, contracted talent role list and supplier relationship scoring into an eleventh JVM module. Only asset and craft engines are direct project dependencies.
+- App adapters retain Production/Save integration, story lookup, effective schedule, and cash settlement. Story package workload is explicitly passed as data; existing formulas, supplier IDs, fee rules and save keys are unchanged.
+- Added independent sourcing and package regression tests, retained integration tests and enabled new module CI and layout guard. Phase 21 was still running during preparation; Phase 22 validation pending. No release or merge.
+
 ## Phase 21 — Independent production capabilities and equipment ownership (unmerged QA)
 - Phase 19 12162b6 and Phase 20 f05fd04 both passed all three workflows (hotspot, protected release and Cinema Empire device tests).
 - Moved existing hybrid film/capability assessment into empire-assets without changing any calculations or asset IDs. Moved the 29-craft equipment/facility pricing, ownership, investment basis, rental state, resale, maintenance and JSON codec plus accepted quote persistence into empire-crafts with no new engine dependencies.

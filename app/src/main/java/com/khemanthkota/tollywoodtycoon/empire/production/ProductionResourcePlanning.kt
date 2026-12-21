@@ -30,7 +30,7 @@ internal fun Save.resourceMarket(movie: Production): CraftQuoteMarket {
         else start + movie.duration(phase.ordinal)
     }
     val packages = movie.script?.detail?.takeIf { movie.plan.pricing>0 }?.let {
-        StoryPackages(movie,it,gameDay,craftAssets,bookings + craftAssets.busyRoles(gameDay),
+        storyPackages(movie,it,gameDay,craftAssets,bookings + craftAssets.busyRoles(gameDay),
             slots.movies.flatMap { slot -> slot.production.craftSuppliers.values }.toSet())
     }
     return CraftQuoteMarket.forProduction(gameDay, movie).copy(

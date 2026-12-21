@@ -28,3 +28,5 @@ include(":engines:empire-distribution")
 include(":engines:empire-talent")
 include(":engines:empire-crafts")
 include(":engines:empire-story")
+
+include(":engines:empire-sourcing")

@@ -1,7 +1,5 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
-internal val contractedTalentCrafts = setOf(FilmCraft.ACTING, FilmCraft.DIRECTION)
-
 internal fun Production.payableCraftFee(role: FilmCraft, source: CraftInvestment): Int =
     if (plan.itemizedBudget && role in contractedTalentCrafts) 0 else source.payableFee(craftFees[role])
 
