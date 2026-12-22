@@ -2,6 +2,7 @@
 from pathlib import Path
 import math
 import random
+import sys
 import bpy
 
 OUT = Path("app/src/main/assets/models/studio").resolve()
@@ -114,10 +115,10 @@ glass=material("Tinted glazing",(.16,.35,.45),metal=.35)
 grass=material("Grass",(.19,.34,.14),.27)
 
 begin()
-box("Backlot", (0,0,-.22),(24,19,.4), grass)
-box("Drive and loading area", (0,-3,-.015),(21,8,.05), concrete)
+box("Backlot", (0,-1,-.22),(24,22,.4), grass)
+box("Drive and loading area", (0,-2.7,-.015),(21,3.4,.05), concrete)
 for x in range(-9,11,2):
-    box("Road marking", (x,-5,.02),(.8,.06,.012),white,0)
+    box("Road marking", (x,-2.7,.02),(.8,.06,.012),white,0)
 for x in (-10,10):
     for y in (-4,0,4):
         box("Tree trunk",(x,y,.55),(.15,.15,1.1),oak)
@@ -137,9 +138,60 @@ box("Edit house windows",(4,-.52,1.57),(6.2,.15,1.5),glass)
 for x in range(1,8):
     box("Window mullion",(x,-.64,1.57),(.08,.12,1.52),black)
 box("Edit roof parapet",(4,2,3.15),(6.8,5.2,.32),blue)
+# Three low buildings on the opposite side of the main road. Their named
+# surfaces are selectable in Filament and open the corresponding room previews.
+# Keep meshes simple, use existing textures and ensure all doors face the road.
+def rooftop_label(name, text, loc, size=.82):
+    bpy.ops.object.text_add(location=loc)
+    label = bpy.context.object
+    label.name = name
+    label.data.body = text
+    label.data.align_x = "CENTER"
+    label.data.align_y = "CENTER"
+    label.data.size = size
+    label.data.materials.append(white)
+    bpy.ops.object.convert(target="MESH")
+
+rooftop_label("Soundstage marquee roof", "SOUNDSTAGE", (-4,2,4.28), .84)
+rooftop_label("Edit roof sign", "EDITING", (4,2,3.38), .84)
+
+def annex(prefix, x, height, accent, glazing):
+    y = -6.9
+    w, d = 5.1, 3.5
+    box(prefix + " foundation", (x,y,.12),(w+.25,d+.25,.24), concrete,0)
+    box(prefix + " walls", (x,y,height/2+.14),(w,d,height), concrete,.018)
+    box(prefix + " roof", (x,y,height+.22),(w+.25,d+.26,.20), accent,.015)
+    for side in (-1,1):
+        box(prefix + " front window", (x+side*1.42,y+d/2+.02,1.08),(1.35,.09,1.15), glazing,0)
+        box(prefix + " window frame", (x+side*1.42,y+d/2+.075,1.08),(.08,.10,1.18),black,0)
+    box(prefix + " doorway", (x,y+d/2+.03,.96),(.95,.09,1.65),black,0)
+    box(prefix + " canopy", (x,y+d/2+.34,1.96),(1.75,.8,.12),accent,0)
+    box(prefix + " entry path", (x,-4.6,.02),(1.3,1.3,.045),concrete,0)
+    # The outer elevation is visible from the opening camera angle; distinguish
+    # each building with windows, acoustic strips, or server-room vents.
+    if prefix == "Recording":
+        for i in range(8):
+            box(prefix + " acoustic facade", (x-2.1+i*.6,y-d/2-.035,1.10),(.32,.10,1.6),blue,0)
+    elif prefix == "Wardrobe":
+        for side in (-1,1):
+            box(prefix + " display window", (x+side*1.28,y-d/2-.03,1.18),(2.1,.10,1.40),glass,0)
+            box(prefix + " display frame", (x+side*1.28,y-d/2-.09,1.18),(.08,.08,1.40),warm,0)
+        box(prefix + " display awning", (x,y-d/2-.27,1.97),(4.8,.65,.15),warm,0)
+    else:
+        for i in range(5):
+            box(prefix + " ventilation", (x-1.95+i*.97,y-d/2-.04,1.26),(.67,.15,1.4),black,0)
+        box(prefix + " signal band", (x,y-d/2-.15,2.15),(4.4,.08,.16),screen,0)
+    # Roof lettering is readable from the opening orbit and itself selectable.
+    rooftop_label(prefix + " rooftop sign", prefix.upper(), (x,y,height+.35))
+
+annex("Recording", -7.1, 2.3, blue, glass)
+annex("Wardrobe", 0, 2.1, warm, glass)
+annex("Effects", 7.1, 2.6, green, screen)
 person(-3,-2,warm,deep)
 person(4,-2,blue,skin)
 export("backlot")
+if "--" in sys.argv and "backlot-only" in sys.argv[sys.argv.index("--")+1:]:
+    sys.exit(0)
 
 begin()
 box("Studio floor",(0,0,-.14),(12,9,.28),concrete)

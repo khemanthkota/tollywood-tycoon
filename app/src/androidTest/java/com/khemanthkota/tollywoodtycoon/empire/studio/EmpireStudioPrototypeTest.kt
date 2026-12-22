@@ -16,7 +16,7 @@ class EmpireStudioPrototypeTest {
             FilmCraft.EDITING to mapOf(CraftAssetKind.FACILITY to CraftCapability.PROFESSIONAL)))
         var openedProduction = false
         compose.setContent {
-            EmpireStudioPrototype(assets, setOf(FilmCraft.EDITING), false, {},
+            EmpireStudioPrototype(assets, setOf(FilmCraft.EDITING, FilmCraft.MUSIC), false, {},
                 { managed = it }, { openedProduction = true })
         }
         awaitScene()
@@ -38,6 +38,26 @@ class EmpireStudioPrototypeTest {
         compose.runOnIdle { assertEquals(true, openedProduction) }
         compose.onNodeWithTag("studio3d-manage").performClick()
         compose.runOnIdle { assertEquals(FilmCraft.EDITING, managed) }
+        compose.onNodeWithText("Backlot").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-Recording").performScrollTo().performClick()
+        awaitScene()
+        compose.onNodeWithText("In use · Preview only, not owned").assertIsDisplayed()
+        compose.onNodeWithText("Open current production").assertExists()
+        compose.onNodeWithTag("studio3d-manage").performClick()
+        compose.runOnIdle { assertEquals(FilmCraft.MUSIC, managed) }
+        compose.onNodeWithText("Backlot").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-Wardrobe").performScrollTo().performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-manage").performClick()
+        compose.runOnIdle { assertEquals(FilmCraft.COSTUME, managed) }
+        compose.onNodeWithText("Backlot").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-Effects").performScrollTo().performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-manage").performClick()
+        compose.runOnIdle { assertEquals(FilmCraft.VISUAL_EFFECTS, managed) }
     }
 
     private fun awaitScene() {

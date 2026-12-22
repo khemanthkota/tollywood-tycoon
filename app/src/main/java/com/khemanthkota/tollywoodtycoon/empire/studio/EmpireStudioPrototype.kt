@@ -39,7 +39,7 @@ import com.google.android.filament.utils.ModelViewer
 import com.google.android.filament.utils.Utils
 import java.nio.ByteBuffer
 
-private enum class StudioScene(val title: String, val craft: FilmCraft?) {
+internal enum class StudioScene(val title: String, val craft: FilmCraft?) {
     Backlot("Studio backlot", null),
     Soundstage("Soundstage", FilmCraft.CINEMATOGRAPHY),
     Editing("Editing studio", FilmCraft.EDITING),
@@ -145,7 +145,8 @@ internal fun EmpireStudioPrototype(
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val craft = scene.craft
                         if (craft == null) {
-                            Text("Drag to look around · Swipe rooms below")
+                            Text("Tap a building to enter · Drag to orbit")
+                            Text("5 room previews · Swipe to choose", style = MaterialTheme.typography.labelSmall)
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 StudioScene.entries.filter { it.craft != null }.forEach { building ->
                                     FilledTonalButton(onClick = { scene = building; cameraStep = 0 },
@@ -153,7 +154,13 @@ internal fun EmpireStudioPrototype(
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text(building.title)
-                                            Text(if (building.craft in activeCrafts) "In production" else if (building.craft?.let { assets.level(it, CraftAssetKind.FACILITY) } != null) "Owned" else "Preview", style = MaterialTheme.typography.labelSmall)
+                                            val owned = building.craft?.let { assets.level(it, CraftAssetKind.FACILITY) } != null
+                                            Text(when {
+                                                building.craft in activeCrafts && owned -> "In use · Owned"
+                                                building.craft in activeCrafts -> "In use · Not owned"
+                                                owned -> "Owned"
+                                                else -> "Preview"
+                                            }, style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
                                 }
@@ -161,6 +168,7 @@ internal fun EmpireStudioPrototype(
                         } else {
                             val level = assets.level(craft, CraftAssetKind.FACILITY)
                             Text(when {
+                                level == null && craft in activeCrafts -> "In use · Preview only, not owned"
                                 level == null -> "Preview · You don't own this facility yet."
                                 craft in activeCrafts -> "In use · ${level.label} facility"
                                 else -> "Owned · ${level.label} facility"
@@ -200,7 +208,7 @@ internal fun EmpireStudioPrototype(
                     TextButton(onClick = { showFacilities = false; val room = StudioScene.entries.firstOrNull { it.craft == craft }; if (room != null) { scene = room; cameraStep = 0 } else onManage(craft) }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth()) {
                             Text(craft.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() })
-                            Text(if (level == null) "Not owned" else if (craft in activeCrafts) "In production · ${level.label}" else "Owned · ${level.label}", style = MaterialTheme.typography.labelSmall)
+                            Text(if (level == null && craft in activeCrafts) "In production · Not owned" else if (level == null) "Not owned" else if (craft in activeCrafts) "In production · ${level.label}" else "Owned · ${level.label}", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -266,7 +274,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             Utils.init()
             val backlot = scene == StudioScene.Backlot
             val orbit = Manipulator.Builder().targetPosition(0f, if (backlot) 1f else 1.25f, 0f)
-                .orbitHomePosition(if (backlot) 15f else 5f, if (backlot) 14f else 5.3f, if (backlot) 19f else 9.5f)
+                .orbitHomePosition(if (backlot) 17f else 5f, if (backlot) 16f else 5.3f, if (backlot) 22f else 9.5f)
                 .orbitSpeed(.007f, .007f).build(Manipulator.Mode.ORBIT)
             manipulator = orbit
             val current = ModelViewer(this, manipulator = orbit)
@@ -373,7 +381,10 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     }
 }
 
-private fun campusBuildingForNode(name: String): StudioScene? = when {
+internal fun campusBuildingForNode(name: String): StudioScene? = when {
+    name.startsWith("Recording ") -> StudioScene.Recording
+    name.startsWith("Wardrobe ") -> StudioScene.Wardrobe
+    name.startsWith("Effects ") -> StudioScene.Effects
     listOf("High bay", "Standing seam", "Siding rib", "Loading door", "Door slat", "Soundstage marquee")
         .any { name.startsWith(it) } -> StudioScene.Soundstage
     listOf("Edit house", "Window mullion", "Edit roof").any { name.startsWith(it) } -> StudioScene.Editing

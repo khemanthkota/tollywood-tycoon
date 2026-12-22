@@ -1,3 +1,9 @@
+## Visual and interactive 3D checkpoint — five-building backlot (unmerged)
+- Expanded the offline Filament backlot from two selectable buildings to five: Soundstage, Editing, Recording, Wardrobe and Effects. Added distinct facades, roof signs, entry paths and named pickable meshes. Each routes to its existing room preview and the corresponding craft management callback; the game still manages all craft ownership independently.
+- Improved room discovery instructions and clarified the difference between active rented/unowned facilities and owned facilities. A slightly wider opening orbit accommodates the expanded lot. Existing rooms, simulation, economy and save format remain unchanged.
+- Original GLB regenerated in Blender and inspected with a local render; only the backlot model changed. All 96 categorized artwork/model files total 4,454,816 bytes (below 5 MB). Added automated pickable-node/offline-artwork checks, JVM route checks and device test navigation through all five rooms.
+- Local architecture checks, artwork checks, 8 Python unit tests and 47 Node tests passed. Previous OTT confirmation commit f135083 passed all three hosted QA workflows. New Android build, runtime picking/graphics performance and physical device verification remain pending; no main merge or publication.
+
 ## Release polish checkpoint — OTT signing confirmation (unmerged)
 - The approved production rail and side panel are unchanged. Accept now shows a confirmation with the selected buyer, exact guaranteed amount, theatrical/streaming terms, payment timing and any conditional bonus before committing rights. Cancel does not sign; changing a quote or its open/expired status dismisses stale confirmation. Existing save-time identity and expiry guards remain in force.
 - Clarified that theatrical payment follows the negotiated window, rather than always 28 days. No pricing, settlement or clock rules changed.

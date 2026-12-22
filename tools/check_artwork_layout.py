@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import re
+import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = ROOT / "app/src/main"
@@ -28,3 +29,19 @@ for category in roots:
     assert f'"{category}"' in gradle, f"Unregistered artwork resource root {category}"
 assert 'src/main/artwork/$it/res' in gradle, "No resource roots wired into Android build"
 print(f"Verified {len(catalog['assets'])} categorized assets and {len(roots)} resource roots.")
+
+# The Filament backlot is a packaged model, not a static illustration. Each
+# room has a real pickable mesh; catch accidental omission in asset refreshes.
+backlot = (MAIN / "assets/models/studio/backlot.glb").read_bytes()
+magic, version, length, json_length, json_type = struct.unpack_from("<5I", backlot)
+assert (magic, version, length, json_type) == (0x46546C67, 2, len(backlot), 0x4E4F534A)
+model = json.loads(backlot[20:20+json_length])
+pickable = {node["name"] for node in model["nodes"] if "name" in node and "mesh" in node}
+for required in ("High bay structure", "Soundstage marquee roof", "Edit house main mass", "Edit roof sign",
+                 "Recording walls", "Recording rooftop sign", "Wardrobe walls", "Wardrobe rooftop sign",
+                 "Effects walls", "Effects rooftop sign"):
+    assert required in pickable, f"Missing pickable backlot component: {required}"
+assert all("uri" not in item for item in model.get("buffers", []) + model.get("images", [])), "Backlot must work offline"
+packaged_bytes = sum((MAIN / entry["path"]).stat().st_size for entry in catalog["assets"])
+assert packaged_bytes <= 5_000_000, f"Categorized artwork and models exceed 5 MB: {packaged_bytes} bytes"
+print(f"Verified five pickable backlot rooms and {packaged_bytes:,} bytes of categorized artwork/models.")
