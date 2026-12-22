@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -73,14 +74,19 @@ class EmpireCampusNavigationTest {
         var entered: FilmCraft? = null
         var managed: FilmCraft? = null
         val craft = FilmCraft.WRITING
+        val sharedLighting = mutableStateOf(CampusLighting.DAY)
         val plot = campusFacilities.first { it.craft == craft }
         val assets = CraftAssets(levels = mapOf(craft to mapOf(CraftAssetKind.FACILITY to CraftCapability.PROFESSIONAL)))
         compose.setContent {
             MaterialTheme {
                 EmpireFilmCityCampus("QA Studio", "Tap a building", assets = assets,
-                    layout = listOf(plot), onCraft = { managed = it }, onEnterInterior = { entered = it })
+                    layout = listOf(plot), onCraft = { managed = it }, onEnterInterior = { entered = it },
+                    selectedLighting = sharedLighting.value, onLightingChange = { sharedLighting.value = it })
             }
         }
+        compose.onNodeWithTag("campus-lighting-GOLDEN").performClick().assertIsSelected()
+        compose.runOnIdle { assertEquals(CampusLighting.GOLDEN, sharedLighting.value); sharedLighting.value = CampusLighting.NIGHT }
+        compose.onNodeWithTag("campus-lighting-NIGHT").assertIsSelected()
         fun focusPlot() {
             compose.onNodeWithTag("campus-find-facility").performClick()
             compose.onNodeWithTag("campus-focus-WRITING").performScrollTo().performClick()

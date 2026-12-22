@@ -1,6 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.ui.test.*
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -15,9 +16,11 @@ class EmpireStudioPrototypeTest {
         val assets = CraftAssets(levels = mapOf(
             FilmCraft.EDITING to mapOf(CraftAssetKind.FACILITY to CraftCapability.PROFESSIONAL)))
         var openedProduction = false
+        val sharedLighting = mutableStateOf(CampusLighting.DAY)
         compose.setContent {
             EmpireStudioPrototype(assets, setOf(FilmCraft.EDITING, FilmCraft.MUSIC), false, {},
-                { managed = it }, { openedProduction = true }, initialScene = StudioScene.Editing)
+                { managed = it }, { openedProduction = true }, initialScene = StudioScene.Editing, selectedLighting = sharedLighting.value,
+                onLightingChange = { sharedLighting.value = it })
         }
         awaitScene()
         compose.onNodeWithText("In use · Professional facility").assertIsDisplayed()
@@ -26,9 +29,17 @@ class EmpireStudioPrototypeTest {
         compose.onNodeWithText("Backlot").performClick()
         awaitScene()
         capture("studio3d-backlot")
+        chooseLighting(CampusLighting.GOLDEN)
+        capture("studio3d-golden-hour")
+        chooseLighting(CampusLighting.NIGHT)
+        compose.runOnIdle { assertEquals(CampusLighting.NIGHT, sharedLighting.value) }
+        capture("studio3d-night")
         compose.onNodeWithTag("studio3d-Soundstage").performClick()
         awaitScene()
         compose.onNodeWithText("Preview · You don't own this facility yet.").assertIsDisplayed()
+        awaitLighting(CampusLighting.NIGHT)
+        compose.onNodeWithTag("studio3d-lighting-NIGHT").assertIsSelected()
+        chooseLighting(CampusLighting.DAY)
         capture("studio3d-soundstage")
         compose.onNodeWithText("Zoom +").performClick()
         compose.onNodeWithTag("studio3d-manage").performClick()
@@ -101,6 +112,17 @@ class EmpireStudioPrototypeTest {
         awaitScene()
         compose.onNodeWithTag("studio3d-district-Backlot").performScrollTo().performClick()
         awaitScene()
+    }
+
+    private fun chooseLighting(mode: CampusLighting) {
+        compose.onNodeWithTag("studio3d-lighting-${mode.name}").performScrollTo().performClick().assertIsSelected()
+        awaitLighting(mode)
+    }
+
+    private fun awaitLighting(mode: CampusLighting) {
+        compose.waitUntil(25_000) {
+            compose.onAllNodesWithTag("studio3d-lighting-applied-${mode.name}").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun awaitScene() {

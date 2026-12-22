@@ -27,6 +27,26 @@ class CampusLightingTest {
         assertTrue(CampusLighting.entries.all { it.illumination(roof) in 0f..1f })
         assertEquals(CampusLighting.DAY,CampusLighting.NIGHT.next())
     }
+    @Test fun immersiveLightingHasDistinctColorAndEnergyWithReadableNightInteriors() {
+        val day=studioLightProfile(CampusLighting.DAY,true)
+        val golden=studioLightProfile(CampusLighting.GOLDEN,true)
+        val night=studioLightProfile(CampusLighting.NIGHT,true)
+        assertTrue(day.keyLux > golden.keyLux && golden.keyLux > night.keyLux)
+        assertTrue(day.ambientLux > night.ambientLux)
+        assertTrue(golden.keyColor[0] > golden.keyColor[2])
+        assertTrue(night.keyColor[2] > night.keyColor[0])
+        assertTrue(studioLightProfile(CampusLighting.NIGHT,false).ambientLux > night.ambientLux)
+        assertTrue(abs(golden.direction.y) < abs(day.direction.y))
+        for(mode in CampusLighting.entries) for(outdoors in listOf(true,false)) {
+            val profile=studioLightProfile(mode,outdoors)
+            assertTrue(profile.keyLux > 0 && profile.ambientLux > 0)
+            assertTrue((profile.sky+profile.keyColor+profile.ambientColor).all { it in 0f..1f })
+            val d=profile.direction
+            assertEquals(1f,d.x*d.x+d.y*d.y+d.z*d.z,.0001f)
+            assertTrue(d.y<0f)
+        }
+    }
+
     @Test fun productionStageLooksAndMotionRemainDistinctAndBounded() {
         assertEquals(5, Genre.entries.map { productionSceneLook(1,it).label }.toSet().size)
         assertEquals(4, (0..3).map { productionSceneLook(it,Genre.DRAMA).label }.toSet().size)

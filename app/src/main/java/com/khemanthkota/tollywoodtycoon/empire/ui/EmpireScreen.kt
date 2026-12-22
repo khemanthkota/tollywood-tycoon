@@ -165,6 +165,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         showCraftStaff = true
     }
     var studioPrototypeScene by remember { mutableStateOf<StudioScene?>(null) }
+    var studioLighting by rememberSaveable { mutableStateOf(CampusLighting.DAY) }
     fun openCampusCraft(craft: FilmCraft) {
         clockSpeed = 0
         campusBuilding = EmpireCampusBuilding.entries.firstOrNull { craft in it.crafts }
@@ -598,7 +599,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     deadlineReducedMotion, onClose = { studioPrototypeScene = null },
                     onManage = { craft -> studioPrototypeScene = null; openCampusCraft(craft) },
                     onProduction = { studioPrototypeScene = null; tab = "Produce" },
-                    initialScene = entryScene)
+                    initialScene = entryScene, selectedLighting = studioLighting,
+                    onLightingChange = { studioLighting = it })
             }
             var showCampusMap by rememberSaveable { mutableStateOf(false) }
             EmpireStudioHero(save, onProduction = { tab = "Produce" }, onExplore = { showCampusMap = !showCampusMap },
@@ -611,7 +613,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             save.crafts[it] == CraftInvestment.IN_HOUSE
                     }.toSet(),
                     animateActivity = simulationSpeed > 0 && !deadlineReducedMotion,
-                    onCraft = ::openCampusCraft, onEnterInterior = ::enterCampusInterior)
+                    onCraft = ::openCampusCraft, onEnterInterior = ::enterCampusInterior,
+                    selectedLighting = studioLighting, onLightingChange = { studioLighting = it })
             }
             FilledTonalButton(onClick = { studioPrototypeScene = StudioScene.Backlot },
                 modifier = Modifier.fillMaxWidth().testTag("studio3d-open")) {

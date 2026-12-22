@@ -1350,7 +1350,8 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     placementSelection: FilmCraft? = null, onGroundTap: ((CampusPoint) -> Unit)? = null,
     placementFeedback: String = "",
     onCraft: (FilmCraft) -> Unit = {},
-    onEnterInterior: ((FilmCraft) -> Unit)? = null) {
+    onEnterInterior: ((FilmCraft) -> Unit)? = null,
+    selectedLighting: CampusLighting? = null, onLightingChange: (CampusLighting) -> Unit = {}) {
     val shape = RoundedCornerShape(16.dp)
     val gold = Color(0xFFFFCF68)
     val graphics = rememberCampusGraphics()
@@ -1375,7 +1376,8 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     var facilityQuery by remember { mutableStateOf("") }
     var facilityFilter by remember { mutableStateOf(CampusFacilityFilter.ALL) }
     var focusedCraft by remember { mutableStateOf<FilmCraft?>(null) }
-    var lighting by remember { mutableStateOf(CampusLighting.DAY) }
+    var localLighting by remember { mutableStateOf(CampusLighting.DAY) }
+    val lighting = selectedLighting ?: localLighting
     val shadows=remember(ownedMeshes,layout,lighting,quality) {
         if (quality == CampusQuality.LOW) emptyList() else layout.mapNotNull { f ->
             ownedMeshes[f.craft]?.let { mesh -> lighting.castShadow(f.x,f.z,1.24f,1.20f,mesh.maxOf { part -> part.vertices.maxOf { it.y } }) }
@@ -1512,7 +1514,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             CampusLighting.entries.forEach { mode ->
-                FilterChip(selected=lighting==mode,onClick={lighting=mode},
+                FilterChip(selected=lighting==mode,onClick={localLighting=mode;onLightingChange(mode)},
                     label={Text(mode.label,maxLines=1)},modifier=Modifier.weight(1f).testTag("campus-lighting-${mode.name}"))
             }
         }

@@ -46,3 +46,27 @@ internal enum class CampusLighting(
         return half(sorted).dropLast(1)+half(sorted.asReversed()).dropLast(1)
     }
 }
+
+
+/** Linear RGB values and lux for the immersive renderer. Interiors retain a soft work light at night. */
+internal data class StudioLightProfile(
+    val sky: List<Float>, val ambientColor: List<Float>, val ambientLux: Float,
+    val keyColor: List<Float>, val keyLux: Float, val direction: CampusPoint
+)
+
+internal fun studioLightProfile(mode: CampusLighting, outdoors: Boolean): StudioLightProfile {
+    val sun = mode.sun
+    val length = sqrt(sun.x*sun.x + sun.y*sun.y + sun.z*sun.z)
+    val direction = CampusPoint(-sun.x/length, -sun.y/length, -sun.z/length)
+    return when(mode) {
+        CampusLighting.DAY -> StudioLightProfile(
+            listOf(.19f,.33f,.48f), listOf(.85f,.92f,1f), if(outdoors) 24_000f else 22_000f,
+            listOf(1f,.97f,.91f), if(outdoors) 90_000f else 56_000f, direction)
+        CampusLighting.GOLDEN -> StudioLightProfile(
+            listOf(.47f,.24f,.14f), listOf(1f,.80f,.65f), if(outdoors) 18_000f else 23_000f,
+            listOf(1f,.65f,.36f), if(outdoors) 65_000f else 38_000f, direction)
+        CampusLighting.NIGHT -> StudioLightProfile(
+            listOf(.015f,.028f,.066f), listOf(.54f,.68f,1f), if(outdoors) 7_000f else 20_000f,
+            listOf(.58f,.72f,1f), if(outdoors) 13_000f else 30_000f, direction)
+    }
+}

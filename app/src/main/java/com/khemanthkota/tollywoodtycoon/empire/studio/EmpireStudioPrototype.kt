@@ -96,14 +96,19 @@ internal fun EmpireStudioPrototype(
     onClose: () -> Unit,
     onManage: (FilmCraft) -> Unit,
     onProduction: (() -> Unit)? = null,
-    initialScene: StudioScene = StudioScene.Backlot
+    initialScene: StudioScene = StudioScene.Backlot,
+    selectedLighting: CampusLighting? = null,
+    onLightingChange: (CampusLighting) -> Unit = {}
 ) {
     var scene by remember(initialScene) { mutableStateOf(initialScene) }
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("empire_graphics", Context.MODE_PRIVATE) }
     var shadows by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_shadows", true)) }
+    var localLighting by remember { mutableStateOf(CampusLighting.DAY) }
+    val lighting = selectedLighting ?: localLighting
     var showPerformance by remember { mutableStateOf(false) }
     var reset by remember { mutableIntStateOf(0) }
+    var appliedLighting by remember(scene, reset) { mutableStateOf<CampusLighting?>(null) }
     var cameraStep by remember { mutableIntStateOf(0) }
     var failed by remember(scene, reset) { mutableStateOf(false) }
     var ready by remember(scene, reset) { mutableStateOf(false) }
@@ -133,6 +138,8 @@ internal fun EmpireStudioPrototype(
                         modifier = Modifier.fillMaxSize().testTag("studio3d-renderer"),
                         update = { surface ->
                             surface.shadows = shadows
+                            surface.lighting = lighting
+                            surface.onLightingApplied = { appliedLighting = it }
                             surface.motion = !reduceMotion
                             surface.zoomTo(cameraStep)
                             surface.onReady = { ready = true }
@@ -170,6 +177,9 @@ internal fun EmpireStudioPrototype(
                 if (ready && !failed) {
                     // A visible ready marker lets the Android test wait for loaded assets rather than sleep.
                     Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-ready").size(1.dp))
+                    appliedLighting?.let { applied ->
+                        Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-lighting-applied-${applied.name}").size(1.dp))
+                    }
                     Surface(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
                         shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B),
                         contentColor = MaterialTheme.colorScheme.onSurface) {
@@ -240,11 +250,24 @@ internal fun EmpireStudioPrototype(
                                 TextButton(onClick = onProduction) { Text("Open current production") }
                             }
                         }
-                        TextButton(onClick = { showFacilities = true }) { Text("All craft facilities") }
-                        FilterChip(selected = shadows, onClick = {
-                            shadows = !shadows
-                            prefs.edit().putBoolean("prototype_shadows", shadows).apply()
-                        }, label = { Text(if (shadows) "Shadows on" else "Shadows off") })
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            CampusLighting.entries.forEach { mode ->
+                                FilterChip(selected = lighting == mode, onClick = {
+                                    localLighting = mode
+                                    onLightingChange(mode)
+                                }, label = { Text(mode.label, maxLines = 1) },
+                                    modifier = Modifier.testTag("studio3d-lighting-${mode.name}"))
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { showFacilities = true }) { Text("All craft facilities") }
+                            FilterChip(selected = shadows, onClick = {
+                                shadows = !shadows
+                                prefs.edit().putBoolean("prototype_shadows", shadows).apply()
+                            }, label = { Text(if (shadows) "Shadows on" else "Shadows off") })
+                        }
                     }
                 }
             }
@@ -306,6 +329,11 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     var onDetail: (String) -> Unit = {}
     var motion = true
     var shadows = true
+    var lighting = CampusLighting.DAY
+    var onLightingApplied: (CampusLighting) -> Unit = {}
+    private var renderedLighting: CampusLighting? = null
+    private var sky: Skybox? = null
+    private var fill: IndirectLight? = null
     private val handler = Handler(Looper.getMainLooper())
     private var viewer: ModelViewer? = null
     private var manipulator: Manipulator? = null
@@ -361,21 +389,15 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             manipulator = orbit
             val current = ModelViewer(this, manipulator = orbit)
             viewer = current
-            // ModelViewer owns its core objects; release extra lighting before its detach listener runs.
-            val sky = Skybox.Builder().color(.042f, .065f, .105f, 1f).build(current.engine)
-            val fill = IndirectLight.Builder().irradiance(1, floatArrayOf(.82f, .87f, 1f))
-                .intensity(22_000f).build(current.engine)
-            current.scene.skybox = sky
-            current.scene.indirectLight = fill
+            // ModelViewer owns its core objects; release our extra lighting before detach.
             extraLightingCleanup = {
                 current.scene.skybox = null
                 current.scene.indirectLight = null
-                current.engine.destroySkybox(sky)
-                current.engine.destroyIndirectLight(fill)
-            }
-            current.engine.lightManager.apply {
-                setDirection(getInstance(current.light), -.45f, -.75f, -.45f)
-                setIntensity(getInstance(current.light), if (backlot) 90_000f else 56_000f)
+                sky?.let(current.engine::destroySkybox)
+                fill?.let(current.engine::destroyIndirectLight)
+                sky = null
+                fill = null
+                renderedLighting = null
             }
             current.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
             val bytes = if (scene.generatedRoom || (backlot && scene != StudioScene.Backlot)) StudioRoomModels.build(scene.name)
@@ -392,6 +414,31 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             reportError(error)
         } catch (error: LinkageError) {
             reportError(error)
+        }
+    }
+
+    private fun applyLighting(current: ModelViewer, mode: CampusLighting) {
+        val profile = studioLightProfile(mode, scene.craft == null)
+        val nextSky = Skybox.Builder().color(profile.sky[0], profile.sky[1], profile.sky[2], 1f)
+            .build(current.engine)
+        val nextFill = try {
+            IndirectLight.Builder().irradiance(1, profile.ambientColor.toFloatArray())
+                .intensity(profile.ambientLux).build(current.engine)
+        } catch (error: Throwable) {
+            current.engine.destroySkybox(nextSky)
+            throw error
+        }
+        current.scene.skybox = nextSky
+        current.scene.indirectLight = nextFill
+        sky?.let(current.engine::destroySkybox)
+        fill?.let(current.engine::destroyIndirectLight)
+        sky = nextSky
+        fill = nextFill
+        current.engine.lightManager.apply {
+            val instance = getInstance(current.light)
+            setDirection(instance, profile.direction.x, profile.direction.y, profile.direction.z)
+            setColor(instance, profile.keyColor[0], profile.keyColor[1], profile.keyColor[2])
+            setIntensity(instance, profile.keyLux)
         }
     }
 
@@ -424,6 +471,9 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 lastAppliedZoom = zoom
             }
             try {
+            val mode = lighting
+            val lightingChanged = renderedLighting != mode
+            if (lightingChanged) applyLighting(current, mode)
             current.view.setShadowingEnabled(shadows)
             current.animator?.let { animator ->
                 val seconds = if (motion) (frameTimeNanos - started) / 1_000_000_000f else 0f
@@ -434,6 +484,10 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 }
             }
             current.render(frameTimeNanos)
+            if (lightingChanged) {
+                renderedLighting = mode
+                onLightingApplied(mode)
+            }
             } catch (error: Exception) {
                 reportError(error)
                 return
