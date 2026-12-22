@@ -93,6 +93,7 @@ internal fun EmpireReleaseSummary(film: FilmResult, reducedMotion: Boolean) {
             } else if (firstWeek != null) {
                 EmpireMetric("First 7 days", CineCredits.lakh(firstWeek), EmpireMint)
             }
+            EmpireOpeningPerformanceChart(film)
             if (!run.complete) {
                 if (run.daysCollected > 1 && opening != null) {
                     Text("Total to date · ${CineCredits.lakh(film.gross)}", style = MaterialTheme.typography.bodyMedium)

@@ -187,6 +187,63 @@ class EmpireGameplayTest {
         compose.runOnIdle { assertEquals(Price.Premium, price) }
     }
 
+    @Test fun openingChartUsesOnlyRecordedAndReconciledCollections() {
+        val film = mutableStateOf(FilmResult("Opening", 77, 0, 0, 0, 100, 0,
+            exhibition = ExhibitionRun(700, 350)))
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp)) {
+                    EmpireOpeningPerformanceChart(film.value)
+                }
+            }
+        }
+        compose.onNodeWithTag("opening-collections-chart").assertDoesNotExist()
+        compose.runOnIdle {
+            film.value = film.value.copy(gross = 65,
+                exhibition = ExhibitionRun(700, 350, daysCollected = 2, recordedDailyGross = listOf(40, 25)))
+            assertEquals(listOf(0L, 40L, 65L), film.value.openingWeekCollections())
+        }
+        compose.onNodeWithTag("opening-collections-chart").assertIsDisplayed()
+        compose.onNodeWithText("Cumulative theatrical gross · through day 2").assertIsDisplayed()
+        compose.runOnIdle {
+            film.value = film.value.copy(exhibition = ExhibitionRun(700, 350, daysCollected = 3, recordedDailyGross = listOf(25)))
+            assertTrue(film.value.openingWeekCollections().isEmpty())
+        }
+        compose.onNodeWithTag("opening-collections-chart").assertDoesNotExist()
+    }
+
+    @Test fun filmArchiveOpensExactHistoryEntry() {
+        val first = FilmResult("First Film", 77, 0, 0, 0, 100, 0, actualReleaseDay = 100)
+        val second = first.copy(title = "Second Film", actualReleaseDay = 200)
+        var opened = -1
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp)) {
+                    EmpireFilmArchive(listOf(first, second)) { opened = it }
+                }
+            }
+        }
+        compose.onNodeWithTag("career-archive-1").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(1, opened) }
+        compose.onNodeWithTag("career-archive-0").performClick()
+        compose.runOnIdle { assertEquals(0, opened) }
+    }
+
+    @Test fun premiereReportKeepsNavigationVisibleWithLongResults() {
+        var continued = false
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                EmpirePremiereReportDialog("Premiere", onContinue = { continued = true }, onLibrary = {}) {
+                    repeat(40) { index -> androidx.compose.material3.Text("Report line $index") }
+                }
+            }
+        }
+        compose.onNodeWithTag("premiere-report-content").assertIsDisplayed()
+        compose.onNodeWithText("Open movie library").assertIsDisplayed()
+        compose.onNodeWithTag("premiere-continue").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertTrue(continued) }
+    }
+
     @Test fun releaseSummaryDefersVerdictUntilCollectionsFinish() {
         val film = mutableStateOf(FilmResult("Opening", 77, 0, 0, 0, 100, 0,
             exhibition = ExhibitionRun(700, 350)))

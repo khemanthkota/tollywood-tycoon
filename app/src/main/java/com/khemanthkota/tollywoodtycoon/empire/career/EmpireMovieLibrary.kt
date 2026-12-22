@@ -60,6 +60,7 @@ internal fun EmpireMovieLibrary(
     var order by remember { mutableStateOf(MovieLibraryOrder.RECENT) }
     var page by remember { mutableIntStateOf(0) }
     var offersIndex by remember { mutableStateOf<Int?>(null) }
+    var archiveIndex by remember { mutableStateOf<Int?>(null) }
     val finances = remember(history, pendingPayments) { FilmProfitAndLoss.forHistory(history, pendingPayments) }
     val finishedFilms = history.count { it.exhibition?.complete != false }
     val hits = history.count { it.exhibition?.complete != false && it.commercialOutcome?.isHit == true }
@@ -74,6 +75,12 @@ internal fun EmpireMovieLibrary(
         Text("${CineCredits.lakh(portfolioProfit)}", color = if (portfolioProfit < 0) EmpireCoral else EmpireMint,
             style = MaterialTheme.typography.headlineSmall)
         if (finishedFilms < history.size) Text("Includes theatrical runs still in progress.", style = MaterialTheme.typography.bodySmall)
+    }
+    EmpireFilmArchive(history) { archiveIndex = it }
+    archiveIndex?.let { index ->
+        history.getOrNull(index)?.let { film ->
+            FilmLibraryFinances(film, finances[index], difficulty) { archiveIndex = null }
+        }
     }
     val visibleFilms = remember(history, genre, order, outcome) { orderedMovieIndices(history, genre, order, outcome) }
     val lastPage = (visibleFilms.size - 1).coerceAtLeast(0) / filmPageSize
@@ -114,7 +121,7 @@ internal fun EmpireMovieLibrary(
             DeadlineAnchor(deadline?.takeIf { it.filmIndex == index }, onDeadlineReached)
             val film = history[index]
             val openOffers = PostReleaseStreaming.openRound(film, gameDay) != null
-            MovieLibraryCard(film, finances[index], openOffers, difficulty) { offersIndex = index }
+            MovieLibraryCard(film, finances[index], openOffers, difficulty, index == visibleFilms.getOrNull(displayPage * filmPageSize)) { offersIndex = index }
             EmpireLiveDistributionCard(film, gameDay, availableCash,
                 onDistribution = { onDistribution(index, it) },
                 onPrice = { onPrice(index, it) })
@@ -157,7 +164,7 @@ private fun <T> LibraryMenu(label: String, items: List<T>, name: (T) -> String, 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasOffers: Boolean, difficulty: EconomicDifficulty, onOpenOffers: () -> Unit) {
+private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasOffers: Boolean, difficulty: EconomicDifficulty, showOpeningChart: Boolean, onOpenOffers: () -> Unit) {
     var showFinances by remember { mutableStateOf(false) }
     var showDecisions by remember { mutableStateOf(false) }
     EmpirePanel(Modifier.fillMaxWidth(), EmpireLilac) {
@@ -166,6 +173,11 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
             Text(listOfNotNull(film.genre?.name?.let(::performanceLabel), release).joinToString(" · "),
                 style = MaterialTheme.typography.labelLarge)
             val liveRun = film.exhibition?.takeUnless { it.complete }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                EmpireMetric("Theatrical gross", CineCredits.lakh(finances.theatricalGross), EmpireLilac, Modifier.weight(1f))
+                EmpireMetric("Recognized rights", CineCredits.lakh(finances.recognizedRights), EmpireMint, Modifier.weight(1f))
+            }
+            if (showOpeningChart) EmpireOpeningPerformanceChart(film)
             if (liveRun != null) {
                 Text("Theatrical run · Day ${liveRun.daysCollected}/${ExhibitionRun.DURATION}",
                     style = MaterialTheme.typography.titleSmall)
@@ -194,7 +206,7 @@ private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasO
                 if (film.productionDecisions.isNotEmpty()) {
                     TextButton(onClick = { showDecisions = true }) { Text("Production decisions (${film.productionDecisions.size})") }
                 }
-                if (hasOffers) TextButton(onClick = onOpenOffers) { Text("OTT offers") }
+                if (hasOffers) OutlinedButton(onClick = onOpenOffers) { Text("OTT offers") }
             }
     }
     if (showDecisions) ProductionDecisionHistory(film, difficulty) { showDecisions = false }
@@ -210,6 +222,7 @@ private fun FilmLibraryFinances(film: FilmResult, finances: FilmProfitAndLoss, d
         title = { Text("${film.title} performance") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                EmpireOpeningPerformanceChart(film)
                 FilmShowcaseFinances(film, finances)
                 FilmPerformanceSummary(film, finances, difficulty)
                 HorizontalDivider()

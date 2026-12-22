@@ -526,8 +526,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         resultPopup?.takeIf { !incidentPending }?.let { (film, payment) ->
             val run = film.exhibition
             val closedRun = run?.complete == true
-            AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text(if (closedRun) "Theatrical run complete" else "Premiere") },
-                text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            EmpirePremiereReportDialog(
+                title = if (closedRun) "Theatrical run complete" else "Premiere",
+                onContinue = { resultPopup = null },
+                onLibrary = { resultPopup = null; tab = "Career" },
+            ) {
                     if (closedRun) EmpireReleaseSummary(film, deadlineReducedMotion)
                     EmpirePremierePoster(film)
                     if (!closedRun) EmpireReleaseSummary(film, deadlineReducedMotion)
@@ -577,9 +580,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     film.performance?.takeIf { !it.directStreaming && closedRun }?.audienceResponse?.let {
                         Text("Audience word of mouth · ${performanceLabel(it)}")
                     }
-                } },
-                confirmButton = { Button(onClick = { resultPopup = null }) { Text("Continue") } },
-                dismissButton = { TextButton(onClick = { resultPopup = null; tab = "Career" }) { Text("Open movie library") } })
+            }
         }
         key(tab) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2051,7 +2052,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         if (tab == "Career") {
             EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireLilac) {
-                Text("Movie portfolio", style = MaterialTheme.typography.headlineSmall)
+                EmpireCareerBanner()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     EmpireMetric("In production", "${save.slots.movies.size + if (pending != null) 1 else 0}", EmpireLilac, Modifier.weight(1f))
                     EmpireMetric("Released", "${save.history.size}", EmpireMint, Modifier.weight(1f))

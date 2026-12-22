@@ -1,3 +1,9 @@
+## Visual presentation phase 3 — Career and Premiere (unmerged)
+- Career portfolio has an illustrated premiere banner. Movie Library adds a horizontally browsable recent film archive using existing artwork; every selectable tile opens the exact film's performance report. Older titles remain reachable through existing library pagination/filters.
+- Featured film and premiere/film financial reports show a cumulative opening-week line chart sourced exclusively from reconciled recorded daily collections. The chart starts at zero and ends at the last settled day (at most day 7). No hypothetical future collections or legacy partial series are graphed. Theatrical gross and recognized rights are kept separate from profit, and post-release OTT action is emphasized when the negotiation round opens.
+- Premiere report keeps Continue and Open movie library visible below scrollable results, with existing figures, settlement and verdict rules intact. Awards and previous navigation remain unchanged. Existing artwork reused rather than generating new posters.
+- Added device regressions for partial/legacy chart data, exact archive selection, and long premiere-report action visibility. Prior shortcut workflows running at checkpoint; new validation and physical visual review pending. No merge or release.
+
 ## Production shortcut rail — approved layout (unmerged)
 - Active production has four narrow interactive shortcuts beside the existing stage artwork: OTT, Release, Crew and Details. Horizontal production timeline and demand indicators unchanged. Prior theme and bottom navigation retained.
 - OTT opens a right-side modal with actual persisted open-offer count, selectable text-based quotes, expiry/closed state, and existing negotiation terms/counter/accept/reject actions. Opening the panel uses the existing offer-generation condition; selection itself never signs or changes terms. Previous post-release rights and payment locations unchanged.
