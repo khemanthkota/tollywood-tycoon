@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.TextureView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -148,6 +150,7 @@ internal fun EmpireStudioPrototype(
     var hasActivity by remember(scene, reset) { mutableStateOf(false) }
     var selection by remember(scene, reset) { mutableStateOf<String?>(null) }
     var showFacilities by remember { mutableStateOf(false) }
+    var showControls by remember { mutableStateOf(true) }
 
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false,
         decorFitsSystemWindows = false)) {
@@ -165,7 +168,9 @@ internal fun EmpireStudioPrototype(
             primary = Color(0xFFFFD386), onPrimary = Color(0xFF332101),
             surface = Color(0xFF141D2B), onSurface = Color(0xFFF8F0E4),
             secondaryContainer = Color(0xFF32435D), onSecondaryContainer = Color.White)) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                // Keep the top bar, camera tools and scrollable management panel in separate regions.
+                val panelLimit = maxHeight * .43f
                 if (!failed) key(scene, reset) {
                     AndroidView(
                         factory = { StudioPrototypeSurface(it, scene, cameraPreset) },
@@ -183,149 +188,165 @@ internal fun EmpireStudioPrototype(
                             surface.onDetail = { selection = it }
                         })
                 }
-                if (showPerformance && ready && !failed) {
-                    StudioPerformanceOverlay(dialogWindow, Modifier.align(Alignment.TopStart)
-                        .padding(start = 12.dp, top = 70.dp))
-                }
                 if (!ready || failed) {
                     Text(if (failed) "This device couldn't open the 3D scene. Close to return to the campus."
                         else "Loading ${scene.title.lowercase()}…",
                         Modifier.align(Alignment.Center).padding(28.dp),
                         color = MaterialTheme.colorScheme.onSurface)
                 }
-                Surface(Modifier.align(Alignment.TopCenter).padding(12.dp).widthIn(max = 580.dp).fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B),
-                    contentColor = MaterialTheme.colorScheme.onSurface) {
-                    Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(scene.title, Modifier.weight(1f).padding(vertical = 10.dp),
-                            style = MaterialTheme.typography.titleLarge)
-                        TextButton(onClick = { showPerformance = !showPerformance },
-                            modifier = Modifier.testTag("studio3d-performance-toggle")) {
-                            Text(if (showPerformance) "Hide stats" else "Stats")
-                        }
-                        TextButton(onClick = onClose, modifier = Modifier.testTag("studio3d-close")) { Text("Close") }
-                    }
-                }
-                if (failed) {
-                    Button(onClick = { reset++; cameraStep = 0 }, modifier = Modifier.align(Alignment.Center).padding(top = 112.dp)) { Text("Retry 3D scene") }
-                }
                 if (ready && !failed) {
-                    // A visible ready marker lets the Android test wait for loaded assets rather than sleep.
+                    // These markers stay independent of the overlay visibility.
                     Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-ready").size(1.dp))
                     if (hasActivity) Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-animation-ready").size(1.dp))
                     appliedLighting?.let { applied ->
                         Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-lighting-applied-${applied.name}").size(1.dp))
                     }
-                    Surface(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
+                }
+                Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(Modifier.widthIn(max = 580.dp).fillMaxWidth(),
                         shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B),
                         contentColor = MaterialTheme.colorScheme.onSurface) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box {
-                                TextButton(onClick = { showCameraViews = true },
-                                    modifier = Modifier.testTag("studio3d-camera-views")) { Text(cameraPreset.label) }
-                                DropdownMenu(expanded = showCameraViews, onDismissRequest = { showCameraViews = false }) {
-                                    StudioCameraPreset.entries.forEach { preset ->
-                                        DropdownMenuItem(text = { Text(preset.label) }, onClick = {
-                                            showCameraViews = false
-                                            if(cameraPreset != preset) {
-                                                cameraPreset = preset
-                                                reset++
-                                            }
-                                        }, modifier = Modifier.testTag("studio3d-view-${preset.name}"))
-                                    }
+                        Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(scene.title, Modifier.weight(1f).padding(vertical = 8.dp),
+                                style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            TextButton(onClick = {
+                                showControls = !showControls
+                                if (!showControls) {
+                                    showCameraViews = false
+                                    showFacilities = false
+                                    showPerformance = false
                                 }
+                            }, modifier = Modifier.testTag("studio3d-controls-toggle")
+                                .semantics { contentDescription = if (showControls) "Hide studio controls" else "Show studio controls" }) {
+                                Text(if (showControls) "Hide" else "Show")
                             }
-                            Row {
-                                TextButton(onClick = { orbitSteps-- },
-                                    modifier = Modifier.width(53.dp).testTag("studio3d-orbit-left").semantics { contentDescription = "Rotate left" },
-                                    contentPadding = PaddingValues(0.dp)) { Text("↶") }
-                                TextButton(onClick = { orbitSteps++ },
-                                    modifier = Modifier.width(53.dp).testTag("studio3d-orbit-right").semantics { contentDescription = "Rotate right" },
-                                    contentPadding = PaddingValues(0.dp)) { Text("↷") }
-                            }
-                            TextButton(onClick = { cameraStep = (cameraStep + 1).coerceAtMost(4) }) { Text("Zoom +") }
-                            TextButton(onClick = { cameraStep = (cameraStep - 1).coerceAtLeast(-4) }) { Text("Zoom −") }
-                            TextButton(onClick = { cameraPreset = StudioCameraPreset.OVERVIEW; reset++ }, modifier = Modifier.testTag("studio3d-camera-reset")) { Text("Reset") }
+                            TextButton(onClick = onClose, modifier = Modifier.testTag("studio3d-close")) { Text("Close") }
                         }
                     }
-                }
-                Surface(Modifier.align(Alignment.BottomCenter).padding(12.dp).widthIn(max = 580.dp).fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B),
-                    contentColor = MaterialTheme.colorScheme.onSurface) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        val craft = scene.craft
-                        if (craft == null) {
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                StudioScene.entries.filter { it.craft == null }.forEach { district ->
-                                    FilterChip(selected = scene == district, onClick = { scene = district; cameraStep = 0 },
-                                        label = { Text(district.group.label, maxLines = 1) },
-                                        modifier = Modifier.widthIn(min = 86.dp).testTag("studio3d-district-${district.name}"))
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (failed) {
+                            Button(onClick = { reset++; cameraStep = 0 }, modifier = Modifier.align(Alignment.Center)) { Text("Retry 3D scene") }
+                        }
+                        if (showControls && ready && !failed) {
+                            if (showPerformance) StudioPerformanceOverlay(dialogWindow, Modifier.align(Alignment.TopStart))
+                            Surface(Modifier.align(Alignment.CenterEnd).padding(vertical = 4.dp).heightIn(max = 250.dp).testTag("studio3d-camera-panel"),
+                                shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B),
+                                contentColor = MaterialTheme.colorScheme.onSurface) {
+                                val cameraScroll = key(scene, reset) { rememberScrollState() }
+                                Column(Modifier.verticalScroll(cameraScroll), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box {
+                                        TextButton(onClick = { showCameraViews = true },
+                                            modifier = Modifier.testTag("studio3d-camera-views")) { Text(cameraPreset.label) }
+                                        DropdownMenu(expanded = showCameraViews, onDismissRequest = { showCameraViews = false }) {
+                                            StudioCameraPreset.entries.forEach { preset ->
+                                                DropdownMenuItem(text = { Text(preset.label) }, onClick = {
+                                                    showCameraViews = false
+                                                    if(cameraPreset != preset) {
+                                                        cameraPreset = preset
+                                                        reset++
+                                                    }
+                                                }, modifier = Modifier.testTag("studio3d-view-${preset.name}"))
+                                            }
+                                        }
+                                    }
+                                    Row {
+                                        TextButton(onClick = { orbitSteps-- },
+                                            modifier = Modifier.width(53.dp).testTag("studio3d-orbit-left").semantics { contentDescription = "Rotate left" },
+                                            contentPadding = PaddingValues(0.dp)) { Text("↶") }
+                                        TextButton(onClick = { orbitSteps++ },
+                                            modifier = Modifier.width(53.dp).testTag("studio3d-orbit-right").semantics { contentDescription = "Rotate right" },
+                                            contentPadding = PaddingValues(0.dp)) { Text("↷") }
+                                    }
+                                    TextButton(onClick = { cameraStep = (cameraStep + 1).coerceAtMost(4) }) { Text("Zoom +") }
+                                    TextButton(onClick = { cameraStep = (cameraStep - 1).coerceAtLeast(-4) }) { Text("Zoom −") }
+                                    TextButton(onClick = { cameraPreset = StudioCameraPreset.OVERVIEW; reset++ }, modifier = Modifier.testTag("studio3d-camera-reset")) { Text("Reset") }
                                 }
                             }
-                            val rooms = StudioScene.entries.filter { it.craft != null && it.district == scene }
-                            Text("Tap a building or swipe · ${rooms.size} rooms", style = MaterialTheme.typography.labelSmall)
-                            val roomScroll = key(scene) { rememberScrollState() }
-                            Row(Modifier.fillMaxWidth().horizontalScroll(roomScroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                rooms.forEach { building ->
-                                    FilledTonalButton(onClick = { scene = building; cameraStep = 0 },
-                                        modifier = Modifier.width(124.dp).testTag("studio3d-${building.name}"),
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            districtRoofColor(building)?.let { roof ->
-                                                Box(Modifier.width(30.dp).height(5.dp)
-                                                    .background(Color(roof or 0xFF000000.toInt())))
+                        }
+                    }
+                    if (showControls) Surface(Modifier.widthIn(max = 580.dp).fillMaxWidth().heightIn(max = panelLimit).testTag("studio3d-bottom-panel"),
+                        shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B),
+                        contentColor = MaterialTheme.colorScheme.onSurface) {
+                        val panelScroll = key(scene) { rememberScrollState() }
+                        Column(Modifier.verticalScroll(panelScroll).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            val craft = scene.craft
+                            if (craft == null) {
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    StudioScene.entries.filter { it.craft == null }.forEach { district ->
+                                        FilterChip(selected = scene == district, onClick = { scene = district; cameraStep = 0 },
+                                            label = { Text(district.group.label, maxLines = 1) },
+                                            modifier = Modifier.widthIn(min = 86.dp).testTag("studio3d-district-${district.name}"))
+                                    }
+                                }
+                                val rooms = StudioScene.entries.filter { it.craft != null && it.district == scene }
+                                Text("Tap a building or swipe · ${rooms.size} rooms", style = MaterialTheme.typography.labelSmall)
+                                val roomScroll = key(scene) { rememberScrollState() }
+                                Row(Modifier.fillMaxWidth().horizontalScroll(roomScroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    rooms.forEach { building ->
+                                        FilledTonalButton(onClick = { scene = building; cameraStep = 0 },
+                                            modifier = Modifier.width(124.dp).testTag("studio3d-${building.name}"),
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                districtRoofColor(building)?.let { roof ->
+                                                    Box(Modifier.width(30.dp).height(5.dp)
+                                                        .background(Color(roof or 0xFF000000.toInt())))
+                                                }
+                                                Text(building.title)
+                                                val owned = building.craft?.let { assets.level(it, CraftAssetKind.FACILITY) } != null
+                                                Text(when {
+                                                    building.craft in activeCrafts && owned -> "In use · Owned"
+                                                    building.craft in activeCrafts -> "In use · Not owned"
+                                                    owned -> "Owned"
+                                                    else -> "Preview"
+                                                }, style = MaterialTheme.typography.labelSmall)
                                             }
-                                            Text(building.title)
-                                            val owned = building.craft?.let { assets.level(it, CraftAssetKind.FACILITY) } != null
-                                            Text(when {
-                                                building.craft in activeCrafts && owned -> "In use · Owned"
-                                                building.craft in activeCrafts -> "In use · Not owned"
-                                                owned -> "Owned"
-                                                else -> "Preview"
-                                            }, style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
                                 }
-                            }
-                        } else {
-                            val level = assets.level(craft, CraftAssetKind.FACILITY)
-                            Text(when {
-                                level == null && craft in activeCrafts -> "In use · Preview only, not owned"
-                                level == null -> "Preview · You don't own this facility yet."
-                                craft in activeCrafts -> "In use · ${level.label} facility"
-                                else -> "Owned · ${level.label} facility"
-                            }, modifier = Modifier.testTag("studio3d-ownership"))
-                            selection?.let { Text(it, modifier = Modifier.testTag("studio3d-detail")) }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilledTonalButton(onClick = { scene = scene.district; cameraStep = 0 },
-                                    modifier = Modifier.weight(1f)) { Text(if (scene.district == StudioScene.Backlot) "Backlot" else scene.district.title) }
-                                Button(onClick = { onManage(craft) },
-                                    modifier = Modifier.weight(1.35f).testTag("studio3d-manage"),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
-                                    Text(if (level == null) "View facility options" else "Manage facility")
+                            } else {
+                                val level = assets.level(craft, CraftAssetKind.FACILITY)
+                                Text(when {
+                                    level == null && craft in activeCrafts -> "In use · Preview only, not owned"
+                                    level == null -> "Preview · You don't own this facility yet."
+                                    craft in activeCrafts -> "In use · ${level.label} facility"
+                                    else -> "Owned · ${level.label} facility"
+                                }, modifier = Modifier.testTag("studio3d-ownership"))
+                                selection?.let { Text(it, modifier = Modifier.testTag("studio3d-detail")) }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FilledTonalButton(onClick = { scene = scene.district; cameraStep = 0 },
+                                        modifier = Modifier.weight(1f)) { Text(if (scene.district == StudioScene.Backlot) "Backlot" else scene.district.title) }
+                                    Button(onClick = { onManage(craft) },
+                                        modifier = Modifier.weight(1.35f).testTag("studio3d-manage"),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
+                                        Text(if (level == null) "View facility options" else "Manage facility")
+                                    }
+                                }
+                                if (craft in activeCrafts && onProduction != null) {
+                                    TextButton(onClick = onProduction) { Text("Open current production") }
                                 }
                             }
-                            if (craft in activeCrafts && onProduction != null) {
-                                TextButton(onClick = onProduction) { Text("Open current production") }
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                CampusLighting.entries.forEach { mode ->
+                                    FilterChip(selected = lighting == mode, onClick = {
+                                        localLighting = mode
+                                        onLightingChange(mode)
+                                    }, label = { Text(mode.label, maxLines = 1) },
+                                        modifier = Modifier.testTag("studio3d-lighting-${mode.name}"))
+                                }
                             }
-                        }
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            CampusLighting.entries.forEach { mode ->
-                                FilterChip(selected = lighting == mode, onClick = {
-                                    localLighting = mode
-                                    onLightingChange(mode)
-                                }, label = { Text(mode.label, maxLines = 1) },
-                                    modifier = Modifier.testTag("studio3d-lighting-${mode.name}"))
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { showFacilities = true }) { Text("All craft facilities") }
+                                FilterChip(selected = shadows, onClick = {
+                                    shadows = !shadows
+                                    prefs.edit().putBoolean("prototype_shadows", shadows).apply()
+                                }, label = { Text(if (shadows) "Shadows on" else "Shadows off") })
+                                TextButton(onClick = { showPerformance = !showPerformance },
+                                    modifier = Modifier.testTag("studio3d-performance-toggle")) {
+                                    Text(if (showPerformance) "Hide stats" else "Stats")
+                                }
                             }
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { showFacilities = true }) { Text("All craft facilities") }
-                            FilterChip(selected = shadows, onClick = {
-                                shadows = !shadows
-                                prefs.edit().putBoolean("prototype_shadows", shadows).apply()
-                            }, label = { Text(if (shadows) "Shadows on" else "Shadows off") })
                         }
                     }
                 }
