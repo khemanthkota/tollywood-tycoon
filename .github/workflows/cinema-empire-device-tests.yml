@@ -10,6 +10,8 @@ on:
       - 'gradle/libs.versions.toml'
       - 'app/build.gradle.kts'
       - '.github/workflows/cinema-empire-device-tests.yml'
+      - 'tools/check_device_regression.py'
+      - 'tools/test_device_regression.py'
   pull_request:
     branches: [cinema-empire]
   workflow_dispatch:
@@ -31,6 +33,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Validate regression report checker
+        run: python3 -m unittest discover -s tools -p test_device_regression.py
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -74,6 +78,9 @@ jobs:
                       if failure.tag in ('failure','error'):
                           print(case.attrib, (failure.text or failure.get('message',''))[:1500])
           PY
+      - name: Verify mandatory gameplay regression evidence
+        if: ${{ !inputs.prototype_only }}
+        run: python3 tools/check_device_regression.py app/build/outputs/androidTest-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:

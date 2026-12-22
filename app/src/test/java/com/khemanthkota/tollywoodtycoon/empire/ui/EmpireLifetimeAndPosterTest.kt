@@ -27,6 +27,27 @@ class EmpireLifetimeAndPosterTest {
         assertTrue(earned(settled, "blockbuster"))
     }
 
+    @Test fun finalExhibitionSettlementUnlocksAwardAndSurvivesReload() {
+        val run = ExhibitionRun(280, 140)
+        val film = run.collect(FilmResult("Career regression", 90, 0, 0, 0, 100, 0,
+            actualReleaseDay = 0, genre = Genre.ACTION, exhibition = run), 26)
+        val before = Save(career = Career(cash = 1000, completed = 1, seed = 42),
+            history = listOf(film), gameDay = 26)
+        assertFalse(before.careerAwards().first { it.id == "first_profit" }.earned)
+        val restored = CareerSaveCodec.decode(CareerSaveCodec.encode(before, CashJournal())).save
+        assertEquals(before.careerAwards(), restored.careerAwards())
+        val settlement = checkNotNull(restored.settleStudioDay(27))
+        val settled = settlement.save
+        assertTrue(settled.history.single().exhibition!!.complete)
+        assertEquals(280, settled.history.single().gross)
+        assertEquals(140, settled.history.single().revenue)
+        assertEquals(restored.career.cash.toLong() + settlement.cashMovements.sumOf { it.second }, settled.career.cash.toLong())
+        assertTrue(settled.hasNewCareerAward(restored))
+        val afterReload = CareerSaveCodec.decode(CareerSaveCodec.encode(settled, CashJournal())).save
+        assertEquals(settled.careerAwards(), afterReload.careerAwards())
+        assertFalse(afterReload.hasNewCareerAward(settled))
+    }
+
     @Test fun openingPeriodGrossUsesOnlyElapsedRecordedDays() {
         val film = FilmResult("Opening", 77, 0, 0, 0, 200, 0,
             exhibition = ExhibitionRun(700, 350))
