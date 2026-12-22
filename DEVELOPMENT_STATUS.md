@@ -1,3 +1,9 @@
+## Completion checkpoint — premiere and theatrical result presentation (unmerged)
+- Commercial verdict is prominent at the top of the final report, with a brief award icon animation only for hits and a static icon in reduced-motion mode. No premature hit/flop during a live theatrical run.
+- Distinguish day-zero, opening-day, live collections and completed theatrical gross; show elapsed first-three-day and first-week gross only where actual settled history supports it. Legacy incomplete history is not treated as opening-day data. Recognized final revenue is labeled separately from cash.
+- Removed duplicated cast credits under the new library posters. No economic, clock, or persistence changes. Added JVM period-collection tests and narrow-screen Compose opening/final report checks.
+- Interactive set Hotspot and protected release QA passed; device checks still running. Prior poster CI and this update's CI/physical display verification pending. No merge or release.
+
 ## Completion checkpoint — credited film posters (unmerged)
 - Premiere and library artwork reuses the existing story backdrop and actual credited lead profiles, with age-appropriate stored portraits selected for the film's release day. Lead names remain visible if artwork is unavailable, director credit is added, and old films without saved credits retain the original title/backdrop.
 - Added a narrow-screen Compose regression for both credited and legacy posters. No new assets, cast selection, production economics or saved data changes. Poster styling is not yet validated on physical phones.

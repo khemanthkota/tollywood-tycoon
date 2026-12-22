@@ -203,17 +203,11 @@ private fun <T> LibraryMenu(label: String, items: List<T>, name: (T) -> String, 
 private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasOffers: Boolean, difficulty: EconomicDifficulty, onOpenOffers: () -> Unit) {
     var showFinances by remember { mutableStateOf(false) }
     var showDecisions by remember { mutableStateOf(false) }
-    val credits = film.credits
     EmpirePanel(Modifier.fillMaxWidth(), EmpireLilac) {
             EmpirePremierePoster(film)
             val release = film.actualReleaseDay.takeIf { it >= 0 }?.let(::empireCalendarDate) ?: "Release date unavailable"
             Text(listOfNotNull(film.genre?.name?.let(::performanceLabel), release).joinToString(" · "),
                 style = MaterialTheme.typography.labelLarge)
-            if (credits != null) {
-                val leads = listOfNotNull(credits.leadActor?.displayName, credits.leadActress?.displayName)
-                if (leads.isNotEmpty()) Text(leads.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
-                Text("Directed by ${credits.director.displayName}", style = MaterialTheme.typography.bodySmall)
-            }
             val liveRun = film.exhibition?.takeUnless { it.complete }
             if (liveRun != null) {
                 Text("Theatrical run · Day ${liveRun.daysCollected}/${ExhibitionRun.DURATION}",

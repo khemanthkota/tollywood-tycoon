@@ -18,8 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -527,44 +525,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         resultPopup?.takeIf { !incidentPending }?.let { (film, payment) ->
             val run = film.exhibition
             val closedRun = run?.complete == true
-            val pendingCollections = run != null && run.daysCollected == 0
-            val openingDay = run?.recordedDailyGross?.firstOrNull()
-                ?: film.gross.takeIf { run?.daysCollected == 1 }
-            val reportedGross = if (!closedRun && run != null) openingDay ?: film.gross else film.gross
-            val animatedGross = if (deadlineReducedMotion) reportedGross else {
-                animateIntAsState(targetValue = reportedGross, animationSpec = tween(1200)).value
-            }
             AlertDialog(onDismissRequest = { resultPopup = null }, title = { Text(if (closedRun) "Theatrical run complete" else "Premiere") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (closedRun) EmpireReleaseSummary(film, deadlineReducedMotion)
                     EmpirePremierePoster(film)
-                    Text(if (closedRun) "Final theatrical report" else "Opening report", style = MaterialTheme.typography.titleSmall)
-                    if (run != null || film.gross > 0) {
-                        EmpirePanel(Modifier.fillMaxWidth(), accent = MaterialTheme.colorScheme.primary) {
-                            Text(when {
-                                closedRun -> "Final theatrical gross"
-                                pendingCollections || openingDay != null -> "Opening day box office"
-                                run != null -> "Collections to date"
-                                else -> "Box office"
-                            }, style = MaterialTheme.typography.labelMedium)
-                            Text(if(pendingCollections) "Awaiting collections" else "${CineCredits.lakh(animatedGross)}",
-                                style = MaterialTheme.typography.headlineMedium,color = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                    if (run?.complete == false) {
-                        Text("Day ${run.daysCollected}/${ExhibitionRun.DURATION} · ${if(pendingCollections) "Opening report after settlement" else "Live collections in movie library"}",
-                            style=MaterialTheme.typography.bodySmall)
-                    }
+                    if (!closedRun) EmpireReleaseSummary(film, deadlineReducedMotion)
                     val pendingAmount = payment?.amount ?: 0
                     val allIn = film.revenue.toLong() - film.fullMovieCost
                     val displayedResult = if (closedRun) allIn else allIn - pendingAmount
                     val resultColor = if (displayedResult < 0) EmpireCoral else EmpireMint
                     EmpirePanel(Modifier.fillMaxWidth(), accent = resultColor) {
-                        Text(if (closedRun) "Movie result after costs" else "Cash result to date",
+                        Text(if (closedRun) "Recognized result after costs" else "Cash result to date",
                             style = MaterialTheme.typography.labelMedium)
                         Text("${if (displayedResult < 0) "−" else "+"}${CineCredits.lakh(kotlin.math.abs(displayedResult))}",
                             style = MaterialTheme.typography.headlineMedium, color = resultColor)
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            EmpireMetric(if (closedRun) "Studio revenue" else "Cash received",
+                            EmpireMetric(if (closedRun) "Recognized revenue" else "Cash received",
                                 CineCredits.lakh(if (closedRun) film.revenue else film.revenue - pendingAmount),EmpireMint,Modifier.weight(1f))
                             EmpireMetric("Movie costs",CineCredits.lakh(film.fullMovieCost),EmpireCoral,Modifier.weight(1f))
                         }
@@ -594,21 +570,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             Text("Recognized rights revenue", style = MaterialTheme.typography.labelMedium)
                         } else {
                             Text("Rights sold", style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                    film.commercialOutcome?.let { outcome ->
-                        if (film.exhibition?.complete != false) {
-                            val hit = outcome.isHit
-                            EmpirePanel(Modifier.fillMaxWidth(), accent = if (hit) MaterialTheme.colorScheme.primary else EmpireLilac) {
-                                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                    .background(Brush.radialGradient(listOf(if(hit) Color(0xFF6F4A28) else Color(0xFF30364C),Color(0xFF171B2C))))
-                                    .padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                                    if (hit) EmpireCueIcon(EmpireCinematicCue.AWARD, Color(0xFFFFD18A), Modifier.size(48.dp))
-                                    Text("Commercial verdict",color=Color.White,style=MaterialTheme.typography.labelMedium)
-                                    Text(outcome.label,style=MaterialTheme.typography.headlineLarge,
-                                        color=if(hit) Color(0xFFFFD18A) else Color.White)
-                                }
-                            }
                         }
                     }
                     save.career.difficulty.planningRating(film.quality)?.let { Text(it) }

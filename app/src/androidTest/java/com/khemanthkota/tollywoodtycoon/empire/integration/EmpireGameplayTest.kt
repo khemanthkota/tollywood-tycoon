@@ -29,6 +29,29 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun releaseSummaryDefersVerdictUntilCollectionsFinish() {
+        val film = mutableStateOf(FilmResult("Opening", 77, 0, 0, 0, 100, 0,
+            exhibition = ExhibitionRun(700, 350)))
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    EmpireReleaseSummary(film.value, reducedMotion = true)
+                }
+            }
+        }
+        compose.onNodeWithText("Awaiting collections").assertIsDisplayed()
+        compose.onNodeWithTag("release-commercial-verdict").assertDoesNotExist()
+        compose.runOnIdle {
+            film.value = film.value.copy(gross = 700, revenue = 350,
+                exhibition = ExhibitionRun(700, 350, daysCollected = 28, recordedDailyGross = List(28) { 25 }))
+        }
+        compose.onNodeWithTag("release-commercial-verdict").assertIsDisplayed()
+        compose.onNodeWithText("Final theatrical gross").assertIsDisplayed()
+        compose.onNodeWithText("First 3 days").assertExists()
+        compose.onNodeWithText("First 7 days").assertExists()
+        compose.onNodeWithText("Awaiting collections").assertDoesNotExist()
+    }
+
     @Test fun premierePosterUsesCreditedCastAndSupportsOlderFilms() {
         val film = mutableStateOf(FilmResult("Ward of Madras", 77, 300, 100, 235, 200, 0,
             genre = Genre.THRILLER, credits = FilmCredits(

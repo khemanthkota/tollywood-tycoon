@@ -4,6 +4,26 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class EmpireLifetimeAndPosterTest {
+    @Test fun openingPeriodGrossUsesOnlyElapsedRecordedDays() {
+        val film = FilmResult("Opening", 77, 0, 0, 0, 200, 0,
+            exhibition = ExhibitionRun(700, 350))
+        assertNull(film.openingPeriodGross(1))
+        assertNull(film.commercialOutcome)
+        val firstDay = film.copy(gross = 30, exhibition = film.exhibition!!.copy(daysCollected = 1))
+        assertEquals(30L, firstDay.openingPeriodGross(1))
+        assertNull(firstDay.openingPeriodGross(3))
+        val week = film.copy(gross = 100, exhibition = film.exhibition!!.copy(daysCollected = 7,
+            recordedDailyGross = listOf(30, 20, 10, 10, 10, 10, 10)))
+        assertEquals(30L, week.openingPeriodGross(1))
+        assertEquals(60L, week.openingPeriodGross(3))
+        assertEquals(100L, week.openingPeriodGross(7))
+        val legacy = week.copy(exhibition = week.exhibition!!.copy(recordedDailyGross = listOf(10)))
+        assertNull(legacy.openingPeriodGross(1))
+        assertNull(legacy.openingPeriodGross(3))
+        assertEquals(100L, legacy.openingPeriodGross(7))
+        assertNull(week.copy(exhibition = null).openingPeriodGross(1))
+    }
+
     @Test fun lateRightsCanTurnFilmIntoHit() {
         val film = FilmResult("Action", 76, 650, 0, 650, 600, 0, genre = Genre.ACTION)
         assertFalse(EmpireMastery.isHit(film))
