@@ -1653,7 +1653,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 onDismiss = { showScripts = false },
             )
         if (tab == "Market") {
-            EmpireMarketDashboard(save.gameDay, c, save.history, save.releaseDay) { tab = "Produce" }
+            val marketDate = pending?.timelineSnapshot(save.stage, save.stageReadyDay, save.gameDay, save.releaseDay)?.forecastReleaseDay
+                ?: save.releaseDay
+            EmpireMarketDashboard(save.gameDay, c, save.history, marketDate, movie = pending,
+                directStreaming = save.ottDeal?.directStreaming == true, studioScreensAt = ::studioScreensOnDay,
+                rivalCredits = save.rivalFilmCredits) { tab = "Produce" }
             OutlinedButton(onClick = { showScripts = true }) { Text("Story rights") }
             var archive by remember { mutableStateOf<String?>(null) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

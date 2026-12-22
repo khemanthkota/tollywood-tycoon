@@ -47,22 +47,56 @@ internal fun EmpireIndustryNews(day: Int, career: Career, history: List<FilmResu
 }
 
 @Composable
-internal fun EmpireMarketDashboard(day: Int, career: Career, history: List<FilmResult>, releaseDay: Int?, onPlan: () -> Unit) {
+internal fun EmpireMarketDashboard(day: Int, career: Career, history: List<FilmResult>, releaseDay: Int?,
+    movie: Production? = null, plannedGenre: Genre? = movie?.plan?.genre,
+    directStreaming: Boolean = false, studioScreensAt: (Int) -> Int = { 0 },
+    rivalCredits: List<RivalFilmCredit> = emptyList(), onPlan: () -> Unit) {
     val estimateDay = maxOf(day, releaseDay ?: (day + ProductionEventSchedule.baseDuration))
     val signals = remember(day, estimateDay, career.rivals) {
         MarketIntelligence.genreSignals(day, estimateDay, career.rivals).sortedByDescending { it.demandAtPremiere }
     }
     val calendar = remember(day / 365) { ReleaseSeasonPlanner.around(day, "Telugu", 0) }
     val targets = remember(day, career.rivals) { career.rivals.map { it to StudioEvents.targetDay(it, day) }.sortedBy { it.second } }
-    val forecast = remember(estimateDay, calendar) { calendar.forecast(estimateDay, "Telugu", 60, 100) }
+    val outlookCalendar = remember(estimateDay / 365) { ReleaseSeasonPlanner.around(estimateDay, "Telugu", 0) }
+    val appeal = movie?.releaseAppeal() ?: 60
+    val forecast = outlookCalendar.forecast(estimateDay, "Telugu", appeal, 100,
+        if (directStreaming) 0 else studioScreensAt(estimateDay), plannedGenre)
+    val opportunity = forecast.opportunity()
+    val alternatives = if (directStreaming) emptyList() else recommendedReleaseDates((estimateDay..estimateDay + 27).map { date ->
+        outlookCalendar.forecast(date, "Telugu", appeal, 100, studioScreensAt(date), plannedGenre)
+    })
     EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireLilac) {
         Text("Market intelligence", style = MaterialTheme.typography.headlineSmall)
         Text("Premiere outlook · ${empireCalendarDate(estimateDay)}", style = MaterialTheme.typography.labelMedium)
+        Text(movie?.plan?.title ?: "General market outlook", style = MaterialTheme.typography.titleMedium)
+        if (directStreaming) Text("Your planned film is streaming-only. These figures describe the theatrical market.",
+            style = MaterialTheme.typography.bodySmall)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            EmpireMetric("Competing films", "${forecast.rivals.size}", EmpireLilac, Modifier.weight(1f))
-            EmpireMetric("Market screens", "${forecast.availableScreens}", EmpireMint, Modifier.weight(1f))
+            EmpireMetric("Competing films", "${opportunity.rivalCount}", EmpireLilac, Modifier.weight(1f))
+            EmpireMetric("Free public screens", "${opportunity.publicScreens}", EmpireMint, Modifier.weight(1f))
         }
-        Text("Market forecast · before your film is allocated screens.", style = MaterialTheme.typography.bodySmall)
+        if (!directStreaming) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                EmpireMetric("Expected occupancy", "${opportunity.occupancyPercent}%", EmpireMint, Modifier.weight(1f))
+                EmpireMetric("Private screens", "${opportunity.privateScreens}", EmpireLilac, Modifier.weight(1f))
+            }
+        }
+        Text("Forecast, not a guaranteed allocation or earnings result.", style = MaterialTheme.typography.bodySmall)
+        if (forecast.holidays.isNotEmpty()) Text(forecast.holidays.joinToString(" · "), color = MaterialTheme.colorScheme.primary)
+        if (forecast.rivals.isNotEmpty()) {
+            Text("Competition affecting this date", style = MaterialTheme.typography.titleSmall)
+            forecast.rivals.sortedByDescending { it.requestedScreens }.take(3).forEach {
+                Text("${it.title} · ${it.requestedScreens} requested screens · Appeal ${it.appeal}", style = MaterialTheme.typography.bodySmall)
+            }
+            if (forecast.rivals.size > 3) Text("+${forecast.rivals.size - 3} more competing films", style = MaterialTheme.typography.bodySmall)
+        }
+        alternatives.firstOrNull()?.takeIf { it.day != estimateDay }?.let { alternative ->
+            HorizontalDivider()
+            Text("Stronger opening alternative · ${empireCalendarDate(alternative.day)}", style = MaterialTheme.typography.titleSmall)
+            Text("${alternative.day - estimateDay} days later · ${alternative.opportunity().comparisonTo(opportunity)}",
+                style = MaterialTheme.typography.bodySmall)
+            Text("Compare screens and expected occupancy before booking.", style = MaterialTheme.typography.bodySmall)
+        }
         Button(onClick = onPlan, modifier = Modifier.fillMaxWidth()) { Text("Plan movie release") }
     }
     EmpireIndustryNews(day, career, history)
@@ -105,7 +139,7 @@ internal fun EmpireMarketDashboard(day: Int, career: Career, history: List<FilmR
         if (releases.size > 4) TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Show fewer" else "Show all releases") }
     }
     Text("Rival studios", style = MaterialTheme.typography.titleMedium)
-    val round = remember(career.seed, career.rivals) { EmpireMarket.round(career.seed, career.rivals) }
+    Text("Studio targets are indicative. The announced release calendar drives screen competition.", style = MaterialTheme.typography.bodySmall)
     targets.forEach { (rival, targetDay) ->
         EmpirePanel(Modifier.fillMaxWidth(), accent = if (targetDay == estimateDay) EmpireCoral else EmpireLilac) {
             Text(rival.name, style = MaterialTheme.typography.titleSmall)
@@ -113,9 +147,24 @@ internal fun EmpireMarketDashboard(day: Int, career: Career, history: List<FilmR
                 EmpireMetric("Available cash", "${CineCredits.lakh(rival.cash)}", EmpireMint, Modifier.weight(1f))
                 EmpireMetric("Specialty", performanceLabel(rival.preferredGenre.name), EmpireLilac, Modifier.weight(1f))
             }
-            Text("Target release · ${empireCalendarDate(targetDay)}", style = MaterialTheme.typography.labelMedium)
-            round.rivals.firstOrNull { it.studio == rival.name }?.let { release ->
-                Text("Projected film · ${performanceLabel(release.genre.name)}", style = MaterialTheme.typography.bodySmall)
+            Text("Indicative target · ${empireCalendarDate(targetDay)}", style = MaterialTheme.typography.labelMedium)
+            val recorded = rivalRecordedPerformance(rival.name, day, rivalCredits)
+            val latest = recorded.latest
+            if (latest == null) {
+                Text("No recorded releases in this career yet.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                HorizontalDivider()
+                Text("Last recorded release · ${empireCalendarDate(latest.day)}", style = MaterialTheme.typography.labelSmall)
+                Text(latest.title, style = MaterialTheme.typography.titleSmall)
+                Text("${performanceLabel(latest.genre.name)} · Budget ${CineCredits.lakh(latest.budget)}",
+                    style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    EmpireMetric("Box office", CineCredits.lakh(latest.gross), EmpireMint, Modifier.weight(1f))
+                    EmpireMetric("Studio result", CineCredits.lakh(latest.profit),
+                        if (latest.profit < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
+                }
+                Text("Last 90 days · ${recorded.releases} ${if (recorded.releases == 1) "film" else "films"} · Net ${CineCredits.lakh(recorded.netResult)}",
+                    style = MaterialTheme.typography.bodySmall)
             }
         }
     }

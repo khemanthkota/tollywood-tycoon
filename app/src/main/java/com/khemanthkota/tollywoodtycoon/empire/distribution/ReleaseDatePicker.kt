@@ -30,9 +30,10 @@ internal fun ReleaseDatePicker(
         calendar.forecast(it, region, appeal, screens, studioScreensOnDay(it), genre)
     }
     val best = recommendedReleaseDates(forecasts.values)
+    val baseline = if (directStreaming) null else calendar.forecast(earliestDay, region, appeal, screens, studioScreensOnDay(earliestDay), genre).opportunity()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(if (directStreaming) "Plan your streaming premiere" else "Plan your release", style = MaterialTheme.typography.titleMedium)
-        if (directStreaming) Text("Streaming only · payment at release")
+        if (directStreaming) Text("Streaming only · payment follows the rights agreement")
         Text("Earliest release · ${empireCalendarDate(earliestDay)}")
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             TextButton(enabled = offset > 0, onClick = { offset -= 28 }) { Text("Previous") }
@@ -72,6 +73,7 @@ internal fun ReleaseDatePicker(
         Text("★ Recommended · Green: normal or higher demand · Red: below normal", style = MaterialTheme.typography.bodySmall)
         Text("100% = normal demand · Full = no screens · Rival count shown per day", style = MaterialTheme.typography.labelSmall)
         Text("Recommended release dates", style = MaterialTheme.typography.titleSmall)
+        Text("Ranked by available screens × expected occupancy, not guaranteed ticket sales or profit.", style = MaterialTheme.typography.bodySmall)
         if (best.isEmpty()) Text("No screens available in this window.")
         best.forEach { forecast ->
             val date = empireCalendarDate(forecast.day)
@@ -86,6 +88,7 @@ internal fun ReleaseDatePicker(
                     val waitDays = forecast.day - earliestDay
                     val timing = if (waitDays == 0) "Earliest available" else "+$waitDays days from earliest"
                     Text((forecast.holidays + timing).joinToString(" · "), style = MaterialTheme.typography.labelSmall)
+                    if (forecast.day != earliestDay && baseline != null) Text(forecast.opportunity().comparisonTo(baseline), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -105,11 +108,17 @@ internal fun ReleaseDatePicker(
                     EmpireMetric("Rival releases", "${f.rivals.size}", EmpireLilac, Modifier.weight(1f))
                 }
                 Text("Demand is relative to normal (100%).", style = MaterialTheme.typography.labelSmall)
-                if (f.studioScreens > 0) Text("Studio screens included: ${f.studioScreens}")
+                val opening = f.opportunity()
+                Text("Public screens ${opening.publicScreens} · Private screens ${opening.privateScreens}",
+                    style = MaterialTheme.typography.bodySmall)
+                if (day != earliestDay && baseline != null) {
+                    Text("Compared with earliest release", style = MaterialTheme.typography.labelMedium)
+                    Text(opening.comparisonTo(baseline), style = MaterialTheme.typography.bodySmall)
+                }
                 Text("${genre.name} audience trend: ${(f.genreTrend * 100).roundToInt()}% of normal")
             }
             f.holidays.forEach { Text(it) }
-            f.rivals.forEach { Text("Competitor: ${it.title} • Appeal ${it.appeal}") }
+            f.rivals.forEach { Text("Competitor: ${it.title} · Appeal ${it.appeal} · ${it.requestedScreens} requested screens") }
         }
     }
 }
