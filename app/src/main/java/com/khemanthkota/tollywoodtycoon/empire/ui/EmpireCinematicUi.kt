@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -113,5 +114,22 @@ internal fun EmpireGameplayAction(
             }
         }
         EmpireHelpIcon(label, explanation)
+    }
+}
+
+/** Shared phase indicator for active and parked projects. Release remains pending until settlement. */
+@Composable
+internal fun EmpireProductionPhaseStrip(timeline: ProductionTimelineSnapshot) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf("Plan", "Shoot", "Edit", "Release").forEachIndexed { index, label ->
+            val accent = if (index == timeline.stage) MaterialTheme.colorScheme.primary else EmpireMint
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                LinearProgressIndicator(progress = { timeline.phaseFraction(index) },
+                    modifier = Modifier.fillMaxWidth().testTag("production-phase-$index"), color = accent)
+                Text(label, color = if (index == timeline.stage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
     }
 }

@@ -212,6 +212,8 @@ class EmpireGameplayTest {
             assertTrue(store.load().crafts.keys.containsAll(FilmCraft.entries))
             assertNotNull(store.load().pending?.originalBrief)
             compose.onNodeWithText("Complete Pre-production").assertDoesNotExist()
+            compose.onNodeWithTag("production-phase-0").assertExists()
+            compose.onNodeWithTag("production-phase-3").assertExists()
             compose.onNodeWithTag("live-scene-expand").performScrollTo().performClick()
             compose.onNodeWithTag("live-scene-station-WRITING").assertIsDisplayed().performClick()
             compose.onNodeWithTag("live-scene-station-detail").assertIsDisplayed()

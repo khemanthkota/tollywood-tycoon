@@ -20,15 +20,11 @@ internal fun EmpirePortfolioProject(
     EmpirePanel(Modifier.fillMaxWidth(), accent = if (parked) EmpireLilac else EmpireMint) {
         Text(production.plan.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)
         Text("$phase · ${if (parked) "Parked" else "Active"}", style = MaterialTheme.typography.labelMedium)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf("Plan", "Shoot", "Edit", "Release").forEachIndexed { i, label ->
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    LinearProgressIndicator(progress = { if (i <= index) 1f else 0f },
-                        modifier = Modifier.fillMaxWidth(), color = if (i < index) EmpireMint else EmpireLilac)
-                    Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                }
-            }
-        }
+        val timeline = production.timelineSnapshot(index, readyDay, gameDay, releaseDay)
+        EmpireProductionPhaseStrip(timeline)
+        Text("Production · ${(timeline.productionFraction * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+        Text("${if (parked) "Estimated if resumed" else "Estimated release"} · ${empireCalendarDate(timeline.forecastReleaseDay)}",
+            style = MaterialTheme.typography.labelSmall)
         Text("Budget ${CineCredits.lakh(production.plan.budget)}", style = MaterialTheme.typography.bodyMedium)
         if (readyDay > gameDay) Text("Stage ready ${empireCalendarDate(readyDay)}", style = MaterialTheme.typography.labelSmall)
         releaseDay?.let { Text("Target release ${empireCalendarDate(it)}", style = MaterialTheme.typography.labelMedium) }

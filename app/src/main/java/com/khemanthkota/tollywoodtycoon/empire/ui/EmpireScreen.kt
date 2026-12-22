@@ -855,19 +855,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         val p = pending
         if (p != null) {
             val stage = save.stage.coerceIn(0,3)
-            val plannedDays = (0..3).map { p.duration(it) }
-            val earliestRelease = maxOf(save.gameDay, save.stageReadyDay) + plannedDays.drop(stage + 1).sum()
-            val forecastRelease = maxOf(earliestRelease, save.releaseDay ?: earliestRelease)
-            val baseDuration = plannedDays[stage]
-            val stageEvents = ProductionEventSchedule.stages(stage)
-            val addedDays = p.eventLedger.decisions.sumOf { decision ->
-                if (EmpireEventCatalog.find(decision.eventId)?.stage in stageEvents) decision.delay else 0
-            }
-            val duration = baseDuration + addedDays
-            val remaining = (save.stageReadyDay - save.gameDay).coerceAtLeast(0)
-            val elapsed = (duration - remaining).coerceIn(0, duration)
-            val fraction = if (duration == 0) 1f else elapsed.toFloat() / duration
-            val overall = ((plannedDays.take(stage).sum() + baseDuration * fraction) / plannedDays.sum().coerceAtLeast(1)).coerceIn(0f, 1f)
+            val timeline = p.timelineSnapshot(stage, save.stageReadyDay, save.gameDay, save.releaseDay)
+            val forecastRelease = timeline.forecastReleaseDay
+            val addedDays = timeline.stageDelayDays
+            val remaining = timeline.stageDaysLeft
+            val fraction = timeline.stageFraction
+            val overall = timeline.productionFraction
             var expandedLiveSet by remember(p.seed,stage) { mutableStateOf(false) }
             var showFilmDetails by remember(p.seed) { mutableStateOf(false) }
             LaunchedEffect(incidentPending, queuedEvent, pausedDeadline) {
@@ -909,11 +902,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }
             }
             EmpirePanel(Modifier.fillMaxWidth(), accent = Color(0xFFFFD18A)) {
+                Text(p.plan.title, style = MaterialTheme.typography.titleLarge, maxLines = 2)
+                Text(stages[stage], color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     EmpireMetric("Production", "${(overall * 100).toInt()}%", EmpireMint, Modifier.weight(1f))
-                    EmpireMetric("Stage days left", "$remaining", if (remaining == 0) EmpireMint else MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                    EmpireMetric(if (stage == 3 && save.releaseDay == null) "Release date" else if (stage == 3) "Days to release" else "Stage days left",
+                        if (stage == 3 && save.releaseDay == null) "Not set" else
+                            (if (stage == 3) timeline.daysToRelease else remaining).toString(),
+                        MaterialTheme.colorScheme.primary, Modifier.weight(1f))
                 }
-                Text("Estimated release · ${empireCalendarDate(forecastRelease)}", style = MaterialTheme.typography.labelLarge)
+                LinearProgressIndicator(progress = { overall }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
+                Text(if (save.releaseDay == null) "Estimated release · ${empireCalendarDate(forecastRelease)}"
+                    else "Booked release · ${empireCalendarDate(save.releaseDay!!)}", style = MaterialTheme.typography.labelLarge)
+                if (save.releaseDay != null && forecastRelease > save.releaseDay!!) {
+                    Text("Updated earliest release · ${empireCalendarDate(forecastRelease)}", color = EmpireCoral,
+                        style = MaterialTheme.typography.labelMedium)
+                }
                 Box(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(14.dp))) {
                     if(!expandedLiveSet) EmpireLiveProductionScene(stage,p.plan.genre,fraction,
                         running=displayedSpeed>0 && !incidentPending && remaining>0,
@@ -925,21 +929,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     }
                 }
                 Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(p.plan.title,style=MaterialTheme.typography.titleLarge,color=Color.White,maxLines=2)
-                    Text(stages[stage],color=Color(0xFFFFD18A),style=MaterialTheme.typography.titleMedium)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf("Plan", "Shoot", "Edit", "Release").forEachIndexed { index, label ->
-                            Column(Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                                Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(4.dp))
-                                    .background(if (index < stage) EmpireMint else if (index == stage) Color(0xFFFFD18A) else Color.White.copy(alpha = .22f)))
-                                Text(label, color = if (index == stage) Color(0xFFFFD18A) else Color.White,
-                                    style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
+                    EmpireProductionPhaseStrip(timeline)
                     if (addedDays > 0) Text("Stage delays · +$addedDays days", color = EmpireCoral, style = MaterialTheme.typography.labelMedium)
                     val activities = listOf(
-                        listOf("Script development","Casting discussions","Location scouting","Crew and schedule preparation"),
+                        listOf(if (p.originalBrief != null) "Story and script planning" else "Script development","Casting discussions","Location scouting","Crew and schedule preparation"),
                         listOf("Set preparation","Principal photography","Action and dialogue scenes","Final scenes and pickups"),
                         listOf("Rough cut editing","Visual effects and sound design","Music and color grading","Final mastering"),
                         listOf("Premiere preparation")
@@ -949,8 +942,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     val activity = when {
                         queuedEvent != null -> queuedEvent.title
                         remaining > 0 -> "Stage ready ${empireCalendarDate(save.stageReadyDay)}"
-                        stage == 3 && save.releaseDay == null -> "Choose a release date"
-                        stage == 3 && forecastRelease > save.gameDay -> "Release booked for ${empireCalendarDate(forecastRelease)}"
+                        stage == 3 && save.releaseDay == null -> "Choose a release date below"
+                        stage == 3 && forecastRelease > save.gameDay -> "Waiting for release date"
+                        save.blockedCrewRoles().isNotEmpty() -> "Resolve crew bookings below"
+                        !stageIsReady(p) -> "Resolve remaining production decisions"
                         else -> "Ready to continue"
                     }
                     Text(activity, color = Color.White)
@@ -963,10 +958,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             Button(onClick = { chooseDeadlineSpeed(1) }) { Text("Resume Production · 1×") }
                         }
                     }
-                    Text("Overall production · ${(overall*100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium)
-                    LinearProgressIndicator(progress = { overall }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
-                    Text("Current stage · ${(fraction*100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelMedium)
-                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth(), color = EmpireLilac)
+                    if (stage < 3) Text("Current stage · ${(fraction*100).toInt()}%", color = Color.White,
+                        style = MaterialTheme.typography.labelMedium)
                 }
             }
             Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -1173,7 +1166,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Text("Resolve these crew bookings to continue: " +
                     blockedCrew.joinToString { it.name.lowercase().replace('_', ' ') } + ".")
             }
-            if (save.gameDay < save.stageReadyDay) Text("Production in progress • ${save.stageReadyDay-save.gameDay} days remaining. Use the game clock to advance.")
+
             if (stage == 1 && p.event && save.response == null) {
                 if (ready) {
                     AlertDialog(onDismissRequest = {}, title = { Text("Equipment failure") },
