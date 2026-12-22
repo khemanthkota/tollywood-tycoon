@@ -993,7 +993,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     p.script?.let { Text("Story · ${it.title}") }
                     p.script?.detail?.let { Text(it.brief) }
                     p.originalPremise?.let { Text("Original story · $it") }
-                    p.originalBrief?.let { Text(it.brief) }
+                    p.originalBrief?.let { OriginalStoryOverview(it, locked = true, prepAdjustment = p.plan.creativeControl.preproductionDaysAdjustment) }
                 }
             }
             val payrollReserve = monthlyPayroll
@@ -1410,13 +1410,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             FilterChip(selected = originalScope == option, onClick = { originalScope = option }, label = { Text(option.label) })
                         }
                     }
-                    EmpirePanel(accent = EmpireMint) {
-                        Text("${brief.scope.label} production · estimated", style = MaterialTheme.typography.titleSmall)
-                        Text(brief.brief)
-                        if (brief.signals.isNotEmpty()) Text(brief.signals.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                        Text("Required crafts: " + brief.needs.joinToString(", ") { it.name.replace('_', ' ').lowercase() }, style = MaterialTheme.typography.bodySmall)
-                        Text("Review the crew and budget quotes before starting. Writing is included in crew quotes; no AI screenplay is generated.", style = MaterialTheme.typography.bodySmall)
-                    }
+                    OriginalStoryOverview(brief, baseCost = draft.minimumCost, crewBooked = sourcing.cost,
+                        prepAdjustment = draft.creativeControl.preproductionDaysAdjustment)
                 }
             }
             script?.let {
@@ -1519,7 +1514,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             if (script != null || premise != null) {
                 script?.detail?.let { Text(it.brief) }
-                originalBrief?.let { Text(it.brief) }
+                originalBrief?.let { brief ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EmpireMetric("Supporting roles", brief.roles.size.toString(), EmpireLilac, Modifier.weight(1f))
+                        EmpireMetric("Background cast", brief.background.toString(), EmpireMint, Modifier.weight(1f))
+                    }
+                }
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
                 EmpireSupportingCastPicker(
                     activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, generation, save.slots, c,

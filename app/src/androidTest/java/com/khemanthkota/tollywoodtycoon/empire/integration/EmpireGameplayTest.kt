@@ -5,6 +5,9 @@ import android.view.View
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -25,6 +28,30 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 @RunWith(AndroidJUnit4::class)
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun originalStoryOverviewShowsResponsiveEstimateAndExpandableRequirements() {
+        val brief = mutableStateOf(OriginalStoryPlanner.generate("Two friends repair a house.", Genre.DRAMA))
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    OriginalStoryOverview(brief.value, baseCost = 120, crewBooked = 45)
+                }
+            }
+        }
+        compose.onNodeWithTag("original-story-timeline").assertIsDisplayed()
+        compose.onNodeWithTag("original-story-total-days").assertTextEquals("${brief.value.days.sum()} planned days")
+        compose.onNodeWithTag("original-story-base-cost").assertExists()
+        compose.onNodeWithTag("original-story-details").assertDoesNotExist()
+        compose.onNodeWithTag("original-story-details-toggle").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag("original-story-details").assertExists()
+        compose.onNodeWithText("Required crafts").assertExists()
+        compose.runOnIdle {
+            brief.value = OriginalStoryPlanner.generate("A superhero battles aliens in space.", Genre.DRAMA)
+        }
+        compose.onNodeWithTag("original-story-total-days").assertTextEquals("${brief.value.days.sum()} planned days")
+        compose.onNodeWithTag("original-story-details-toggle").performScrollTo().performClick()
+        compose.onNodeWithTag("original-story-details").assertDoesNotExist()
+    }
 
     @Test fun reducedMotionKeepsStudioTabsFocusableAndSelectable() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -147,6 +174,7 @@ class EmpireGameplayTest {
             tap("Write your own premise")
             compose.onNodeWithText("Story premise").performScrollTo().performTextInput("A producer races to save a local theater.")
             compose.onNodeWithText("Production scope").assertExists()
+            compose.onNodeWithTag("original-story-overview").assertExists()
             compose.finishPlanning()
             compose.onNodeWithText("Start Production").performScrollTo().assertIsNotEnabled()
             compose.openPlanning("Budget")
