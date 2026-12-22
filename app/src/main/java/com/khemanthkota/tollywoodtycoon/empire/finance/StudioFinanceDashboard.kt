@@ -24,18 +24,16 @@ internal fun EmpireInfo(label: String, explanation: String) {
 
 @Composable
 internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJournal, payroll: Int, onClose: () -> Unit) {
-    val receivables = save.streamingPayments.sumOf { it.amount.toLong() }
+    val plan = save.studioCashPlan()
+    val receivables = plan.totalReceivables
+    val playerAssets = save.owned.filter { it.owner == "player" }
     val loanPrincipal = save.loans.sumOf { it.outstanding.toLong() }
-    val facilityDebt = save.owned.sumOf { it.debt.toLong() }
+    val facilityDebt = playerAssets.sumOf { it.debt.toLong() }
     val pastDue = save.accounts.arrears + save.overdue
     val liabilities = loanPrincipal + facilityDebt + pastDue
-    val assets = save.craftAssets.liquidationValue + save.owned.sumOf { it.value.toLong() } + save.theaters.sumOf { StudioEvents.resale(it).toLong() }
-    val production = save.activeCommitment() + save.parkedCommitments()
-    val nextMonth = (save.gameDay + 1..save.gameDay + 32).first(BusinessCalendar::monthBoundary)
-    val nextLoanPayment = FinanceLedger(save.career.cash, save.loans, save.overdue).nextPaymentDue()
-    val upcomingCharges = save.upcomingBusinessCharges(nextMonth)
+    val assets = save.craftAssets.liquidationValue + playerAssets.sumOf { it.value.toLong() } + save.theaters.sumOf { save.marketCost(StudioEvents.resale(it), save.gameDay).toLong() }
+    val nextMonth = plan.nextBillDay
     val studioCosts = save.monthlyOperatingCosts(nextMonth)
-    val nextTheaterBills = save.monthlyTheaterBills(nextMonth)
     var report by remember { mutableStateOf("Balance") }
     val lastCompletedMonth = CashJournal.month(nextMonth) - 1
     val month = CashJournal.month(save.gameDay + 1)
@@ -50,18 +48,7 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
             }
             when (report) {
                 "Balance" -> {
-                    EmpirePanel(Modifier.fillMaxWidth(), accent = if (available < 0) EmpireCoral else EmpireMint) {
-                        Text("Spendable now", style = MaterialTheme.typography.labelMedium)
-                        Text("${CineCredits.lakh(available.coerceAtLeast(0))}", style = MaterialTheme.typography.headlineMedium,
-                            color = if (available < 0) EmpireCoral else EmpireMint)
-                        if (available < 0) Text("Funding shortfall ${CineCredits.lakh(-available)}", color = EmpireCoral)
-                        Text("After production commitments and reserves", style = MaterialTheme.typography.bodySmall)
-                        HorizontalDivider()
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            EmpireMetric("Total cash", "${CineCredits.lakh(save.career.cash)}", EmpireLilac, Modifier.weight(1f))
-                            EmpireMetric("Committed", "${CineCredits.lakh(production)}", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                        }
-                    }
+                    StudioCashBalanceCard(plan, available)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         EmpirePanel(Modifier.weight(1f), accent = EmpireLilac) {
                             Text("Rights due", style = MaterialTheme.typography.labelSmall)
@@ -80,21 +67,38 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
                         EmpireHelpIcon("Net worth", "Cash and estimated asset value plus unpaid rights, minus recorded loans, debt and overdue bills. Asset valuations can change.")
                     }
                     Text("Films ${save.career.completed} · Credibility ${save.career.credibility} · Audience ${save.career.audience}")
-                    Text("Upcoming bills", style = MaterialTheme.typography.titleSmall)
-                    Text("Payroll ${CineCredits.lakh(payroll)} · ${empireCalendarDate(nextMonth)}")
-                    if (nextLoanPayment > 0) Text("Bank payment due ${CineCredits.lakh(nextLoanPayment)} · ${empireCalendarDate(nextMonth)}")
-                    if (studioCosts.total > 0) {
-                        Text("Studio operations ${CineCredits.lakh(studioCosts.total)} · ${empireCalendarDate(nextMonth)}")
-                        Text("Maintenance ${CineCredits.lakh(studioCosts.maintenance)} · Utilities ${CineCredits.lakh(studioCosts.utilities)} · Insurance ${CineCredits.lakh(studioCosts.insurance)}",
+                    EmpirePanel(Modifier.fillMaxWidth(), accent = MaterialTheme.colorScheme.primary) {
+                        Text("Next scheduled bills", style = MaterialTheme.typography.titleSmall)
+                        Text(CineCredits.lakh(plan.bills), style = MaterialTheme.typography.headlineSmall)
+                        Text(empireCalendarDate(nextMonth), style = MaterialTheme.typography.labelMedium)
+                        FinanceAmount("Payroll and benefits", payroll.toLong())
+                        if (plan.loanPayment > 0) FinanceAmount("Bank payments (including overdue)", plan.loanPayment)
+                        if (plan.studioOperations > 0) {
+                            FinanceAmount("Studio operations", plan.studioOperations)
+                            Text("Maintenance ${CineCredits.lakh(studioCosts.maintenance)} · Utilities ${CineCredits.lakh(studioCosts.utilities)} · Insurance ${CineCredits.lakh(studioCosts.insurance)}",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (plan.theaterOperations > 0) FinanceAmount("Theater bills", plan.theaterOperations)
+                        if (plan.charges.tax > 0) FinanceAmount("Estimated annual tax", plan.charges.tax)
+                        if (plan.charges.arrears > 0) FinanceAmount("Unpaid studio bills", plan.charges.arrears)
+                    }
+                    EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireLilac) {
+                        Text("Scheduled cash outlook", style = MaterialTheme.typography.titleSmall)
+                        FinanceAmount("Rights due by bill date", plan.receiptsByBillDay)
+                        FinanceAmount("After reserves and scheduled receipts", plan.afterScheduledReceipts,
+                            if (plan.afterScheduledReceipts < 0) EmpireCoral else EmpireMint)
+                        Text("Assumes signed rights pay on time. Excludes future ticket sales, new spending and other uncertain receipts or costs.",
                             style = MaterialTheme.typography.bodySmall)
+                        if (save.streamingPayments.isNotEmpty()) {
+                            HorizontalDivider()
+                            save.streamingPayments.sortedBy { it.dueDay }.take(5).forEach {
+                                Text("${empireCalendarDate(it.dueDay)} · ${it.buyer} · ${CineCredits.lakh(it.amount)} · ${it.film}",
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (save.streamingPayments.size > 5) Text("+${save.streamingPayments.size - 5} more scheduled payments",
+                                style = MaterialTheme.typography.labelSmall)
+                        }
                     }
-                    if (nextTheaterBills > 0) Text("Theater operating bills ${CineCredits.lakh(nextTheaterBills)} · ${empireCalendarDate(nextMonth)}")
-                    if (upcomingCharges.tax > 0) Text("Estimated annual tax ${CineCredits.lakh(upcomingCharges.tax)} · ${empireCalendarDate(nextMonth)}")
-                    if (upcomingCharges.arrears > 0) Text("Unpaid studio bills ${CineCredits.lakh(upcomingCharges.arrears)}")
-                    save.streamingPayments.sortedBy { it.dueDay }.take(5).forEach {
-                        Text("${empireCalendarDate(it.dueDay)} · ${it.buyer} owes ${CineCredits.lakh(it.amount)} for ${it.film}")
-                    }
-                    EmpireInfo("Available cash", "Cash you can spend after reserving production commitments and scheduled bills. A signed 200K CC streaming deal remains a receivable until the platform pays.")
                 }
                 "Monthly" -> {
                     CashStatement("Current month", journal.statement { CashJournal.month(it) == month })
@@ -122,16 +126,21 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
                     ?: "Cash records start with your next saved activity."
             )
             if (report != "Balance") {
-                val activity = journal.movements.filter {
-                    if (report == "Monthly") CashJournal.month(it.day) == month else CashJournal.year(it.day) == year
-                }.groupBy { it.reason }
+                val activity = journal.categoryTotals {
+                    if (report == "Monthly") CashJournal.month(it) == month else CashJournal.year(it) == year
+                }
                 if (activity.isNotEmpty()) {
                     HorizontalDivider()
                     Text("Cash by category", style = MaterialTheme.typography.titleMedium)
-                    activity.map { (reason, entries) -> reason to entries.sumOf { it.amount } }
-                        .sortedByDescending { (_, net) -> kotlin.math.abs(net) }
-                        .take(8)
-                        .forEach { (reason, net) -> Text("$reason · ${if (net < 0) "−" else "+"}${CineCredits.lakh(kotlin.math.abs(net))}") }
+                    activity.take(8).forEach { category ->
+                        Text(category.reason, style = MaterialTheme.typography.labelMedium)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (category.received > 0) Text("+${CineCredits.lakh(category.received)}",
+                                color = EmpireMint, modifier = Modifier.weight(1f))
+                            if (category.paid > 0) Text("−${CineCredits.lakh(category.paid)}",
+                                color = EmpireCoral, modifier = Modifier.weight(1f))
+                        }
+                    }
                 }
             }
             HorizontalDivider()
@@ -142,6 +151,38 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
             }
         }
     }, confirmButton = { TextButton(onClick = onClose) { Text("Close") } })
+}
+
+@Composable
+internal fun StudioCashBalanceCard(plan: StudioCashPlan, available: Long) {
+    EmpirePanel(Modifier.fillMaxWidth(), accent = if (plan.shortfall > 0) EmpireCoral else EmpireMint) {
+        Text("Spendable now", style = MaterialTheme.typography.labelMedium)
+        Text(CineCredits.lakh(available.coerceAtLeast(0)), style = MaterialTheme.typography.headlineMedium,
+            color = if (plan.shortfall > 0) EmpireCoral else EmpireMint)
+        if (plan.shortfall > 0) {
+            Text("Funding shortfall · ${CineCredits.lakh(plan.shortfall)}", color = EmpireCoral,
+                style = MaterialTheme.typography.titleSmall)
+        }
+        Text("Total cash less production commitments and scheduled bills", style = MaterialTheme.typography.bodySmall)
+        HorizontalDivider()
+        FinanceAmount("Total cash", plan.cash)
+        FinanceAmount("Active film reserve", plan.activeFilms)
+        FinanceAmount("Parked film reserves", plan.parkedFilms)
+        FinanceAmount("Scheduled bills reserve", plan.bills)
+        val denominator = maxOf(plan.cash, plan.reserved, 1L).toFloat()
+        LinearProgressIndicator(progress = { (plan.reserved.toFloat() / denominator).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth(), color = if (plan.shortfall > 0) EmpireCoral else EmpireLilac)
+        Text("Reserved or needed · ${CineCredits.lakh(plan.reserved)}", style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+private fun FinanceAmount(label: String, value: Long, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+        Text(CineCredits.lakh(value), color = color, style = MaterialTheme.typography.titleSmall)
+    }
 }
 
 @Composable

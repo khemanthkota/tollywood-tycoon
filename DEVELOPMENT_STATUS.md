@@ -1,3 +1,9 @@
+## Completion checkpoint — studio cash-flow dashboard (unmerged)
+- Balance reconciles cash against active film, parked film and next scheduled bill reserves. Displays the full funding shortfall before the existing intermediate clamp, while spendable cash and purchase/Greenlight rules remain unchanged.
+- Next bill includes salary/benefits, bank payment including overdue, studio and theater operations, tax and unpaid bills. Signed receipts due by the bill date have a separate conditional outlook (excludes uncertain future revenue/spending). Net worth includes only player-owned technology and current indexed theater exit values.
+- Monthly/annual journal categories display received and paid separately rather than hiding offsetting cash movements. Added pure tests for exact deficit, due-date cutoff, category reconciliation and a narrow-screen Compose balance test.
+- Previous theater and premiere workflows running at checkpoint; poster Hotspot and protected QA passed. New CI/physical verification pending; no merge or release.
+
 ## Completion checkpoint — theaters and live distribution management (unmerged)
 - Circuit releases show the true public screen cap as a percentage, not an absolute screen count. Legacy releases retain their original requested-count controls. Latest settled day uses actual admissions ledger screens, tickets, shows and occupancy; before settlement or absent data, do not present forecasts as actuals.
 - Movie library offers ticket-price selection for every active circuit release using existing price change API, and explains promotion availability and private screen adjustments. Past collections, prices and allocation formulas unchanged.

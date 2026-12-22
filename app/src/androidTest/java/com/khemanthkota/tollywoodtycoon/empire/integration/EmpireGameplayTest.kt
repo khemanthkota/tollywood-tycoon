@@ -29,6 +29,23 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun studioFinanceBalanceShowsFullShortfallWithoutNegativeSpendableCash() {
+        val plan = StudioCashPlan(42, 25, 20, 31,
+            BusinessCharges(43, 18, 14, 6, 0), 137, 0, 18, 40, 130)
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    StudioCashBalanceCard(plan, -68)
+                }
+            }
+        }
+        compose.onNodeWithText("Spendable now").assertIsDisplayed()
+        compose.onNodeWithText("Funding shortfall · 221K CC").assertIsDisplayed()
+        compose.onNodeWithText("Active film reserve").assertExists()
+        compose.onNodeWithText("Parked film reserves").assertExists()
+        compose.onNodeWithText("Scheduled bills reserve").assertExists()
+    }
+
     @Test fun liveDistributionShowsCircuitCapAndUpdatesTicketPrice() {
         val film = FilmResult("Opening", 77, 0, 0, 0, 100, 0, actualReleaseDay = 100,
             exhibition = ExhibitionRun(700, 350, distribution = LiveDistribution(100, 80, 0),
