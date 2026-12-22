@@ -176,7 +176,7 @@ class StudioBacklotNavigationTest {
                 assertTrue(touched.add(node to path))
                 assertTrue(path=="translation" || path=="rotation")
                 val name=nodes.getJSONObject(node).getString("name")
-                assertTrue(name, name.startsWith("Crew ") || name.contains("fader") || name.startsWith("Waveform") || name.startsWith("Scope"))
+                assertTrue(name, name.startsWith("Crew ") || name.startsWith("Utility cart ") || name=="Tree canopy" || name.contains("fader") || name.startsWith("Waveform") || name.startsWith("Scope"))
                 val times=offset(sampler.getInt("input"))
                 val count=accessors.getJSONObject(sampler.getInt("input")).getInt("count")
                 assertEquals(33,count)
@@ -193,12 +193,46 @@ class StudioBacklotNavigationTest {
                     val norm=(0..3).sumOf { axis -> b.getFloat(values+(frame*4+axis)*4).toDouble().let { it*it } }
                     assertEquals(1.0,norm,.0001)
                 }
+                if(name.startsWith("Utility cart ") && path=="translation") {
+                    val first=b.getFloat(values)
+                    val midpoint=values+(count/2)*components*4
+                    assertEquals(name,first+3.6f,b.getFloat(midpoint),.0001f)
+                    // All parts travel together along the road without bobbing or entering the pavement.
+                    for(frame in 0 until count) {
+                        val at=values+frame*components*4
+                        assertEquals(first+(1.8*(1-kotlin.math.cos(2*Math.PI*frame/(count-1)))).toFloat(),b.getFloat(at),.0001f)
+                        assertEquals(b.getFloat(values+4),b.getFloat(at+4),.0001f)
+                        assertEquals(b.getFloat(values+8),b.getFloat(at+8),.0001f)
+                        assertTrue(kotlin.math.abs(b.getFloat(at+8))<1.1f)
+                    }
+                }
+                if(name.startsWith("Utility cart wheel") && path=="rotation") {
+                    val first=(0..3).map { b.getFloat(values+it*4) }
+                    val second=(0..3).map { b.getFloat(values+16+it*4) }
+                    assertTrue(first.zip(second).any { (a,z) -> kotlin.math.abs(a-z)>.001f })
+                }
+                if(name=="Tree canopy" && path=="translation") {
+                    val sway=b.getFloat(values+(count/4)*12)-b.getFloat(values)
+                    assertEquals(.04f,kotlin.math.abs(sway),.0001f)
+                }
                 if(path=="translation" && name.endsWith(" shoe")) for(frame in 0 until count) {
                     assertTrue(b.getFloat(values+(frame*3+1)*4)>=.139f)
                 }
             }
             if(scene.craft==null) {
-                assertEquals(60,channels.length())
+                fun countTracks(prefix:String,path:String)=touched.count { (node,kind) ->
+                    kind==path && nodes.getJSONObject(node).getString("name").startsWith(prefix)
+                }
+                assertEquals(36,countTracks("Crew ","translation"))
+                assertEquals(36,countTracks("Crew ","rotation"))
+                assertEquals(13,countTracks("Utility cart ","translation"))
+                assertEquals(8,countTracks("Utility cart wheel","rotation"))
+                assertEquals(4,countTracks("Tree canopy","translation"))
+                val names=(0 until nodes.length()).map { nodes.getJSONObject(it).getString("name") }
+                assertEquals(4,names.count { it.startsWith("Crew ") && it.endsWith(" hand") })
+                assertEquals(2,names.count { it=="Crew ID badge" })
+                assertNull(campusBuildingForNode("Utility cart chassis"))
+                assertNull(campusBuildingForNode("Crew ID badge"))
                 assertTrue(touched.any { it.second=="rotation" })
                 assertTrue((0 until nodes.length()).any { nodes.getJSONObject(it).getString("name")=="Pedestrian pavement" })
             }

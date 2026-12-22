@@ -66,7 +66,7 @@ internal object StudioRoomModels {
             parts.add(Part(n,x.toDouble(),y.toDouble(),z.toDouble(),sx.toDouble(),sy.toDouble(),sz.toDouble(),c,shape,around))
         }
         data class Pose(val x:Double,val y:Double,val z:Double,val angle:Double=0.0)
-        fun crew(x:Double,z:Double,direction:Float,jacket:Int) {
+        fun crew(x:Double,z:Double,direction:Float,jacket:Int,skin:Int,trousers:Int,hair:Int) {
             // Articulated low-poly walking model. Opposing leg/arm swing and knee flexion
             // keep the support shoe above the pavement. All motions are local visual activity.
             val upper=.29
@@ -84,20 +84,24 @@ internal object StudioRoomModels {
                 upper*cos(a)+lower*cos(b)
             }
             fun root(t:Double)=x+direction*(1-cos(PI*t/2))
-            fun member(name:String,w:Double,h:Double,d:Double,color:Int,pose:(Double)->Pose) {
+            fun member(name:String,w:Double,h:Double,d:Double,color:Int,shape:Shape=Shape.ELLIPSOID,pose:(Double)->Pose) {
                 val poses=(0 until SAMPLE_COUNT).map { pose(it*4.0/(SAMPLE_COUNT-1)) }
                 val p=poses.first()
                 fun rotation(a:Double)=listOf(0f,0f,sin(a/2).toFloat(),cos(a/2).toFloat())
-                parts.add(Part("Crew $name",p.x,p.y,p.z,w,h,d,color,Shape.ELLIPSOID,rotation(p.angle)))
+                parts.add(Part("Crew $name",p.x,p.y,p.z,w,h,d,color,shape,rotation(p.angle)))
                 if(animated) tracks.add(Track(parts.lastIndex,poses.map {
                     Move((it.x-p.x).toFloat(),(it.y-p.y).toFloat(),(it.z-p.z).toFloat())
                 },poses.map { rotation(it.angle) }))
             }
             member("torso",.24,.41,.35,jacket) { t -> Pose(root(t),hip(t)+.23,z) }
-            member("pelvis",.21,.16,.26,0x3B4651) { t -> Pose(root(t),hip(t),z) }
-            member("neck",.10,.11,.10,0xB9896D) { t -> Pose(root(t),hip(t)+.46,z) }
-            member("head",.20,.24,.20,0xB9896D) { t -> Pose(root(t),hip(t)+.60,z) }
-            member("hair",.21,.10,.21,0x463D35) { t -> Pose(root(t),hip(t)+.69,z) }
+            member("pelvis",.21,.16,.26,trousers) { t -> Pose(root(t),hip(t),z) }
+            member("neck",.10,.11,.10,skin) { t -> Pose(root(t),hip(t)+.46,z) }
+            member("head",.20,.24,.20,skin) { t -> Pose(root(t),hip(t)+.60,z) }
+            member("hair",.21,.10,.21,hair) { t -> Pose(root(t),hip(t)+.69,z) }
+            // Small crew identification tag faces the outside of the avenue; it travels with the torso.
+            member("ID badge",.09,.13,.025,0xE1D5BD,Shape.BOX) { t ->
+                Pose(root(t),hip(t)+.29,z+direction*.168)
+            }
             for(side in listOf(-1,1)) {
                 val label=if(side<0) "left" else "right"
                 val lateral=z+side*.10
@@ -112,22 +116,59 @@ internal object StudioRoomModels {
                         else -> Pose(ax,max(ground+.06,ay-.04),lateral)
                     }
                 }
-                member("$label thigh",.13,upper+.03,.14,0x3B4651) { joint(it,0) }
-                member("$label shin",.105,lower+.025,.12,0x333D49) { joint(it,1) }
+                member("$label thigh",.13,upper+.03,.14,trousers) { joint(it,0) }
+                member("$label shin",.105,lower+.025,.12,trousers) { joint(it,1) }
                 member("$label shoe",.22,.12,.13,0x272C32) { joint(it,2) }
                 val armZ=z+side*.215
-                fun arm(t:Double,lowerArm:Boolean):Pose {
+                fun arm(t:Double,segment:Int):Pose {
                     val (swing,_)=step(t,side)
                     val a=-swing*.8
                     val b=a-.16*direction
                     val sx=root(t); val sy=hip(t)+.38
                     val ex=sx+.19*sin(a); val ey=sy-.19*cos(a)
                     val wx=ex+.18*sin(b); val wy=ey-.18*cos(b)
-                    return if(lowerArm) Pose((ex+wx)/2,(ey+wy)/2,armZ,b)
-                    else Pose((sx+ex)/2,(sy+ey)/2,armZ,a)
+                    return when(segment) {
+                        0 -> Pose((sx+ex)/2,(sy+ey)/2,armZ,a)
+                        1 -> Pose((ex+wx)/2,(ey+wy)/2,armZ,b)
+                        else -> Pose(wx+.025*sin(b),wy-.025*cos(b),armZ,b)
+                    }
                 }
-                member("$label upper arm",.10,.21,.10,jacket) { arm(it,false) }
-                member("$label forearm",.085,.20,.085,0xB9896D) { arm(it,true) }
+                member("$label upper arm",.10,.21,.10,jacket) { arm(it,0) }
+                member("$label forearm",.085,.20,.085,skin) { arm(it,1) }
+                member("$label hand",.085,.095,.08,skin) { arm(it,2) }
+            }
+        }
+        // Symmetric electric equipment trolley shuttles along a single lane, never the sidewalk.
+        // Wheels and contrasting hubs share the chassis translation and roll with distance travelled.
+        fun utilityCart() {
+            val startX=-1.8
+            val laneZ=.55
+            val radius=.18
+            val travel=(0 until SAMPLE_COUNT).map { i ->
+                1.8*(1-cos(2*PI*i/(SAMPLE_COUNT-1)))
+            }
+            fun wheelRotation(distance:Double):List<Float> {
+                val half=-distance/(2*radius)
+                val q=sqrt(.5)
+                // Z-axis roll composed with the base Y-to-Z axle rotation.
+                return listOf(q*cos(half),q*sin(half),q*sin(half),q*cos(half)).map { it.toFloat() }
+            }
+            fun component(name:String,x:Double,y:Double,z:Double,w:Double,h:Double,d:Double,color:Int,
+                shape:Shape=Shape.BOX,rolling:Boolean=false) {
+                val base=if(rolling) wheelRotation(0.0) else listOf(0f,0f,0f,1f)
+                parts.add(Part("Utility cart $name",startX+x,y,laneZ+z,w,h,d,color,shape,base))
+                if(animated) tracks.add(Track(parts.lastIndex,travel.map { Move(x=it.toFloat()) },
+                    if(rolling) travel.map(::wheelRotation) else null))
+            }
+            component("chassis",0.0,.34,0.0,1.58,.22,.76,0x476D72)
+            component("cargo deck",0.0,.49,0.0,1.48,.12,.72,0x626D73)
+            component("equipment case",0.0,.72,0.0,.90,.34,.56,0x535967)
+            for(end in listOf(-1,1)) {
+                component("end light",end*.80,.36,0.0,.04,.10,.52,0xD7C59C)
+                for(side in listOf(-1,1)) {
+                    component("wheel",end*.53,.21,side*.36,.36,.13,.36,0x292F36,Shape.CYLINDER,true)
+                    component("wheel hub",end*.53,.21,side*.435,.23,.025,.045,0xA9B4BA,Shape.BOX,true)
+                }
             }
         }
         if (room !in listOf("CreativeDistrict", "TechnicalDistrict", "FinishingDistrict")) {
@@ -155,8 +196,9 @@ internal object StudioRoomModels {
                         box("Street lamp housing",x,2.37,side*1.86,.36,.14,.34,0xD7C59C)
                     }
                 }
-                crew(-2.8,1.56,1f,0x987151)
-                crew(3.2,-1.56,-1f,0x547C93)
+                crew(-2.8,1.56,1f,0x987151,0xB9896D,0x3B4651,0x463D35)
+                crew(3.2,-1.56,-1f,0x547C93,0x8D6047,0x545C62,0x302F2E)
+                utilityCart()
                 fun building(scene: StudioScene,x:Double,z:Double,h:Double,style:Int) {
                     val prefix=scene.name
                     val roof=districtRoofColor(scene) ?: 0x557F8F
@@ -196,7 +238,10 @@ internal object StudioRoomModels {
                 for(x in listOf(-width/2.0+.8,width/2.0-.8)) for(z in listOf(-5.8,5.8)) {
                     box("Landscape planter",x,.21,z,.9,.42,.9,0x807462)
                     box("Tree trunk",x,.79,z,.15,1.1,.15,0x725749)
-                    box("Tree canopy",x,1.6,z,.96,1.0,.96,0x61864F)
+                    parts.add(Part("Tree canopy",x,1.6,z,.96,1.0,.96,0x61864F,Shape.ELLIPSOID))
+                    if(animated) tracks.add(Track(parts.lastIndex,(0 until SAMPLE_COUNT).map { i ->
+                        Move(x=(.04*sin(2*PI*i/(SAMPLE_COUNT-1))*sign(z)).toFloat())
+                    }))
                 }
             }
             "ProductionSound" -> {
