@@ -1051,7 +1051,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val signed = save.ottDeal
                 EmpireProductionSidePanel("OTT offers", onClose = { ottDialogSeed = null }) {
                         Text(p.plan.title, style = MaterialTheme.typography.titleMedium)
-                        EmpireInfo("OTT exclusivity", "A streaming-only agreement replaces theatrical revenue. A 28-day theatrical window keeps cinemas first and schedules payment after release.")
+                        EmpireInfo("OTT exclusivity", "A streaming-only agreement replaces theatrical revenue. A theatrical window keeps cinemas first and schedules payment after the agreed number of days.")
                         if (signed != null) {
                             Text("${signed.buyer} · Signed guarantee ${CineCredits.lakh(signed.guaranteedLakh)}")
                             Text(if (signed.directStreaming) "Streaming exclusive · Pays at release"

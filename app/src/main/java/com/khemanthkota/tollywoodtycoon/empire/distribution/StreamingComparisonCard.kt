@@ -2,7 +2,8 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
@@ -17,6 +18,8 @@ internal fun StreamingComparisonCard(
     reject: () -> Unit
 ) {
     val offer = negotiation.offer
+    // Changing the current quote invalidates any pending confirmation.
+    var confirmAccept by remember(negotiation, negotiation.isOpenOn(day)) { mutableStateOf(false) }
     EmpirePanel(Modifier.fillMaxWidth(), accent = if (negotiation.isOpenOn(day)) EmpireMint else EmpireLilac) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(offer.buyer, style = MaterialTheme.typography.titleMedium)
@@ -43,9 +46,31 @@ internal fun StreamingComparisonCard(
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Button(onClick = accept) { Text("Accept") }
+                    Button(onClick = { confirmAccept = true }, modifier = Modifier.testTag("ott-review-sign")) { Text("Accept") }
                     TextButton(onClick = counter) { Text("Counter +20%") }
                     TextButton(onClick = reject) { Text("Reject") }
+                }
+                if (confirmAccept) {
+                    AlertDialog(
+                        onDismissRequest = { confirmAccept = false },
+                        title = { Text("Sign OTT agreement?") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("${offer.buyer} · ${CineCredits.lakh(offer.guaranteedLakh)} guaranteed")
+                                Text(if (offer.directStreaming) "Streaming only. No theatrical release. Payment at release."
+                                    else "Theatrical first. Payment ${offer.theatricalWindowDays} days after release.")
+                                if (offer.bonusLakh > 0) Text("Additional ${CineCredits.lakh(offer.bonusLakh)} if theatrical gross reaches ${CineCredits.lakh(offer.grossThresholdLakh)}.")
+                                Text("Signing commits this film to these terms.")
+                            }
+                        },
+                        confirmButton = {
+                            Button(onClick = { confirmAccept = false; accept() },
+                                modifier = Modifier.testTag("ott-confirm-sign")) { Text("Sign agreement") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { confirmAccept = false }) { Text("Cancel") }
+                        }
+                    )
                 }
             } else Text(if (negotiation.hasExpired(day)) "Offer expired" else "Offer closed", style = MaterialTheme.typography.labelMedium)
         }

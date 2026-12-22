@@ -1,3 +1,8 @@
+## Release polish checkpoint — OTT signing confirmation (unmerged)
+- The approved production rail and side panel are unchanged. Accept now shows a confirmation with the selected buyer, exact guaranteed amount, theatrical/streaming terms, payment timing and any conditional bonus before committing rights. Cancel does not sign; changing a quote or its open/expired status dismisses stale confirmation. Existing save-time identity and expiry guards remain in force.
+- Clarified that theatrical payment follows the negotiated window, rather than always 28 days. No pricing, settlement or clock rules changed.
+- Added a device regression for cancel, changed quote, explicit signing and expiry during confirmation. Previous asset artwork commit b8d53de passed Hotspot Party QA, Protected release QA and Cinema Empire device tests. New hosted Android/device validation and physical review pending. No main merge or publication.
+
 ## Release graphics checkpoint — asset category illustrations (unmerged)
 - Added 16 original category illustrations for all technology families and theaters, replacing generic stage art in the equipment and theater markets. Imported asset-specific artwork remains preferred; built-in art remains labeled as an illustration, not a depiction of an exact model.
 - Categorized assets remain separate from source and engine modules: cameras, buildings, film-set designs, equipment and theaters. 256×256 WebP files add 181,544 bytes; total categorized artwork remains under the 5 MB cap.

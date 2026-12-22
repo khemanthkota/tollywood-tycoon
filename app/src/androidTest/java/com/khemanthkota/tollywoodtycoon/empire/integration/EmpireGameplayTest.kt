@@ -76,6 +76,38 @@ class EmpireGameplayTest {
         }
     }
 
+    @Test fun ottSigningRequiresExplicitConfirmationAndRejectsChangedQuote() {
+        val initial = RightsNegotiation(
+            RightsOffer("StreamVista", RightsCategory.OTT, 320, directStreaming = true), expiresDay = 12)
+        val quote = mutableStateOf(initial)
+        val day = mutableStateOf(5)
+        var signed = 0
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                StreamingComparisonCard(quote.value, day.value, changeWindow = {}, counter = {},
+                    accept = { signed++ }, reject = {})
+            }
+        }
+        compose.onNodeWithTag("ott-review-sign").performClick()
+        compose.onNodeWithText("Sign OTT agreement?").assertIsDisplayed()
+        compose.onNodeWithText("Streaming only. No theatrical release. Payment at release.").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(0, signed) }
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("ott-confirm-sign").assertDoesNotExist()
+        compose.onNodeWithTag("ott-review-sign").performClick()
+        compose.runOnIdle { quote.value = initial.copy(offer = initial.offer.copy(guaranteedLakh = 340)) }
+        compose.onNodeWithTag("ott-confirm-sign").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, signed) }
+        compose.onNodeWithTag("ott-review-sign").performClick()
+        compose.onNodeWithTag("ott-confirm-sign").performClick()
+        compose.runOnIdle { assertEquals(1, signed) }
+        compose.onNodeWithTag("ott-review-sign").performClick()
+        compose.runOnIdle { day.value = 13 }
+        compose.onNodeWithTag("ott-confirm-sign").assertDoesNotExist()
+        compose.onNodeWithText("Offer expired").assertExists()
+        compose.runOnIdle { assertEquals(1, signed) }
+    }
+
     @Test fun assetOverviewSwitchesSectionsWithoutChangingStudioState() {
         val selected = mutableStateOf("Equipment")
         val state = Save(career = Career(cash = 1500))
