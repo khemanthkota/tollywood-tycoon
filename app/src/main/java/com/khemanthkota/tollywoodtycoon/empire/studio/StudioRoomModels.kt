@@ -16,7 +16,7 @@ internal object StudioRoomModels {
     private enum class Shape { BOX, ELLIPSOID, CYLINDER }
     private data class Part(val name:String,val x:Double,val y:Double,val z:Double,val w:Double,val h:Double,val d:Double,val color:Int,
         val shape:Shape=Shape.BOX, val rotation:List<Float> = listOf(0f,0f,0f,1f))
-    private const val SAMPLE_COUNT=17
+    private const val SAMPLE_COUNT=33
     private data class SurfaceKey(val color:Int,val finish:Finish,val shape:Shape,val texture:StudioTextureTile?)
     private enum class Finish(val roughness:Double,val metallic:Double,val emissive:Double=0.0) {
         MATTE(.82,0.0), GLASS(.25,.12), METAL(.38,.58), SCREEN(.32,0.0,.30), LAMP(.45,0.0,.55)
@@ -74,7 +74,7 @@ internal object StudioRoomModels {
             val ground=.08
             fun step(t:Double,side:Int):Pair<Double,Double> {
                 val heading=if(t<=2.0) direction.toDouble() else -direction.toDouble()
-                val swing=sin(t*2*PI)*side
+                val swing=sin(t*2*PI)*side*(.55+.45*abs(sin(PI*t/2)))
                 val thigh=heading*.43*swing
                 val knee=thigh-heading*.55*max(0.0,-swing)
                 return thigh to knee
@@ -83,9 +83,9 @@ internal object StudioRoomModels {
                 val (a,b)=step(t,side)
                 upper*cos(a)+lower*cos(b)
             }
-            fun root(t:Double)=x+direction*(if(t<=2.0)t else 4.0-t)
+            fun root(t:Double)=x+direction*(1-cos(PI*t/2))
             fun member(name:String,w:Double,h:Double,d:Double,color:Int,pose:(Double)->Pose) {
-                val poses=(0 until SAMPLE_COUNT).map { pose(it*.25) }
+                val poses=(0 until SAMPLE_COUNT).map { pose(it*4.0/(SAMPLE_COUNT-1)) }
                 val p=poses.first()
                 fun rotation(a:Double)=listOf(0f,0f,sin(a/2).toFloat(),cos(a/2).toFloat())
                 parts.add(Part("Crew $name",p.x,p.y,p.z,w,h,d,color,Shape.ELLIPSOID,rotation(p.angle)))
@@ -544,7 +544,7 @@ internal object StudioRoomModels {
                     val sign=if(i%2==0) 1f else -1f
                     val waveform=p.name.startsWith("Waveform") || p.name.startsWith("Scope")
                     val moves=(0 until SAMPLE_COUNT).map { i ->
-                        val delta=(.06*sin(i*PI/8)).toFloat()
+                        val delta=(.06*sin(i*2*PI/(SAMPLE_COUNT-1))).toFloat()
                         if(waveform) Move(y=delta*sign) else Move(z=delta*sign)
                     }
                     tracks.add(Track(i,moves))
@@ -684,7 +684,7 @@ internal object StudioRoomModels {
         }
         if(tracks.isNotEmpty()) {
             val timeOffset=bin.position()
-            for(i in 0 until SAMPLE_COUNT) bin.putFloat(i*.25f)
+            for(i in 0 until SAMPLE_COUNT) bin.putFloat(i*4f/(SAMPLE_COUNT-1))
             val timeView=views.length()
             views.put(JSONObject().put("buffer",0).put("byteOffset",timeOffset).put("byteLength",SAMPLE_COUNT*4))
             val timeAccessor=accessors.length()

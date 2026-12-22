@@ -120,6 +120,30 @@ internal fun studioZoomFrame(current: Float, target: Float, elapsed: Float, moti
     return current + (target-current)*(1f-kotlin.math.exp(-14f*elapsed.coerceIn(0f,.10f)))
 }
 
+/** Select a render-attempt cap without requesting a display refresh mode. */
+internal enum class StudioFrameRate(val fps: Int) { BATTERY(30), SMOOTH(60) }
+
+/** Phase-based pacing tolerates vsync jitter without accumulating missed frames. */
+internal class StudioFramePacer {
+    private var lastRate: StudioFrameRate? = null
+    private var deadline = 0L
+
+    fun reset() { lastRate = null; deadline = 0L }
+
+    fun shouldRender(now: Long, rate: StudioFrameRate): Boolean {
+        val period = 1_000_000_000L / rate.fps
+        if (lastRate != rate) {
+            lastRate = rate
+            deadline = now + period
+            return true
+        }
+        if (now + 1_000_000L < deadline) return false
+        deadline += period
+        if (deadline <= now) deadline = now + period
+        return true
+    }
+}
+
 @Composable
 internal fun EmpireStudioPrototype(
     assets: CraftAssets,
@@ -137,11 +161,16 @@ internal fun EmpireStudioPrototype(
     val prefs = remember(context) { context.getSharedPreferences("empire_graphics", Context.MODE_PRIVATE) }
     var shadows by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_shadows", true)) }
     var textures by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_textures", prefs.getString("quality",null)!="LOW")) }
+    var frameRate by remember(prefs) {
+        val default = if(prefs.getString("quality",null)=="LOW") 30 else 60
+        mutableStateOf(if(prefs.getInt("prototype_fps",default)==30) StudioFrameRate.BATTERY else StudioFrameRate.SMOOTH)
+    }
     val generatedScene = scene.generatedRoom || (scene.craft==null && scene!=StudioScene.Backlot)
     var localLighting by remember { mutableStateOf(CampusLighting.DAY) }
     val lighting = selectedLighting ?: localLighting
     var showPerformance by remember { mutableStateOf(false) }
     var reset by remember { mutableIntStateOf(0) }
+    var appliedRate by remember(scene, reset) { mutableStateOf<StudioFrameRate?>(null) }
     var appliedLighting by remember(scene, reset) { mutableStateOf<CampusLighting?>(null) }
     var cameraStep by remember(scene, reset) { mutableIntStateOf(0) }
     var cameraPreset by remember(scene) { mutableStateOf(StudioCameraPreset.OVERVIEW) }
@@ -179,6 +208,8 @@ internal fun EmpireStudioPrototype(
                         factory = { StudioPrototypeSurface(it, scene, cameraPreset, textures) },
                         modifier = Modifier.fillMaxSize().testTag("studio3d-renderer"),
                         update = { surface ->
+                            surface.frameRate = frameRate
+                            surface.onFrameRateApplied = { appliedRate = it }
                             surface.shadows = shadows
                             surface.lighting = lighting
                             surface.onLightingApplied = { appliedLighting = it }
@@ -202,6 +233,9 @@ internal fun EmpireStudioPrototype(
                     Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-ready").size(1.dp))
                     if (hasActivity) Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-animation-ready").size(1.dp))
                     if (hasTextures) Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-textures-ready").size(1.dp))
+                    appliedRate?.let { applied ->
+                        Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-frame-rate-${applied.fps}").size(1.dp))
+                    }
                     appliedLighting?.let { applied ->
                         Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-lighting-applied-${applied.name}").size(1.dp))
                     }
@@ -360,6 +394,11 @@ internal fun EmpireStudioPrototype(
                                     reset++
                                 },label={ Text(if(textures) "Textures on" else "Textures off") },
                                     modifier=Modifier.testTag("studio3d-texture-toggle"))
+                                FilterChip(selected = frameRate == StudioFrameRate.SMOOTH, onClick = {
+                                    frameRate = if(frameRate == StudioFrameRate.SMOOTH) StudioFrameRate.BATTERY else StudioFrameRate.SMOOTH
+                                    prefs.edit().putInt("prototype_fps",frameRate.fps).apply()
+                                }, label = { Text("Up to ${frameRate.fps} fps") },
+                                    modifier = Modifier.testTag("studio3d-frame-rate-toggle"))
                                 TextButton(onClick = { showPerformance = !showPerformance },
                                     modifier = Modifier.testTag("studio3d-performance-toggle")) {
                                     Text(if (showPerformance) "Hide stats" else "Stats")
@@ -426,6 +465,12 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     var onFailure: () -> Unit = {}
     var onBuilding: (StudioScene) -> Unit = {}
     var onDetail: (String) -> Unit = {}
+    var frameRate = StudioFrameRate.SMOOTH
+    var onFrameRateApplied: (StudioFrameRate) -> Unit = {}
+    private val pacer = StudioFramePacer()
+    private var renderedRate: StudioFrameRate? = null
+    private var renderedShadows: Boolean? = null
+    private var renderedMotion: Boolean? = null
     var motion = true
     var shadows = true
     var lighting = CampusLighting.DAY
@@ -583,6 +628,11 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
         val current = viewer ?: return
         if (!isAttachedToWindow) return
         if (isShown && windowVisibility == VISIBLE && isAvailable) {
+            val rate = frameRate
+            if (!pacer.shouldRender(frameTimeNanos, rate)) {
+                Choreographer.getInstance().postFrameCallback(this)
+                return
+            }
             val cpuStart = System.nanoTime()
             if (started == 0L) started = frameTimeNanos
             try {
@@ -607,16 +657,27 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             val mode = lighting
             val lightingChanged = renderedLighting != mode
             if (lightingChanged) applyLighting(current, mode)
-            current.view.setShadowingEnabled(shadows)
-            current.animator?.let { animator ->
+            if (renderedShadows != shadows) {
+                current.view.setShadowingEnabled(shadows)
+                renderedShadows = shadows
+            }
+            if (motion || renderedMotion != false) current.animator?.let { animator ->
                 val seconds = if (motion) (frameTimeNanos - started) / 1_000_000_000f else 0f
                 // Bundled crew and generated ambient clips target disjoint nodes.
                 repeat(animator.animationCount) { clip ->
                     val duration = animator.getAnimationDuration(clip)
                     animator.applyAnimation(clip, if (duration > 0) seconds % duration else 0f)
                 }
+                if (current.progress >= 1f) renderedMotion = motion
             }
             current.render(frameTimeNanos)
+            if (renderedRate != rate) {
+                renderedRate = rate
+                sampleStart = 0L
+                samples = 0
+                cpuNanos = 0L
+                onFrameRateApplied(rate)
+            }
             if (lightingChanged) {
                 renderedLighting = mode
                 onLightingApplied(mode)
@@ -634,7 +695,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 cpuNanos += System.nanoTime() - cpuStart
                 val elapsed = frameTimeNanos - sampleStart
                 if (elapsed >= 3_000_000_000L) {
-                    Log.i("EmpireStudio3D", "${scene.name} shadows=$shadows callbackHz=${(samples - 1) * 1e9 / elapsed} meanRenderCpuMs=${cpuNanos / (samples * 1e6)}")
+                    Log.i("EmpireStudio3D", "${scene.name} shadows=$shadows targetFps=${rate.fps} renderAttemptHz=${(samples - 1) * 1e9 / elapsed} meanRenderCpuMs=${cpuNanos / (samples * 1e6)}")
                     sampleStart = 0
                     samples = 0
                     cpuNanos = 0
@@ -643,6 +704,12 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 ready = true
                 onReady((current.animator?.animationCount ?: 0) > 0,loadedTextureDetail)
             }
+        } else {
+            pacer.reset()
+            lastCameraFrame = 0L
+            sampleStart = 0L
+            samples = 0
+            cpuNanos = 0L
         }
         Choreographer.getInstance().postFrameCallback(this)
     }

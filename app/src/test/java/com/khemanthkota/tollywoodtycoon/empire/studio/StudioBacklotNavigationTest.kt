@@ -8,6 +8,29 @@ import java.nio.ByteOrder
 import org.json.JSONObject
 
 class StudioBacklotNavigationTest {
+    @Test fun framePacerTargets30Or60AcrossCommonRefreshRates() {
+        for(hz in listOf(60,90,120)) for(rate in StudioFrameRate.entries) {
+            val pacer = StudioFramePacer()
+            val rendered = (0 until hz*5).count { tick ->
+                val jitter = if(tick % 2 == 0) 0L else 400_000L
+                pacer.shouldRender(tick*1_000_000_000L/hz+jitter,rate)
+            }
+            assertEquals("display=$hz target=${rate.fps}",rate.fps*5.toDouble(),rendered.toDouble(),1.0)
+        }
+    }
+
+    @Test fun framePacerSwitchesAndDoesNotCatchUpInBursts() {
+        val pacer = StudioFramePacer()
+        assertTrue(pacer.shouldRender(0,StudioFrameRate.BATTERY))
+        assertFalse(pacer.shouldRender(10_000_000,StudioFrameRate.BATTERY))
+        assertTrue(pacer.shouldRender(10_000_000,StudioFrameRate.SMOOTH))
+        assertFalse(pacer.shouldRender(11_000_000,StudioFrameRate.SMOOTH))
+        assertTrue(pacer.shouldRender(2_000_000_000,StudioFrameRate.SMOOTH))
+        assertFalse(pacer.shouldRender(2_001_000_000,StudioFrameRate.SMOOTH))
+        pacer.reset()
+        assertTrue(pacer.shouldRender(2_002_000_000,StudioFrameRate.SMOOTH))
+    }
+
     @Test fun allRenderedBuildingSurfacesRouteToCorrectRoom() {
         val names = mapOf(
             StudioScene.Soundstage to listOf("High bay structure", "Standing seam.001", "Soundstage marquee"),
@@ -156,7 +179,7 @@ class StudioBacklotNavigationTest {
                 assertTrue(name, name.startsWith("Crew ") || name.contains("fader") || name.startsWith("Waveform") || name.startsWith("Scope"))
                 val times=offset(sampler.getInt("input"))
                 val count=accessors.getJSONObject(sampler.getInt("input")).getInt("count")
-                assertEquals(17,count)
+                assertEquals(33,count)
                 assertEquals(0f,b.getFloat(times),0f)
                 assertEquals(4f,b.getFloat(times+(count-1)*4),0f)
                 val values=offset(sampler.getInt("output"))

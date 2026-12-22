@@ -136,6 +136,19 @@ class EmpireStudioPrototypeTest {
         }
         compose.onNodeWithTag("studio3d-textures-ready").assertExists()
         capture("studio3d-finishing-textured")
+        val initialRate = if(compose.onAllNodesWithTag("studio3d-frame-rate-30").fetchSemanticsNodes().isNotEmpty()) 30 else 60
+        val otherRate = if(initialRate == 30) 60 else 30
+        compose.onNodeWithTag("studio3d-frame-rate-$initialRate").assertExists()
+        compose.onNodeWithTag("studio3d-frame-rate-toggle").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("studio3d-frame-rate-$otherRate").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("studio3d-ready").assertExists()
+        compose.onNodeWithTag("studio3d-frame-rate-toggle").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("studio3d-frame-rate-$initialRate").fetchSemanticsNodes().isNotEmpty()
+        }
+
         compose.onNodeWithTag("studio3d-texture-toggle").performScrollTo().performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-textures-ready").assertDoesNotExist()
