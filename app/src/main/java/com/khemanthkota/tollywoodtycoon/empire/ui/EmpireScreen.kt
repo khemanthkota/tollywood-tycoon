@@ -1,7 +1,6 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import android.content.Context
-import com.khemanthkota.tollywoodtycoon.content.PackArtworkPreview
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1606,10 +1605,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         if (tab == "Market") {
             val marketDate = pending?.timelineSnapshot(save.stage, save.stageReadyDay, save.gameDay, save.releaseDay)?.forecastReleaseDay
                 ?: save.releaseDay
+            EmpireMarketLanding(save.gameDay, onStories = { showScripts = true })
             EmpireMarketDashboard(save.gameDay, c, save.history, marketDate, movie = pending,
                 directStreaming = save.ottDeal?.directStreaming == true, studioScreensAt = ::studioScreensOnDay,
                 rivalCredits = save.rivalFilmCredits) { tab = "Produce" }
-            OutlinedButton(onClick = { showScripts = true }) { Text("Story rights") }
             var archive by remember { mutableStateOf<String?>(null) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { archive = "Performers" }) { Text("Past actors and actresses") }
@@ -1674,6 +1673,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 else "Finish current productions to change studio assets.")
         }
         if (tab == "Assets" && (!productionBooked || fundingRecovery)) {
+        var assetSection by rememberSaveable { mutableStateOf("Equipment") }
+        LaunchedEffect(fundingRecovery, deadlineJump?.key) {
+            if (fundingRecovery || deadlineJump?.key?.startsWith("booking:") == true) assetSection = "Equipment"
+        }
+        EmpireAssetsLanding(save, assetSection, onSelect = { assetSection = it }, onCrafts = ::openCraftStaff)
+        if (assetSection == "Theaters") {
         Text("Theater business", style = MaterialTheme.typography.titleLarge)
         EmpireSection("Theater occupancy", "Occupancy estimates the share of seats filled. At 60%, a 100-seat screening sells about 60 tickets. The studio only receives its contracted share.")
         if (save.theaters.isNotEmpty()) {
@@ -1699,11 +1704,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             var confirmExit by remember { mutableStateOf(false) }
             EmpirePanel(Modifier.fillMaxWidth()) {
             // Hide generated storage IDs, preserve explicitly named legacy halls.
-            Text(if (t.id.matches(Regex("Cinema [0-9a-fA-F]{8}"))) "Cinema ${index + 1}" else t.id,
-                style = MaterialTheme.typography.titleMedium)
-            Text(performanceLabel(t.acquisition.name), style = MaterialTheme.typography.labelMedium)
-            Text(if (t.operating(save.gameDay)) "Open" else "Opens ${empireCalendarDate(t.openingDay)}",
-                color = if (t.operating(save.gameDay)) EmpireMint else MaterialTheme.colorScheme.primary)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                EmpireAssetThumbnail("theater:${t.id}", "theater")
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(if (t.id.matches(Regex("Cinema [0-9a-fA-F]{8}"))) "Cinema ${index + 1}" else t.id,
+                        style = MaterialTheme.typography.titleMedium)
+                    Text(performanceLabel(t.acquisition.name), style = MaterialTheme.typography.labelMedium)
+                    Text(if (t.operating(save.gameDay)) "Open" else "Opens ${empireCalendarDate(t.openingDay)}",
+                        color = if (t.operating(save.gameDay)) EmpireMint else MaterialTheme.colorScheme.primary)
+                }
+            }
             if (!t.operating(save.gameDay)) Text("${t.openingDay - save.gameDay} days until opening", style = MaterialTheme.typography.bodySmall)
             Text("Monthly when open · ${CineCredits.lakh(save.marketCost(t.acquisition.monthly,save.gameDay))}", style = MaterialTheme.typography.bodySmall)
             val exitValue = save.marketCost(StudioEvents.resale(t),save.gameDay)
@@ -1733,6 +1743,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }) { Text("${performanceLabel(mode.name)} theater · ${CineCredits.lakh(save.marketCost(mode.upfront,save.gameDay))}") }
             Text("${if (mode.buildDays == 0) "Opens immediately" else "Opens in ${mode.buildDays} days"} · ${CineCredits.lakh(save.marketCost(mode.monthly,save.gameDay))} monthly when open", style = MaterialTheme.typography.bodySmall)
         }
+        }
+        if (assetSection == "Relationships") {
         Text("Celebrity relationships", style = MaterialTheme.typography.titleLarge)
         EmpireRosterPages(castRoster) { talent ->
             TextButton(onClick = { selectedCelebrity = talent.profile() }) { Text(talent.displayName) }
@@ -1741,6 +1753,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 if(store.write(updated)) save=updated else error="Save failed."
             }) { Text("Gift ${talent.displayName} • 5K CC • Trust ${save.relationships.score(talent.name)}") }
         }
+        }
+        if (assetSection == "Equipment") {
         Text("Asset marketplace", style = MaterialTheme.typography.titleLarge)
         val year = empireCalendarYear(save.gameDay)
         val discovered = setOf("digital4k","largeformat","ledstage") + save.research +
@@ -1885,15 +1899,19 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val available = inventory.filter { it.technologyId == t.id && it.owner == null }
             val eligible = AssetEconomy.eligible(t,eligibility,industry)
             Card { Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                Text(t.name, style = MaterialTheme.typography.titleMedium)
-                PackArtworkPreview("asset:" + t.id, t.name)
-                Text("${CineCredits.lakh(t.price)}", style = MaterialTheme.typography.headlineSmall)
-                Text(when {
-                    !eligible -> "Locked · Requirements below"
-                    available.isEmpty() -> "Out of stock"
-                    else -> "${available.size} available"
-                }, color = if (eligible && available.isNotEmpty()) EmpireMint else MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    EmpireAssetThumbnail("asset:" + t.id, category)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(t.name, style = MaterialTheme.typography.titleMedium)
+                        Text(CineCredits.lakh(t.price), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(when {
+                            !eligible -> "Locked · Requirements below"
+                            available.isEmpty() -> "Out of stock"
+                            else -> "${available.size} available"
+                        }, color = if (eligible && available.isNotEmpty()) EmpireMint else MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium)
+                    }
+                }
                 Text("Annual maintenance ${t.maintenancePercent}% · Depreciation ${t.annualDepreciationPercent}%",
                     style = MaterialTheme.typography.bodySmall)
                 if (!eligible) {
@@ -1907,9 +1925,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         })
                     }
                 }
-                Button(enabled = pending == null && save.slots.movies.isEmpty() && eligible && studioSpendingCash >= t.price && available.isNotEmpty(),
-                    onClick = { transact { economy.buy(available.first().id,"player",t.price,eligibility,industry) } }) { Text("Purchase") }
-                Button(enabled = pending == null && save.slots.movies.isEmpty() && eligible && studioSpendingCash >= t.price && available.isNotEmpty(), onClick = { auctionAsset = available.first(); bidText = t.price.toString() }) { Text("Enter auction") }
+                val canBuy = pending == null && save.slots.movies.isEmpty() && eligible && studioSpendingCash >= t.price && available.isNotEmpty()
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = canBuy, onClick = { transact { economy.buy(available.first().id,"player",t.price,eligibility,industry) } }) { Text("Purchase") }
+                    OutlinedButton(enabled = canBuy, onClick = { auctionAsset = available.first(); bidText = t.price.toString() }) { Text("Enter auction") }
+                }
             } }
         }
         var recoveryAsset by remember { mutableStateOf<String?>(null) }
@@ -1974,6 +1994,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }) { Text("Repay principal ${CineCredits.lakh(a.debt)}") }
             }
             }
+        }
         }
         }
         if (tab == "Career") {

@@ -29,6 +29,24 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun assetOverviewSwitchesSectionsWithoutChangingStudioState() {
+        val selected = mutableStateOf("Equipment")
+        val state = Save(career = Career(cash = 1500))
+        var craftOpened = false
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp)) {
+                    EmpireAssetsLanding(state, selected.value, onSelect = { selected.value = it },
+                        onCrafts = { craftOpened = true })
+                }
+            }
+        }
+        compose.onNodeWithTag("asset-section-Theaters").performClick()
+        compose.runOnIdle { assertEquals("Theaters", selected.value); assertEquals(1500, state.career.cash) }
+        compose.onNodeWithText("Craft facilities & staff").performClick()
+        compose.runOnIdle { assertTrue(craftOpened) }
+    }
+
     @Test fun studioHeroKeepsProductionAndLiveCampusActionsAccessible() {
         var openedProduction = false
         val campus = mutableStateOf(false)

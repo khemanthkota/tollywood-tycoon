@@ -1,5 +1,7 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,7 +97,7 @@ internal fun StoryMarketplaceDialog(
                     state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item(key = "market-controls") {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 FilterChip(selected = view == StoryMarketView.LIVE, onClick = { view = StoryMarketView.LIVE },
                                     label = { Text("For sale (${live.size})") })
                                 FilterChip(selected = view == StoryMarketView.CATALOGUE, onClick = { view = StoryMarketView.CATALOGUE },
@@ -140,11 +142,21 @@ internal fun StoryMarketplaceDialog(
                         var expanded by remember(script) { mutableStateOf(false) }
                         Card(modifier = Modifier.testTag("story-market-card-${script.name}"), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(script.title, style = MaterialTheme.typography.titleSmall)
-                            Text("${performanceLabel(script.genre.name)} · ${script.scope.label} production",
-                                style = MaterialTheme.typography.labelMedium)
-                            Text("Written by ${script.writer}", style = MaterialTheme.typography.labelMedium)
-                            Text(script.premise, maxLines = if (expanded) Int.MAX_VALUE else 2)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Top) {
+                                EmpireStoryThumbnail(script)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(script.title, style = MaterialTheme.typography.titleMedium)
+                                    Text("${performanceLabel(script.genre.name)} · ${script.scope.label} production",
+                                        style = MaterialTheme.typography.labelMedium)
+                                    Text("Written by ${script.writer}", style = MaterialTheme.typography.labelSmall)
+                                    Text(if (script in library.owned) "Owned" else CineCredits.lakh(rightsPrice(script)),
+                                        color = if (script in library.owned) EmpireMint else MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.titleSmall)
+                                    Text(script.premise, maxLines = if (expanded) Int.MAX_VALUE else 3,
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
                             TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Less detail" else "Story details") }
                             if (expanded) {
                             script.detail?.let { Text(it.brief, style = MaterialTheme.typography.bodySmall) }
