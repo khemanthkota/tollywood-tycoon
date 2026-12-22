@@ -29,6 +29,29 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun premierePosterUsesCreditedCastAndSupportsOlderFilms() {
+        val film = mutableStateOf(FilmResult("Ward of Madras", 77, 300, 100, 235, 200, 0,
+            genre = Genre.THRILLER, credits = FilmCredits(
+                Talent.MADHAV_KARAMSETTI, Talent.AVANI_MANEPALLI, Director.EXPERIENCED)))
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp)) {
+                    EmpirePremierePoster(film.value)
+                }
+            }
+        }
+        compose.onNodeWithText("Ward of Madras").assertIsDisplayed()
+        compose.onNodeWithText(Talent.MADHAV_KARAMSETTI.displayName).assertIsDisplayed()
+        compose.onNodeWithText(Talent.AVANI_MANEPALLI.displayName).assertIsDisplayed()
+        compose.onNodeWithText("Directed by ${Director.EXPERIENCED.displayName}").assertIsDisplayed()
+        compose.onNodeWithTag("poster-lead-portrait-0").assertIsDisplayed()
+        compose.onNodeWithTag("poster-lead-portrait-1").assertIsDisplayed()
+        compose.runOnIdle { film.value = film.value.copy(credits = null) }
+        compose.onNodeWithText("Ward of Madras").assertIsDisplayed()
+        compose.onNodeWithTag("poster-lead-portrait-0").assertDoesNotExist()
+        compose.onNodeWithText("Directed by ${Director.EXPERIENCED.displayName}").assertDoesNotExist()
+    }
+
     @Test fun storyMarketplaceFiltersDoNotConsumeTheStoryList() {
         val story = StoryMarketplace.matching(StoryMarketplace.slate(0), null, null, "", StoryMarketOrder.PRICE).first()
         compose.setContent {

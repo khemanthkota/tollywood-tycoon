@@ -1,3 +1,8 @@
+## Completion checkpoint — credited film posters (unmerged)
+- Premiere and library artwork reuses the existing story backdrop and actual credited lead profiles, with age-appropriate stored portraits selected for the film's release day. Lead names remain visible if artwork is unavailable, director credit is added, and old films without saved credits retain the original title/backdrop.
+- Added a narrow-screen Compose regression for both credited and legacy posters. No new assets, cast selection, production economics or saved data changes. Poster styling is not yet validated on physical phones.
+- Active production dashboard Hotspot QA, protected release and device tests passed. Interactive set visual polish checks still running at this checkpoint. New poster CI pending; no merge or release.
+
 ## Completion checkpoint — interactive production set visual polish (unmerged)
 - Stage/genre-specific lighting palettes, world-space crew contact shadows, legible scene names, distinct comedy kitchen set, gentle builtin camera-head pan and editing/storyboard display activity. Imported set/camera meshes retain their precedence and fixed positions.
 - Clock pause retains the preview animation phase; resume offsets the next cycle from that point. Reduced motion fixes the pose, and Economy quality uses simpler crew meshes and skips extra screen/rig animation. No strobing, new purchases or game-engine timing changes.

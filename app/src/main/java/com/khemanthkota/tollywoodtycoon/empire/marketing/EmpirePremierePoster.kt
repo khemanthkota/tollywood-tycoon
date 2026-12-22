@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -21,6 +24,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -39,8 +43,10 @@ internal fun EmpirePremierePoster(film: FilmResult) {
         EmpirePosterBackdrop.ORBIT -> R.drawable.empire_poster_orbit
         EmpirePosterBackdrop.PERIOD -> R.drawable.empire_poster_period
     }
+    val credits = film.credits
+    val leads = remember(credits) { listOfNotNull(credits?.leadActor, credits?.leadActress).distinct().map { it.profile() } }
     Box(
-        Modifier.fillMaxWidth().heightIn(min = 170.dp).clip(RoundedCornerShape(12.dp)),
+        Modifier.fillMaxWidth().heightIn(min = if (leads.isEmpty()) 170.dp else 220.dp).clip(RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.BottomCenter,
     ) {
         if (artwork == null) {
@@ -70,16 +76,54 @@ internal fun EmpirePremierePoster(film: FilmResult) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            if (leads.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    leads.forEachIndexed { index, profile ->
+                        PosterLead(profile, film.actualReleaseDay,
+                            Modifier.weight(1f, fill = false).widthIn(max = 112.dp),
+                            index)
+                    }
+                }
+            }
             Text(film.studioIdentity.name, color = Color(0xFFFFE5BE),
                 style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(film.title, color = Color.White, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
+            credits?.let {
+                Text("Directed by ${it.director.displayName}", color = Color(0xFFFFE5BE),
+                    style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
             film.posterStory?.takeIf { it.title != film.title }?.let { story ->
                 Text("Based on ${story.title}", color = Color.White, style = MaterialTheme.typography.labelSmall,
                     textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+    }
+}
+
+@Composable
+private fun PosterLead(profile: CelebrityProfile, releaseDay: Int, modifier: Modifier, index: Int) {
+    val artwork = remember(profile, releaseDay) { profile.portraitAt(releaseDay) }
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        artwork?.let { resource ->
+            Image(painterResource(resource), contentDescription = null,
+                modifier = Modifier.widthIn(max = 86.dp).fillMaxWidth().height(88.dp)
+                    .clip(RoundedCornerShape(8.dp)).testTag("poster-lead-portrait-$index"),
+                contentScale = ContentScale.Crop)
+        }
+        Text(profile.name, color = Color.White, style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
