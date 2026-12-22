@@ -8,6 +8,19 @@ import java.nio.ByteOrder
 /** Lightweight procedural GLB rooms, with named equipment for picking. */
 internal object StudioRoomModels {
     private data class Part(val name:String,val x:Double,val y:Double,val z:Double,val w:Double,val h:Double,val d:Double,val color:Int)
+    private enum class Finish(val roughness:Double,val metallic:Double,val emissive:Double=0.0) {
+        MATTE(.82,0.0), GLASS(.25,.12), METAL(.38,.58), SCREEN(.32,0.0,.30), LAMP(.45,0.0,.55)
+    }
+    private fun finish(name:String):Finish {
+        val n=name.lowercase()
+        return when {
+            n.endsWith("window") || n.contains("mirror") && !n.contains("light") && !n.contains("divider") -> Finish.GLASS
+            n.endsWith("screen") || n.endsWith("display") || n.endsWith("monitor") || n.contains("waveform") || n.contains("scope trace") -> Finish.SCREEN
+            n.contains("mirror light") || n.contains("street lamp housing") || n.contains("led diffuser") -> Finish.LAMP
+            n.contains("stand") || n.contains("tripod") || n.contains("wheel hub") || n.contains("metal") || n.contains("rail") -> Finish.METAL
+            else -> Finish.MATTE
+        }
+    }
     private data class Move(val x:Float=0f,val y:Float=0f,val z:Float=0f)
     private data class Track(val node:Int,val moves:List<Move>)
     fun build(room:String, animated:Boolean=false):ByteArray {
@@ -467,13 +480,17 @@ internal object StudioRoomModels {
             repeat(3){bin.putFloat(f[it])}
         }
         val materials=JSONArray(); val meshes=JSONArray(); val nodes=JSONArray(); val ids=JSONArray()
-        // Reuse one material and cube mesh per color. Named nodes remain individually pickable.
-        val meshByColor=mutableMapOf<Int,Int>()
+        // Reuse a mesh for each color/finish combination; named nodes remain individually pickable.
+        val meshByMaterial=mutableMapOf<Pair<Int,Finish>,Int>()
         for((i,p) in parts.withIndex()){
-            val meshIndex=meshByColor.getOrPut(p.color) {
+            val surface=finish(p.name)
+            val meshIndex=meshByMaterial.getOrPut(p.color to surface) {
                 val index=materials.length()
-                val rgb=JSONArray(listOf((p.color shr 16 and 255)/255.0,(p.color shr 8 and 255)/255.0,(p.color and 255)/255.0,1.0))
-                materials.put(JSONObject().put("pbrMetallicRoughness",JSONObject().put("baseColorFactor",rgb).put("metallicFactor",0).put("roughnessFactor",.75)))
+                val rgb=listOf((p.color shr 16 and 255)/255.0,(p.color shr 8 and 255)/255.0,(p.color and 255)/255.0)
+                val material=JSONObject().put("pbrMetallicRoughness",JSONObject()
+                    .put("baseColorFactor",JSONArray(rgb+1.0)).put("metallicFactor",surface.metallic).put("roughnessFactor",surface.roughness))
+                if(surface.emissive>0.0) material.put("emissiveFactor",JSONArray(rgb.map { it*surface.emissive }))
+                materials.put(material)
                 meshes.put(JSONObject().put("primitives",JSONArray().put(JSONObject().put("attributes",JSONObject().put("POSITION",0).put("NORMAL",1)).put("material",index))))
                 index
             }

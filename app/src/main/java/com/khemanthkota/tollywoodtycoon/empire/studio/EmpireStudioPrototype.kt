@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -88,6 +90,34 @@ internal enum class StudioScene(val title: String, val craft: FilmCraft?, val gr
     }
 }
 
+internal enum class StudioCameraPreset(val label: String) {
+    OVERVIEW("Overview"), LOW("Low angle"), CLOSE("Close-up")
+}
+
+internal data class StudioCameraPose(val eye: CampusPoint, val target: CampusPoint)
+
+/** Camera presets are independent of lighting, ownership and the game clock. */
+internal fun studioCameraPose(scene: StudioScene, preset: StudioCameraPreset): StudioCameraPose {
+    val outdoors = scene.craft == null
+    val target = CampusPoint(0f, if(outdoors) 1f else 1.25f, 0f)
+    val eye = when(preset) {
+        StudioCameraPreset.OVERVIEW -> when {
+            scene == StudioScene.CreativeDistrict -> CampusPoint(14f,16f,20f)
+            outdoors -> CampusPoint(19f,19f,25f)
+            else -> CampusPoint(5f,5.3f,9.5f)
+        }
+        StudioCameraPreset.LOW -> if(outdoors) CampusPoint(12f,5.5f,24f) else CampusPoint(3.5f,2.1f,9f)
+        StudioCameraPreset.CLOSE -> if(outdoors) CampusPoint(8f,8f,12f) else CampusPoint(2.5f,2.9f,5.3f)
+    }
+    return StudioCameraPose(eye,target)
+}
+
+/** Frame-rate independent zoom easing; reduced motion immediately applies the requested zoom. */
+internal fun studioZoomFrame(current: Float, target: Float, elapsed: Float, motion: Boolean): Float {
+    if(!motion || kotlin.math.abs(target-current)<.02f) return target
+    return current + (target-current)*(1f-kotlin.math.exp(-14f*elapsed.coerceIn(0f,.10f)))
+}
+
 @Composable
 internal fun EmpireStudioPrototype(
     assets: CraftAssets,
@@ -109,7 +139,10 @@ internal fun EmpireStudioPrototype(
     var showPerformance by remember { mutableStateOf(false) }
     var reset by remember { mutableIntStateOf(0) }
     var appliedLighting by remember(scene, reset) { mutableStateOf<CampusLighting?>(null) }
-    var cameraStep by remember { mutableIntStateOf(0) }
+    var cameraStep by remember(scene, reset) { mutableIntStateOf(0) }
+    var cameraPreset by remember(scene) { mutableStateOf(StudioCameraPreset.OVERVIEW) }
+    var showCameraViews by remember { mutableStateOf(false) }
+    var orbitSteps by remember(scene, reset) { mutableIntStateOf(0) }
     var failed by remember(scene, reset) { mutableStateOf(false) }
     var ready by remember(scene, reset) { mutableStateOf(false) }
     var hasActivity by remember(scene, reset) { mutableStateOf(false) }
@@ -135,7 +168,7 @@ internal fun EmpireStudioPrototype(
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
                 if (!failed) key(scene, reset) {
                     AndroidView(
-                        factory = { StudioPrototypeSurface(it, scene) },
+                        factory = { StudioPrototypeSurface(it, scene, cameraPreset) },
                         modifier = Modifier.fillMaxSize().testTag("studio3d-renderer"),
                         update = { surface ->
                             surface.shadows = shadows
@@ -143,6 +176,7 @@ internal fun EmpireStudioPrototype(
                             surface.onLightingApplied = { appliedLighting = it }
                             surface.motion = !reduceMotion
                             surface.zoomTo(cameraStep)
+                            surface.orbitTo(orbitSteps)
                             surface.onReady = { active -> hasActivity = active; ready = true }
                             surface.onFailure = { failed = true }
                             surface.onBuilding = { scene = it; cameraStep = 0 }
@@ -186,9 +220,32 @@ internal fun EmpireStudioPrototype(
                         shape = MaterialTheme.shapes.large, color = Color(0xF5141D2B),
                         contentColor = MaterialTheme.colorScheme.onSurface) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box {
+                                TextButton(onClick = { showCameraViews = true },
+                                    modifier = Modifier.testTag("studio3d-camera-views")) { Text(cameraPreset.label) }
+                                DropdownMenu(expanded = showCameraViews, onDismissRequest = { showCameraViews = false }) {
+                                    StudioCameraPreset.entries.forEach { preset ->
+                                        DropdownMenuItem(text = { Text(preset.label) }, onClick = {
+                                            showCameraViews = false
+                                            if(cameraPreset != preset) {
+                                                cameraPreset = preset
+                                                reset++
+                                            }
+                                        }, modifier = Modifier.testTag("studio3d-view-${preset.name}"))
+                                    }
+                                }
+                            }
+                            Row {
+                                TextButton(onClick = { orbitSteps-- },
+                                    modifier = Modifier.width(53.dp).testTag("studio3d-orbit-left").semantics { contentDescription = "Rotate left" },
+                                    contentPadding = PaddingValues(0.dp)) { Text("↶") }
+                                TextButton(onClick = { orbitSteps++ },
+                                    modifier = Modifier.width(53.dp).testTag("studio3d-orbit-right").semantics { contentDescription = "Rotate right" },
+                                    contentPadding = PaddingValues(0.dp)) { Text("↷") }
+                            }
                             TextButton(onClick = { cameraStep = (cameraStep + 1).coerceAtMost(4) }) { Text("Zoom +") }
                             TextButton(onClick = { cameraStep = (cameraStep - 1).coerceAtLeast(-4) }) { Text("Zoom −") }
-                            TextButton(onClick = { cameraStep = 0; reset++ }) { Text("Reset") }
+                            TextButton(onClick = { cameraPreset = StudioCameraPreset.OVERVIEW; reset++ }, modifier = Modifier.testTag("studio3d-camera-reset")) { Text("Reset") }
                         }
                     }
                 }
@@ -323,7 +380,7 @@ internal fun EmpireStudioPrototype(
     }
 }
 
-private class StudioPrototypeSurface(context: Context, private val scene: StudioScene) : TextureView(context),
+private class StudioPrototypeSurface(context: Context, private val scene: StudioScene, private val preset: StudioCameraPreset) : TextureView(context),
     Choreographer.FrameCallback {
     var onReady: (Boolean) -> Unit = {}
     var onFailure: () -> Unit = {}
@@ -340,7 +397,12 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     private var viewer: ModelViewer? = null
     private var manipulator: Manipulator? = null
     private var zoom = 0
-    private var lastAppliedZoom = 0
+    private var lastAppliedZoom = 0f
+    private var orbitSteps = 0
+    private var appliedOrbitSteps = 0
+    private var lastCameraFrame = 0L
+    private var touchActive = false
+    private var multiTouch = false
     private var started = 0L
     private var sampleStart = 0L
     private var samples = 0
@@ -350,7 +412,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
         override fun onDown(event: MotionEvent) = true
         override fun onSingleTapUp(event: MotionEvent): Boolean {
             val current = viewer ?: return false
-            if (!ready) return false
+            if (!ready || multiTouch) return false
             current.view.pick(event.x.toInt(), height - 1 - event.y.toInt(), handler) { hit ->
                 if (viewer !== current) return@pick
                 val name = current.asset?.getName(hit.renderable).orEmpty()
@@ -383,10 +445,9 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
         try {
             Utils.init()
             val backlot = scene.craft == null
-            val orbit = Manipulator.Builder().targetPosition(0f, if (backlot) 1f else 1.25f, 0f)
-                .orbitHomePosition(if (scene == StudioScene.CreativeDistrict) 14f else if (backlot) 19f else 5f,
-                    if (scene == StudioScene.CreativeDistrict) 16f else if (backlot) 19f else 5.3f,
-                    if (scene == StudioScene.CreativeDistrict) 20f else if (backlot) 25f else 9.5f)
+            val pose = studioCameraPose(scene,preset)
+            val orbit = Manipulator.Builder().targetPosition(pose.target.x,pose.target.y,pose.target.z)
+                .orbitHomePosition(pose.eye.x,pose.eye.y,pose.eye.z)
                 .orbitSpeed(.007f, .007f).build(Manipulator.Mode.ORBIT)
             manipulator = orbit
             val current = ModelViewer(this, manipulator = orbit)
@@ -407,8 +468,19 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             current.loadModelGlb(ByteBuffer.allocateDirect(bytes.size).put(bytes).apply { rewind() })
             checkNotNull(current.asset)
             setOnTouchListener { _, event ->
+                when(event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        touchActive = true
+                        multiTouch = false
+                        // Direct gestures supersede any queued button motion.
+                        lastAppliedZoom = zoom.toFloat()
+                        appliedOrbitSteps = orbitSteps
+                    }
+                    MotionEvent.ACTION_POINTER_DOWN -> multiTouch = true
+                }
                 pickDetector.onTouchEvent(event)
                 current.onTouchEvent(event)
+                if(event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) touchActive = false
                 true
             }
             Choreographer.getInstance().postFrameCallback(this)
@@ -461,6 +533,8 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     }
 
     fun zoomTo(step: Int) { zoom = step }
+    fun orbitTo(step: Int) { orbitSteps = step }
+
 
     override fun doFrame(frameTimeNanos: Long) {
         val current = viewer ?: return
@@ -468,11 +542,25 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
         if (isShown && windowVisibility == VISIBLE && isAvailable) {
             val cpuStart = System.nanoTime()
             if (started == 0L) started = frameTimeNanos
-            if (lastAppliedZoom != zoom) {
-                manipulator?.scroll(width / 2, height / 2, (lastAppliedZoom - zoom) * 12f)
-                lastAppliedZoom = zoom
-            }
             try {
+            val elapsed = if(lastCameraFrame == 0L) 1f/60f else (frameTimeNanos-lastCameraFrame)/1_000_000_000f
+            lastCameraFrame = frameTimeNanos
+            if (!touchActive) {
+                val next = studioZoomFrame(lastAppliedZoom,zoom.toFloat(),elapsed,motion)
+                if(next != lastAppliedZoom) {
+                    manipulator?.scroll(width/2,height/2,(lastAppliedZoom-next)*12f)
+                    lastAppliedZoom = next
+                }
+                if(appliedOrbitSteps != orbitSteps) {
+                    val delta = (orbitSteps-appliedOrbitSteps).coerceIn(-1,1)
+                    manipulator?.let { orbit ->
+                        orbit.grabBegin(width/2,height/2,false)
+                        orbit.grabUpdate(width/2+delta*48,height/2)
+                        orbit.grabEnd()
+                    }
+                    appliedOrbitSteps += delta
+                }
+            }
             val mode = lighting
             val lightingChanged = renderedLighting != mode
             if (lightingChanged) applyLighting(current, mode)

@@ -70,6 +70,52 @@ class StudioBacklotNavigationTest {
         assertNull(studioRoomDetail(StudioScene.Distribution,"Floor"))
     }
 
+    @Test fun cameraPresetsGiveDistinctViewsAndZoomConvergesWithoutOvershoot() {
+        for(scene in StudioScene.entries) {
+            val poses=StudioCameraPreset.entries.map { studioCameraPose(scene,it) }
+            assertEquals(3,poses.toSet().size)
+            assertTrue(poses.all { it.eye.y>it.target.y && it.eye.z>it.target.z })
+            assertTrue(poses[1].eye.y<poses[0].eye.y)
+            assertTrue(poses[2].eye.z<poses[0].eye.z)
+        }
+        var step=0f
+        repeat(60) {
+            val next=studioZoomFrame(step,4f,1f/60f,true)
+            assertTrue(next in step..4f)
+            step=next
+        }
+        assertEquals(4f,step,.02f)
+        assertEquals(-4f,studioZoomFrame(4f,-4f,0f,false),0f)
+        assertEquals(0f,studioZoomFrame(0f,4f,0f,true),0f)
+    }
+
+    @Test fun roomMaterialsDistinguishGlassMetalAndEmissiveDisplays() {
+        val data=StudioRoomModels.build(StudioScene.FinishingDistrict.name)
+        val doc=JSONObject(String(data,20,ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).getInt(12),Charsets.UTF_8))
+        val nodes=doc.getJSONArray("nodes")
+        val meshes=doc.getJSONArray("meshes")
+        val materials=doc.getJSONArray("materials")
+        fun material(name:String):JSONObject {
+            val node=(0 until nodes.length()).map { nodes.getJSONObject(it) }.first { it.getString("name").contains(name) }
+            val mesh=meshes.getJSONObject(node.getInt("mesh"))
+            return materials.getJSONObject(mesh.getJSONArray("primitives").getJSONObject(0).getInt("material"))
+        }
+        val glass=material("front window").getJSONObject("pbrMetallicRoughness")
+        val walls=material(" walls").getJSONObject("pbrMetallicRoughness")
+        assertTrue(glass.getDouble("roughnessFactor")<walls.getDouble("roughnessFactor"))
+        val lamp=material("Street lamp housing").getJSONArray("emissiveFactor")
+        assertTrue(lamp.getDouble(0)>0.0)
+        assertTrue(!material(" walls").has("emissiveFactor"))
+        assertTrue(StaticModelPreview.read(data).triangles>0)
+        val room=StudioRoomModels.build(StudioScene.ProductionSound.name)
+        val roomDoc=JSONObject(String(room,20,ByteBuffer.wrap(room).order(ByteOrder.LITTLE_ENDIAN).getInt(12),Charsets.UTF_8))
+        val finishes=roomDoc.getJSONArray("materials")
+        assertTrue((0 until finishes.length()).any {
+            finishes.getJSONObject(it).getJSONObject("pbrMetallicRoughness").getDouble("metallicFactor")>.5
+        })
+        assertTrue((0 until finishes.length()).any { finishes.getJSONObject(it).has("emissiveFactor") })
+    }
+
     @Test fun ambientActivityUsesValidLoopingTranslationTracksAndKeepsStaticGeometry() {
         val scenes=listOf(StudioScene.CreativeDistrict,StudioScene.TechnicalDistrict,StudioScene.FinishingDistrict,
             StudioScene.ProductionSound,StudioScene.SoundDesign,StudioScene.ColorSuite,StudioScene.LightingStage,StudioScene.Recording)
