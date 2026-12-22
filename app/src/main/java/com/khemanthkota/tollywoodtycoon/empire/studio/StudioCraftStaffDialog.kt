@@ -50,6 +50,7 @@ internal fun StudioCraftStaffDialog(
     var craft by remember(initialCraft) { mutableStateOf(initialCraft) }
     var expandedRole by remember(stage, building, craft) { mutableStateOf<FilmCraft?>(craft) }
     var sale by remember { mutableStateOf<Pair<FilmCraft, CraftAssetKind>?>(null) }
+    var dismissRole by remember { mutableStateOf<CraftStaffRole?>(null) }
     var saveError by remember { mutableStateOf(false) }
     fun apply(change: StaffChange) { saveError = !onSave(change) }
 
@@ -68,6 +69,8 @@ internal fun StudioCraftStaffDialog(
                         EmpireMetric("Monthly wages", "${CineCredits.lakh(staff.salaries)}", EmpireLilac, Modifier.weight(1f))
                         EmpireMetric("Monthly upkeep", "${CineCredits.lakh(assets.upkeep)}", EmpireCoral, Modifier.weight(1f))
                     }
+                    Text("${staff.specialists.size} permanent · ${staff.contractEnds.count { it.value > gameDay }} temporary specialists", style = MaterialTheme.typography.bodySmall)
+                    Text("Total base staff and manager wages · ${CineCredits.lakh(staff.salaries + managerSalaries)} / month", style = MaterialTheme.typography.bodySmall)
                     if (firstFilmReserve > 0) {
                         Text("First film reserve · ${CineCredits.lakh(firstFilmReserve)}", style = MaterialTheme.typography.labelSmall)
                     }
@@ -180,7 +183,7 @@ internal fun StudioCraftStaffDialog(
                             TextButton(enabled = canChange && training != null, onClick = { training?.let(::apply) }) {
                                 Text("Train · ${CineCredits.lakh(role.trainingCost)}")
                             }
-                            TextButton(enabled = canChange, onClick = { apply(staff.dismiss(role)) }) { Text("Dismiss") }
+                            TextButton(enabled = canChange, onClick = { dismissRole = role }) { Text("Dismiss") }
                         }
                     }
                     }
@@ -190,6 +193,15 @@ internal fun StudioCraftStaffDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
+    dismissRole?.let { role ->
+        if (staff.specialists[role] != null) AlertDialog(
+            onDismissRequest = { dismissRole = null },
+            title = { Text("Dismiss ${role.label}?") },
+            text = { Text("The specialist leaves and their skill and film experience are lost. Base monthly wages decrease by ${CineCredits.lakh(role.salary)}.") },
+            confirmButton = { TextButton(enabled = canChange, onClick = { dismissRole = null; apply(staff.dismiss(role)) }) { Text("Confirm dismissal") } },
+            dismissButton = { TextButton(onClick = { dismissRole = null }) { Text("Cancel") } },
+        )
+    }
     sale?.let { (role, kind) ->
         val level = assets.level(role, kind)
         if (level != null) AlertDialog(

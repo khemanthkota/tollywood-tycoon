@@ -243,7 +243,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             DeadlineDestination.CONTRACTS -> {
                 val agreement = save.contracts.firstOrNull { "contract:${it.id}" == deadline.key }
                 selectedCelebrity = Talent.entries.firstOrNull { it.name == agreement?.talent }?.profile()
-                if (selectedCelebrity == null) { tab = "Assets"; deadlineJump = deadline }
+                if (selectedCelebrity == null) { tab = "Career"; deadlineJump = deadline }
             }
             DeadlineDestination.ASSETS -> { tab = "Assets"; deadlineJump = deadline }
         }
@@ -2164,29 +2164,41 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }.toSet(),
             )
         }
+        if (tab == "Career") {
+            EmpireManagerDashboard(save,
+                onHire = { department ->
+                    val updated = save.hireManager(department)
+                    if (updated == null) error = "Not enough unreserved cash or manager already hired."
+                    else if (store.write(updated, reason = "Manager recruitment")) { save = updated; error = "" }
+                    else error = "Save failed."
+                },
+                onTrain = { id ->
+                    val updated = save.trainManager(id)
+                    if (updated == null) error = "Training unavailable."
+                    else if (store.write(updated, reason = "Manager training")) { save = updated; error = "" }
+                    else error = "Save failed."
+                },
+                onDismiss = { id ->
+                    val updated = save.dismissManager(id)
+                    if (updated == null) error = "Dismissal unavailable."
+                    else if (store.write(updated, reason = "Manager dismissal")) { save = updated; error = "" }
+                    else error = "Save failed."
+                })
+            DeadlineAnchor(deadlineJump?.takeIf { it.destination == DeadlineDestination.CONTRACTS }) { deadlineJump = null }
+            EmpireTalentAgreements(save, castRoster, onProfile = { selectedCelebrity = it.profile() },
+                onSign = { talent ->
+                    val before = save
+                    val updated = before.signMultiFilmAgreement(talent, java.util.UUID.randomUUID().toString())
+                    if (updated == null) error = "Check studio bills and talent availability before signing."
+                    else if (store.writeFinancialTransition(before, updated,
+                        listOf("Talent signing fee · ${talent.displayName}" to -(talent.fee / 2).toLong()))) {
+                        save = updated
+                        error = ""
+                    } else error = "Save failed."
+                })
+        }
         if (tab == "Career" && (pending != null || save.slots.movies.isNotEmpty())) { Text("Finish or cancel all productions before changing studio finances or staff.") }
         if (tab == "Career" && pending == null && save.slots.movies.isEmpty()) {
-        Text("Department managers",style=MaterialTheme.typography.titleLarge)
-        if(c.completed<5) Text("Managers unlock after five films.")
-        else Department.values().forEach { department ->
-            val manager=save.managers.firstOrNull { it.department==department }
-            if(manager==null) Button(enabled=pending==null && studioSpendingCash>=20,onClick={
-                val updated=save.copy(career=c.copy(cash=c.cash-20),managers=save.managers+StudioManager(department.name,department,75,80,5))
-                if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("Hire ${department.name} • 20K CC") }
-            else Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                Text("${department.name} • Skill ${manager.skill} • ${CineCredits.lakh(manager.salary)}/month",modifier=Modifier.weight(1f))
-                TextButton(enabled=pending==null && studioSpendingCash>=manager.salary*2,onClick={
-                    val (trained,cash)=EmpireManagers.train(manager,c.cash)
-                    val updated=save.copy(career=c.copy(cash=cash),managers=save.managers.map { if(it.id==manager.id) trained else it })
-                    if(store.write(updated)) save=updated else error="Save failed."
-                }) { Text("Train") }
-                TextButton(enabled=pending==null,onClick={
-                    val updated=save.copy(managers=save.managers.filterNot { it.id==manager.id })
-                    if(store.write(updated)) save=updated else error="Save failed."
-                }) { Text("Dismiss") }
-            }
-        }
         Text("Studio financing",style=MaterialTheme.typography.titleLarge)
         Text("Outstanding: ${CineCredits.lakh(save.loans.sumOf { it.outstanding })} • Unpaid interest: ${CineCredits.lakh(save.overdue)}")
         save.loans.forEach { loan ->
@@ -2226,30 +2238,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         showCinematicCue(EmpireCinematicCue.LOAN)
                     } else error = "Save failed."
                 }) { Text("${CineCredits.lakh(amount)}") }
-            }
-        }
-        DeadlineAnchor(deadlineJump?.takeIf { it.destination == DeadlineDestination.CONTRACTS }) { deadlineJump = null }
-        Text("Talent agreements", style = MaterialTheme.typography.titleLarge)
-        if (c.completed < 5) Text("Multi-film agreements unlock after five films.")
-        else {
-            EmpireRosterPages(castRoster) { talent ->
-                val existing = save.contracts.firstOrNull { it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > save.gameDay }
-                if (existing != null) {
-                    Text("${talent.displayName} · ${existing.remainingFilms} films left · ${CineCredits.lakh(existing.fee)} per film")
-                } else {
-                    val signingFee = talent.fee / 2
-                    val feePerFilm = talent.fee * 80 / 100
-                    Button(enabled = studioSpendingCash >= signingFee, onClick = {
-                        val before = save
-                        val updated = before.signMultiFilmAgreement(talent, java.util.UUID.randomUUID().toString())
-                        if (updated == null) error = "Check studio bills and talent availability before signing."
-                        else if (store.writeFinancialTransition(before, updated,
-                            listOf("Talent signing fee · ${talent.displayName}" to -signingFee.toLong()))) {
-                            save = updated
-                            error = ""
-                        } else error = "Save failed."
-                    }) { Text("Sign ${talent.displayName} · ${CineCredits.lakh(signingFee)} now · ${CineCredits.lakh(feePerFilm)} per film") }
-                }
             }
         }
         }

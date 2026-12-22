@@ -4,6 +4,29 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ProductionBudgetTest {
+    @Test fun managerRecruitmentRetainsNewBillReserveAndRejectsDuplicates() {
+        val save = newStudioSave(42).copy(career = Career(cash = 1000, completed = 5, seed = 42))
+        val extra = save.managerHiringReserve(Department.CREATIVE)
+        assertTrue(extra > 0)
+        val minimum = save.studioCashPlan().bills + MANAGER_HIRE_COST + extra
+        val exact = save.copy(career = save.career.copy(cash = minimum.toInt()))
+        assertNull(exact.copy(career = exact.career.copy(cash = minimum.toInt() - 1)).hireManager(Department.CREATIVE))
+        val hired = requireNotNull(exact.hireManager(Department.CREATIVE))
+        assertEquals(0L, hired.studioCashPlan().spendable)
+        assertNull(hired.hireManager(Department.CREATIVE))
+        assertNull(hired.trainManager(Department.CREATIVE.name))
+        val dismissed = requireNotNull(hired.dismissManager(Department.CREATIVE.name))
+        assertTrue(dismissed.managers.isEmpty())
+        assertEquals(hired.career.cash, dismissed.career.cash)
+    }
+
+    @Test fun agreementStateDistinguishesExpiryFromUsage() {
+        val agreement = TalentContract("a", Talent.NEWCOMER.name, "player", ContractType.MULTI_FILM, 3, 20, 10, expiresDay = 360)
+        assertEquals(TalentAgreementState.ACTIVE, agreement.agreementState(359))
+        assertEquals(TalentAgreementState.EXPIRED, agreement.agreementState(360))
+        assertEquals(TalentAgreementState.COMPLETED, agreement.copy(remainingFilms = 0).agreementState(360))
+    }
+
     @Test fun exactBudgetIsAffordable() {
         assertEquals(0L, productionFundsAvailable(300, 200, 40, 30, 30))
     }

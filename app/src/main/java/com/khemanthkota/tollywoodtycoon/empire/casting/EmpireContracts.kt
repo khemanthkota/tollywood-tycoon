@@ -13,3 +13,13 @@ internal fun Save.signMultiFilmAgreement(talent: Talent, id: String): Save? {
     val ledger = ContractLedger(mapOf("player" to career.cash), contracts).sign(agreement, gameDay)
     return copy(career = career.copy(cash = ledger.cash.getValue("player")), contracts = ledger.contracts)
 }
+
+internal enum class TalentAgreementState(val label: String) {
+    ACTIVE("Active"), EXPIRED("Expired"), COMPLETED("Completed")
+}
+
+internal fun TalentContract.agreementState(day: Int): TalentAgreementState = when {
+    remainingFilms <= 0 -> TalentAgreementState.COMPLETED
+    expiresDay <= day -> TalentAgreementState.EXPIRED
+    else -> TalentAgreementState.ACTIVE
+}

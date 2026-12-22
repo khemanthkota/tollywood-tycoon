@@ -1,3 +1,8 @@
+## Completion checkpoint — talent agreements and employee management (unmerged)
+- All three CI workflows passed for the studio finance checkpoint. Department management now has a compact roster, wage/skill/reliability information, explicit training costs and dismissal confirmation. Hiring checks the added next-bill reserve in addition to the unchanged 20K CC recruitment fee. Transaction validation is centralized and respects existing unlock and idle-studio requirements.
+- Signed talent agreements remain visible during production, with expiry, films remaining and paid signing fee. Searchable available talent, explicit confirmation, active versus expired/exhausted history and accurate premiere-based discount terms; no changes to contract prices or settlement.
+- Craft staff shows permanent/temporary counts and combined base wages; prevents accidental dismissals. Added funding boundary and agreement-state tests plus device card regression. New CI and physical phone verification pending; no merge or release.
+
 ## Completion checkpoint — studio cash-flow dashboard (unmerged)
 - Balance reconciles cash against active film, parked film and next scheduled bill reserves. Displays the full funding shortfall before the existing intermediate clamp, while spendable cash and purchase/Greenlight rules remain unchanged.
 - Next bill includes salary/benefits, bank payment including overdue, studio and theater operations, tax and unpaid bills. Signed receipts due by the bill date have a separate conditional outlook (excludes uncertain future revenue/spending). Net worth includes only player-owned technology and current indexed theater exit values.

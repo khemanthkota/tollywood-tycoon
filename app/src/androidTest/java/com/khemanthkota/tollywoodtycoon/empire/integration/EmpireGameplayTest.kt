@@ -29,6 +29,23 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun talentAgreementCardDisplaysExpiryAndRemainingFilms() {
+        val agreement = mutableStateOf(TalentContract("a", Talent.NEWCOMER.name, "player", ContractType.MULTI_FILM,
+            3, 20, 10, expiresDay = 360))
+        val day = mutableStateOf(359)
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp)) {
+                    TalentAgreementCard(agreement.value, day.value) {}
+                }
+            }
+        }
+        compose.onNodeWithText("Active · 3 films left · 20K CC per film").assertIsDisplayed()
+        compose.onNodeWithText("1 day left", substring = true).assertExists()
+        compose.runOnIdle { day.value = 360 }
+        compose.onNodeWithText("Expired · 3 films left · 20K CC per film").assertIsDisplayed()
+    }
+
     @Test fun studioFinanceBalanceShowsFullShortfallWithoutNegativeSpendableCash() {
         val plan = StudioCashPlan(42, 25, 20, 31,
             BusinessCharges(43, 18, 14, 6, 0), 137, 0, 18, 40, 130)
