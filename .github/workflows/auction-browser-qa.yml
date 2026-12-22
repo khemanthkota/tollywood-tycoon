@@ -5,6 +5,7 @@ on:
     paths:
       - 'app/src/main/assets/**'
       - 'scripts/auction-browser-smoke.cjs'
+      - 'multiplayer/**'
       - '.github/workflows/auction-browser-qa.yml'
   workflow_dispatch:
 permissions:
