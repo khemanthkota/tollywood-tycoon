@@ -1,3 +1,9 @@
+## Release graphics checkpoint — asset category illustrations (unmerged)
+- Added 16 original category illustrations for all technology families and theaters, replacing generic stage art in the equipment and theater markets. Imported asset-specific artwork remains preferred; built-in art remains labeled as an illustration, not a depiction of an exact model.
+- Categorized assets remain separate from source and engine modules: cameras, buildings, film-set designs, equipment and theaters. 256×256 WebP files add 181,544 bytes; total categorized artwork remains under the 5 MB cap.
+- Added a JVM regression for distinct and complete family coverage and safe fallback. No changes to game economics, save format or asset eligibility.
+- Prior casting and Film City checkpoint passed Hotspot and protected release QA; device workflow was still running at this checkpoint. New Android build/device checks and physical phone profiling remain pending. No main merge or Play publication.
+
 ## Release polish checkpoint — casting and interactive Film City (unmerged)
 - Casting search now supports sorting by current quoted fee or name and filtering by published genre specialty, while preserving availability/booking ordering and all selection gates. Supporting-role fee sorting uses actual supporting quotes. Cards adapt to narrow dialogs and show age-appropriate existing portraits; historic rosters are explicitly browse-only.
 - The interactive Film City finder filters owned, actively used, or unbuilt craft facilities and can center the actual world-space camera on a searched facility without changing ownership. A highlighted plot and Manage action route to the existing craft management. Placement mode retains its existing behavior. Offline Filament preview exposes every existing room in a swipeable row rather than just two rooms; no additional 3D models or economy systems.

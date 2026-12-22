@@ -47,16 +47,32 @@ internal fun EmpireAssetsLanding(save: Save, selected: String, onSelect: (String
     }
 }
 
+/** Built-in artwork illustrates a technology family, not a specific model. */
+internal fun empireAssetCategoryIllustration(category: String): Int = when (category.lowercase()) {
+    "camera" -> R.drawable.empire_asset_camera
+    "lighting" -> R.drawable.empire_asset_lighting
+    "sound" -> R.drawable.empire_asset_sound
+    "studio" -> R.drawable.empire_asset_studio
+    "sets" -> R.drawable.empire_asset_sets
+    "vfx" -> R.drawable.empire_asset_vfx
+    "virtual" -> R.drawable.empire_asset_virtual
+    "motion" -> R.drawable.empire_asset_motion
+    "stunt" -> R.drawable.empire_asset_stunt
+    "costume" -> R.drawable.empire_asset_costume
+    "transport" -> R.drawable.empire_asset_transport
+    "post" -> R.drawable.empire_asset_post
+    "music" -> R.drawable.empire_asset_music
+    "special" -> R.drawable.empire_asset_special
+    "distribution" -> R.drawable.empire_asset_distribution
+    "theater" -> R.drawable.empire_asset_theater
+    else -> R.drawable.empire_stage_shooting
+}
+
 /** Imported artwork can represent a specific asset. Built-in art is explicitly a category illustration. */
 @Composable
 internal fun EmpireAssetThumbnail(id: String, category: String) {
     val imported = rememberPackImage(LocalContentPack.current?.artwork?.get(id), 320)
-    val fallback = when {
-        category == "theater" -> R.drawable.empire_stage_premiere
-        category.contains("edit", true) || category.contains("sound", true) || category.contains("color", true) -> R.drawable.empire_stage_editing
-        category.contains("studio", true) || category.contains("stage", true) -> R.drawable.film_city_campus
-        else -> R.drawable.empire_stage_shooting
-    }
+    val fallback = empireAssetCategoryIllustration(category)
     Box(Modifier.size(width = 98.dp, height = 96.dp).clip(RoundedCornerShape(10.dp))) {
         if (imported != null) Image(imported, contentDescription = null,
             modifier = Modifier.matchParentSize(), contentScale = ContentScale.Fit)

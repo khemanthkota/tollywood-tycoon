@@ -1,9 +1,21 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
+import com.khemanthkota.tollywoodtycoon.R
 import org.junit.Assert.*
 import org.junit.Test
 
 class AssetMarketplaceTest {
+    @Test fun everyTechnologyFamilyAndTheaterHaveDistinctIllustrations() {
+        val categories = EmpireTechnologyRoadmap.families.map { it.id } + "theater"
+        val illustrations = categories.map(::empireAssetCategoryIllustration)
+        assertEquals(16, categories.size)
+        assertEquals(categories.size, illustrations.toSet().size)
+        assertFalse(illustrations.contains(R.drawable.empire_stage_shooting))
+        assertEquals(R.drawable.empire_asset_camera, empireAssetCategoryIllustration("Camera"))
+        assertEquals(R.drawable.empire_asset_theater, empireAssetCategoryIllustration("theater"))
+        assertEquals(R.drawable.empire_stage_shooting, empireAssetCategoryIllustration("unknown"))
+    }
+
     @Test fun everyCategoryOffersBasicEquipmentWithoutFilmCredits() {
         val basics = EmpireTechnologyRoadmap.variants.filter { it.generation.year == 2026 }
         val industry = IndustryTechnology(2026, basics.map { it.technology.id }.toSet())

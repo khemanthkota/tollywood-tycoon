@@ -496,6 +496,102 @@
       "category": "models/studio",
       "path": "assets/models/studio/soundstage.glb",
       "type": "asset"
+    },
+    {
+      "id": "empire_asset_camera",
+      "category": "cameras",
+      "path": "artwork/cameras/res/drawable-nodpi/empire_asset_camera.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_lighting",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_lighting.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_sound",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_sound.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_studio",
+      "category": "buildings",
+      "path": "artwork/buildings/res/drawable-nodpi/empire_asset_studio.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_sets",
+      "category": "film-sets/designs",
+      "path": "artwork/film-sets/designs/res/drawable-nodpi/empire_asset_sets.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_vfx",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_vfx.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_virtual",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_virtual.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_motion",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_motion.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_stunt",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_stunt.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_costume",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_costume.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_transport",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_transport.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_post",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_post.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_music",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_music.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_special",
+      "category": "equipment",
+      "path": "artwork/equipment/res/drawable-nodpi/empire_asset_special.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_distribution",
+      "category": "theaters",
+      "path": "artwork/theaters/res/drawable-nodpi/empire_asset_distribution.webp",
+      "type": "drawable"
+    },
+    {
+      "id": "empire_asset_theater",
+      "category": "theaters",
+      "path": "artwork/theaters/res/drawable-nodpi/empire_asset_theater.webp",
+      "type": "drawable"
     }
   ]
 }
