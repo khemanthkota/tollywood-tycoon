@@ -45,7 +45,13 @@ internal enum class StudioScene(val title: String, val craft: FilmCraft?) {
     Editing("Editing studio", FilmCraft.EDITING),
     Recording("Recording studio", FilmCraft.MUSIC),
     Wardrobe("Costume workshop", FilmCraft.COSTUME),
-    Effects("VFX studio", FilmCraft.VISUAL_EFFECTS)
+    Effects("VFX studio", FilmCraft.VISUAL_EFFECTS),
+    CameraDepot("Camera depot", FilmCraft.CAMERA_OPERATIONS),
+    ProductionOffice("Production office", FilmCraft.PRODUCTION_MANAGEMENT),
+    SetWorkshop("Set workshop", FilmCraft.SET_CONSTRUCTION),
+    Distribution("Distribution office", FilmCraft.DISTRIBUTION);
+
+    val generatedRoom: Boolean get() = this != Backlot && this != Soundstage && this != Editing
 }
 
 @Composable
@@ -146,7 +152,7 @@ internal fun EmpireStudioPrototype(
                         val craft = scene.craft
                         if (craft == null) {
                             Text("Tap a building to enter · Drag to orbit")
-                            Text("5 room previews · Swipe to choose", style = MaterialTheme.typography.labelSmall)
+                            Text("${StudioScene.entries.count { it.craft != null }} room previews · Swipe to choose", style = MaterialTheme.typography.labelSmall)
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 StudioScene.entries.filter { it.craft != null }.forEach { building ->
                                     FilledTonalButton(onClick = { scene = building; cameraStep = 0 },
@@ -197,25 +203,52 @@ internal fun EmpireStudioPrototype(
             }
         }
     }
-    if (showFacilities) AlertDialog(
-        onDismissRequest = { showFacilities = false },
-        title = { Text("Studio facilities") },
-        text = {
-            androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(FilmCraft.entries.size) { index ->
-                    val craft = FilmCraft.entries[index]
-                    val level = assets.level(craft, CraftAssetKind.FACILITY)
-                    TextButton(onClick = { showFacilities = false; val room = StudioScene.entries.firstOrNull { it.craft == craft }; if (room != null) { scene = room; cameraStep = 0 } else onManage(craft) }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth()) {
-                            Text(craft.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() })
-                            Text(if (level == null && craft in activeCrafts) "In production · Not owned" else if (level == null) "Not owned" else if (craft in activeCrafts) "In production · ${level.label}" else "Owned · ${level.label}", style = MaterialTheme.typography.labelSmall)
+    if (showFacilities) {
+        var query by remember { mutableStateOf("") }
+        var previewsOnly by remember { mutableStateOf(false) }
+        val facilities = studioFacilitySearch(query, previewsOnly)
+        AlertDialog(
+            onDismissRequest = { showFacilities = false },
+            title = { Text("Studio facilities") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(value = query, onValueChange = { query = it },
+                        label = { Text("Find a craft or room") }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("studio3d-facility-search"))
+                    FilterChip(selected = previewsOnly, onClick = { previewsOnly = !previewsOnly },
+                        label = { Text("3D previews only") }, modifier = Modifier.testTag("studio3d-facility-filter"))
+                    Text("${facilities.size} facilities", style = MaterialTheme.typography.labelMedium)
+                    if (facilities.isEmpty()) Text("No matching facilities.")
+                    else androidx.compose.foundation.lazy.LazyColumn(
+                        modifier = Modifier.heightIn(max = 280.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        items(facilities.size, key = { facilities[it].name }) { index ->
+                            val craft = facilities[index]
+                            val room = StudioScene.entries.firstOrNull { it.craft == craft }
+                            val level = assets.level(craft, CraftAssetKind.FACILITY)
+                            TextButton(onClick = {
+                                showFacilities = false
+                                if (room != null) { scene = room; cameraStep = 0 } else onManage(craft)
+                            }, modifier = Modifier.fillMaxWidth().testTag("studio3d-facility-${craft.name}")) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text(craft.campusLabel)
+                                    Text(if (room != null) "Enter ${room.title}" else "Manage craft",
+                                        style = MaterialTheme.typography.labelMedium)
+                                    Text(when {
+                                        level == null && craft in activeCrafts -> "In production · Not owned"
+                                        level == null -> "Not owned"
+                                        craft in activeCrafts -> "In production · ${level.label}"
+                                        else -> "Owned · ${level.label}"
+                                    }, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
                         }
                     }
                 }
-            }
-        },
-        confirmButton = { TextButton(onClick = { showFacilities = false }) { Text("Close") } }
-    )
+            },
+            confirmButton = { TextButton(onClick = { showFacilities = false }) { Text("Close") } }
+        )
+    }
 }
 
 private class StudioPrototypeSurface(context: Context, private val scene: StudioScene) : TextureView(context),
@@ -253,7 +286,6 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                             onDetail("Lighting rig · controls how the set looks.")
                         else -> Unit
                     }
-                    StudioScene.Recording, StudioScene.Wardrobe, StudioScene.Effects -> if (name.isNotBlank() && name !in listOf("Floor", "Rear wall", "Side wall")) onDetail(name) else Unit
                     StudioScene.Editing -> when {
                         name.startsWith("Monitor") || name.startsWith("Screen") || name.startsWith("Edit timeline") ||
                             name.startsWith("Grading monitor") || name.startsWith("Control") || name.startsWith("Console") ->
@@ -262,6 +294,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                             onDetail("Media storage · keeps footage and backups.")
                         else -> Unit
                     }
+                    else -> studioRoomDetail(scene, name)?.let(onDetail)
                 }
             }
             return true
@@ -274,7 +307,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             Utils.init()
             val backlot = scene == StudioScene.Backlot
             val orbit = Manipulator.Builder().targetPosition(0f, if (backlot) 1f else 1.25f, 0f)
-                .orbitHomePosition(if (backlot) 17f else 5f, if (backlot) 16f else 5.3f, if (backlot) 22f else 9.5f)
+                .orbitHomePosition(if (backlot) 19f else 5f, if (backlot) 19f else 5.3f, if (backlot) 25f else 9.5f)
                 .orbitSpeed(.007f, .007f).build(Manipulator.Mode.ORBIT)
             manipulator = orbit
             val current = ModelViewer(this, manipulator = orbit)
@@ -296,10 +329,8 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 setIntensity(getInstance(current.light), if (backlot) 90_000f else 56_000f)
             }
             current.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
-            val bytes = when (scene) {
-                StudioScene.Recording, StudioScene.Wardrobe, StudioScene.Effects -> StudioRoomModels.build(scene.name)
-                else -> context.assets.open("models/studio/${scene.name.lowercase()}.glb").use { it.readBytes() }
-            }
+            val bytes = if (scene.generatedRoom) StudioRoomModels.build(scene.name)
+                else context.assets.open("models/studio/${scene.name.lowercase()}.glb").use { it.readBytes() }
             current.loadModelGlb(ByteBuffer.allocateDirect(bytes.size).put(bytes).apply { rewind() })
             checkNotNull(current.asset)
             setOnTouchListener { _, event ->
@@ -381,7 +412,22 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     }
 }
 
+internal fun studioFacilitySearch(query: String, previewsOnly: Boolean): List<FilmCraft> {
+    val term = query.trim()
+    return FilmCraft.entries.filter { craft ->
+        val room = StudioScene.entries.firstOrNull { it.craft == craft }
+        (!previewsOnly || room != null) &&
+            (craft.campusLabel.contains(term, ignoreCase = true) ||
+                craft.name.replace('_', ' ').contains(term, ignoreCase = true) ||
+                room?.title?.contains(term, ignoreCase = true) == true)
+    }
+}
+
 internal fun campusBuildingForNode(name: String): StudioScene? = when {
+    name.startsWith("CameraDepot ") -> StudioScene.CameraDepot
+    name.startsWith("ProductionOffice ") -> StudioScene.ProductionOffice
+    name.startsWith("SetWorkshop ") -> StudioScene.SetWorkshop
+    name.startsWith("Distribution ") -> StudioScene.Distribution
     name.startsWith("Recording ") -> StudioScene.Recording
     name.startsWith("Wardrobe ") -> StudioScene.Wardrobe
     name.startsWith("Effects ") -> StudioScene.Effects

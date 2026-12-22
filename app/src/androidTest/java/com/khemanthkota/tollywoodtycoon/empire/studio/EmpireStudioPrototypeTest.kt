@@ -58,6 +58,13 @@ class EmpireStudioPrototypeTest {
         awaitScene()
         compose.onNodeWithTag("studio3d-manage").performClick()
         compose.runOnIdle { assertEquals(FilmCraft.VISUAL_EFFECTS, managed) }
+        compose.onNodeWithText("All craft facilities").performClick()
+        compose.onNodeWithTag("studio3d-facility-filter").performClick()
+        compose.onNodeWithTag("studio3d-facility-search").performTextInput("set workshop")
+        compose.onNodeWithTag("studio3d-facility-SET_CONSTRUCTION").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-manage").performClick()
+        compose.runOnIdle { assertEquals(FilmCraft.SET_CONSTRUCTION, managed) }
     }
 
     private fun awaitScene() {

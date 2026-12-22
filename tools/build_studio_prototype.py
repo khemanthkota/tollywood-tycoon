@@ -115,7 +115,7 @@ glass=material("Tinted glazing",(.16,.35,.45),metal=.35)
 grass=material("Grass",(.19,.34,.14),.27)
 
 begin()
-box("Backlot", (0,-1,-.22),(24,22,.4), grass)
+box("Backlot", (0,0,-.22),(26,25,.4), grass)
 box("Drive and loading area", (0,-2.7,-.015),(21,3.4,.05), concrete)
 for x in range(-9,11,2):
     box("Road marking", (x,-2.7,.02),(.8,.06,.012),white,0)
@@ -187,6 +187,43 @@ def annex(prefix, x, height, accent, glazing):
 annex("Recording", -7.1, 2.3, blue, glass)
 annex("Wardrobe", 0, 2.1, warm, glass)
 annex("Effects", 7.1, 2.6, green, screen)
+
+# A second avenue connects production services behind the original soundstage.
+box("Service lane", (0,5.9,.012),(24,1.6,.04),concrete,0)
+for x in range(-10,12,2):
+    box("Service lane marking",(x,5.9,.038),(.7,.065,.012),white,0)
+
+def service_building(prefix, title, x, height, accent, style):
+    y = 9.0
+    w, d = 4.95, 3.3
+    box(prefix + " walls",(x,y,height/2),(w,d,height),concrete,.015)
+    box(prefix + " roof",(x,y,height+.10),(w+.18,d+.18,.20),accent,0)
+    box(prefix + " doorway",(x,y-d/2-.03,.91),(.95,.08,1.7),black,0)
+    box(prefix + " entry path",(x,6.80,.035),(1.05,1.10,.02),concrete,0)
+    if style == "depot":
+        for side in (-1,1):
+            box(prefix + " loading bay",(x+side*1.48,y-d/2-.08,.87),(1.35,.15,1.6),metal,0)
+            for row in range(4):
+                box(prefix + " shutter rail",(x+side*1.48,y-d/2-.17,.32+row*.36),(1.35,.05,.06),black,0)
+    elif style == "office":
+        for side in (-1,1):
+            box(prefix + " office window",(x+side*1.48,y-d/2-.04,1.26),(1.6,.10,1.12),glass,0)
+            box(prefix + " window divider",(x+side*1.48,y-d/2-.10,1.26),(.07,.09,1.12),accent,0)
+        box(prefix + " lobby awning",(x,y-d/2-.40,2.0),(4.8,.85,.15),oak,0)
+    elif style == "workshop":
+        box(prefix + " roller door",(x,y-d/2-.08,1.1),(3.6,.16,2.05),black,0)
+        for row in range(5):
+            box(prefix + " roller slat",(x,y-d/2-.18,.4+row*.32),(3.5,.06,.07),metal,0)
+    else:
+        for side in (-1,1):
+            box(prefix + " poster lightbox",(x+side*1.48,y-d/2-.10,1.3),(1.2,.12,1.7),screen if side==-1 else warm,0)
+        box(prefix + " marquee",(x,y-d/2-.35,2.35),(4.8,.74,.18),white,0)
+    rooftop_label(prefix + " rooftop sign", title, (x,y,height+.22), .78)
+
+service_building("CameraDepot","CAMERAS",-9,2.4,blue,"depot")
+service_building("ProductionOffice","OFFICE",-3,2.7,oak,"office")
+service_building("SetWorkshop","WORKSHOP",3,2.5,warm,"workshop")
+service_building("Distribution","RELEASE",9,2.8,green,"release")
 person(-3,-2,warm,deep)
 person(4,-2,blue,skin)
 export("backlot")

@@ -39,9 +39,11 @@ model = json.loads(backlot[20:20+json_length])
 pickable = {node["name"] for node in model["nodes"] if "name" in node and "mesh" in node}
 for required in ("High bay structure", "Soundstage marquee roof", "Edit house main mass", "Edit roof sign",
                  "Recording walls", "Recording rooftop sign", "Wardrobe walls", "Wardrobe rooftop sign",
-                 "Effects walls", "Effects rooftop sign"):
+                 "Effects walls", "Effects rooftop sign", "CameraDepot walls", "CameraDepot rooftop sign",
+                 "ProductionOffice walls", "ProductionOffice rooftop sign", "SetWorkshop walls", "SetWorkshop rooftop sign",
+                 "Distribution walls", "Distribution rooftop sign"):
     assert required in pickable, f"Missing pickable backlot component: {required}"
 assert all("uri" not in item for item in model.get("buffers", []) + model.get("images", [])), "Backlot must work offline"
 packaged_bytes = sum((MAIN / entry["path"]).stat().st_size for entry in catalog["assets"])
 assert packaged_bytes <= 5_000_000, f"Categorized artwork and models exceed 5 MB: {packaged_bytes} bytes"
-print(f"Verified five pickable backlot rooms and {packaged_bytes:,} bytes of categorized artwork/models.")
+print(f"Verified nine pickable backlot rooms and {packaged_bytes:,} bytes of categorized artwork/models.")
