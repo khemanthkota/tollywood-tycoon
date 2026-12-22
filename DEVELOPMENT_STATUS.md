@@ -1,3 +1,8 @@
+## Completion checkpoint — interactive production set visual polish (unmerged)
+- Stage/genre-specific lighting palettes, world-space crew contact shadows, legible scene names, distinct comedy kitchen set, gentle builtin camera-head pan and editing/storyboard display activity. Imported set/camera meshes retain their precedence and fixed positions.
+- Clock pause retains the preview animation phase; resume offsets the next cycle from that point. Reduced motion fixes the pose, and Economy quality uses simpler crew meshes and skips extra screen/rig animation. No strobing, new purchases or game-engine timing changes.
+- Added bounded motion and palette JVM checks plus device inspection of all four stages, comedy variant, orbit controls and screenshots. No new photorealistic imported models or validated on-phone performance yet. Current and previous CI pending; no merge or release.
+
 ## Completion checkpoint — active production dashboard (unmerged)
 - Unified timeline calculations for Produce, Studio and career portfolio, using the actual script workload, current game date, incident delays and booked release date. The release segment stays pending until settlement; 100% production is not a released film. Parked film forecasts are labeled as estimates if resumed.
 - Produce shows the movie title and current stage first, a single overall bar, partial stage indicators, clearer stage days versus release countdown and revised forecast when delays push beyond booking. Removed the duplicate progress text. Existing interactive set, casting, budgets, release controls and clock remain.

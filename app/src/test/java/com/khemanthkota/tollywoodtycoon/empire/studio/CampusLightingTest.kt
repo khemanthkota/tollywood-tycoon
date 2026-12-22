@@ -27,4 +27,23 @@ class CampusLightingTest {
         assertTrue(CampusLighting.entries.all { it.illumination(roof) in 0f..1f })
         assertEquals(CampusLighting.DAY,CampusLighting.NIGHT.next())
     }
+    @Test fun productionStageLooksAndMotionRemainDistinctAndBounded() {
+        assertEquals(5, Genre.entries.map { productionSceneLook(1,it).label }.toSet().size)
+        assertEquals(4, (0..3).map { productionSceneLook(it,Genre.DRAMA).label }.toSet().size)
+        assertEquals(CampusLighting.NIGHT, productionSceneLook(1,Genre.THRILLER).lighting)
+        for (steps in listOf(20,48,72)) {
+            assertEquals(0f,productionPreviewPhase(.75f,steps,true),0f)
+            assertEquals(0f,productionPreviewPhase(-1f,steps,false),0f)
+            assertEquals(1f,productionPreviewPhase(2f,steps,false),0f)
+            for (i in 0..100) {
+                val phase = productionPreviewPhase(i/100f,steps,false)
+                assertTrue(phase in 0f..1f)
+                assertTrue(abs(productionPreviewCameraPan(phase))<=.121f)
+                assertTrue(productionPreviewPlayhead(phase) in 0f..1f)
+            }
+        }
+        assertEquals(productionPreviewCameraPan(0f),productionPreviewCameraPan(1f),.0001f)
+        assertEquals(productionPreviewPlayhead(0f),productionPreviewPlayhead(1f),.0001f)
+        assertEquals(1f,productionPreviewPlayhead(.5f),.0001f)
+    }
 }

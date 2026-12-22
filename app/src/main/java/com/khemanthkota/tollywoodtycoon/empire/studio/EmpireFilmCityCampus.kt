@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.*
+import kotlinx.coroutines.flow.collect
 import com.khemanthkota.tollywoodtycoon.content.LocalModelPresentation
 import com.khemanthkota.tollywoodtycoon.content.ModelSlot
 import com.khemanthkota.tollywoodtycoon.content.StaticModelPreview
@@ -782,8 +783,7 @@ private fun facilityInteriorMesh(craft: FilmCraft, equipment: CraftCapability?, 
 }
 
 /** Film-set props are illustrative production activity, not studio-owned inventory. */
-private fun shootingSetMesh(genre: Genre, importedSet: StaticModelPreview.Mesh? = null,
-    importedCamera: StaticModelPreview.Mesh? = null): List<CampusFace> = buildList {
+private fun shootingSetMesh(genre: Genre, importedSet: StaticModelPreview.Mesh? = null): List<CampusFace> = buildList {
     val dark=Color(0xFF303B47); val wood=Color(0xFFC49E71); val wall=Color(0xFFC6B79F)
     fun prop(x:Float,z:Float,w:Float,d:Float,y0:Float,y1:Float,color:Color, material:CampusMaterial?=null) {
         addAll(boxFaces(x,z,w,d,y0,y1,color,material))
@@ -819,8 +819,23 @@ private fun shootingSetMesh(genre: Genre, importedSet: StaticModelPreview.Mesh? 
             }
             prop(-1.2f,-.45f,.14f,.82f,.04f,.75f,Color(0xFF435362))
         }
+        Genre.COMEDY -> {
+            // Colorful sitcom interior: kitchen counter, cafe stools and wall shelving.
+            prop(0f,-.90f,2.65f,.18f,.04f,1.04f,Color(0xFFB8CEC2),CampusMaterial.WALL)
+            prop(-.77f,-.78f,.66f,.04f,.46f,.88f,Color(0xFF75B4C7))
+            for(x in listOf(-1.06f,-.48f))prop(x,-.75f,.04f,.04f,.44f,.91f,Color(0xFFF4DCAB))
+            prop(.58f,-.61f,1.10f,.36f,.04f,.48f,Color(0xFF638E9C))
+            prop(.58f,-.61f,1.16f,.40f,.48f,.54f,Color(0xFFF4DFB2))
+            for(x in listOf(.19f,.58f,.97f))prop(x,-.41f,.31f,.035f,.12f,.39f,Color(0xFFCEE0D0))
+            for(x in listOf(-.89f,-.51f)) {
+                prop(x,.02f,.055f,.055f,.04f,.28f,dark)
+                prop(x,.02f,.23f,.23f,.28f,.34f,Color(0xFFE39A57))
+            }
+            prop(.79f,-.78f,.78f,.16f,.70f,.75f,wood)
+            for(i in 0..3)prop(.49f+i*.19f,-.72f,.09f,.08f,.75f,.89f,if(i%2==0)Color(0xFFE5BE65) else Color(0xFFD98076))
+        }
         else -> {
-            // Interior dialogue set, used for drama, comedy and other stories.
+            // Interior dialogue set for drama.
             prop(0f,-.89f,2.65f,.18f,.04f,1.04f,wall,CampusMaterial.WALL)
             prop(-.62f,-.78f,.74f,.05f,.47f,.90f,Color(0xFF78AFC2))
             prop(.62f,-.78f,.38f,.05f,.04f,.80f,wood)
@@ -838,7 +853,6 @@ private fun shootingSetMesh(genre: Genre, importedSet: StaticModelPreview.Mesh? 
         prop(x,.69f,.24f,.15f,.73f,.90f,dark)
         prop(x,.61f,.18f,.025f,.76f,.87f,Color(0xFFFFE2A6))
     }
-    addAll(importedFaces(importedCamera,-.62f,.71f,.035f,.48f,.66f,.45f,dark) ?: cameraRig(-.62f,.71f))
     // Equipment carts, dolly rails, practical set dressing and additional rig lighting.
     for(z in listOf(.72f,.95f))prop(-.32f,z,1.42f,.035f,.04f,.065f,dark)
     for(x in listOf(-.94f,.25f))prop(x,.835f,.045f,.25f,.045f,.075f,dark)
@@ -977,6 +991,38 @@ internal fun liveSceneStations(stage:Int):List<LiveSceneStation> = when(stage) {
     )
 }
 
+private fun liveContactShadow(x: Float, z: Float): CampusFace = CampusFace(
+    (0 until 12).map { index ->
+        val angle = index * 2f * PI.toFloat() / 12f
+        CampusPoint(x + .15f * cos(angle), .063f, z + .10f * sin(angle))
+    }, Color(0x38061120))
+
+private fun liveCameraHead(mesh: List<CampusFace>, phase: Float): List<CampusFace> {
+    val angle = productionPreviewCameraPan(phase)
+    val co = cos(angle); val si = sin(angle)
+    return mesh.map { face ->
+        // Keep the tripod and marker in their fixed world position.
+        if (face.vertices.any { it.y < .43f }) face else face.copy(vertices = face.vertices.map { point ->
+            val x = point.x + .62f; val z = point.z - .71f
+            point.copy(x = -.62f + x * co - z * si, z = .71f + x * si + z * co)
+        })
+    }
+}
+
+private fun liveScreenActivity(stage: Int, phase: Float): List<CampusFace> = when (stage) {
+    // Moving edit playhead along the two monitor timelines. No flashing.
+    2 -> {
+        val x = -.77f - .24f - .14f + .28f * productionPreviewPlayhead(phase)
+        boxFaces(x,-.593f,.018f,.009f,.575f,.785f,Color(0xFFFFD58D))
+    }
+    // A small highlighted current storyboard card on the planning board.
+    0 -> {
+        val index = (productionPreviewPlayhead(phase) * 3).toInt().coerceIn(0, 2)
+        boxFaces(.89f+index*.16f,-.785f,.11f,.008f,.51f,.535f,Color(0xFFFFD58D))
+    }
+    else -> emptyList()
+}
+
 /** Live production scene: animation follows the real stage and pauses with the game clock. */
 @Composable
 internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float, running: Boolean,
@@ -990,22 +1036,36 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
     val sceneModels=LocalModelPresentation.current
     val importedSet=sceneModels[ModelSlot.FILM_SET]
     val importedCamera=sceneModels[ModelSlot.CAMERA]
-    val mesh=remember(stage,genre,importedSet,importedCamera) {
+    val look = remember(stage, genre) { productionSceneLook(stage, genre) }
+    val mesh=remember(stage,genre,importedSet) {
         when(stage) {
             0 -> productionOfficeMesh(false)
-            1 -> shootingSetMesh(genre,importedSet,importedCamera)
+            1 -> shootingSetMesh(genre,importedSet)
             2 -> productionOfficeMesh(true)
             else -> releaseSetMesh()
         }
     }
+    val cameraMesh = remember(stage, importedCamera) {
+        if (stage == 1) importedFaces(importedCamera,-.62f,.71f,.035f,.48f,.66f,.45f,Color(0xFF303B47))
+            ?: cameraRig(-.62f,.71f) else emptyList()
+    }
     var yaw by remember(stage) { mutableFloatStateOf(.48f) }
     var zoom by remember(stage,interactive) { mutableFloatStateOf(if(interactive) 6.0f else 5.8f) }
-    val animated = if(running && !reducedMotion) {
+    val retainedPhase = remember(stage) { mutableFloatStateOf(0f) }
+    val resumeOffset = remember(stage,running,reducedMotion) { retainedPhase.floatValue }
+    val animation = if(running && !reducedMotion) {
         rememberInfiniteTransition(label="Production activity").animateFloat(0f,1f,
             infiniteRepeatable(tween(2400,easing=LinearEasing)),label="Scene movement")
     } else null
-    val phase=remember(animated,fraction) { derivedStateOf { (((animated?.value ?: fraction)*quality.steps).toInt().toFloat()/quality.steps).coerceIn(0f,1f) } }
-    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF172C46),Color(0xFF3A5363))))) {
+    LaunchedEffect(animation,resumeOffset) {
+        // Keep the last displayed cycle position while the clock is paused.
+        if (animation != null) snapshotFlow { (resumeOffset + animation.value) % 1f }
+            .collect { retainedPhase.floatValue = it }
+    }
+    val phase=remember(retainedPhase,quality,reducedMotion) { derivedStateOf {
+        productionPreviewPhase(retainedPhase.floatValue, quality.steps, reducedMotion)
+    } }
+    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(look.skyTop,look.skyBottom)))) {
         val drag=if(interactive) Modifier.pointerInput(stage) {
             detectTransformGestures { _,pan,pinch,rotation ->
                 yaw += pan.x*.01f + rotation*PI.toFloat()/180f
@@ -1014,27 +1074,40 @@ internal fun EmpireLiveProductionScene(stage: Int, genre: Genre, fraction: Float
         } else Modifier
         Canvas(Modifier.matchParentSize().then(drag).testTag("live-production-scene")) {
             val camera=CampusCamera(size.width,size.height,yaw,zoom,targetY=.48f,panY=if(interactive) -.04f else -.04f)
-            val t=if(reducedMotion)0f else phase.value
+            val t=phase.value
+            val detailed=quality!=CampusQuality.LOW
+            fun worker(x:Float,z:Float,phase:Float,craft:FilmCraft,action:CrewAction,yaw:Float,variant:Int):List<CampusFace> =
+                listOf(liveContactShadow(x,z)) + crewMesh(x,z,phase,craft,action,yaw,variant,detailed)
             val craft=when(stage){0->FilmCraft.PRODUCTION_MANAGEMENT;1->FilmCraft.ACTING;2->FilmCraft.EDITING;else->FilmCraft.PUBLICITY}
             val actors=when(stage) {
-                0 -> crewMesh(-.70f,.03f,t,craft,CrewAction.DESK,PI.toFloat(),0,true)+
-                    crewMesh(.70f,.03f,t+.5f,craft,CrewAction.DESK,PI.toFloat(),1,true)+
-                    crewMesh(crewWalkOffset(t,.25f),.72f,t,FilmCraft.WRITING,CrewAction.WALK,crewWalkYaw(t),2,true)
-                1 -> crewMesh(-.30f+crewWalkOffset(t,.16f),.02f,t,craft,CrewAction.PERFORM,.3f,0,true)+
-                    crewMesh(.48f+crewWalkOffset(t+.5f,.12f),-.23f,t+.5f,craft,CrewAction.PERFORM,-.3f,1,true)+
-                    crewMesh(-.83f,.72f,t,FilmCraft.CINEMATOGRAPHY,CrewAction.CAMERA,PI.toFloat()/2f,2,true)
-                2 -> crewMesh(-.77f,.04f,t,craft,CrewAction.DESK,PI.toFloat(),0,true)+
-                    crewMesh(.77f,.04f,t+.5f,craft,CrewAction.DESK,PI.toFloat(),1,true)+
-                    crewMesh(crewWalkOffset(t,.20f),.79f,t,FilmCraft.COLOR_GRADING,CrewAction.WALK,crewWalkYaw(t),2,true)
-                else -> crewMesh(-.16f,.25f+crewWalkOffset(t,.35f),t,craft,CrewAction.WALK,
-                    if(cos(t*2f*PI.toFloat())>=0f)0f else PI.toFloat(),0,true)+
-                    crewMesh(.18f,.48f+crewWalkOffset(t+.5f,.23f),t+.5f,craft,CrewAction.WALK,
-                    if(cos((t+.5f)*2f*PI.toFloat())>=0f)0f else PI.toFloat(),1,true)+
-                    crewMesh(-.88f,.34f,t,craft,CrewAction.GREET,PI.toFloat()/2f,2,true)+
-                    crewMesh(.88f,.10f,t+.5f,craft,CrewAction.GREET,-PI.toFloat()/2f,3,true)
+                0 -> worker(-.70f,.03f,t,craft,CrewAction.DESK,PI.toFloat(), 0)+
+                    worker(.70f,.03f,t+.5f,craft,CrewAction.DESK,PI.toFloat(), 1)+
+                    worker(crewWalkOffset(t,.25f),.72f,t,FilmCraft.WRITING,CrewAction.WALK,crewWalkYaw(t), 2)
+                1 -> worker(-.30f+crewWalkOffset(t,.16f),.02f,t,craft,CrewAction.PERFORM,.3f, 0)+
+                    worker(.48f+crewWalkOffset(t+.5f,.12f),-.23f,t+.5f,craft,CrewAction.PERFORM,-.3f, 1)+
+                    worker(-.83f,.72f,t,FilmCraft.CINEMATOGRAPHY,CrewAction.CAMERA,PI.toFloat()/2f, 2)
+                2 -> worker(-.77f,.04f,t,craft,CrewAction.DESK,PI.toFloat(), 0)+
+                    worker(.77f,.04f,t+.5f,craft,CrewAction.DESK,PI.toFloat(), 1)+
+                    worker(crewWalkOffset(t,.20f),.79f,t,FilmCraft.COLOR_GRADING,CrewAction.WALK,crewWalkYaw(t), 2)
+                else -> worker(-.16f,.25f+crewWalkOffset(t,.35f),t,craft,CrewAction.WALK,
+                    if(cos(t*2f*PI.toFloat())>=0f)0f else PI.toFloat(), 0)+
+                    worker(.18f,.48f+crewWalkOffset(t+.5f,.23f),t+.5f,craft,CrewAction.WALK,
+                    if(cos((t+.5f)*2f*PI.toFloat())>=0f)0f else PI.toFloat(), 1)+
+                    worker(-.88f,.34f,t,craft,CrewAction.GREET,PI.toFloat()/2f, 2)+
+                    worker(.88f,.10f,t+.5f,craft,CrewAction.GREET,-PI.toFloat()/2f, 3)
             }
-            (mesh+actors).depthOrder(camera).forEach { face(camera,it.vertices,it.color,materials,it.material) }
+            val rig = if(stage==1 && importedCamera==null && detailed) liveCameraHead(cameraMesh,t) else cameraMesh
+            val display = if(detailed) liveScreenActivity(stage,t) else emptyList()
+            (mesh+rig+actors+display).depthOrder(camera).forEach {
+                // Gentle world-space lighting preserves the original face colors and imported meshes.
+                val color=if(it.color.alpha>=.95f)shade(it.color,.80f+.20f*look.lighting.illumination(it.vertices)) else it.color
+                face(camera,it.vertices,color,materials,it.material)
+            }
         }
+        Text(if(stage==1 && importedSet!=null) "Imported film set" else look.label, style=MaterialTheme.typography.labelSmall,color=Color(0xFFFFE3B2),
+            maxLines=1, modifier=Modifier.align(Alignment.TopStart).padding(8.dp)
+                .clip(RoundedCornerShape(8.dp)).background(Color(0xCC172335)).padding(horizontal=8.dp,vertical=4.dp)
+                .testTag("live-scene-look"))
         if(interactive) {
             val camera=CampusCamera(maxWidth.value,maxHeight.value,yaw,zoom,targetY=.48f,panY=-.04f)
             stations.forEachIndexed { index,station ->

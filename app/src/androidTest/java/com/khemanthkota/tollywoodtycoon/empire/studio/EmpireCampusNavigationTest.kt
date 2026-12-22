@@ -1,6 +1,9 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,6 +18,31 @@ import org.junit.Test
 
 class EmpireCampusNavigationTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun productionScenesRenderDistinctStagesAndKeepInspectionControls() {
+        val stage = mutableStateOf(0)
+        val genre = mutableStateOf(Genre.DRAMA)
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.fillMaxSize()) {
+                    EmpireLiveProductionScene(stage.value,genre.value,.4f,running=true,
+                        reducedMotion=true,interactive=true)
+                }
+            }
+        }
+        for (i in 0..3) {
+            compose.runOnIdle { stage.value=i }
+            compose.onNodeWithTag("live-production-scene").assertIsDisplayed()
+            compose.onNodeWithText(productionSceneLook(i,Genre.DRAMA).label).assertIsDisplayed()
+            compose.onNodeWithTag("live-scene-rotate").performClick()
+            compose.waitForIdle()
+            saveGameplayScreenshot("production-set-stage-$i")
+        }
+        compose.runOnIdle { stage.value=1; genre.value=Genre.COMEDY }
+        compose.onNodeWithText("Comedy interior").assertIsDisplayed()
+        compose.waitForIdle()
+        saveGameplayScreenshot("production-set-comedy")
+    }
 
     @Test fun everyBuildingIsSelectableAndCoversItsCrafts() {
         var selected: EmpireCampusBuilding? = null
