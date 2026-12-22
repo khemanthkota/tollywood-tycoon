@@ -34,6 +34,7 @@ internal fun EmpireSupportingCastPicker(
     quote: (SupportingRole, Talent) -> SupportingCastMember,
     profileOpen: Boolean = false,
     originalBrief: OriginalStoryBrief? = null,
+    gameDay: Int = 0,
     onSelect: (Map<SupportingRole, Talent>) -> Unit
 ) {
     var roleToCast by remember { mutableStateOf<SupportingRole?>(null) }
@@ -59,7 +60,7 @@ internal fun EmpireSupportingCastPicker(
             EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireMint) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val profile = talent.profile()
-                    CelebrityCastingPortrait(profile)
+                    CelebrityCastingPortrait(profile, gameDay)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(talent.displayName, style = MaterialTheme.typography.titleMedium)
                         Text(listOfNotNull(status, career.difficulty.castingFit(character.suitability(talent)), "${CineCredits.lakh(fee)}").joinToString(" · "),
@@ -108,6 +109,8 @@ internal fun EmpireSupportingCastPicker(
             onDismiss = { roleToCast = null },
             visible = !profileOpen,
             difficulty = career.difficulty,
+            gameDay = gameDay,
+            quoteFor = { talent -> quotes.firstOrNull { it.talent == talent }?.feeLakh },
             onProfile = { profile -> onProfile(profile) }
         )
     }

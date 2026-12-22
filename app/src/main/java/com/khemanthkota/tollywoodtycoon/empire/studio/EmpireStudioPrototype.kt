@@ -12,6 +12,8 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.TextureView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -143,11 +145,11 @@ internal fun EmpireStudioPrototype(
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val craft = scene.craft
                         if (craft == null) {
-                            Text("Drag to look around. Tap a building or choose one below.")
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                StudioScene.entries.filter { it == StudioScene.Soundstage || it == StudioScene.Editing }.forEach { building ->
+                            Text("Drag to look around · Swipe rooms below")
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                StudioScene.entries.filter { it.craft != null }.forEach { building ->
                                     FilledTonalButton(onClick = { scene = building; cameraStep = 0 },
-                                        modifier = Modifier.weight(1f).testTag("studio3d-${building.name}"),
+                                        modifier = Modifier.width(124.dp).testTag("studio3d-${building.name}"),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text(building.title)

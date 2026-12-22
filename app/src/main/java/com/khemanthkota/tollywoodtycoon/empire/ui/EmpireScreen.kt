@@ -1463,6 +1463,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     difficulty = c.difficulty,
                     quoteFor = leadQuoteFor,
                     visible = selectedCelebrity == null,
+                    gameDay = save.gameDay,
                     onProfile = { selectedCelebrity = it }
                 )
             }
@@ -1483,7 +1484,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val supportingFeePool = (budget.toIntOrNull() ?: 0) - leadFee - actressFee - directorFee - testCost - 60
                 EmpireSupportingCastPicker(
                     activeSupporting, setOf(cast, leadActress), genre, script, save.talentRoster, generation, save.slots, c,
-                    director, supportingFeePool, onProfile = { selectedCelebrity = it }, quote = save::quoteSupportingCast, profileOpen = selectedCelebrity != null, originalBrief = originalBrief
+                    director, supportingFeePool, onProfile = { selectedCelebrity = it }, quote = save::quoteSupportingCast, profileOpen = selectedCelebrity != null, originalBrief = originalBrief, gameDay = save.gameDay
                 ) { supportingSelection = it }
                 FilterChip(selected = chemistryTest, onClick = { chemistryTest = !chemistryTest },
                     label = { Text("Test lead chemistry · ${CineCredits.lakh(CHEMISTRY_TEST_COST)}") })
@@ -1519,6 +1520,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     difficulty = c.difficulty,
                     quoteFor = creativeControl::directorFee,
                     visible = selectedCelebrity == null,
+                    gameDay = save.gameDay,
                     onProfile = { selectedCelebrity = it }
                 )
             }
@@ -1682,6 +1684,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     },
                     selected = null, completedFilms = c.completed,
                     onSelect = { openArchiveProfile(it.profile()) }, onDismiss = { archive = null },
+                    gameDay = save.gameDay, browseOnly = true,
                 )
             } else if (archive == "Directors") {
                 EmpireRosterPicker(
@@ -1693,6 +1696,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     },
                     selected = null, completedFilms = c.completed,
                     onSelect = { openArchiveProfile(it.profile()) }, onDismiss = { archive = null },
+                    gameDay = save.gameDay, browseOnly = true,
                 )
             }
             Text("Talent scouting", style = MaterialTheme.typography.titleLarge)

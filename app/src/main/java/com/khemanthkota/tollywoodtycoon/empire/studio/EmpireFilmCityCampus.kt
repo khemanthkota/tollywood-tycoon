@@ -101,6 +101,18 @@ internal class CampusCamera(val width: Float, val height: Float, val yaw: Float,
     }
     fun depth(p: CampusPoint): Float = (p.x * s + p.z * c) * .69f + p.y * .72f
 }
+/** Normalized screen pan centers the selected real facility at the requested orbit and zoom. */
+internal fun campusFocusPan(width: Float, height: Float, yaw: Float, zoom: Float, point: CampusPoint): Offset {
+    if (width <= 0f || height <= 0f) return Offset.Zero
+    val projected = CampusCamera(width, height, yaw, zoom).project(point)
+    return Offset((.5f - projected.x / width).coerceIn(-1f, 1f),
+        (.5f - projected.y / height).coerceIn(-1f, 1f))
+}
+
+private enum class CampusFacilityFilter(val label: String) {
+    ALL("All"), OWNED("Owned"), ACTIVE("In use"), UNBUILT("Not built")
+}
+
 private enum class CampusQuality(val label: String, val steps: Int, val crewLimit: Int) {
     LOW("Economy", 20, 3),
     MEDIUM("Balanced", 48, 8),
@@ -1360,6 +1372,8 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     var findFacility by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     var facilityQuery by remember { mutableStateOf("") }
+    var facilityFilter by remember { mutableStateOf(CampusFacilityFilter.ALL) }
+    var focusedCraft by remember { mutableStateOf<FilmCraft?>(null) }
     var lighting by remember { mutableStateOf(CampusLighting.DAY) }
     val shadows=remember(ownedMeshes,layout,lighting,quality) {
         if (quality == CampusQuality.LOW) emptyList() else layout.mapNotNull { f ->
@@ -1368,7 +1382,9 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     }
     val currentOnCraft by rememberUpdatedState(onCraft)
     val currentGroundTap by rememberUpdatedState(onGroundTap)
-    LaunchedEffect(placementSelection) { if(placementSelection!=null) facilities=true }
+    LaunchedEffect(placementSelection) {
+        if (placementSelection != null) { facilities = true; focusedCraft = null }
+    }
     val motion = if (animateActivity && activeCrafts.isNotEmpty()) {
         val transition = rememberInfiniteTransition(label = "Campus crew")
         transition.animateFloat(0f,1f,infiniteRepeatable(tween(3200,easing=LinearEasing)),label="Crew walking")
@@ -1379,7 +1395,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = gold, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f), maxLines = 1)
-            TextButton(onClick={facilityQuery="";findFacility=true},modifier=Modifier.testTag("campus-find-facility"),contentPadding=PaddingValues(horizontal=6.dp,vertical=2.dp)) {
+            TextButton(onClick={facilityQuery="";facilityFilter=CampusFacilityFilter.ALL;findFacility=true},modifier=Modifier.testTag("campus-find-facility"),contentPadding=PaddingValues(horizontal=6.dp,vertical=2.dp)) {
                 Text("${campusFacilities.count { assets.level(it.craft,CraftAssetKind.FACILITY)!=null }}/${campusFacilities.size} built ▾",
                     color=gold,style=MaterialTheme.typography.labelMedium)
             }
@@ -1395,11 +1411,19 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
         BoxWithConstraints(mapModifier.clip(shape).border(2.dp, gold, shape)
             .background(Brush.verticalGradient(listOf(lighting.skyTop,lighting.skyBottom)))) {
             val camera = CampusCamera(maxWidth.value,maxHeight.value,cameraYaw,viewZoom,panX,panY)
+            LaunchedEffect(focusedCraft, maxWidth, maxHeight, expanded, layout) {
+                val facility = layout.firstOrNull { it.craft == focusedCraft } ?: return@LaunchedEffect
+                val centered = campusFocusPan(maxWidth.value, maxHeight.value, yaw, zoom * (if (expanded) 1.30f else 1f),
+                    CampusPoint(facility.x, facilityHeight(assets.level(facility.craft, CraftAssetKind.FACILITY)) * .6f, facility.z))
+                panX = centered.x
+                panY = centered.y
+            }
             Canvas(Modifier.matchParentSize()
                 .testTag("campus-3d-map")
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, pinch, rotation ->
                         animateCamera=false
+                        focusedCraft=null
                         if(panMode) {
                             panX = (panX+pan.x/size.width.coerceAtLeast(1)).coerceIn(-1f,1f)
                             panY = (panY+pan.y/size.height.coerceAtLeast(1)).coerceIn(-1f,1f)
@@ -1412,7 +1436,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                         if (facilities) {
                             val pixels = CampusCamera(size.width.toFloat(),size.height.toFloat(),cameraYaw,viewZoom,panX,panY)
                             val hit=pixels.pickFacility(touch,assets,layout,importedBuilding)
-                            if(hit!=null){ if(placementSelection==null) expanded=false; currentOnCraft(hit) }
+                            if(hit!=null){ if(placementSelection==null) { expanded=false; focusedCraft=null }; currentOnCraft(hit) }
                             else if(placementSelection!=null) currentGroundTap?.invoke(pixels.groundAt(touch))
                         }
                     }
@@ -1420,7 +1444,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                 val pixels=CampusCamera(size.width,size.height,cameraYaw,viewZoom,panX,panY)
                 renderCampus(pixels,assets,activeCrafts,crewFrame.value,materials,ownedMeshes,layout,lighting,shadows,quality)
                 if(facilities && viewZoom>=1.5f) drawFacilityLabels(pixels,assets,layout)
-                layout.firstOrNull { it.craft==placementSelection }?.let { f ->
+                layout.firstOrNull { it.craft == (placementSelection ?: focusedCraft) }?.let { f ->
                     val p=pixels.project(CampusPoint(f.x,facilityHeight(assets.level(f.craft,CraftAssetKind.FACILITY))+.55f,f.z))
                     drawCircle(Color(0xFFF9E582),radius=8.dp.toPx(),center=p,style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
                     drawCircle(Color(0xFFF9E582),radius=3.dp.toPx(),center=p)
@@ -1452,13 +1476,21 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
             modifier=Modifier.fillMaxWidth().testTag("campus-construction-progress")
                 .semantics { contentDescription="$built of ${layout.size} facilities built" },
             color=gold,trackColor=Color(0xFF33465A))
+        focusedCraft?.let { craft ->
+            Row(Modifier.fillMaxWidth().testTag("campus-focused-${craft.name}"), verticalAlignment = Alignment.CenterVertically) {
+                Text("Focused: ${craft.campusLabel}", modifier = Modifier.weight(1f), color = gold,
+                    style = MaterialTheme.typography.labelMedium)
+                TextButton(onClick = { focusedCraft = null; expanded = false; currentOnCraft(craft) },
+                    modifier = Modifier.testTag("campus-manage-focused")) { Text("Manage") }
+            }
+        }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick={animateCamera=true;yaw -= PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-left"),contentPadding=PaddingValues(4.dp)){Text("↶",fontSize=22.sp)}
-            TextButton(onClick={animateCamera=true;yaw += PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-right"),contentPadding=PaddingValues(4.dp)){Text("↷",fontSize=22.sp)}
-            TextButton(onClick={animateCamera=true;zoom=(zoom-.25f).coerceAtLeast(.7f)},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-zoom-out"),contentPadding=PaddingValues(2.dp)){Text("−",fontSize=22.sp)}
-            TextButton(onClick={animateCamera=true;zoom=(zoom+.25f).coerceAtMost(3.5f)},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-zoom-in"),contentPadding=PaddingValues(2.dp)){Text("+",fontSize=22.sp)}
-            TextButton(onClick={animateCamera=true;yaw=CAMPUS_DEFAULT_YAW;zoom=1f;panX=0f;panY=0f;panMode=false},modifier=Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-reset"),contentPadding=PaddingValues(4.dp)){Text("Reset")}
-            TextButton(onClick={facilities=!facilities},enabled=placementSelection==null,modifier=Modifier.weight(1.65f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-toggle-facilities"),contentPadding=PaddingValues(4.dp)){
+            TextButton(onClick={focusedCraft=null;animateCamera=true;yaw -= PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-left"),contentPadding=PaddingValues(4.dp)){Text("↶",fontSize=22.sp)}
+            TextButton(onClick={focusedCraft=null;animateCamera=true;yaw += PI.toFloat()/4f},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-rotate-right"),contentPadding=PaddingValues(4.dp)){Text("↷",fontSize=22.sp)}
+            TextButton(onClick={focusedCraft=null;animateCamera=true;zoom=(zoom-.25f).coerceAtLeast(.7f)},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-zoom-out"),contentPadding=PaddingValues(2.dp)){Text("−",fontSize=22.sp)}
+            TextButton(onClick={focusedCraft=null;animateCamera=true;zoom=(zoom+.25f).coerceAtMost(3.5f)},modifier=Modifier.weight(.75f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-zoom-in"),contentPadding=PaddingValues(2.dp)){Text("+",fontSize=22.sp)}
+            TextButton(onClick={focusedCraft=null;animateCamera=true;yaw=CAMPUS_DEFAULT_YAW;zoom=1f;panX=0f;panY=0f;panMode=false},modifier=Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-reset"),contentPadding=PaddingValues(4.dp)){Text("Reset")}
+            TextButton(onClick={focusedCraft=null;facilities=!facilities},enabled=placementSelection==null,modifier=Modifier.weight(1.65f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-toggle-facilities"),contentPadding=PaddingValues(4.dp)){
                 Text(if(facilities) "Districts" else "Facilities")
             }
         }
@@ -1509,13 +1541,50 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     )
     if(findFacility) AlertDialog(onDismissRequest={findFacility=false},title={Text("Choose a facility")},text={
         Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-          OutlinedTextField(facilityQuery,{facilityQuery=it},label={Text("Find a craft or district")},singleLine=true,modifier=Modifier.fillMaxWidth())
+          OutlinedTextField(facilityQuery,{facilityQuery=it.take(80)},label={Text("Find a craft or district")},singleLine=true,modifier=Modifier.fillMaxWidth())
+          Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+              CampusFacilityFilter.entries.forEach { filter ->
+                  FilterChip(selected = facilityFilter == filter, onClick = { facilityFilter = filter },
+                      label = { Text(filter.label) }, modifier = Modifier.testTag("campus-filter-${filter.name}"))
+              }
+          }
+          val matching = layout.filter { f ->
+              val owned = assets.level(f.craft, CraftAssetKind.FACILITY) != null
+              val statusMatches = when (facilityFilter) {
+                  CampusFacilityFilter.ALL -> true
+                  CampusFacilityFilter.OWNED -> owned
+                  CampusFacilityFilter.ACTIVE -> f.craft in activeCrafts
+                  CampusFacilityFilter.UNBUILT -> !owned
+              }
+              statusMatches && (f.craft.campusLabel.contains(facilityQuery,true) || f.district.label.contains(facilityQuery,true))
+          }
+          Text("${matching.size} facilities", style = MaterialTheme.typography.labelMedium)
           Column(Modifier.heightIn(max=320.dp).verticalScroll(rememberScrollState())) {
-            for(f in layout.filter { it.craft.campusLabel.contains(facilityQuery,true) || it.district.label.contains(facilityQuery,true) }) TextButton(onClick={findFacility=false;expanded=false;onCraft(f.craft)},
-                modifier=Modifier.fillMaxWidth().testTag("campus-facility-${f.craft.name}")){
-                Text("${f.craft.campusLabel} · ${assets.level(f.craft,CraftAssetKind.FACILITY)?.label ?: "Build"}")
-            }
-        }
+              if (matching.isEmpty()) Text("No matching facilities.")
+              matching.forEach { f ->
+                  val level = assets.level(f.craft, CraftAssetKind.FACILITY)
+                  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                      TextButton(onClick={findFacility=false;expanded=false;focusedCraft=null;onCraft(f.craft)},
+                          modifier=Modifier.weight(1f).testTag("campus-facility-${f.craft.name}")){
+                          Column(Modifier.fillMaxWidth()) {
+                              Text(f.craft.campusLabel)
+                              Text(when {
+                                  f.craft in activeCrafts -> "In use · ${level?.label ?: "Assigned"}"
+                                  level != null -> "Owned · ${level.label}"
+                                  else -> "Not built"
+                              }, style = MaterialTheme.typography.labelSmall)
+                          }
+                      }
+                      if (placementSelection == null) TextButton(onClick = {
+                          findFacility = false
+                          facilities = true
+                          animateCamera = false
+                          zoom = 1.85f
+                          focusedCraft = f.craft
+                      }, modifier = Modifier.testTag("campus-focus-${f.craft.name}")) { Text("Focus") }
+                  }
+              }
+          }
           }
     }, confirmButton={TextButton(onClick={findFacility=false}){Text("Close")}})
 }

@@ -44,6 +44,29 @@ class EmpireCampusNavigationTest {
         saveGameplayScreenshot("production-set-comedy")
     }
 
+    @Test fun finderFocusesAnActiveFacilityAndRoutesToManagement() {
+        val plot = campusFacilities.first { it.craft == FilmCraft.WRITING }
+        val point = CampusPoint(plot.x, .4f, plot.z)
+        val pan = campusFocusPan(360f, 240f, .34f, 1.85f, point)
+        val centered = CampusCamera(360f, 240f, .34f, 1.85f, pan.x, pan.y).project(point)
+        assertEquals(180f, centered.x, .01f)
+        assertEquals(120f, centered.y, .01f)
+        var managed: FilmCraft? = null
+        val assets = CraftAssets(levels = mapOf(FilmCraft.WRITING to mapOf(CraftAssetKind.FACILITY to CraftCapability.PROFESSIONAL)))
+        compose.setContent {
+            MaterialTheme {
+                EmpireFilmCityCampus("QA Studio", "Tap a building", assets = assets,
+                    activeCrafts = setOf(FilmCraft.WRITING), onCraft = { managed = it })
+            }
+        }
+        compose.onNodeWithTag("campus-find-facility").performClick()
+        compose.onNodeWithTag("campus-filter-ACTIVE").performScrollTo().performClick()
+        compose.onNodeWithTag("campus-focus-WRITING").performScrollTo().performClick()
+        compose.onNodeWithTag("campus-focused-WRITING").assertIsDisplayed()
+        compose.onNodeWithTag("campus-manage-focused").performClick()
+        compose.runOnIdle { assertEquals(FilmCraft.WRITING, managed) }
+    }
+
     @Test fun everyBuildingIsSelectableAndCoversItsCrafts() {
         var selected: EmpireCampusBuilding? = null
         val covered = EmpireCampusBuilding.entries.flatMap { it.crafts }

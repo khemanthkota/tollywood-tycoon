@@ -1,6 +1,8 @@
 package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -123,9 +125,12 @@ internal fun EmpireProductionPhaseStrip(timeline: ProductionTimelineSnapshot) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         listOf("Plan", "Shoot", "Edit", "Release").forEachIndexed { index, label ->
             val accent = if (index == timeline.stage) MaterialTheme.colorScheme.primary else EmpireMint
+            val progress by animateFloatAsState(timeline.phaseFraction(index),
+                animationSpec = if (LocalEmpireReducedMotion.current) snap() else tween(180),
+                label = "Production $label progress")
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                LinearProgressIndicator(progress = { timeline.phaseFraction(index) },
+                LinearProgressIndicator(progress = { progress },
                     modifier = Modifier.fillMaxWidth().testTag("production-phase-$index"), color = accent)
                 Text(label, color = if (index == timeline.stage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.labelSmall, maxLines = 1)
