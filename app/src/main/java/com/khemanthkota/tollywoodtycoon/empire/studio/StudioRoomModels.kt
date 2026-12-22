@@ -13,15 +13,15 @@ internal object StudioRoomModels {
         fun box(n:String,x:Number,y:Number,z:Number,w:Number,h:Number,d:Number,c:Int) {
             parts.add(Part(n,x.toDouble(),y.toDouble(),z.toDouble(),w.toDouble(),h.toDouble(),d.toDouble(),c))
         }
-        if (room !in listOf("CreativeDistrict", "TechnicalDistrict")) {
+        if (room !in listOf("CreativeDistrict", "TechnicalDistrict", "FinishingDistrict")) {
             box("Floor",0,-.1,0,7,.2,6,0x555B65)
             box("Rear wall",0,1.6,-3,7,3.2,.15,0x333D4C)
             box("Side wall",-3.5,1.6,0,.15,3.2,6,0x444D59)
         }
         when(room) {
-            "CreativeDistrict", "TechnicalDistrict" -> {
-                val technical = room == "TechnicalDistrict"
-                val width = if (technical) 26 else 20
+            "CreativeDistrict", "TechnicalDistrict", "FinishingDistrict" -> {
+                val district = StudioScene.valueOf(room)
+                val width = if (district == StudioScene.CreativeDistrict) 20 else 26
                 box("District ground",0,-.16,0,width,.30,14,0x526E48)
                 box("Central avenue",0,.01,0,width-1,.04,2.6,0x525A64)
                 for(i in -(width/2-2)..(width/2-2) step 2) box("Avenue marking",i,.041,0,.7,.025,.09,0xC2B28B)
@@ -49,7 +49,6 @@ internal object StudioRoomModels {
                         else -> for(side in listOf(-1,1)) box("$prefix display frame",x+side*1.40,1.24,z-facing*1.90,1.45,.10,.12,roof)
                     }
                 }
-                val district = if (technical) StudioScene.TechnicalDistrict else StudioScene.CreativeDistrict
                 val rooms=StudioScene.entries.filter { it.district == district && it.craft != null }
                 val columns = (rooms.size + 1) / 2
                 rooms.forEachIndexed { i, scene ->
@@ -62,6 +61,88 @@ internal object StudioRoomModels {
                     box("Tree trunk",x,.79,z,.15,1.1,.15,0x725749)
                     box("Tree canopy",x,1.6,z,.96,1.0,.96,0x61864F)
                 }
+            }
+            "ProductionSound" -> {
+                box("Equipment rack",2.1,1.1,-2.0,1.3,2.20,.75,0x374652)
+                for(i in 0..4) {
+                    box("Wireless receiver",2.1,.43+i*.34,-1.60,1.15,.22,.12,0x586D77)
+                    box("Receiver display",2.4,.43+i*.34,-1.52,.35,.12,.04,0x80C8AC)
+                }
+                box("Sound cart",-1.2,.65,.2,2.2,1.3,1.1,0x46525D)
+                box("Field recorder",-1.2,1.42,.2,1.6,.24,.85,0x242F3A)
+                for(i in 0..5) box("Recorder fader",-1.85+i*.26,1.56,.2,.085,.06,.42,0xBAC4BF)
+                box("Boom stand",1.35,.96,.8,.12,1.92,.12,0x56616B)
+                box("Boom pole",.48,1.92,.8,1.92,.10,.10,0x323B44)
+                box("Boom microphone",-.51,1.92,.8,.40,.20,.20,0x777F82)
+            }
+            "SoundDesign" -> {
+                for(i in 0..6) box("Acoustic panel",-2.58+i*.86,1.65,-2.83,.65,2.3,.15,0x49516D)
+                box("Mix desk",0,.88,-.65,4.4,.18,1.45,0x73695F)
+                for(x in listOf(-1.8,1.8)) {
+                    box("Mix pedestal",x,.43,-.65,.4,.86,1.2,0x35434E)
+                    box("Reference speaker",x,1.35,-1.13,.48,.75,.42,0x303942)
+                }
+                box("Playback monitor",0,1.62,-1.18,2.25,1.10,.12,0x587C93)
+                for(i in 0..11) box("Waveform segment",-1+i*.18,1.62,-1.10,.12,.10+(i%4)*.14,.04,0x9BD5C1)
+                box("Mix console",0,1.02,-.25,2.6,.15,.67,0x303A45)
+                for(i in 0..9) box("Mix fader",-1.1+i*.24,1.12,-.25,.1,.06,.42,0xC0C6BB)
+            }
+            "DubbingBooth", "VocalBooth" -> {
+                val vocal=room=="VocalBooth"
+                val panel=if(vocal) 0x876D59 else 0x6C5474
+                for(i in 0..6) box("Acoustic panel",-2.58+i*.86,1.52,-2.82,.66,2.45,.18,panel)
+                box("Recording rug",0,.035,.1,3.1,.07,2.7,0x655E62)
+                box("Microphone base",0,.08,.25,.66,.16,.66,0x333C44)
+                box("Microphone stand",0,.9,.25,.09,1.8,.09,0x57636B)
+                box("Microphone capsule",0,1.85,.25,.20,.38,.20,0xA8ADAF)
+                box("Pop filter",0,1.79,.49,.39,.36,.045,0x242C34)
+                box("Headphone hook",1.6,1.25,-.3,.15,2.0,.15,0x65717A)
+                box("Headphones",1.6,2.16,-.3,.42,.25,.20,0x333A43)
+                if(vocal) {
+                    box("Sheet music stand",-.9,.66,-.48,.10,1.32,.10,0x4B5660)
+                    box("Sheet music tray",-.9,1.35,-.48,.82,.54,.07,0x424D53)
+                    box("Sheet music",-.9,1.36,-.43,.62,.43,.03,0xE4DCC7)
+                    for(i in 0..4) box("Music staff",-.9,1.23+i*.065,-.40,.5,.015,.015,0x77776C)
+                } else {
+                    box("Dialogue screen",0,1.60,-2.55,2.8,1.35,.16,0x496B86)
+                    box("Subtitle strip",0,1.19,-2.45,2.0,.13,.04,0xD8E1D3)
+                    box("Script lectern",-.95,.68,-.40,.12,1.36,.12,0x4B5660)
+                    box("Script page",-.95,1.39,-.40,.78,.48,.08,0xDDD3BD)
+                }
+            }
+            "ColorSuite" -> {
+                box("Reference display",0,1.88,-2.71,4.9,1.9,.14,0x354554)
+                for(i in 0..5) box("Color reference swatch",-1.95+i*.78,1.88,-2.60,.76,1.25,.04,listOf(0xBB775E,0xD8BE73,0x71A275,0x659FA8,0x7779B0,0xB080A0)[i])
+                box("Grading desk",0,.87,-.45,3.7,.15,1.15,0x635D58)
+                for(x in listOf(-1.5,1.5)) box("Desk pedestal",x,.43,-.45,.35,.86,.95,0x3A414B)
+                box("Scope monitor",1.05,1.40,-.85,1.10,.73,.10,0x294A56)
+                for(i in 0..7) box("Scope trace",.65+i*.11,1.24+(i%3)*.12,-.78,.08,.15,.03,0x82D3A5)
+                box("Grading console",-.55,1.02,-.2,1.93,.20,.66,0x37434D)
+                for(i in 0..2) box("Color controls",-1.12+i*.57,1.16,-.20,.35,.11,.35,0x85949C)
+            }
+            "PublicityOffice" -> {
+                box("Campaign board",0,1.83,-2.82,5.75,1.70,.12,0x9D9988)
+                for(i in 0..3) {
+                    box("Poster design",-2.10+i*1.4,1.83,-2.73,.98,1.4,.045,listOf(0xB47551,0x567E94,0x81719A,0x689278)[i])
+                    box("Poster title block",-2.10+i*1.4,1.38,-2.69,.74,.18,.03,0xE1D5BA)
+                }
+                box("Campaign desk",-1.5,.83,.45,2.6,.16,1.3,0x987856)
+                box("Design monitor",-1.5,1.39,.04,1.5,.82,.10,0x4B6474)
+                box("Media calendar",2.3,1.72,-2.63,1.25,1.05,.08,0xCCBEA0)
+                for(i in 0..4) for(j in 0..2) box("Campaign date",1.85+i*.22,1.38+j*.29,-2.57,.15,.18,.03,0x6C8B9A)
+                box("Press kit cabinet",2.1,.72,.9,1.5,1.44,.8,0x52616B)
+            }
+            "HairStudio" -> {
+                for(x in listOf(-1.6,1.6)) {
+                    box("Styling counter",x,.94,-1.91,2.5,.16,.72,0x9B806D)
+                    box("Styling mirror",x,1.83,-2.34,1.62,1.40,.08,0x92ACB2)
+                    for(i in 0..4) box("Mirror light",x-.79+i*.395,2.62,-2.30,.15,.15,.08,0xE9D9AD)
+                    box("Salon chair base",x,.13,-.40,.85,.26,.85,0x636B70)
+                    box("Salon chair seat",x,.71,-.40,.85,.22,.77,0x75566C)
+                    box("Salon chair back",x,1.12,-.10,.83,.79,.15,0x75566C)
+                    for(i in 0..2) box("Styling tools",x-.44+i*.44,1.07,-1.91,.18,.10,.35,0x586C76)
+                }
+                box("Hair supplies cabinet",2.55,.85,1.8,1.0,1.7,.72,0xAA9A84)
             }
             "ArtStudio" -> {
                 box("Concept board",0,1.86,-2.86,5.70,1.50,.10,0xB8B49D)
@@ -364,6 +445,35 @@ internal object StudioRoomModels {
 internal fun studioRoomDetail(scene: StudioScene, name: String): String? {
     if (name.isBlank() || name in listOf("Floor", "Rear wall", "Side wall")) return null
     return when (scene) {
+        StudioScene.ProductionSound -> when {
+            name.startsWith("Field recorder") || name.startsWith("Recorder") || name.startsWith("Wireless") -> "Location recording · captures dialogue and sound during filming."
+            name.startsWith("Boom") -> "Boom microphone · captures dialogue from outside the camera frame."
+            else -> name
+        }
+        StudioScene.SoundDesign -> when {
+            name.startsWith("Mix") || name.startsWith("Playback") || name.startsWith("Waveform") -> "Sound design desk · builds and balances the film's soundscape."
+            else -> name
+        }
+        StudioScene.DubbingBooth -> when {
+            name.startsWith("Microphone") || name.startsWith("Dialogue") || name.startsWith("Script") -> "Dubbing station · records replacement dialogue in sync with the picture."
+            else -> name
+        }
+        StudioScene.VocalBooth -> when {
+            name.startsWith("Microphone") || name.startsWith("Sheet music") || name.startsWith("Pop filter") -> "Vocal recording · records performances for the soundtrack."
+            else -> name
+        }
+        StudioScene.ColorSuite -> when {
+            name.startsWith("Color") || name.startsWith("Grading") || name.startsWith("Scope") || name.startsWith("Reference") -> "Color grading station · shapes the picture's color and consistency."
+            else -> name
+        }
+        StudioScene.PublicityOffice -> when {
+            name.startsWith("Campaign") || name.startsWith("Poster") || name.startsWith("Media") -> "Campaign planning · prepares posters and promotional schedules."
+            else -> name
+        }
+        StudioScene.HairStudio -> when {
+            name.startsWith("Styling") || name.startsWith("Salon") || name.startsWith("Mirror") -> "Hair styling station · creates and maintains the character's look."
+            else -> name
+        }
         StudioScene.CameraDepot -> when {
             name.startsWith("Camera case") || name.startsWith("Equipment shelf") || name.startsWith("Case latch") -> "Equipment storage · keeps cameras and accessories ready for shoots."
             name.startsWith("Camera ") || name.startsWith("Inspection bench") -> "Camera inspection · checks equipment before production."
@@ -472,5 +582,12 @@ internal fun districtRoofColor(scene: StudioScene): Int? = when(scene) {
     StudioScene.PropsStore -> 0x975F42
     StudioScene.PracticalWorkshop -> 0x62798C
     StudioScene.TransportGarage -> 0x677D5D
+    StudioScene.ProductionSound -> 0x688F9B
+    StudioScene.SoundDesign -> 0x6F739C
+    StudioScene.DubbingBooth -> 0x975B79
+    StudioScene.ColorSuite -> 0x658CA0
+    StudioScene.PublicityOffice -> 0xC09156
+    StudioScene.HairStudio -> 0xAA7C8F
+    StudioScene.VocalBooth -> 0x846D58
     else -> null
 }

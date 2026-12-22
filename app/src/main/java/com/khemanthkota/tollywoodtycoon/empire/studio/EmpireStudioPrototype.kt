@@ -40,7 +40,7 @@ import com.google.android.filament.utils.Utils
 import java.nio.ByteBuffer
 
 internal enum class StudioDistrict(val label: String) {
-    BACKLOT("Backlot"), CREATIVE("Creative"), TECHNICAL("Technical")
+    BACKLOT("Backlot"), CREATIVE("Creative"), TECHNICAL("Technical"), FINISHING("Finishing")
 }
 
 internal enum class StudioScene(val title: String, val craft: FilmCraft?, val group: StudioDistrict = StudioDistrict.BACKLOT) {
@@ -68,7 +68,15 @@ internal enum class StudioScene(val title: String, val craft: FilmCraft?, val gr
     DanceStudio("Choreography studio", FilmCraft.CHOREOGRAPHY, StudioDistrict.TECHNICAL),
     PropsStore("Props workshop", FilmCraft.PROPS, StudioDistrict.TECHNICAL),
     PracticalWorkshop("Practical effects lab", FilmCraft.PRACTICAL_EFFECTS, StudioDistrict.TECHNICAL),
-    TransportGarage("Transport garage", FilmCraft.TRANSPORTATION, StudioDistrict.TECHNICAL);
+    TransportGarage("Transport garage", FilmCraft.TRANSPORTATION, StudioDistrict.TECHNICAL),
+    FinishingDistrict("Finishing district", null, StudioDistrict.FINISHING),
+    ProductionSound("Production sound studio", FilmCraft.PRODUCTION_SOUND, StudioDistrict.FINISHING),
+    SoundDesign("Sound design lab", FilmCraft.SOUND_DESIGN, StudioDistrict.FINISHING),
+    DubbingBooth("Dubbing booth", FilmCraft.DUBBING, StudioDistrict.FINISHING),
+    ColorSuite("Color grading suite", FilmCraft.COLOR_GRADING, StudioDistrict.FINISHING),
+    PublicityOffice("Publicity office", FilmCraft.PUBLICITY, StudioDistrict.FINISHING),
+    HairStudio("Hair styling studio", FilmCraft.HAIR_STYLING, StudioDistrict.FINISHING),
+    VocalBooth("Vocal recording booth", FilmCraft.SINGING, StudioDistrict.FINISHING);
 
     val generatedRoom: Boolean get() = craft != null && this != Soundstage && this != Editing
     val creative: Boolean get() = group == StudioDistrict.CREATIVE
@@ -76,6 +84,7 @@ internal enum class StudioScene(val title: String, val craft: FilmCraft?, val gr
         StudioDistrict.BACKLOT -> Backlot
         StudioDistrict.CREATIVE -> CreativeDistrict
         StudioDistrict.TECHNICAL -> TechnicalDistrict
+        StudioDistrict.FINISHING -> FinishingDistrict
     }
 }
 
@@ -177,11 +186,11 @@ internal fun EmpireStudioPrototype(
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val craft = scene.craft
                         if (craft == null) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 StudioScene.entries.filter { it.craft == null }.forEach { district ->
                                     FilterChip(selected = scene == district, onClick = { scene = district; cameraStep = 0 },
                                         label = { Text(district.group.label, maxLines = 1) },
-                                        modifier = Modifier.weight(1f).testTag("studio3d-district-${district.name}"))
+                                        modifier = Modifier.widthIn(min = 86.dp).testTag("studio3d-district-${district.name}"))
                                 }
                             }
                             val rooms = StudioScene.entries.filter { it.craft != null && it.district == scene }
@@ -316,7 +325,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 if (viewer !== current) return@pick
                 val name = current.asset?.getName(hit.renderable).orEmpty()
                 when (scene) {
-                    StudioScene.Backlot, StudioScene.CreativeDistrict, StudioScene.TechnicalDistrict -> campusBuildingForNode(name)?.let(onBuilding)
+                    StudioScene.Backlot, StudioScene.CreativeDistrict, StudioScene.TechnicalDistrict, StudioScene.FinishingDistrict -> campusBuildingForNode(name)?.let(onBuilding)
                     StudioScene.Soundstage -> when {
                         name.startsWith("Camera") || name.startsWith("Tripod") || name.startsWith("Matte") ->
                             onDetail("Camera station · records the scene.")
@@ -472,6 +481,13 @@ internal fun studioFacilitySearch(query: String, previewsOnly: Boolean): List<Fi
 }
 
 internal fun campusBuildingForNode(name: String): StudioScene? = when {
+    name.startsWith("ProductionSound ") -> StudioScene.ProductionSound
+    name.startsWith("SoundDesign ") -> StudioScene.SoundDesign
+    name.startsWith("DubbingBooth ") -> StudioScene.DubbingBooth
+    name.startsWith("ColorSuite ") -> StudioScene.ColorSuite
+    name.startsWith("PublicityOffice ") -> StudioScene.PublicityOffice
+    name.startsWith("HairStudio ") -> StudioScene.HairStudio
+    name.startsWith("VocalBooth ") -> StudioScene.VocalBooth
     name.startsWith("ArtStudio ") -> StudioScene.ArtStudio
     name.startsWith("LocationOffice ") -> StudioScene.LocationOffice
     name.startsWith("StuntGym ") -> StudioScene.StuntGym

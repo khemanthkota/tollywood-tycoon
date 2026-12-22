@@ -72,7 +72,7 @@ class EmpireStudioPrototypeTest {
         compose.runOnIdle { assertEquals(FilmCraft.SET_CONSTRUCTION, managed) }
         compose.onNodeWithText("Backlot").performClick()
         awaitScene()
-        compose.onNodeWithTag("studio3d-district-CreativeDistrict").performClick()
+        compose.onNodeWithTag("studio3d-district-CreativeDistrict").performScrollTo().performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-ScriptStudio").performClick()
         awaitScene()
@@ -80,10 +80,10 @@ class EmpireStudioPrototypeTest {
         compose.runOnIdle { assertEquals(FilmCraft.WRITING, managed) }
         compose.onNodeWithText("Creative district").performClick()
         awaitScene()
-        compose.onNodeWithTag("studio3d-district-Backlot").performClick()
+        compose.onNodeWithTag("studio3d-district-Backlot").performScrollTo().performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-Soundstage").assertExists()
-        compose.onNodeWithTag("studio3d-district-TechnicalDistrict").performClick()
+        compose.onNodeWithTag("studio3d-district-TechnicalDistrict").performScrollTo().performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-ArtStudio").performClick()
         awaitScene()
@@ -91,7 +91,15 @@ class EmpireStudioPrototypeTest {
         compose.runOnIdle { assertEquals(FilmCraft.ART_DIRECTION, managed) }
         compose.onNodeWithText("Technical district").performClick()
         awaitScene()
-        compose.onNodeWithTag("studio3d-district-Backlot").performClick()
+        compose.onNodeWithTag("studio3d-district-FinishingDistrict").performScrollTo().performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-ProductionSound").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-manage").performClick()
+        compose.runOnIdle { assertEquals(FilmCraft.PRODUCTION_SOUND, managed) }
+        compose.onNodeWithText("Finishing district").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-district-Backlot").performScrollTo().performClick()
         awaitScene()
     }
 
