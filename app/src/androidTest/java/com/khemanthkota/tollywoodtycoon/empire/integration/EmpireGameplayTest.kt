@@ -29,6 +29,27 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun liveDistributionShowsCircuitCapAndUpdatesTicketPrice() {
+        val film = FilmResult("Opening", 77, 0, 0, 0, 100, 0, actualReleaseDay = 100,
+            exhibition = ExhibitionRun(700, 350, distribution = LiveDistribution(100, 80, 0),
+                track = Track(Rollout(Price.Standard, Price.Standard, 3, Reach.Wide), 120), ledger = Sales()))
+        var requestedAction: DistributionAction? = null
+        var price: Price? = null
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    EmpireLiveDistributionCard(film, 100, 100L, { requestedAction = it }, { price = it })
+                }
+            }
+        }
+        compose.onNodeWithText("Awaiting first settlement").assertIsDisplayed()
+        compose.onNodeWithText("Screen cap · 80%").assertExists()
+        compose.onNodeWithText("−10 pts").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(DistributionAction.DROP_SCREENS, requestedAction) }
+        compose.onNodeWithText("Premium").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(Price.Premium, price) }
+    }
+
     @Test fun releaseSummaryDefersVerdictUntilCollectionsFinish() {
         val film = mutableStateOf(FilmResult("Opening", 77, 0, 0, 0, 100, 0,
             exhibition = ExhibitionRun(700, 350)))

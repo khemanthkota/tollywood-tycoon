@@ -47,6 +47,7 @@ internal fun EmpireMovieLibrary(
     availableCash: Long,
     difficulty: EconomicDifficulty,
     onDistribution: (Int, DistributionAction) -> Unit,
+    onPrice: (Int, Price) -> Unit,
     offers: @Composable (Int, FilmResult) -> Unit,
 ) {
     EmpireSection("Movie library", "Follow collections during a theatrical run. The commercial result uses return on film cost once the run closes. Production quality is tracked separately.")
@@ -114,53 +115,9 @@ internal fun EmpireMovieLibrary(
             val film = history[index]
             val openOffers = PostReleaseStreaming.openRound(film, gameDay) != null
             MovieLibraryCard(film, finances[index], openOffers, difficulty) { offersIndex = index }
-            val run = film.exhibition?.takeUnless { it.complete }
-            val distribution = run?.distribution
-            if (run != null && distribution != null) {
-                EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireMint) {
-                Text("Live theatrical run", style = MaterialTheme.typography.titleMedium)
-                Text("Day ${run.daysCollected}/${ExhibitionRun.DURATION}", style = MaterialTheme.typography.labelMedium)
-                LinearProgressIndicator(progress = { (run.daysCollected.toFloat() / ExhibitionRun.DURATION).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth(), color = EmpireMint)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    EmpireMetric("Latest screens", "${distribution.lastScreens}", EmpireMint, Modifier.weight(1f))
-                    EmpireMetric("Requested public", "${distribution.requestedPublicScreens}", EmpireLilac, Modifier.weight(1f))
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    EmpireGameplayAction("−10 screens", "Reduce the request for public screens. This can free shared capacity for another film and reduce future receipts.",
-                        enabled = distribution.requestedPublicScreens > 0) { onDistribution(index, DistributionAction.DROP_SCREENS) }
-                    EmpireGameplayAction("+10 screens", "Request more public screens. Allocation depends on available screens and competing releases. This does not change past receipts.",
-                        enabled = distribution.requestedPublicScreens < 100) { onDistribution(index, DistributionAction.ADD_SCREENS) }
-                }
-                val promotionLive = (distribution.promotionThrough ?: -1) > gameDay
-                HorizontalDivider()
-                Text("Marketing", style = MaterialTheme.typography.titleSmall)
-                Text(if (promotionLive) "Campaign active · until ${empireCalendarDate(distribution.promotionThrough ?: gameDay)}"
-                    else "Boost theatrical exposure for ${LiveDistribution.PROMOTION_DAYS} days.", style = MaterialTheme.typography.bodySmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val label = if (promotionLive) "Promotion running" else "Promote · ${CineCredits.lakh(LiveDistribution.PROMOTION_COST)}"
-                    EmpireGameplayAction(label, "Charge the movie ${CineCredits.lakh(LiveDistribution.PROMOTION_COST)} for three days of higher theatrical exposure. Results depend on the screens you receive.",
-                        enabled = !promotionLive && availableCash >= LiveDistribution.PROMOTION_COST &&
-                            ExhibitionRun.DURATION - run.daysCollected >= LiveDistribution.PROMOTION_DAYS) {
-                        onDistribution(index, DistributionAction.PROMOTE)
-                    }
-                }
-                val canAdjustOwned = gameDay.toLong() - film.actualReleaseDay in 0L until
-                    (LiveDistribution.STUDIO_BOOKING_DAYS - 1).toLong()
-                if (distribution.openingStudioScreens > 0 && canAdjustOwned) {
-                    val requested = distribution.requestedStudioScreens
-                    Text("Studio screens tomorrow · $requested of ${distribution.openingStudioScreens} opening slots")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        EmpireGameplayAction("Release studio screen",
-                            "Free one private screen from tomorrow. This may open capacity for a new premiere.",
-                            enabled = requested > 0) { onDistribution(index, DistributionAction.DROP_STUDIO_SCREEN) }
-                        EmpireGameplayAction("Request studio screen",
-                            "Request one of this release's original private screen slots from tomorrow. Capacity is shared with other active bookings.",
-                            enabled = requested < distribution.openingStudioScreens) { onDistribution(index, DistributionAction.ADD_STUDIO_SCREEN) }
-                    }
-                }
-                }
-            }
+            EmpireLiveDistributionCard(film, gameDay, availableCash,
+                onDistribution = { onDistribution(index, it) },
+                onPrice = { onPrice(index, it) })
             if (openOffers && offersIndex == index) AlertDialog(
                 onDismissRequest = { offersIndex = null },
                 title = { Text("OTT offers · ${film.title}") },

@@ -9,6 +9,18 @@ class LiveDistributionTest {
             costItems = mapOf("Production" to 314)))
     private val forecast = ReleaseForecast(100, emptyList(), emptyList(), 1.0, 100, .65)
 
+    @Test fun deliveryShowsActualSettledAdmissionsRatherThanForecast() {
+        val distribution = LiveDistribution(100, 80, 0, lastScreens = 99)
+        val ledger = Sales().apply {
+            screens[0] = 12; sold[0] = 900; cap[0] = 1200; shows[0] = 48
+        }
+        val run = ExhibitionRun(100, 45, distribution = distribution, ledger = ledger)
+        assertNull(run.latestDelivery())
+        assertEquals(DistributionDelivery(12, 900, 48, 75), run.copy(daysCollected = 1).latestDelivery())
+        assertEquals(DistributionDelivery(0, 0, 0, null), run.copy(daysCollected = 2).latestDelivery())
+        assertEquals(DistributionDelivery(99), run.copy(daysCollected = 1, ledger = null).latestDelivery())
+    }
+
     @Test fun overlappingRunsShareAvailableScreens() {
         val opening = ExhibitionRun.open(projection, forecast)
         val second = ExhibitionRun.open(projection.copy(title = "Second"), forecast)

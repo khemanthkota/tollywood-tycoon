@@ -1722,6 +1722,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         Text("Theater business", style = MaterialTheme.typography.titleLarge)
         EmpireSection("Theater occupancy", "Occupancy estimates the share of seats filled. At 60%, a 100-seat screening sells about 60 tickets. The studio only receives its contracted share.")
         if (save.theaters.isNotEmpty()) {
+            val nextBillDay = (save.gameDay + 1..save.gameDay + 32).first(BusinessCalendar::monthBoundary)
             val open = save.theaters.count { it.operating(save.gameDay) }
             val available = StudioExhibition.availableScreens(save.gameDay, save.theaters, save.history, false)
             EmpirePanel(Modifier.fillMaxWidth()) {
@@ -1729,11 +1730,18 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     EmpireMetric("Open screens", "$open", EmpireLilac, Modifier.weight(1f))
                     EmpireMetric("Available for premiere", "$available", EmpireMint, Modifier.weight(1f))
                 }
+                Row(Modifier.fillMaxWidth()) {
+                    EmpireMetric("Reserved today", "${open - available}", EmpireLilac, Modifier.weight(1f))
+                    EmpireMetric("Under construction", "${save.theaters.size - open}", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                }
+                Text("Next theater bill · ${CineCredits.lakh(save.monthlyTheaterBills(nextBillDay))} · ${empireCalendarDate(nextBillDay)}", style = MaterialTheme.typography.bodySmall)
                 LinearProgressIndicator(progress = { if (open == 0) 0f else (available.toFloat() / open).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(), color = EmpireMint)
             }
         }
         save.theaters.forEachIndexed { index, t ->
+            key(t.id) {
+            var confirmExit by remember { mutableStateOf(false) }
             EmpirePanel(Modifier.fillMaxWidth()) {
             // Hide generated storage IDs, preserve explicitly named legacy halls.
             Text(if (t.id.matches(Regex("Cinema [0-9a-fA-F]{8}"))) "Cinema ${index + 1}" else t.id,
@@ -1741,11 +1749,25 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             Text(performanceLabel(t.acquisition.name), style = MaterialTheme.typography.labelMedium)
             Text(if (t.operating(save.gameDay)) "Open" else "Opens ${empireCalendarDate(t.openingDay)}",
                 color = if (t.operating(save.gameDay)) EmpireMint else MaterialTheme.colorScheme.primary)
-            Text("Exit value · ${CineCredits.lakh(save.marketCost(StudioEvents.resale(t),save.gameDay))}", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick={
-                val updated=save.copy(theaters=save.theaters.filterNot { it.id==t.id },career=c.copy(cash=Math.addExact(c.cash,save.marketCost(StudioEvents.resale(t),save.gameDay))))
-                if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("Sell / exit • ${CineCredits.lakh(save.marketCost(StudioEvents.resale(t),save.gameDay))}") }
+            if (!t.operating(save.gameDay)) Text("${t.openingDay - save.gameDay} days until opening", style = MaterialTheme.typography.bodySmall)
+            Text("Monthly when open · ${CineCredits.lakh(save.marketCost(t.acquisition.monthly,save.gameDay))}", style = MaterialTheme.typography.bodySmall)
+            val exitValue = save.marketCost(StudioEvents.resale(t),save.gameDay)
+            OutlinedButton(onClick = { clockSpeed = 0; confirmExit = true }) {
+                Text("Sell / exit · ${CineCredits.lakh(exitValue)}")
+            }
+            if (confirmExit) AlertDialog(onDismissRequest = { confirmExit = false },
+                title = { Text("Exit theater?") },
+                text = { Text("Receive ${CineCredits.lakh(exitValue)} and remove this theater. An open theater reduces your private screen capacity when sold.") },
+                confirmButton = { TextButton(onClick = {
+                    if (save.theaters.any { it.id == t.id }) {
+                        val updated = save.copy(theaters = save.theaters.filterNot { it.id == t.id },
+                            career = save.career.copy(cash = Math.addExact(save.career.cash, exitValue)))
+                        if (store.write(updated)) { save = updated; error = "" } else error = "Save failed."
+                    }
+                    confirmExit = false
+                }) { Text("Confirm exit") } },
+                dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Cancel") } })
+            }
             }
         }
         TheaterAcquisition.values().forEach { mode ->
@@ -1753,7 +1775,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 val theater=StudioTheater("Cinema ${java.util.UUID.randomUUID().toString().take(8)}",mode,save.gameDay+mode.buildDays)
                 val updated=save.copy(theaters=save.theaters+theater,career=c.copy(cash=c.cash-save.marketCost(mode.upfront,save.gameDay)))
                 if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("${mode.name} theater • ${CineCredits.lakh(save.marketCost(mode.upfront,save.gameDay))}") }
+            }) { Text("${performanceLabel(mode.name)} theater · ${CineCredits.lakh(save.marketCost(mode.upfront,save.gameDay))}") }
+            Text("${if (mode.buildDays == 0) "Opens immediately" else "Opens in ${mode.buildDays} days"} · ${CineCredits.lakh(save.marketCost(mode.monthly,save.gameDay))} monthly when open", style = MaterialTheme.typography.bodySmall)
         }
         Text("Celebrity relationships", style = MaterialTheme.typography.titleLarge)
         EmpireRosterPages(castRoster) { talent ->
@@ -2034,6 +2057,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 onDeadlineReached = { deadlineJump = null },
                 availableCash = studioSpendingCash,
                 difficulty = c.difficulty,
+                onPrice = { index, price ->
+                    save.changePrice(index, price)?.let { updated ->
+                        if (store.write(updated, reason = "Ticket pricing")) save = updated else error = "Save failed."
+                    }
+                },
                 onDistribution = { index, action ->
                     save.manageDistribution(index, action, studioSpendingCash)?.let { updated ->
                         val reason = if (action == DistributionAction.PROMOTE) "Theatrical promotion" else "Screen allocation"

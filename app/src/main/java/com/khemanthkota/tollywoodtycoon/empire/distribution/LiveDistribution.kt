@@ -104,3 +104,23 @@ internal fun Save.manageDistribution(index: Int, action: DistributionAction, ava
     return copy(history = history.mapIndexed { i, item -> if (i == index) updated else item },
         career = career.copy(cash = career.cash - charge), accounts = accounts.record(-charge.toLong()))
 }
+
+/** Observed delivery from the most recent settled day, never opening forecasts. */
+internal data class DistributionDelivery(
+    val screens: Int,
+    val tickets: Int? = null,
+    val shows: Int? = null,
+    val occupancyPercent: Int? = null,
+)
+
+internal fun ExhibitionRun.latestDelivery(): DistributionDelivery? {
+    if (daysCollected == 0) return null
+    val i = daysCollected - 1
+    val actual = ledger
+    if (actual != null) {
+        val capacity = actual.cap[i]
+        return DistributionDelivery(actual.screens[i], actual.sold[i], actual.shows[i],
+            if (capacity > 0) (100L * actual.sold[i] / capacity).toInt().coerceIn(0, 100) else null)
+    }
+    return if (track == null) distribution?.let { DistributionDelivery(it.lastScreens) } else null
+}

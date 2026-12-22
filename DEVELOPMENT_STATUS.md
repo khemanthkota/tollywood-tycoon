@@ -1,3 +1,9 @@
+## Completion checkpoint — theaters and live distribution management (unmerged)
+- Circuit releases show the true public screen cap as a percentage, not an absolute screen count. Legacy releases retain their original requested-count controls. Latest settled day uses actual admissions ledger screens, tickets, shows and occupancy; before settlement or absent data, do not present forecasts as actuals.
+- Movie library offers ticket-price selection for every active circuit release using existing price change API, and explains promotion availability and private screen adjustments. Past collections, prices and allocation formulas unchanged.
+- Theater portfolio shows open/reserved/available screens, construction count, next scheduled bill, monthly operating commitment and opening time. Added a confirmation before sale/exit; existing exit price and capacity rules remain.
+- Added pure delivery tests and narrow-screen action wiring test. Prior interactive set CI all passed; poster Hotspot and protected QA passed, device pending. New CI and physical verification pending. No merge or release.
+
 ## Completion checkpoint — premiere and theatrical result presentation (unmerged)
 - Commercial verdict is prominent at the top of the final report, with a brief award icon animation only for hits and a static icon in reduced-motion mode. No premature hit/flop during a live theatrical run.
 - Distinguish day-zero, opening-day, live collections and completed theatrical gross; show elapsed first-three-day and first-week gross only where actual settled history supports it. Legacy incomplete history is not treated as opening-day data. Recognized final revenue is labeled separately from cash.
