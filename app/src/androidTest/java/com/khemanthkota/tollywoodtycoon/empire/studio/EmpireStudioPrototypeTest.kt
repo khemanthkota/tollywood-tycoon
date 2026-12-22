@@ -65,6 +65,19 @@ class EmpireStudioPrototypeTest {
         awaitScene()
         compose.onNodeWithTag("studio3d-manage").performClick()
         compose.runOnIdle { assertEquals(FilmCraft.SET_CONSTRUCTION, managed) }
+        compose.onNodeWithText("Backlot").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-district-CreativeDistrict").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-ScriptStudio").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-manage").performClick()
+        compose.runOnIdle { assertEquals(FilmCraft.WRITING, managed) }
+        compose.onNodeWithText("Creative district").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-district-Backlot").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-Soundstage").assertExists()
     }
 
     private fun awaitScene() {

@@ -13,10 +13,124 @@ internal object StudioRoomModels {
         fun box(n:String,x:Number,y:Number,z:Number,w:Number,h:Number,d:Number,c:Int) {
             parts.add(Part(n,x.toDouble(),y.toDouble(),z.toDouble(),w.toDouble(),h.toDouble(),d.toDouble(),c))
         }
-        box("Floor",0,-.1,0,7,.2,6,0x555B65)
-        box("Rear wall",0,1.6,-3,7,3.2,.15,0x333D4C)
-        box("Side wall",-3.5,1.6,0,.15,3.2,6,0x444D59)
+        if (room != "CreativeDistrict") {
+            box("Floor",0,-.1,0,7,.2,6,0x555B65)
+            box("Rear wall",0,1.6,-3,7,3.2,.15,0x333D4C)
+            box("Side wall",-3.5,1.6,0,.15,3.2,6,0x444D59)
+        }
         when(room) {
+            "CreativeDistrict" -> {
+                box("Creative district ground",0,-.16,0,20,.30,14,0x526E48)
+                box("Central avenue",0,.01,0,19,.04,2.6,0x525A64)
+                for(i in -8..8 step 2) box("Avenue marking",i,.041,0,.7,.025,.09,0xC2B28B)
+                fun building(scene: StudioScene,x:Double,z:Double,h:Double,style:Int) {
+                    val prefix=scene.name
+                    val roof=creativeDistrictRoofColor(scene) ?: 0x557F8F
+                    val doorZ=z + if(z<0) 1.78 else -1.78
+                    val facing=-kotlin.math.sign(z)
+                    box("$prefix foundation",x,.12,z,5.0,.24,3.65,0x939C9A)
+                    box("$prefix walls",x,h/2+.24,z,4.7,h,3.45,0xB2A899)
+                    box("$prefix roof",x,h+.34,z,4.98,.20,3.66,roof)
+                    box("$prefix doorway",x,.95,doorZ,1.10,1.70,.12,0x374453)
+                    box("$prefix entry canopy",x,1.98,doorZ+facing*.25,1.65,.13,.62,roof)
+                    box("$prefix walkway",x,.03,z+facing*2.4,1.2,.05,1.35,0x9BA6A6)
+                    for(side in listOf(-1,1)) {
+                        box("$prefix front window",x+side*1.45,1.2,doorZ,1.30,1.1,.10,0x416E80)
+                        box("$prefix outer window",x+side*1.43,1.24,z-facing*1.76,1.28,1.02,.10,0x416E80)
+                    }
+                    when(style) {
+                        0 -> for(i in 0..4) box("$prefix reading wing",x-1.8+i*.9,1.28,z-facing*1.86,.12,1.4,.10,roof)
+                        1 -> box("$prefix raised roof",x,h+.61,z,3.50,.40,2.35,roof)
+                        2 -> box("$prefix porch",x,1.96,z-facing*1.97,4.25,.15,.42,roof)
+                        3 -> for(i in 0..5) box("$prefix acoustic siding",x-1.9+i*.76,1.30,z-facing*1.86,.25,1.75,.10,roof)
+                        4 -> for(i in 0..4) box("$prefix service shutter",x-1.65+i*.83,1.28,z-facing*1.87,.66,1.6,.13,0x596671)
+                        else -> for(side in listOf(-1,1)) box("$prefix display frame",x+side*1.40,1.24,z-facing*1.90,1.45,.10,.12,roof)
+                    }
+                }
+                val rooms=StudioScene.entries.filter { it.creative && it.craft != null }
+                rooms.forEachIndexed { i, scene ->
+                    building(scene,(i%3-1)*6.25,if(i<3) -4.05 else 4.05,if(i==3) 3.1 else 2.55,i)
+                }
+                for(x in listOf(-9.2,9.2)) for(z in listOf(-5.8,5.8)) {
+                    box("Landscape planter",x,.21,z,.9,.42,.9,0x807462)
+                    box("Tree trunk",x,.79,z,.15,1.1,.15,0x725749)
+                    box("Tree canopy",x,1.6,z,.96,1.0,.96,0x61864F)
+                }
+            }
+            "ScriptStudio" -> {
+                for(i in 0..5) {
+                    box("Script shelf", -2.34,.37+i*.42,-2.42,1.63,.08,.70,0x8D6B50)
+                    for(j in 0..3) box("Screenplay volume", -2.88+j*.31,.51+i*.42,-2.42,.22,.21,.46,listOf(0xA77759,0x51758B,0xBBA76A,0x8D6B94)[j])
+                }
+                box("Writing desk",.55,.84,.0,2.5,.13,1.1,0x896B52)
+                for(x in listOf(-.55,1.65)) box("Desk leg",x,.40,0,.13,.8,.95,0x4D555B)
+                box("Writing laptop",.55,.95,-.04,.62,.10,.42,0x303841)
+                box("Laptop screen",.55,1.23,-.22,.59,.44,.07,0x659BAA)
+                box("Story outline board",.65,1.92,-2.84,3.56,1.70,.10,0xD1C8B2)
+                for(i in 0..5) box("Story beat",-.76+i*.56,1.89,-2.77,.40,.72,.035,0xA58866)
+            }
+            "DirectorSuite" -> {
+                box("Director desk",0,.85,.08,3.1,.16,1.25,0x76533E)
+                for(x in listOf(-1.30,1.30)) box("Desk base",x,.42,.08,.30,.84,.99,0x404C56)
+                box("Director monitor",0,1.44,-.35,1.30,.82,.10,0x283843)
+                box("Preview screen",0,1.44,-.28,1.19,.70,.035,0x678EA0)
+                box("Storyboard board",0,1.87,-2.85,5.6,1.55,.10,0xC8C5B2)
+                for(i in 0..5) {
+                    val x=-2.20+(i%3)*2.15
+                    val y=1.43+(i/3)*.74
+                    box("Shot storyboard",x,y,-2.77,1.75,.56,.04,listOf(0x8C9C9D,0xB2A48B,0x738CA9)[i%3])
+                }
+                box("Director chair seat",0,.47,1.3,.60,.14,.64,0x515F76)
+                box("Director chair back",0,.92,1.60,.60,.8,.12,0x515F76)
+            }
+            "CastingRoom" -> {
+                box("Audition platform",0,.08,-1.55,3.8,.16,2.3,0x6D7780)
+                box("Audition backdrop",0,1.61,-2.78,4.2,3.1,.15,0xA99F8B)
+                box("Screen test camera",0,1.38,1.35,.55,.40,.52,0x242B35)
+                box("Camera lens",0,1.38,1.02,.34,.32,.18,0x5A899C)
+                box("Camera stand",0,.68,1.35,.12,1.22,.12,0x68737A)
+                box("Reviewer desk",-2,.85,1.23,1.8,.14,1.0,0x80654E)
+                box("Casting register",-2,.95,1.23,.78,.07,.62,0xB7C2B4)
+                for(x in listOf(-2.3,2.3)) {
+                    box("Audition light",x,2.20,-.7,.65,.42,.25,0xD6C6A3)
+                    box("Light stand",x,1.07,-.7,.09,2.1,.09,0x67727A)
+                }
+            }
+            "Rehearsal" -> {
+                box("Rehearsal floor",0,.035,-.65,5.7,.06,4.1,0xA98765)
+                for(i in 0..5) box("Stage blocking mark",-2.0+i*.8,.075,-1.4,.32,.025,.13,0xE4CE89)
+                box("Mirror wall",0,1.63,-2.84,5.65,2.55,.08,0x7995A4)
+                for(i in 0..6) box("Mirror divider",-2.80+i*.92,1.63,-2.775,.055,2.55,.055,0xB4C1C4)
+                box("Rehearsal rail",0,1.01,-2.55,5.4,.08,.13,0xA9825B)
+                for(x in listOf(-2.4,0.0,2.4)) box("Rail post",x,.52,-2.55,.10,1.05,.12,0x7E6A50)
+                box("Rehearsal bench",2.56,.43,1.65,.74,.16,1.8,0x775E47)
+                box("Dialogue script",2.56,.56,1.65,.46,.06,.32,0xD5C4A6)
+            }
+            "LightingStage" -> {
+                box("Lighting workbench",-1.95,.83,-1.9,2.25,.15,1.1,0x79664E)
+                box("Control console",-1.95,1.02,-1.9,1.75,.22,.68,0x242B33)
+                for(i in 0..7) box("Console fader",-2.67+i*.20,1.15,-1.9,.08,.06,.40,0xB6C0BF)
+                for(x in listOf(-1.9,0.0,1.9)) {
+                    box("Lighting stand",x,1.0,.65,.10,2.0,.10,0x59656F)
+                    box("Lighting stand foot",x,.10,.65,.74,.13,.68,0x4D5964)
+                    box("LED panel housing",x,2.20,.65,.85,.51,.28,0x333D49)
+                    box("LED diffuser",x,2.20,.81,.73,.42,.045,0xE9D7A6)
+                }
+                box("Gel storage",2.35,1.1,-2.13,1.35,2.2,.7,0x45535F)
+                for(i in 0..3) box("Color gel",2.35,.5+i*.40,-1.75,.98,.27,.04,listOf(0xB65352,0x477BAE,0x80A37B,0xE3BF78)[i])
+            }
+            "MakeupSalon" -> {
+                for(x in listOf(-1.72,1.72)) {
+                    box("Makeup counter",x,.86,-1.92,2.6,.15,1.1,0x937653)
+                    box("Makeup mirror",x,1.78,-2.48,2.17,1.40,.12,0x89A6B4)
+                    for(side in listOf(-1,1)) for(i in 0..4)
+                        box("Mirror lamp",x+side*1.10,1.18+i*.3,-2.37,.13,.13,.12,0xE6D7AA)
+                    box("Makeup chair seat",x,.57,-.40,.64,.18,.65,0x594C67)
+                    box("Makeup chair back",x,1.02,-.09,.64,.77,.13,0x594C67)
+                    box("Chair pedestal",x,.27,-.40,.17,.54,.17,0x737E85)
+                    for(i in 0..3) box("Makeup kit",x-.60+i*.38,.98,-1.73,.28,.10,.31,listOf(0xB68D78,0xA86F76,0xD6BE9A,0x6E7078)[i])
+                }
+            }
             "Recording" -> {
                 for(i in 0..7) box("Acoustic panel $i",-2.8+i*.8,1.8,-2.86,.55,2,.12,0x796451)
                 box("Mixing desk",0,.85,.8,2.8,.18,1.2,0x242933)
@@ -131,11 +245,17 @@ internal object StudioRoomModels {
             repeat(3){bin.putFloat(f[it])}
         }
         val materials=JSONArray(); val meshes=JSONArray(); val nodes=JSONArray(); val ids=JSONArray()
+        // Reuse one material and cube mesh per color. Named nodes remain individually pickable.
+        val meshByColor=mutableMapOf<Int,Int>()
         for((i,p) in parts.withIndex()){
-            val rgb=JSONArray(listOf((p.color shr 16 and 255)/255.0,(p.color shr 8 and 255)/255.0,(p.color and 255)/255.0,1.0))
-            materials.put(JSONObject().put("pbrMetallicRoughness",JSONObject().put("baseColorFactor",rgb).put("metallicFactor",0).put("roughnessFactor",.75)))
-            meshes.put(JSONObject().put("primitives",JSONArray().put(JSONObject().put("attributes",JSONObject().put("POSITION",0).put("NORMAL",1)).put("material",i))))
-            nodes.put(JSONObject().put("name",p.name).put("mesh",i).put("translation",JSONArray(listOf(p.x,p.y,p.z))).put("scale",JSONArray(listOf(p.w,p.h,p.d))))
+            val meshIndex=meshByColor.getOrPut(p.color) {
+                val index=materials.length()
+                val rgb=JSONArray(listOf((p.color shr 16 and 255)/255.0,(p.color shr 8 and 255)/255.0,(p.color and 255)/255.0,1.0))
+                materials.put(JSONObject().put("pbrMetallicRoughness",JSONObject().put("baseColorFactor",rgb).put("metallicFactor",0).put("roughnessFactor",.75)))
+                meshes.put(JSONObject().put("primitives",JSONArray().put(JSONObject().put("attributes",JSONObject().put("POSITION",0).put("NORMAL",1)).put("material",index))))
+                index
+            }
+            nodes.put(JSONObject().put("name",p.name).put("mesh",meshIndex).put("translation",JSONArray(listOf(p.x,p.y,p.z))).put("scale",JSONArray(listOf(p.w,p.h,p.d))))
             ids.put(i)
         }
         val accessors=JSONArray().put(JSONObject().put("bufferView",0).put("componentType",5126).put("count",36).put("type","VEC3").put("min",JSONArray(listOf(-.5,-.5,-.5))).put("max",JSONArray(listOf(.5,.5,.5))))
@@ -180,6 +300,48 @@ internal fun studioRoomDetail(scene: StudioScene, name: String): String? {
             name.startsWith("Delivery") -> "Delivery storage · prepares release materials."
             else -> name
         }
+        StudioScene.ScriptStudio -> when {
+            name.startsWith("Script") || name.startsWith("Screenplay") -> "Screenplay library · stores drafts and revisions."
+            name.startsWith("Story") || name.startsWith("Writing") || name.startsWith("Laptop") -> "Story planning · develops scenes, characters and dialogue."
+            else -> name
+        }
+        StudioScene.DirectorSuite -> when {
+            name.startsWith("Shot storyboard") || name.startsWith("Storyboard") -> "Storyboard · plans camera shots and scene order."
+            name.startsWith("Director monitor") || name.startsWith("Preview screen") -> "Director preview · reviews the scene."
+            else -> name
+        }
+        StudioScene.CastingRoom -> when {
+            name.startsWith("Audition") || name.startsWith("Screen test") || name.startsWith("Camera") -> "Screen test · evaluates performers for their roles."
+            name.startsWith("Casting register") || name.startsWith("Reviewer desk") -> "Casting review · compares audition notes."
+            else -> name
+        }
+        StudioScene.Rehearsal -> when {
+            name.startsWith("Stage blocking") || name.startsWith("Rehearsal floor") -> "Blocking marks · performers practice movement on set."
+            name.startsWith("Dialogue") -> "Dialogue rehearsal · performers practice their lines."
+            else -> name
+        }
+        StudioScene.LightingStage -> when {
+            name.startsWith("LED") || name.startsWith("Lighting stand") -> "Lighting rig · adjusts the direction and color of light."
+            name.startsWith("Color gel") -> "Lighting gels · change the color of the scene."
+            name.startsWith("Console") || name.startsWith("Control") -> "Lighting console · controls the lighting fixtures."
+            else -> name
+        }
+        StudioScene.MakeupSalon -> when {
+            name.startsWith("Makeup kit") || name.startsWith("Makeup counter") -> "Makeup station · prepares the character look."
+            name.startsWith("Mirror") || name.startsWith("Makeup mirror") -> "Continuity mirror · checks the look between takes."
+            else -> name
+        }
         else -> name
     }
+}
+
+
+internal fun creativeDistrictRoofColor(scene: StudioScene): Int? = when(scene) {
+    StudioScene.ScriptStudio -> 0x778EAA
+    StudioScene.DirectorSuite -> 0x9C805B
+    StudioScene.CastingRoom -> 0xA07792
+    StudioScene.Rehearsal -> 0x628F81
+    StudioScene.LightingStage -> 0x627BAB
+    StudioScene.MakeupSalon -> 0xBD877A
+    else -> null
 }

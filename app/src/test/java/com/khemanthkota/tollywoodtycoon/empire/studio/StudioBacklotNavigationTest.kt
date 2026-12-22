@@ -3,6 +3,9 @@ package com.khemanthkota.tollywoodtycoon.empire
 import org.junit.Assert.*
 import com.khemanthkota.tollywoodtycoon.content.StaticModelPreview
 import org.junit.Test
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import org.json.JSONObject
 
 class StudioBacklotNavigationTest {
     @Test fun allRenderedBuildingSurfacesRouteToCorrectRoom() {
@@ -15,7 +18,13 @@ class StudioBacklotNavigationTest {
             StudioScene.CameraDepot to listOf("CameraDepot walls", "CameraDepot rooftop sign", "CameraDepot loading bay"),
             StudioScene.ProductionOffice to listOf("ProductionOffice walls", "ProductionOffice rooftop sign", "ProductionOffice lobby awning"),
             StudioScene.SetWorkshop to listOf("SetWorkshop walls", "SetWorkshop rooftop sign", "SetWorkshop roller door"),
-            StudioScene.Distribution to listOf("Distribution walls", "Distribution rooftop sign", "Distribution marquee")
+            StudioScene.Distribution to listOf("Distribution walls", "Distribution rooftop sign", "Distribution marquee"),
+            StudioScene.ScriptStudio to listOf("ScriptStudio walls", "ScriptStudio roof", "ScriptStudio doorway"),
+            StudioScene.DirectorSuite to listOf("DirectorSuite walls", "DirectorSuite roof", "DirectorSuite doorway"),
+            StudioScene.CastingRoom to listOf("CastingRoom walls", "CastingRoom roof", "CastingRoom doorway"),
+            StudioScene.Rehearsal to listOf("Rehearsal walls", "Rehearsal roof", "Rehearsal doorway"),
+            StudioScene.LightingStage to listOf("LightingStage walls", "LightingStage roof", "LightingStage doorway"),
+            StudioScene.MakeupSalon to listOf("MakeupSalon walls", "MakeupSalon roof", "MakeupSalon doorway")
         )
         assertEquals(StudioScene.entries.filter { it.craft != null }.toSet(), names.keys)
         names.forEach { (room, surfaces) ->
@@ -28,22 +37,49 @@ class StudioBacklotNavigationTest {
 
     @Test fun generatedRoomGeometryAndFacilitySearchAreComplete() {
         val rooms = StudioScene.entries.filter { it.generatedRoom }
-        assertEquals(7, rooms.size)
+        assertEquals(13, rooms.size)
         rooms.forEach { room ->
             val geometry = StaticModelPreview.read(StudioRoomModels.build(room.name))
             assertTrue(room.name, geometry.triangles in 1..StaticModelPreview.MAX_TRIANGLES)
             assertTrue(room.name, geometry.coordinates.all { it.isFinite() })
         }
         assertEquals(FilmCraft.entries.toList(), studioFacilitySearch("", false))
-        assertEquals(9, studioFacilitySearch("", true).size)
+        assertEquals(15, studioFacilitySearch("", true).size)
         assertEquals(listOf(FilmCraft.SET_CONSTRUCTION), studioFacilitySearch("set workshop", true))
         assertTrue(studioFacilitySearch("zzzz", false).isEmpty())
         assertTrue(FilmCraft.WRITING in studioFacilitySearch("writing", false))
-        assertTrue(studioFacilitySearch("writing", true).isEmpty())
+        assertEquals(listOf(FilmCraft.WRITING), studioFacilitySearch("writing", true))
         assertTrue(studioRoomDetail(StudioScene.CameraDepot,"Camera lens")!!.startsWith("Camera inspection"))
         assertTrue(studioRoomDetail(StudioScene.ProductionOffice,"Schedule card 0 0")!!.startsWith("Production schedule"))
         assertTrue(studioRoomDetail(StudioScene.SetWorkshop,"Set frame beam")!!.startsWith("Set fabrication"))
         assertTrue(studioRoomDetail(StudioScene.Distribution,"Booking terminal")!!.startsWith("Distribution desk"))
         assertNull(studioRoomDetail(StudioScene.Distribution,"Floor"))
+    }
+
+    @Test fun creativeDistrictModelHasSixDistinctPickableBuildingsAndReturnRoutes() {
+        val scenes = StudioScene.entries.filter { it.creative && it.craft != null }
+        assertEquals(6, scenes.size)
+        val glb = StudioRoomModels.build(StudioScene.CreativeDistrict.name)
+        val buffer = ByteBuffer.wrap(glb).order(ByteOrder.LITTLE_ENDIAN)
+        val jsonCount = buffer.getInt(12)
+        val model = JSONObject(String(glb, 20, jsonCount, Charsets.UTF_8))
+        val nodes = model.getJSONArray("nodes")
+        assertTrue(model.getJSONArray("meshes").length() < nodes.length())
+        val pickable = (0 until nodes.length()).map { nodes.getJSONObject(it).getString("name") }
+        scenes.forEach { scene ->
+            assertEquals(StudioScene.CreativeDistrict, scene.district)
+            assertNotNull(creativeDistrictRoofColor(scene))
+            listOf("walls", "roof", "doorway").forEach { component ->
+                val name = "${scene.name} $component"
+                assertTrue(name, name in pickable)
+                assertEquals(scene, campusBuildingForNode(name))
+            }
+        }
+        assertEquals(StudioScene.Backlot, StudioScene.CameraDepot.district)
+        val mesh = StaticModelPreview.read(glb)
+        assertTrue(mesh.triangles in 1..StaticModelPreview.MAX_TRIANGLES)
+        assertEquals(listOf(FilmCraft.MAKEUP), studioFacilitySearch("makeup salon", true))
+        assertTrue(studioRoomDetail(StudioScene.ScriptStudio, "Story outline board")!!.startsWith("Story planning"))
+        assertTrue(studioRoomDetail(StudioScene.CastingRoom, "Audition platform")!!.startsWith("Screen test"))
     }
 }

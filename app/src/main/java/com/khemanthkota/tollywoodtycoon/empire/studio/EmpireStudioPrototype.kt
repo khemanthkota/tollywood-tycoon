@@ -39,7 +39,7 @@ import com.google.android.filament.utils.ModelViewer
 import com.google.android.filament.utils.Utils
 import java.nio.ByteBuffer
 
-internal enum class StudioScene(val title: String, val craft: FilmCraft?) {
+internal enum class StudioScene(val title: String, val craft: FilmCraft?, val creative: Boolean = false) {
     Backlot("Studio backlot", null),
     Soundstage("Soundstage", FilmCraft.CINEMATOGRAPHY),
     Editing("Editing studio", FilmCraft.EDITING),
@@ -49,9 +49,17 @@ internal enum class StudioScene(val title: String, val craft: FilmCraft?) {
     CameraDepot("Camera depot", FilmCraft.CAMERA_OPERATIONS),
     ProductionOffice("Production office", FilmCraft.PRODUCTION_MANAGEMENT),
     SetWorkshop("Set workshop", FilmCraft.SET_CONSTRUCTION),
-    Distribution("Distribution office", FilmCraft.DISTRIBUTION);
+    Distribution("Distribution office", FilmCraft.DISTRIBUTION),
+    CreativeDistrict("Creative district", null, true),
+    ScriptStudio("Script studio", FilmCraft.WRITING, true),
+    DirectorSuite("Director suite", FilmCraft.DIRECTION, true),
+    CastingRoom("Casting studio", FilmCraft.CASTING, true),
+    Rehearsal("Rehearsal stage", FilmCraft.ACTING, true),
+    LightingStage("Lighting workshop", FilmCraft.LIGHTING, true),
+    MakeupSalon("Makeup salon", FilmCraft.MAKEUP, true);
 
-    val generatedRoom: Boolean get() = this != Backlot && this != Soundstage && this != Editing
+    val generatedRoom: Boolean get() = craft != null && this != Soundstage && this != Editing
+    val district: StudioScene get() = if (creative) CreativeDistrict else Backlot
 }
 
 @Composable
@@ -151,14 +159,26 @@ internal fun EmpireStudioPrototype(
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val craft = scene.craft
                         if (craft == null) {
-                            Text("Tap a building to enter · Drag to orbit")
-                            Text("${StudioScene.entries.count { it.craft != null }} room previews · Swipe to choose", style = MaterialTheme.typography.labelSmall)
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                StudioScene.entries.filter { it.craft != null }.forEach { building ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(StudioScene.Backlot, StudioScene.CreativeDistrict).forEach { district ->
+                                    FilterChip(selected = scene == district, onClick = { scene = district; cameraStep = 0 },
+                                        label = { Text(if (district.creative) "Creative" else "Backlot") },
+                                        modifier = Modifier.weight(1f).testTag("studio3d-district-${district.name}"))
+                                }
+                            }
+                            val rooms = StudioScene.entries.filter { it.craft != null && it.district == scene }
+                            Text("Tap a building or swipe · ${rooms.size} rooms", style = MaterialTheme.typography.labelSmall)
+                            val roomScroll = key(scene) { rememberScrollState() }
+                            Row(Modifier.fillMaxWidth().horizontalScroll(roomScroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                rooms.forEach { building ->
                                     FilledTonalButton(onClick = { scene = building; cameraStep = 0 },
                                         modifier = Modifier.width(124.dp).testTag("studio3d-${building.name}"),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            creativeDistrictRoofColor(building)?.let { roof ->
+                                                Box(Modifier.width(30.dp).height(5.dp)
+                                                    .background(Color(roof or 0xFF000000.toInt())))
+                                            }
                                             Text(building.title)
                                             val owned = building.craft?.let { assets.level(it, CraftAssetKind.FACILITY) } != null
                                             Text(when {
@@ -181,8 +201,8 @@ internal fun EmpireStudioPrototype(
                             }, modifier = Modifier.testTag("studio3d-ownership"))
                             selection?.let { Text(it, modifier = Modifier.testTag("studio3d-detail")) }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilledTonalButton(onClick = { scene = StudioScene.Backlot; cameraStep = 0 },
-                                    modifier = Modifier.weight(1f)) { Text("Backlot") }
+                                FilledTonalButton(onClick = { scene = scene.district; cameraStep = 0 },
+                                    modifier = Modifier.weight(1f)) { Text(if (scene.creative) "Creative district" else "Backlot") }
                                 Button(onClick = { onManage(craft) },
                                     modifier = Modifier.weight(1.35f).testTag("studio3d-manage"),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
@@ -278,7 +298,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 if (viewer !== current) return@pick
                 val name = current.asset?.getName(hit.renderable).orEmpty()
                 when (scene) {
-                    StudioScene.Backlot -> campusBuildingForNode(name)?.let(onBuilding)
+                    StudioScene.Backlot, StudioScene.CreativeDistrict -> campusBuildingForNode(name)?.let(onBuilding)
                     StudioScene.Soundstage -> when {
                         name.startsWith("Camera") || name.startsWith("Tripod") || name.startsWith("Matte") ->
                             onDetail("Camera station · records the scene.")
@@ -305,9 +325,11 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
         super.onAttachedToWindow()
         try {
             Utils.init()
-            val backlot = scene == StudioScene.Backlot
+            val backlot = scene.craft == null
             val orbit = Manipulator.Builder().targetPosition(0f, if (backlot) 1f else 1.25f, 0f)
-                .orbitHomePosition(if (backlot) 19f else 5f, if (backlot) 19f else 5.3f, if (backlot) 25f else 9.5f)
+                .orbitHomePosition(if (scene == StudioScene.CreativeDistrict) 14f else if (backlot) 19f else 5f,
+                    if (scene == StudioScene.CreativeDistrict) 16f else if (backlot) 19f else 5.3f,
+                    if (scene == StudioScene.CreativeDistrict) 20f else if (backlot) 25f else 9.5f)
                 .orbitSpeed(.007f, .007f).build(Manipulator.Mode.ORBIT)
             manipulator = orbit
             val current = ModelViewer(this, manipulator = orbit)
@@ -329,7 +351,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 setIntensity(getInstance(current.light), if (backlot) 90_000f else 56_000f)
             }
             current.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
-            val bytes = if (scene.generatedRoom) StudioRoomModels.build(scene.name)
+            val bytes = if (scene.generatedRoom || scene == StudioScene.CreativeDistrict) StudioRoomModels.build(scene.name)
                 else context.assets.open("models/studio/${scene.name.lowercase()}.glb").use { it.readBytes() }
             current.loadModelGlb(ByteBuffer.allocateDirect(bytes.size).put(bytes).apply { rewind() })
             checkNotNull(current.asset)
@@ -424,6 +446,12 @@ internal fun studioFacilitySearch(query: String, previewsOnly: Boolean): List<Fi
 }
 
 internal fun campusBuildingForNode(name: String): StudioScene? = when {
+    name.startsWith("ScriptStudio ") -> StudioScene.ScriptStudio
+    name.startsWith("DirectorSuite ") -> StudioScene.DirectorSuite
+    name.startsWith("CastingRoom ") -> StudioScene.CastingRoom
+    name.startsWith("Rehearsal ") -> StudioScene.Rehearsal
+    name.startsWith("LightingStage ") -> StudioScene.LightingStage
+    name.startsWith("MakeupSalon ") -> StudioScene.MakeupSalon
     name.startsWith("CameraDepot ") -> StudioScene.CameraDepot
     name.startsWith("ProductionOffice ") -> StudioScene.ProductionOffice
     name.startsWith("SetWorkshop ") -> StudioScene.SetWorkshop
