@@ -4,10 +4,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.*
 
 /** Lightweight procedural GLB rooms, with named equipment for picking. */
 internal object StudioRoomModels {
-    private data class Part(val name:String,val x:Double,val y:Double,val z:Double,val w:Double,val h:Double,val d:Double,val color:Int)
+    private enum class Shape { BOX, ELLIPSOID, CYLINDER }
+    private data class Part(val name:String,val x:Double,val y:Double,val z:Double,val w:Double,val h:Double,val d:Double,val color:Int,
+        val shape:Shape=Shape.BOX, val rotation:List<Float> = listOf(0f,0f,0f,1f))
+    private const val SAMPLE_COUNT=17
+    private data class SurfaceKey(val color:Int,val finish:Finish,val shape:Shape)
     private enum class Finish(val roughness:Double,val metallic:Double,val emissive:Double=0.0) {
         MATTE(.82,0.0), GLASS(.25,.12), METAL(.38,.58), SCREEN(.32,0.0,.30), LAMP(.45,0.0,.55)
     }
@@ -22,38 +27,100 @@ internal object StudioRoomModels {
         }
     }
     private data class Move(val x:Float=0f,val y:Float=0f,val z:Float=0f)
-    private data class Track(val node:Int,val moves:List<Move>)
+    private data class Track(val node:Int,val moves:List<Move>,val rotations:List<List<Float>>?=null)
     fun build(room:String, animated:Boolean=false):ByteArray {
         val parts=mutableListOf<Part>()
         val tracks=mutableListOf<Track>()
         fun box(n:String,x:Number,y:Number,z:Number,w:Number,h:Number,d:Number,c:Int) {
-            parts.add(Part(n,x.toDouble(),y.toDouble(),z.toDouble(),w.toDouble(),h.toDouble(),d.toDouble(),c))
-        }
-        fun animateLast(moves:List<Move>) {
-            if(animated) tracks.add(Track(parts.lastIndex,moves))
-        }
-        fun crew(x:Double,z:Double,direction:Float,jacket:Int) {
-            // Small stylized crew silhouettes; each part follows a synchronized looping stroll.
-            fun member(name:String,dx:Double,y:Double,w:Double,h:Double,d:Double,color:Int,limb:Int=0) {
-                box("Crew $name",x+dx,y,z,w,h,d,color)
-                val travel=listOf(0f,1.0f,2.0f,1.0f,0f)
-                animateLast(travel.mapIndexed { i,t ->
-                    Move(direction*t,if(i%2==1) .035f else 0f,
-                        if(i%2==1) limb*.12f else 0f)
-                })
+            val shape=when {
+                n.contains("lens",ignoreCase=true) || n.contains("driver",ignoreCase=true) || n.contains("wheel",ignoreCase=true) -> Shape.CYLINDER
+                n.contains("Microphone capsule") || n=="Boom microphone" -> Shape.ELLIPSOID
+                else -> Shape.BOX
             }
-            member("head",0.0,1.25,.23,.25,.22,0xB9896D)
-            member("hair",0.0,1.39,.24,.09,.22,0x463D35)
-            member("torso",0.0,.91,.32,.45,.22,jacket)
-            member("left arm",-.22,.91,.10,.38,.12,jacket,-1)
-            member("right arm",.22,.91,.10,.38,.12,jacket,1)
-            member("left leg",-.09,.37,.12,.60,.13,0x333D49,1)
-            member("right leg",.09,.37,.12,.60,.13,0x333D49,-1)
+            // Cylinders are Y-aligned. Lens and speaker axes run in Z; wheel axles in X.
+            val around=when {
+                shape!=Shape.CYLINDER -> listOf(0f,0f,0f,1f)
+                n.contains("wheel",ignoreCase=true) -> listOf(0f,0f,.70710677f,.70710677f)
+                else -> listOf(.70710677f,0f,0f,.70710677f)
+            }
+            val sx=if(shape==Shape.CYLINDER && n.contains("wheel",ignoreCase=true)) h else w
+            val sy=if(shape==Shape.CYLINDER) { if(n.contains("wheel",ignoreCase=true)) w else d } else h
+            val sz=if(shape==Shape.CYLINDER && !n.contains("wheel",ignoreCase=true)) h else d
+            parts.add(Part(n,x.toDouble(),y.toDouble(),z.toDouble(),sx.toDouble(),sy.toDouble(),sz.toDouble(),c,shape,around))
+        }
+        data class Pose(val x:Double,val y:Double,val z:Double,val angle:Double=0.0)
+        fun crew(x:Double,z:Double,direction:Float,jacket:Int) {
+            // Articulated low-poly walking model. Opposing leg/arm swing and knee flexion
+            // keep the support shoe above the pavement. All motions are local visual activity.
+            val upper=.29
+            val lower=.29
+            val ground=.08
+            fun step(t:Double,side:Int):Pair<Double,Double> {
+                val heading=if(t<=2.0) direction.toDouble() else -direction.toDouble()
+                val swing=sin(t*2*PI)*side
+                val thigh=heading*.43*swing
+                val knee=thigh-heading*.55*max(0.0,-swing)
+                return thigh to knee
+            }
+            fun hip(t:Double):Double = ground+.10+listOf(-1,1).maxOf { side ->
+                val (a,b)=step(t,side)
+                upper*cos(a)+lower*cos(b)
+            }
+            fun root(t:Double)=x+direction*(if(t<=2.0)t else 4.0-t)
+            fun member(name:String,w:Double,h:Double,d:Double,color:Int,pose:(Double)->Pose) {
+                val poses=(0 until SAMPLE_COUNT).map { pose(it*.25) }
+                val p=poses.first()
+                fun rotation(a:Double)=listOf(0f,0f,sin(a/2).toFloat(),cos(a/2).toFloat())
+                parts.add(Part("Crew $name",p.x,p.y,p.z,w,h,d,color,Shape.ELLIPSOID,rotation(p.angle)))
+                if(animated) tracks.add(Track(parts.lastIndex,poses.map {
+                    Move((it.x-p.x).toFloat(),(it.y-p.y).toFloat(),(it.z-p.z).toFloat())
+                },poses.map { rotation(it.angle) }))
+            }
+            member("torso",.24,.41,.35,jacket) { t -> Pose(root(t),hip(t)+.23,z) }
+            member("pelvis",.21,.16,.26,0x3B4651) { t -> Pose(root(t),hip(t),z) }
+            member("neck",.10,.11,.10,0xB9896D) { t -> Pose(root(t),hip(t)+.46,z) }
+            member("head",.20,.24,.20,0xB9896D) { t -> Pose(root(t),hip(t)+.60,z) }
+            member("hair",.21,.10,.21,0x463D35) { t -> Pose(root(t),hip(t)+.69,z) }
+            for(side in listOf(-1,1)) {
+                val label=if(side<0) "left" else "right"
+                val lateral=z+side*.10
+                fun joint(t:Double,which:Int):Pose {
+                    val (a,b)=step(t,side)
+                    val hx=root(t); val hy=hip(t)
+                    val kx=hx+upper*sin(a); val ky=hy-upper*cos(a)
+                    val ax=kx+lower*sin(b); val ay=ky-lower*cos(b)
+                    return when(which) {
+                        0 -> Pose((hx+kx)/2,(hy+ky)/2,lateral,a)
+                        1 -> Pose((kx+ax)/2,(ky+ay)/2,lateral,b)
+                        else -> Pose(ax,max(ground+.06,ay-.04),lateral)
+                    }
+                }
+                member("$label thigh",.13,upper+.03,.14,0x3B4651) { joint(it,0) }
+                member("$label shin",.105,lower+.025,.12,0x333D49) { joint(it,1) }
+                member("$label shoe",.22,.12,.13,0x272C32) { joint(it,2) }
+                val armZ=z+side*.215
+                fun arm(t:Double,lowerArm:Boolean):Pose {
+                    val (swing,_)=step(t,side)
+                    val a=-swing*.8
+                    val b=a-.16*direction
+                    val sx=root(t); val sy=hip(t)+.38
+                    val ex=sx+.19*sin(a); val ey=sy-.19*cos(a)
+                    val wx=ex+.18*sin(b); val wy=ey-.18*cos(b)
+                    return if(lowerArm) Pose((ex+wx)/2,(ey+wy)/2,armZ,b)
+                    else Pose((sx+ex)/2,(sy+ey)/2,armZ,a)
+                }
+                member("$label upper arm",.10,.21,.10,jacket) { arm(it,false) }
+                member("$label forearm",.085,.20,.085,0xB9896D) { arm(it,true) }
+            }
         }
         if (room !in listOf("CreativeDistrict", "TechnicalDistrict", "FinishingDistrict")) {
             box("Floor",0,-.1,0,7,.2,6,0x555B65)
             box("Rear wall",0,1.6,-3,7,3.2,.15,0x333D4C)
             box("Side wall",-3.5,1.6,0,.15,3.2,6,0x444D59)
+            box("Rear wall baseboard",0,.10,-2.90,6.9,.18,.055,0x707781)
+            box("Side wall baseboard",-3.40,.10,0,.055,.18,5.9,0x707781)
+            for(i in -3..3) box("Floor joint",i,.002,0,.018,.004,5.94,0x494E57)
+            for(i in -2..2) box("Floor joint",0,.003,i,6.90,.004,.018,0x494E57)
         }
         when(room) {
             "CreativeDistrict", "TechnicalDistrict", "FinishingDistrict" -> {
@@ -459,7 +526,8 @@ internal object StudioRoomModels {
                 if(equipmentPrefixes.any { p.name.startsWith(it) }) {
                     val sign=if(i%2==0) 1f else -1f
                     val waveform=p.name.startsWith("Waveform") || p.name.startsWith("Scope")
-                    val moves=listOf(0f,.06f,0f,-.06f,0f).map { delta ->
+                    val moves=(0 until SAMPLE_COUNT).map { i ->
+                        val delta=(.06*sin(i*PI/8)).toFloat()
                         if(waveform) Move(y=delta*sign) else Move(z=delta*sign)
                     }
                     tracks.add(Track(i,moves))
@@ -474,57 +542,114 @@ internal object StudioRoomModels {
             floatArrayOf(0f,-1f,0f, -1f,-1f,1f, -1f,-1f,-1f, 1f,-1f,-1f, 1f,-1f,1f),
             floatArrayOf(0f,0f,1f, -1f,-1f,1f, 1f,-1f,1f, 1f,1f,1f, -1f,1f,1f),
             floatArrayOf(0f,0f,-1f, 1f,-1f,-1f, -1f,-1f,-1f, -1f,1f,-1f, 1f,1f,-1f))
-        val bin=ByteBuffer.allocate(36*24 + if(tracks.isEmpty()) 0 else 20+tracks.size*60).order(ByteOrder.LITTLE_ENDIAN)
+        fun roundVertices(shape:Shape):List<Float> {
+            val values=mutableListOf<Float>()
+            fun vertex(x:Double,y:Double,z:Double,nx:Double,ny:Double,nz:Double) {
+                values.addAll(listOf(x,y,z,nx,ny,nz).map { it.toFloat() })
+            }
+            if(shape==Shape.ELLIPSOID) {
+                fun point(r:Int,c:Int) {
+                    val lat=-PI/2+PI*r/4
+                    val lon=2*PI*c/8
+                    val nx=cos(lat)*cos(lon); val ny=sin(lat); val nz=cos(lat)*sin(lon)
+                    vertex(nx*.5,ny*.5,nz*.5,nx,ny,nz)
+                }
+                for(r in 0..3) for(c in 0..7) {
+                    if(r>0) { point(r,c);point(r+1,c);point(r,c+1) }
+                    if(r<3) { point(r,c+1);point(r+1,c);point(r+1,c+1) }
+                }
+            } else {
+                fun side(c:Int,y:Double) {
+                    val a=2*PI*c/12; val nx=cos(a); val nz=sin(a)
+                    vertex(.5*nx,y,.5*nz,nx,0.0,nz)
+                }
+                fun cap(c:Int,y:Double) {
+                    val a=2*PI*c/12
+                    vertex(.5*cos(a),y,.5*sin(a),0.0,if(y>0) 1.0 else -1.0,0.0)
+                }
+                for(c in 0..11) {
+                    side(c,-.5);side(c,.5);side(c+1,-.5)
+                    side(c+1,-.5);side(c,.5);side(c+1,.5)
+                    vertex(0.0,.5,0.0,0.0,1.0,0.0);cap(c+1,.5);cap(c,.5)
+                    vertex(0.0,-.5,0.0,0.0,-1.0,0.0);cap(c,-.5);cap(c+1,-.5)
+                }
+            }
+            return values
+        }
+        val geometries=linkedMapOf<Shape,List<Float>>()
+        val cube=mutableListOf<Float>()
         for(f in faces) for(i in intArrayOf(0,1,2,0,2,3)) {
-            repeat(3){bin.putFloat(f[3+i*3+it]/2)}
-            repeat(3){bin.putFloat(f[it])}
+            repeat(3){cube.add(f[3+i*3+it]/2)}
+            repeat(3){cube.add(f[it])}
+        }
+        geometries[Shape.BOX]=cube
+        for(shape in listOf(Shape.ELLIPSOID,Shape.CYLINDER)) if(parts.any { it.shape==shape }) geometries[shape]=roundVertices(shape)
+        val geometryBytes=geometries.values.sumOf { it.size*4 }
+        val animBytes=if(tracks.isEmpty()) 0 else SAMPLE_COUNT*4+tracks.sumOf { SAMPLE_COUNT*(12+if(it.rotations==null) 0 else 16) }
+        val bin=ByteBuffer.allocate(geometryBytes+animBytes).order(ByteOrder.LITTLE_ENDIAN)
+        val views=JSONArray()
+        val accessors=JSONArray()
+        val geometryAccessors=mutableMapOf<Shape,Pair<Int,Int>>()
+        for((shape,vertices) in geometries) {
+            val offset=bin.position()
+            vertices.forEach { bin.putFloat(it) }
+            val view=views.length()
+            views.put(JSONObject().put("buffer",0).put("byteOffset",offset).put("byteLength",vertices.size*4).put("byteStride",24).put("target",34962))
+            val position=accessors.length()
+            accessors.put(JSONObject().put("bufferView",view).put("componentType",5126).put("count",vertices.size/6).put("type","VEC3")
+                .put("min",JSONArray(listOf(-.5,-.5,-.5))).put("max",JSONArray(listOf(.5,.5,.5))))
+            val normal=accessors.length()
+            accessors.put(JSONObject().put("bufferView",view).put("byteOffset",12).put("componentType",5126).put("count",vertices.size/6).put("type","VEC3"))
+            geometryAccessors[shape]=position to normal
         }
         val materials=JSONArray(); val meshes=JSONArray(); val nodes=JSONArray(); val ids=JSONArray()
         // Reuse a mesh for each color/finish combination; named nodes remain individually pickable.
-        val meshByMaterial=mutableMapOf<Pair<Int,Finish>,Int>()
+        val meshByMaterial=mutableMapOf<SurfaceKey,Int>()
         for((i,p) in parts.withIndex()){
             val surface=finish(p.name)
-            val meshIndex=meshByMaterial.getOrPut(p.color to surface) {
+            val meshIndex=meshByMaterial.getOrPut(SurfaceKey(p.color,surface,p.shape)) {
                 val index=materials.length()
                 val rgb=listOf((p.color shr 16 and 255)/255.0,(p.color shr 8 and 255)/255.0,(p.color and 255)/255.0)
                 val material=JSONObject().put("pbrMetallicRoughness",JSONObject()
                     .put("baseColorFactor",JSONArray(rgb+1.0)).put("metallicFactor",surface.metallic).put("roughnessFactor",surface.roughness))
                 if(surface.emissive>0.0) material.put("emissiveFactor",JSONArray(rgb.map { it*surface.emissive }))
                 materials.put(material)
-                meshes.put(JSONObject().put("primitives",JSONArray().put(JSONObject().put("attributes",JSONObject().put("POSITION",0).put("NORMAL",1)).put("material",index))))
+                val attributes=geometryAccessors.getValue(p.shape)
+                meshes.put(JSONObject().put("primitives",JSONArray().put(JSONObject().put("attributes",JSONObject().put("POSITION",attributes.first).put("NORMAL",attributes.second)).put("material",index))))
                 index
             }
-            nodes.put(JSONObject().put("name",p.name).put("mesh",meshIndex).put("translation",JSONArray(listOf(p.x,p.y,p.z))).put("scale",JSONArray(listOf(p.w,p.h,p.d))))
+            nodes.put(JSONObject().put("name",p.name).put("mesh",meshIndex).put("translation",JSONArray(listOf(p.x,p.y,p.z))).put("scale",JSONArray(listOf(p.w,p.h,p.d))).put("rotation",JSONArray(p.rotation)))
             ids.put(i)
         }
-        val accessors=JSONArray().put(JSONObject().put("bufferView",0).put("componentType",5126).put("count",36).put("type","VEC3").put("min",JSONArray(listOf(-.5,-.5,-.5))).put("max",JSONArray(listOf(.5,.5,.5))))
-            .put(JSONObject().put("bufferView",0).put("byteOffset",12).put("componentType",5126).put("count",36).put("type","VEC3"))
-        val views=JSONArray().put(JSONObject().put("buffer",0).put("byteLength",36*24).put("byteStride",24).put("target",34962))
         val json=JSONObject().put("asset",JSONObject().put("version","2.0")).put("scene",0)
             .put("scenes",JSONArray().put(JSONObject().put("nodes",ids))).put("nodes",nodes).put("meshes",meshes).put("materials",materials)
         if(tracks.isNotEmpty()) {
             val timeOffset=bin.position()
-            for(i in 0..4) bin.putFloat(i.toFloat())
+            for(i in 0 until SAMPLE_COUNT) bin.putFloat(i*.25f)
             val timeView=views.length()
-            views.put(JSONObject().put("buffer",0).put("byteOffset",timeOffset).put("byteLength",20))
+            views.put(JSONObject().put("buffer",0).put("byteOffset",timeOffset).put("byteLength",SAMPLE_COUNT*4))
             val timeAccessor=accessors.length()
-            accessors.put(JSONObject().put("bufferView",timeView).put("componentType",5126).put("count",5)
+            accessors.put(JSONObject().put("bufferView",timeView).put("componentType",5126).put("count",SAMPLE_COUNT)
                 .put("type","SCALAR").put("min",JSONArray(listOf(0))).put("max",JSONArray(listOf(4))))
             val samplers=JSONArray()
             val channels=JSONArray()
             tracks.forEach { track ->
                 val part=parts[track.node]
-                val offset=bin.position()
-                track.moves.forEach { move ->
-                    bin.putFloat(part.x.toFloat()+move.x).putFloat(part.y.toFloat()+move.y).putFloat(part.z.toFloat()+move.z)
+                fun channel(path:String,components:Int,values:List<List<Float>>) {
+                    val offset=bin.position()
+                    values.forEach { sample -> sample.forEach { bin.putFloat(it) } }
+                    val view=views.length()
+                    views.put(JSONObject().put("buffer",0).put("byteOffset",offset).put("byteLength",SAMPLE_COUNT*components*4))
+                    val accessor=accessors.length()
+                    accessors.put(JSONObject().put("bufferView",view).put("componentType",5126).put("count",SAMPLE_COUNT).put("type","VEC$components"))
+                    val sampler=samplers.length()
+                    samplers.put(JSONObject().put("input",timeAccessor).put("output",accessor).put("interpolation","LINEAR"))
+                    channels.put(JSONObject().put("sampler",sampler).put("target",JSONObject().put("node",track.node).put("path",path)))
                 }
-                val view=views.length()
-                views.put(JSONObject().put("buffer",0).put("byteOffset",offset).put("byteLength",60))
-                val accessor=accessors.length()
-                accessors.put(JSONObject().put("bufferView",view).put("componentType",5126).put("count",5).put("type","VEC3"))
-                val sampler=samplers.length()
-                samplers.put(JSONObject().put("input",timeAccessor).put("output",accessor).put("interpolation","LINEAR"))
-                channels.put(JSONObject().put("sampler",sampler).put("target",JSONObject().put("node",track.node).put("path","translation")))
+                channel("translation",3,track.moves.map { move ->
+                    listOf(part.x.toFloat()+move.x,part.y.toFloat()+move.y,part.z.toFloat()+move.z)
+                })
+                track.rotations?.let { channel("rotation",4,it) }
             }
             json.put("animations",JSONArray().put(JSONObject().put("name","Studio ambient activity").put("samplers",samplers).put("channels",channels)))
         }
@@ -541,7 +666,7 @@ internal object StudioRoomModels {
 
 /** Equipment descriptions are informational; tapping a model never changes the studio ledger. */
 internal fun studioRoomDetail(scene: StudioScene, name: String): String? {
-    if (name.isBlank() || name in listOf("Floor", "Rear wall", "Side wall")) return null
+    if (name.isBlank() || name in listOf("Floor", "Rear wall", "Side wall") || name.startsWith("Floor joint") || name.endsWith("baseboard")) return null
     return when (scene) {
         StudioScene.ProductionSound -> when {
             name.startsWith("Field recorder") || name.startsWith("Recorder") || name.startsWith("Wireless") -> "Location recording · captures dialogue and sound during filming."

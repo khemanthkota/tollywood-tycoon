@@ -116,7 +116,7 @@ class StudioBacklotNavigationTest {
         assertTrue((0 until finishes.length()).any { finishes.getJSONObject(it).has("emissiveFactor") })
     }
 
-    @Test fun ambientActivityUsesValidLoopingTranslationTracksAndKeepsStaticGeometry() {
+    @Test fun ambientActivityUsesValidLoopingArticulatedTracksAndKeepsStaticGeometry() {
         val scenes=listOf(StudioScene.CreativeDistrict,StudioScene.TechnicalDistrict,StudioScene.FinishingDistrict,
             StudioScene.ProductionSound,StudioScene.SoundDesign,StudioScene.ColorSuite,StudioScene.LightingStage,StudioScene.Recording)
         for(scene in scenes) {
@@ -143,30 +143,61 @@ class StudioBacklotNavigationTest {
                 val view=views.getJSONObject(accessors.getJSONObject(index).getInt("bufferView"))
                 return binStart+view.optInt("byteOffset",0)
             }
-            val touched=mutableSetOf<Int>()
+            val touched=mutableSetOf<Pair<Int,String>>()
             for(i in 0 until channels.length()) {
                 val channel=channels.getJSONObject(i)
                 val sampler=samplers.getJSONObject(channel.getInt("sampler"))
                 val target=channel.getJSONObject("target")
                 val node=target.getInt("node")
-                assertTrue(touched.add(node))
-                assertEquals("translation",target.getString("path"))
+                val path=target.getString("path")
+                assertTrue(touched.add(node to path))
+                assertTrue(path=="translation" || path=="rotation")
                 val name=nodes.getJSONObject(node).getString("name")
                 assertTrue(name, name.startsWith("Crew ") || name.contains("fader") || name.startsWith("Waveform") || name.startsWith("Scope"))
                 val times=offset(sampler.getInt("input"))
+                val count=accessors.getJSONObject(sampler.getInt("input")).getInt("count")
+                assertEquals(17,count)
                 assertEquals(0f,b.getFloat(times),0f)
-                assertEquals(4f,b.getFloat(times+16),0f)
+                assertEquals(4f,b.getFloat(times+(count-1)*4),0f)
                 val values=offset(sampler.getInt("output"))
-                for(axis in 0..2) {
-                    assertEquals(b.getFloat(values+axis*4),b.getFloat(values+48+axis*4),.0001f)
-                    assertEquals(nodes.getJSONObject(node).getJSONArray("translation").getDouble(axis).toFloat(),b.getFloat(values+axis*4),.0001f)
+                val components=if(path=="rotation") 4 else 3
+                for(axis in 0 until components) {
+                    assertEquals(b.getFloat(values+axis*4),b.getFloat(values+((count-1)*components+axis)*4),.0001f)
+                    assertEquals(nodes.getJSONObject(node).getJSONArray(path).getDouble(axis).toFloat(),b.getFloat(values+axis*4),.0001f)
                 }
-                assertTrue((0..14).all { b.getFloat(values+it*4).isFinite() })
+                assertTrue((0 until count*components).all { b.getFloat(values+it*4).isFinite() })
+                if(path=="rotation") for(frame in 0 until count) {
+                    val norm=(0..3).sumOf { axis -> b.getFloat(values+(frame*4+axis)*4).toDouble().let { it*it } }
+                    assertEquals(1.0,norm,.0001)
+                }
+                if(path=="translation" && name.endsWith(" shoe")) for(frame in 0 until count) {
+                    assertTrue(b.getFloat(values+(frame*3+1)*4)>=.139f)
+                }
             }
             if(scene.craft==null) {
-                assertEquals(14,channels.length())
+                assertEquals(60,channels.length())
+                assertTrue(touched.any { it.second=="rotation" })
                 assertTrue((0 until nodes.length()).any { nodes.getJSONObject(it).getString("name")=="Pedestrian pavement" })
             }
+        }
+    }
+
+    @Test fun roundedCharactersAndEquipmentUseSharedCurvedMeshes() {
+        for(scene in listOf(StudioScene.CreativeDistrict,StudioScene.CameraDepot,StudioScene.ProductionSound)) {
+            val data=StudioRoomModels.build(scene.name)
+            val model=JSONObject(String(data,20,ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).getInt(12),Charsets.UTF_8))
+            val nodes=model.getJSONArray("nodes")
+            val meshes=model.getJSONArray("meshes")
+            val accessors=model.getJSONArray("accessors")
+            val prefix=when(scene) {
+                StudioScene.CreativeDistrict -> "Crew head"
+                StudioScene.CameraDepot -> "Camera lens"
+                else -> "Boom microphone"
+            }
+            val node=(0 until nodes.length()).map { nodes.getJSONObject(it) }.first { it.getString("name")==prefix }
+            val attributes=meshes.getJSONObject(node.getInt("mesh")).getJSONArray("primitives").getJSONObject(0).getJSONObject("attributes")
+            assertTrue(accessors.getJSONObject(attributes.getInt("POSITION")).getInt("count")>36)
+            assertTrue(StaticModelPreview.read(data).triangles<=StaticModelPreview.MAX_TRIANGLES)
         }
     }
 

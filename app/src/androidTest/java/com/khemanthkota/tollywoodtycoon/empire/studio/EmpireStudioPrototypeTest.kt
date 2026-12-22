@@ -129,6 +129,7 @@ class EmpireStudioPrototypeTest {
         compose.onNodeWithTag("studio3d-district-FinishingDistrict").performScrollTo().performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-animation-ready").assertExists()
+        capture("studio3d-finishing-articulated-crew")
         compose.onNodeWithTag("studio3d-ProductionSound").performScrollTo().performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-animation-ready").assertExists()
