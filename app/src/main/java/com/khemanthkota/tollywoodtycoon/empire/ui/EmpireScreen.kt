@@ -593,20 +593,18 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     onManage = { craft -> showStudioPrototype = false; openCampusCraft(craft) },
                     onProduction = { showStudioPrototype = false; tab = "Produce" })
             }
-            EmpireFilmCityCampus(save.studioIdentity.name, "Tap a district", onBuilding = ::openCampusBuilding,
-                assets = save.craftAssets,
-                activeCrafts = if (pending == null) emptySet() else FilmCraft.entries.filter {
-                    it.stage.ordinal == save.stage && save.craftAssets.level(it, CraftAssetKind.FACILITY) != null &&
-                        save.crafts[it] == CraftInvestment.IN_HOUSE
-                }.toSet(),
-                animateActivity = simulationSpeed > 0 && !deadlineReducedMotion,
-                onCraft = ::openCampusCraft)
-            Button(onClick = { tab = "Produce" }, modifier = Modifier.fillMaxWidth().testTag("studio-plan-movie"),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF177D42), contentColor = Color.White)) {
-                EmpireCueIcon(EmpireCinematicCue.GREENLIGHT, EmpireCinematicCue.GREENLIGHT.color, Modifier.size(24.dp))
-                Text(if (pending == null && save.slots.movies.isEmpty()) "Plan new movie" else "Start / resume production",
-                    modifier = Modifier.padding(start = 6.dp), style = MaterialTheme.typography.titleMedium)
+            var showCampusMap by rememberSaveable { mutableStateOf(false) }
+            EmpireStudioHero(save, onProduction = { tab = "Produce" }, onExplore = { showCampusMap = !showCampusMap },
+                mapVisible = showCampusMap)
+            if (showCampusMap) {
+                EmpireFilmCityCampus(save.studioIdentity.name, "Tap a district", onBuilding = ::openCampusBuilding,
+                    assets = save.craftAssets,
+                    activeCrafts = if (pending == null) emptySet() else FilmCraft.entries.filter {
+                        it.stage.ordinal == save.stage && save.craftAssets.level(it, CraftAssetKind.FACILITY) != null &&
+                            save.crafts[it] == CraftInvestment.IN_HOUSE
+                    }.toSet(),
+                    animateActivity = simulationSpeed > 0 && !deadlineReducedMotion,
+                    onCraft = ::openCampusCraft)
             }
             FilledTonalButton(onClick = { showStudioPrototype = true },
                 modifier = Modifier.fillMaxWidth().testTag("studio3d-open")) {
@@ -839,14 +837,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     Text("Updated earliest release · ${empireCalendarDate(forecastRelease)}", color = EmpireCoral,
                         style = MaterialTheme.typography.labelMedium)
                 }
-                Box(Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(14.dp))) {
-                    if(!expandedLiveSet) EmpireLiveProductionScene(stage,p.plan.genre,fraction,
-                        running=displayedSpeed>0 && !incidentPending && remaining>0,
-                        reducedMotion=deadlineReducedMotion,interactive=false)
-
-                    TextButton(onClick={expandedLiveSet=true},modifier=Modifier.align(androidx.compose.ui.Alignment.TopEnd)
-                        .testTag("live-scene-expand")) {
-                        Text("⛶ View set",color=Color(0xFFFFD891))
+                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))) {
+                    EmpireStageScene(stage, reducedMotion = deadlineReducedMotion, hero = true)
+                    FilledTonalButton(onClick = { expandedLiveSet = true }, modifier = Modifier.align(Alignment.BottomEnd)
+                        .padding(8.dp).testTag("live-scene-expand")) {
+                        Text("View live set")
                     }
                 }
                 Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -883,21 +878,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         style = MaterialTheme.typography.labelMedium)
                 }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                p.plan.leads.forEach { lead ->
-                    TextButton(onClick = { selectedCelebrity = lead.profile() }) {
-                        Text("${lead.role.label} • ${lead.displayName}")
-                    }
-                }
-                p.plan.supportingCast.forEach { performer ->
-                    TextButton(onClick = { selectedCelebrity = performer.talent.profile() }) {
-                        Text("${performer.role.label} • ${performer.talent.displayName}")
-                    }
-                }
-                TextButton(onClick = { selectedCelebrity = p.plan.director.profile() }) {
-                    Text("Director • ${p.plan.director.displayName}")
-                }
-            }
+            EmpireProductionCastStrip(
+                cast = p.plan.leads.map { it.role.label to it.profile() } +
+                    p.plan.supportingCast.map { it.role.label to it.talent.profile() } +
+                    listOf("Director" to p.plan.director.profile()),
+                gameDay = save.gameDay, onProfile = { selectedCelebrity = it })
+
             TextButton(onClick={showFilmDetails=!showFilmDetails},modifier=Modifier.fillMaxWidth()) {
                 Text(if(showFilmDetails) "Hide film details" else "Film details & agreements ▾")
             }
@@ -1295,6 +1281,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         ) {
                             Column(Modifier.fillMaxWidth()) {
                                 Text(label, style = MaterialTheme.typography.titleSmall)
+                                if (label == "Cast") Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    CelebrityInitials(cast.profile(), 36.dp, save.gameDay)
+                                    CelebrityInitials(leadActress.profile(), 36.dp, save.gameDay)
+                                }
+                                if (label == "Director") CelebrityInitials(director.profile(), 36.dp, save.gameDay)
                                 Text(summary, maxLines = 2, style = MaterialTheme.typography.bodySmall)
                                 Text(if (ready) "Ready" else "Review", color = if (ready) EmpireMint else MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.labelSmall)

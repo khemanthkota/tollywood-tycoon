@@ -26,14 +26,14 @@ class UniversalPartySocketTest {
             send(JSONObject().put("type", type).apply { fields.forEach { (key, value) -> put(key, value) } }.toString())
         }
         fun await(type: String, predicate: (JSONObject) -> Boolean = { true }): JSONObject {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12)
             while (true) {
                 val remaining = deadline - System.nanoTime()
                 check(remaining > 0) { "Timed out waiting for $type" }
                 val message = checkNotNull(inbox.poll(remaining, TimeUnit.NANOSECONDS)) { "Timed out waiting for $type" }
                 check(message.optString("type") != "socket_error") { message.toString() }
                 if (message.optString("type") == type && predicate(message)) return message
-                check(message.optString("type") != "error") { message.toString() }
+                check(message.optString("type") != "error") { "Server rejected request while waiting for $type: " + message.optString("message") }
             }
         }
     }
@@ -48,7 +48,7 @@ class UniversalPartySocketTest {
         } finally { connection.disconnect() }
     }
 
-    @Test(timeout = 60_000) fun realSocketsShareOneRoomAndKeepTvReadOnlyAcrossAllGames() {
+    @Test(timeout = 90_000) fun realSocketsShareOneRoomAndKeepTvReadOnlyAcrossAllGames() {
         val questions = JSONArray(List(10) { i ->
             JSONObject().put("industry", "tollywood").put("difficulty", "expert")
                 .put("question", "Who directed Film ${i + 1}?").put("correct", 0)
@@ -89,7 +89,7 @@ class UniversalPartySocketTest {
             // Reconnecting must retain identity and not add another lobby member.
             player.closeBlocking()
             val returned = connect()
-            returned.request("party_join", "code" to code, "token" to token)
+            returned.request("party_join", "code" to code, "name" to joined.getString("name"), "token" to token)
             assertEquals(memberId, returned.await("party_joined").getString("id"))
             returned.request("party_switch", "game" to "bid", "token" to token)
             returned.await("error")

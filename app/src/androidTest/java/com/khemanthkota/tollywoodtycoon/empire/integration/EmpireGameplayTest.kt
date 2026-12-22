@@ -29,6 +29,27 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun studioHeroKeepsProductionAndLiveCampusActionsAccessible() {
+        var openedProduction = false
+        val campus = mutableStateOf(false)
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    EmpireStudioHero(Save(career = Career(cash = 1500, credibility = 54)),
+                        onProduction = { openedProduction = true },
+                        onExplore = { campus.value = !campus.value }, mapVisible = campus.value)
+                }
+            }
+        }
+        compose.onNodeWithTag("studio-hero").assertIsDisplayed()
+        compose.onNodeWithTag("studio-plan-movie").performScrollTo().performClick()
+        compose.runOnIdle { assertTrue(openedProduction) }
+        compose.onNodeWithTag("studio-campus-toggle").performScrollTo().performClick()
+        compose.onNodeWithText("Hide interactive campus").assertIsDisplayed()
+        compose.onNodeWithTag("studio-campus-toggle").performClick()
+        compose.onNodeWithText("Explore interactive campus").assertIsDisplayed()
+    }
+
     @Test fun careerAwardCardShowsRequirementsAndEarnedState() {
         val count = mutableStateOf(2)
         compose.setContent {
