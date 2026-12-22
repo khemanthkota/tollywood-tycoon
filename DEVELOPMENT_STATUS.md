@@ -1,3 +1,7 @@
+## Camera reset device regression follow-up (unmerged)
+- Device run 51122989484 on camera checkpoint 53f9eb3 completed with one failed test: Overview was not displayed after camera reset. The compact overlay checkpoint 61b60b0 separates the camera controls from the management panel and adds non-overlap assertions. Its follow-up explicitly scrolls to the tagged camera control after close-up and reset, asserting both its visible state and correct selected label. The failure is not considered resolved until hosted device tests pass.
+- Earlier camera Hotspot dependency failure was retried; previous animation checkpoint passed all workflows. No game engine change or release.
+
 ## Film City compact controls and release QA checkpoint (unmerged)
 - Reorganized the immersive overlay into separate top, camera and bottom regions. The management panel is limited to 43% of available height and scrolls when needed; camera buttons scroll in the remaining center region. District, lighting and utility rows remain horizontally scrollable. Shorter header and persistent Close free more space on small screens.
 - Added Hide/Show for a clear 3D view without destroying the loaded model, camera or selected lighting. All original management, facility search, performance and shadow controls remain accessible when the overlay is restored.

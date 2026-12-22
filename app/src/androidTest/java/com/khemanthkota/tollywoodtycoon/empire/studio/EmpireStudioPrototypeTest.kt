@@ -62,10 +62,10 @@ class EmpireStudioPrototypeTest {
         compose.onNodeWithTag("studio3d-camera-views").performScrollTo().performClick()
         compose.onNodeWithTag("studio3d-view-CLOSE").performClick()
         awaitScene()
-        compose.onNodeWithText("Close-up").assertIsDisplayed()
+        compose.onNodeWithTag("studio3d-camera-views").performScrollTo().assertIsDisplayed().assertTextContains("Close-up")
         compose.onNodeWithTag("studio3d-camera-reset").performScrollTo().performClick()
         awaitScene()
-        compose.onNodeWithText("Overview").assertIsDisplayed()
+        compose.onNodeWithTag("studio3d-camera-views").performScrollTo().assertIsDisplayed().assertTextContains("Overview")
         compose.onNodeWithTag("studio3d-manage").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(FilmCraft.CINEMATOGRAPHY, managed) }
         compose.onNodeWithText("Backlot").performScrollTo().performClick()
