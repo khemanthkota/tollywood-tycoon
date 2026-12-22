@@ -13,19 +13,21 @@ internal object StudioRoomModels {
         fun box(n:String,x:Number,y:Number,z:Number,w:Number,h:Number,d:Number,c:Int) {
             parts.add(Part(n,x.toDouble(),y.toDouble(),z.toDouble(),w.toDouble(),h.toDouble(),d.toDouble(),c))
         }
-        if (room != "CreativeDistrict") {
+        if (room !in listOf("CreativeDistrict", "TechnicalDistrict")) {
             box("Floor",0,-.1,0,7,.2,6,0x555B65)
             box("Rear wall",0,1.6,-3,7,3.2,.15,0x333D4C)
             box("Side wall",-3.5,1.6,0,.15,3.2,6,0x444D59)
         }
         when(room) {
-            "CreativeDistrict" -> {
-                box("Creative district ground",0,-.16,0,20,.30,14,0x526E48)
-                box("Central avenue",0,.01,0,19,.04,2.6,0x525A64)
-                for(i in -8..8 step 2) box("Avenue marking",i,.041,0,.7,.025,.09,0xC2B28B)
+            "CreativeDistrict", "TechnicalDistrict" -> {
+                val technical = room == "TechnicalDistrict"
+                val width = if (technical) 26 else 20
+                box("District ground",0,-.16,0,width,.30,14,0x526E48)
+                box("Central avenue",0,.01,0,width-1,.04,2.6,0x525A64)
+                for(i in -(width/2-2)..(width/2-2) step 2) box("Avenue marking",i,.041,0,.7,.025,.09,0xC2B28B)
                 fun building(scene: StudioScene,x:Double,z:Double,h:Double,style:Int) {
                     val prefix=scene.name
-                    val roof=creativeDistrictRoofColor(scene) ?: 0x557F8F
+                    val roof=districtRoofColor(scene) ?: 0x557F8F
                     val doorZ=z + if(z<0) 1.78 else -1.78
                     val facing=-kotlin.math.sign(z)
                     box("$prefix foundation",x,.12,z,5.0,.24,3.65,0x939C9A)
@@ -47,15 +49,100 @@ internal object StudioRoomModels {
                         else -> for(side in listOf(-1,1)) box("$prefix display frame",x+side*1.40,1.24,z-facing*1.90,1.45,.10,.12,roof)
                     }
                 }
-                val rooms=StudioScene.entries.filter { it.creative && it.craft != null }
+                val district = if (technical) StudioScene.TechnicalDistrict else StudioScene.CreativeDistrict
+                val rooms=StudioScene.entries.filter { it.district == district && it.craft != null }
+                val columns = (rooms.size + 1) / 2
                 rooms.forEachIndexed { i, scene ->
-                    building(scene,(i%3-1)*6.25,if(i<3) -4.05 else 4.05,if(i==3) 3.1 else 2.55,i)
+                    val count = if (i<columns) columns else rooms.size-columns
+                    val x = (i%columns - (count-1)/2.0)*6.12
+                    building(scene,x,if(i<columns) -4.05 else 4.05,if(i==3) 3.1 else 2.55,i % 6)
                 }
-                for(x in listOf(-9.2,9.2)) for(z in listOf(-5.8,5.8)) {
+                for(x in listOf(-width/2.0+.8,width/2.0-.8)) for(z in listOf(-5.8,5.8)) {
                     box("Landscape planter",x,.21,z,.9,.42,.9,0x807462)
                     box("Tree trunk",x,.79,z,.15,1.1,.15,0x725749)
                     box("Tree canopy",x,1.6,z,.96,1.0,.96,0x61864F)
                 }
+            }
+            "ArtStudio" -> {
+                box("Concept board",0,1.86,-2.86,5.70,1.50,.10,0xB8B49D)
+                for(i in 0..5) box("Concept sketch",-2.25+i*.90,1.86,-2.79,.73,1.08,.04,listOf(0x829BA5,0xC49B6C,0x879778)[i%3])
+                box("Drafting table",-1.65,.91,.30,2.20,.14,1.27,0x9D805E)
+                for(x in listOf(-2.55,-.75)) box("Drafting frame",x,.44,.30,.12,.88,.95,0x49545A)
+                box("Miniature set base",1.55,.91,.35,2.70,.18,1.8,0xB4AE92)
+                box("Miniature set facade",1.6,1.34,-.10,1.9,.68,.14,0xAA8C6B)
+                for(i in 0..3) box("Material swatch",.59+i*.45,1.04,1.02,.35,.06,.26,listOf(0x9C7454,0x557B85,0xB7AD90,0x637975)[i])
+            }
+            "LocationOffice" -> {
+                box("Location map board",0,1.84,-2.85,5.7,1.6,.10,0xA8B8A3)
+                for(i in 0..4) {
+                    box("Map route marker",-2.15+i*.98,1.5+(i%2)*.52,-2.77,.15,.15,.05,0x86645A)
+                    box("Location photograph",-2.15+i*.98,2.43,-2.77,.72,.40,.05,0x537C8C)
+                }
+                box("Scouting desk",0,.85,.50,3.5,.15,1.25,0x856449)
+                for(x in listOf(-1.4,1.4)) box("Desk pedestal",x,.43,.50,.35,.86,1.05,0x46525D)
+                box("Scouting laptop",-.80,1.18,.23,.65,.50,.10,0x465D6B)
+                box("Location permit folder",1.0,.97,.50,.75,.07,.54,0xCCC5AA)
+                box("Field camera case",2.55,.44,1.68,.82,.88,.64,0x353E47)
+            }
+            "StuntGym" -> {
+                box("Landing mat",0,.15,-.22,4.65,.30,3.6,0x52768C)
+                for(x in listOf(-2.65,2.65)) box("Edge padding",x,.40,-.20,.40,.80,3.9,0xA78657)
+                box("Balance platform",0,.52,-1.0,1.40,.25,.72,0x777D82)
+                for(x in listOf(-2.2,2.2)) {
+                    box("Training rail post",x,.92,-2.1,.14,1.84,.14,0x56616B)
+                    box("Training rail foot",x,.09,-2.1,.58,.18,.50,0x56616B)
+                }
+                box("Training rail",0,1.85,-2.1,4.55,.12,.12,0x8C9290)
+                box("Safety equipment cabinet",2.55,1.12,1.92,.95,2.24,.75,0x455968)
+                for(i in 0..4) box("Cabinet shelf",2.55,.40+i*.40,2.31,.81,.08,.04,0x8F9B9B)
+            }
+            "DanceStudio" -> {
+                box("Dance floor",0,.04,-.25,5.9,.08,4.8,0xAD8D64)
+                box("Mirror wall",0,1.65,-2.85,5.8,2.65,.09,0x8EA6B3)
+                for(i in 0..5) box("Mirror divider",-2.45+i*.98,1.65,-2.79,.05,2.65,.04,0xC7CDCC)
+                box("Practice barre",0,1.09,-2.50,5.6,.11,.12,0x9D7957)
+                for(x in listOf(-2.45,0.0,2.45)) box("Barre support",x,.54,-2.50,.10,1.08,.10,0x76817F)
+                for(i in 0..3) box("Formation mark",-1.65+i*1.1,.09,.10,.18,.018,.18,0xDED3A7)
+                box("Playback speaker",2.68,.61,1.92,.67,1.22,.64,0x2B3542)
+                box("Speaker driver",2.68,.74,2.26,.45,.45,.04,0x737F88)
+            }
+            "PropsStore" -> {
+                for(x in listOf(-2.3,2.3)) {
+                    for(tier in 0..2) {
+                        val y=.31+tier*.78
+                        box("Prop shelf",x,y,-2.15,1.85,.10,.83,0x846C53)
+                        for(i in 0..2) box("Labeled prop crate",x-.55+i*.55,y+.27,-2.12,.47,.43,.61,listOf(0xA48B6C,0x6F8A8D,0x786E91)[i])
+                    }
+                    for(side in listOf(-1,1)) box("Shelf upright",x+side*.90,1.14,-2.15,.08,2.28,.85,0x536269)
+                }
+                box("Prop assembly bench",0,.84,.3,2.7,.15,1.26,0x94744F)
+                for(x in listOf(-1.15,1.15)) box("Bench leg",x,.42,.3,.15,.84,1.05,0x596168)
+                box("Prop model",0,1.29,.3,.72,.70,.54,0xB69A67)
+                box("Inspection tray",.93,.96,.4,.60,.10,.45,0x768A95)
+            }
+            "PracticalWorkshop" -> {
+                box("Effects test platform",0,.17,-.82,3.8,.34,2.8,0x69767B)
+                box("Scenic mockup wall",0,1.40,-2.15,3.75,2.55,.18,0xB29D84)
+                for(i in 0..5) box("Scenic sample panel",-1.5+i*.60,1.30,-2.03,.48,1.25,.06,listOf(0xA3A9A3,0x9B7B63,0x81939D)[i%3])
+                box("Wind machine stand",-2.45,.62,.82,.18,1.24,.18,0x697680)
+                box("Wind machine housing",-2.45,1.38,.82,.85,.85,.42,0x465562)
+                box("Rain rig support",2.35,1.1,-.85,.12,2.2,.12,0x707C82)
+                box("Rain rig overhead bar",1.15,2.25,-.85,2.6,.13,.13,0x87A0A6)
+                box("Effects control table",.6,.83,1.51,1.85,.15,.82,0x6C6E66)
+                box("Control console",.6,.99,1.45,1.33,.18,.59,0x3F5360)
+            }
+            "TransportGarage" -> {
+                box("Garage parking bay",0,.04,-.15,5.8,.08,4.65,0x657178)
+                box("Van body",-.65,.93,-.1,1.75,1.55,3.40,0x879A9E)
+                box("Van cab window",-.65,1.38,1.53,1.30,.65,.06,0x435D72)
+                for(x in listOf(-1.57,.27)) for(z in listOf(-1.19,1.01)) {
+                    box("Van tire",x,.35,z,.30,.66,.66,0x292F35)
+                    box("Wheel hub",x+(if(x<0) -.17 else .17),.35,z,.05,.30,.30,0xA0ADB0)
+                }
+                box("Van loading doors",-.65,1.04,-1.83,1.65,1.20,.07,0x637E87)
+                box("Dispatch desk",2.33,.86,-1.70,1.35,.15,1.15,0x8D755A)
+                box("Dispatch board",1.9,1.98,-2.85,2.35,1.20,.11,0xBAC5B6)
+                for(i in 0..4) box("Vehicle schedule",1.10+i*.4,1.98,-2.77,.30,.78,.04,0x77929E)
             }
             "ScriptStudio" -> {
                 for(i in 0..5) {
@@ -300,6 +387,41 @@ internal fun studioRoomDetail(scene: StudioScene, name: String): String? {
             name.startsWith("Delivery") -> "Delivery storage · prepares release materials."
             else -> name
         }
+        StudioScene.ArtStudio -> when {
+            name.startsWith("Concept") -> "Concept board · plans the visual style of the film."
+            name.startsWith("Miniature") || name.startsWith("Material") -> "Scenic model · previews sets and finishes."
+            else -> name
+        }
+        StudioScene.LocationOffice -> when {
+            name.startsWith("Map") || name.startsWith("Location map") || name.startsWith("Location photograph") -> "Location board · compares possible filming locations."
+            name.startsWith("Location permit") -> "Location documents · track site access and approvals."
+            else -> name
+        }
+        StudioScene.StuntGym -> when {
+            name.startsWith("Landing") || name.startsWith("Edge padding") -> "Training area · rehearses supervised stunt movements."
+            name.startsWith("Safety") || name.startsWith("Cabinet") -> "Safety equipment storage · keeps protective gear organized."
+            else -> name
+        }
+        StudioScene.DanceStudio -> when {
+            name.startsWith("Formation") || name.startsWith("Dance floor") -> "Formation practice · coordinates performer movement."
+            name.startsWith("Playback") || name.startsWith("Speaker") -> "Playback station · rehearses timing with music."
+            else -> name
+        }
+        StudioScene.PropsStore -> when {
+            name.startsWith("Prop shelf") || name.startsWith("Labeled") -> "Props inventory · keeps scene items organized."
+            name.startsWith("Prop assembly") || name.startsWith("Prop model") -> "Props station · prepares objects for filming."
+            else -> name
+        }
+        StudioScene.PracticalWorkshop -> when {
+            name.startsWith("Scenic") -> "Scenic test panel · previews physical effects on set."
+            name.startsWith("Wind") || name.startsWith("Rain") -> "Weather effects equipment · simulates weather on a controlled set."
+            else -> name
+        }
+        StudioScene.TransportGarage -> when {
+            name.startsWith("Van") || name.startsWith("Wheel") -> "Studio transport · moves crew and equipment between locations."
+            name.startsWith("Dispatch") || name.startsWith("Vehicle schedule") -> "Dispatch station · coordinates vehicle bookings."
+            else -> name
+        }
         StudioScene.ScriptStudio -> when {
             name.startsWith("Script") || name.startsWith("Screenplay") -> "Screenplay library · stores drafts and revisions."
             name.startsWith("Story") || name.startsWith("Writing") || name.startsWith("Laptop") -> "Story planning · develops scenes, characters and dialogue."
@@ -336,12 +458,19 @@ internal fun studioRoomDetail(scene: StudioScene, name: String): String? {
 }
 
 
-internal fun creativeDistrictRoofColor(scene: StudioScene): Int? = when(scene) {
+internal fun districtRoofColor(scene: StudioScene): Int? = when(scene) {
     StudioScene.ScriptStudio -> 0x778EAA
     StudioScene.DirectorSuite -> 0x9C805B
     StudioScene.CastingRoom -> 0xA07792
     StudioScene.Rehearsal -> 0x628F81
     StudioScene.LightingStage -> 0x627BAB
     StudioScene.MakeupSalon -> 0xBD877A
+    StudioScene.ArtStudio -> 0xA89C63
+    StudioScene.LocationOffice -> 0x659C90
+    StudioScene.StuntGym -> 0xAF6858
+    StudioScene.DanceStudio -> 0x8C77A2
+    StudioScene.PropsStore -> 0x975F42
+    StudioScene.PracticalWorkshop -> 0x62798C
+    StudioScene.TransportGarage -> 0x677D5D
     else -> null
 }

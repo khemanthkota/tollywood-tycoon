@@ -83,6 +83,16 @@ class EmpireStudioPrototypeTest {
         compose.onNodeWithTag("studio3d-district-Backlot").performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-Soundstage").assertExists()
+        compose.onNodeWithTag("studio3d-district-TechnicalDistrict").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-ArtStudio").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-manage").performClick()
+        compose.runOnIdle { assertEquals(FilmCraft.ART_DIRECTION, managed) }
+        compose.onNodeWithText("Technical district").performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-district-Backlot").performClick()
+        awaitScene()
     }
 
     private fun awaitScene() {

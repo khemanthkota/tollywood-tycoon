@@ -39,7 +39,11 @@ import com.google.android.filament.utils.ModelViewer
 import com.google.android.filament.utils.Utils
 import java.nio.ByteBuffer
 
-internal enum class StudioScene(val title: String, val craft: FilmCraft?, val creative: Boolean = false) {
+internal enum class StudioDistrict(val label: String) {
+    BACKLOT("Backlot"), CREATIVE("Creative"), TECHNICAL("Technical")
+}
+
+internal enum class StudioScene(val title: String, val craft: FilmCraft?, val group: StudioDistrict = StudioDistrict.BACKLOT) {
     Backlot("Studio backlot", null),
     Soundstage("Soundstage", FilmCraft.CINEMATOGRAPHY),
     Editing("Editing studio", FilmCraft.EDITING),
@@ -50,16 +54,29 @@ internal enum class StudioScene(val title: String, val craft: FilmCraft?, val cr
     ProductionOffice("Production office", FilmCraft.PRODUCTION_MANAGEMENT),
     SetWorkshop("Set workshop", FilmCraft.SET_CONSTRUCTION),
     Distribution("Distribution office", FilmCraft.DISTRIBUTION),
-    CreativeDistrict("Creative district", null, true),
-    ScriptStudio("Script studio", FilmCraft.WRITING, true),
-    DirectorSuite("Director suite", FilmCraft.DIRECTION, true),
-    CastingRoom("Casting studio", FilmCraft.CASTING, true),
-    Rehearsal("Rehearsal stage", FilmCraft.ACTING, true),
-    LightingStage("Lighting workshop", FilmCraft.LIGHTING, true),
-    MakeupSalon("Makeup salon", FilmCraft.MAKEUP, true);
+    CreativeDistrict("Creative district", null, StudioDistrict.CREATIVE),
+    ScriptStudio("Script studio", FilmCraft.WRITING, StudioDistrict.CREATIVE),
+    DirectorSuite("Director suite", FilmCraft.DIRECTION, StudioDistrict.CREATIVE),
+    CastingRoom("Casting studio", FilmCraft.CASTING, StudioDistrict.CREATIVE),
+    Rehearsal("Rehearsal stage", FilmCraft.ACTING, StudioDistrict.CREATIVE),
+    LightingStage("Lighting workshop", FilmCraft.LIGHTING, StudioDistrict.CREATIVE),
+    MakeupSalon("Makeup salon", FilmCraft.MAKEUP, StudioDistrict.CREATIVE),
+    TechnicalDistrict("Technical district", null, StudioDistrict.TECHNICAL),
+    ArtStudio("Art design studio", FilmCraft.ART_DIRECTION, StudioDistrict.TECHNICAL),
+    LocationOffice("Location office", FilmCraft.LOCATION, StudioDistrict.TECHNICAL),
+    StuntGym("Stunt training gym", FilmCraft.STUNTS, StudioDistrict.TECHNICAL),
+    DanceStudio("Choreography studio", FilmCraft.CHOREOGRAPHY, StudioDistrict.TECHNICAL),
+    PropsStore("Props workshop", FilmCraft.PROPS, StudioDistrict.TECHNICAL),
+    PracticalWorkshop("Practical effects lab", FilmCraft.PRACTICAL_EFFECTS, StudioDistrict.TECHNICAL),
+    TransportGarage("Transport garage", FilmCraft.TRANSPORTATION, StudioDistrict.TECHNICAL);
 
     val generatedRoom: Boolean get() = craft != null && this != Soundstage && this != Editing
-    val district: StudioScene get() = if (creative) CreativeDistrict else Backlot
+    val creative: Boolean get() = group == StudioDistrict.CREATIVE
+    val district: StudioScene get() = when (group) {
+        StudioDistrict.BACKLOT -> Backlot
+        StudioDistrict.CREATIVE -> CreativeDistrict
+        StudioDistrict.TECHNICAL -> TechnicalDistrict
+    }
 }
 
 @Composable
@@ -161,9 +178,9 @@ internal fun EmpireStudioPrototype(
                         val craft = scene.craft
                         if (craft == null) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf(StudioScene.Backlot, StudioScene.CreativeDistrict).forEach { district ->
+                                StudioScene.entries.filter { it.craft == null }.forEach { district ->
                                     FilterChip(selected = scene == district, onClick = { scene = district; cameraStep = 0 },
-                                        label = { Text(if (district.creative) "Creative" else "Backlot") },
+                                        label = { Text(district.group.label, maxLines = 1) },
                                         modifier = Modifier.weight(1f).testTag("studio3d-district-${district.name}"))
                                 }
                             }
@@ -176,7 +193,7 @@ internal fun EmpireStudioPrototype(
                                         modifier = Modifier.width(124.dp).testTag("studio3d-${building.name}"),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            creativeDistrictRoofColor(building)?.let { roof ->
+                                            districtRoofColor(building)?.let { roof ->
                                                 Box(Modifier.width(30.dp).height(5.dp)
                                                     .background(Color(roof or 0xFF000000.toInt())))
                                             }
@@ -203,7 +220,7 @@ internal fun EmpireStudioPrototype(
                             selection?.let { Text(it, modifier = Modifier.testTag("studio3d-detail")) }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilledTonalButton(onClick = { scene = scene.district; cameraStep = 0 },
-                                    modifier = Modifier.weight(1f)) { Text(if (scene.creative) "Creative district" else "Backlot") }
+                                    modifier = Modifier.weight(1f)) { Text(if (scene.district == StudioScene.Backlot) "Backlot" else scene.district.title) }
                                 Button(onClick = { onManage(craft) },
                                     modifier = Modifier.weight(1.35f).testTag("studio3d-manage"),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) {
@@ -299,7 +316,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 if (viewer !== current) return@pick
                 val name = current.asset?.getName(hit.renderable).orEmpty()
                 when (scene) {
-                    StudioScene.Backlot, StudioScene.CreativeDistrict -> campusBuildingForNode(name)?.let(onBuilding)
+                    StudioScene.Backlot, StudioScene.CreativeDistrict, StudioScene.TechnicalDistrict -> campusBuildingForNode(name)?.let(onBuilding)
                     StudioScene.Soundstage -> when {
                         name.startsWith("Camera") || name.startsWith("Tripod") || name.startsWith("Matte") ->
                             onDetail("Camera station · records the scene.")
@@ -352,7 +369,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 setIntensity(getInstance(current.light), if (backlot) 90_000f else 56_000f)
             }
             current.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
-            val bytes = if (scene.generatedRoom || scene == StudioScene.CreativeDistrict) StudioRoomModels.build(scene.name)
+            val bytes = if (scene.generatedRoom || (backlot && scene != StudioScene.Backlot)) StudioRoomModels.build(scene.name)
                 else context.assets.open("models/studio/${scene.name.lowercase()}.glb").use { it.readBytes() }
             current.loadModelGlb(ByteBuffer.allocateDirect(bytes.size).put(bytes).apply { rewind() })
             checkNotNull(current.asset)
@@ -455,6 +472,13 @@ internal fun studioFacilitySearch(query: String, previewsOnly: Boolean): List<Fi
 }
 
 internal fun campusBuildingForNode(name: String): StudioScene? = when {
+    name.startsWith("ArtStudio ") -> StudioScene.ArtStudio
+    name.startsWith("LocationOffice ") -> StudioScene.LocationOffice
+    name.startsWith("StuntGym ") -> StudioScene.StuntGym
+    name.startsWith("DanceStudio ") -> StudioScene.DanceStudio
+    name.startsWith("PropsStore ") -> StudioScene.PropsStore
+    name.startsWith("PracticalWorkshop ") -> StudioScene.PracticalWorkshop
+    name.startsWith("TransportGarage ") -> StudioScene.TransportGarage
     name.startsWith("ScriptStudio ") -> StudioScene.ScriptStudio
     name.startsWith("DirectorSuite ") -> StudioScene.DirectorSuite
     name.startsWith("CastingRoom ") -> StudioScene.CastingRoom

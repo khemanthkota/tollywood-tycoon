@@ -24,7 +24,14 @@ class StudioBacklotNavigationTest {
             StudioScene.CastingRoom to listOf("CastingRoom walls", "CastingRoom roof", "CastingRoom doorway"),
             StudioScene.Rehearsal to listOf("Rehearsal walls", "Rehearsal roof", "Rehearsal doorway"),
             StudioScene.LightingStage to listOf("LightingStage walls", "LightingStage roof", "LightingStage doorway"),
-            StudioScene.MakeupSalon to listOf("MakeupSalon walls", "MakeupSalon roof", "MakeupSalon doorway")
+            StudioScene.MakeupSalon to listOf("MakeupSalon walls", "MakeupSalon roof", "MakeupSalon doorway"),
+            StudioScene.ArtStudio to listOf("ArtStudio walls", "ArtStudio roof", "ArtStudio doorway"),
+            StudioScene.LocationOffice to listOf("LocationOffice walls", "LocationOffice roof", "LocationOffice doorway"),
+            StudioScene.StuntGym to listOf("StuntGym walls", "StuntGym roof", "StuntGym doorway"),
+            StudioScene.DanceStudio to listOf("DanceStudio walls", "DanceStudio roof", "DanceStudio doorway"),
+            StudioScene.PropsStore to listOf("PropsStore walls", "PropsStore roof", "PropsStore doorway"),
+            StudioScene.PracticalWorkshop to listOf("PracticalWorkshop walls", "PracticalWorkshop roof", "PracticalWorkshop doorway"),
+            StudioScene.TransportGarage to listOf("TransportGarage walls", "TransportGarage roof", "TransportGarage doorway")
         )
         assertEquals(StudioScene.entries.filter { it.craft != null }.toSet(), names.keys)
         names.forEach { (room, surfaces) ->
@@ -37,14 +44,14 @@ class StudioBacklotNavigationTest {
 
     @Test fun generatedRoomGeometryAndFacilitySearchAreComplete() {
         val rooms = StudioScene.entries.filter { it.generatedRoom }
-        assertEquals(13, rooms.size)
+        assertEquals(20, rooms.size)
         rooms.forEach { room ->
             val geometry = StaticModelPreview.read(StudioRoomModels.build(room.name))
             assertTrue(room.name, geometry.triangles in 1..StaticModelPreview.MAX_TRIANGLES)
             assertTrue(room.name, geometry.coordinates.all { it.isFinite() })
         }
         assertEquals(FilmCraft.entries.toList(), studioFacilitySearch("", false))
-        assertEquals(15, studioFacilitySearch("", true).size)
+        assertEquals(22, studioFacilitySearch("", true).size)
         assertEquals(listOf(FilmCraft.SET_CONSTRUCTION), studioFacilitySearch("set workshop", true))
         assertTrue(studioFacilitySearch("zzzz", false).isEmpty())
         assertTrue(FilmCraft.WRITING in studioFacilitySearch("writing", false))
@@ -68,7 +75,7 @@ class StudioBacklotNavigationTest {
         val pickable = (0 until nodes.length()).map { nodes.getJSONObject(it).getString("name") }
         scenes.forEach { scene ->
             assertEquals(StudioScene.CreativeDistrict, scene.district)
-            assertNotNull(creativeDistrictRoofColor(scene))
+            assertNotNull(districtRoofColor(scene))
             listOf("walls", "roof", "doorway").forEach { component ->
                 val name = "${scene.name} $component"
                 assertTrue(name, name in pickable)
@@ -98,5 +105,33 @@ class StudioBacklotNavigationTest {
             val assets = CraftAssets(levels = mapOf(craft to mapOf(CraftAssetKind.FACILITY to CraftCapability.BASIC)))
             assertEquals(room, campusInteriorDestination(craft, assets))
         }
+    }
+
+    @Test fun technicalDistrictHasSevenPickableBuildingsAndNewRoomDetails() {
+        val scenes = StudioScene.entries.filter { it.group == StudioDistrict.TECHNICAL && it.craft != null }
+        assertEquals(7, scenes.size)
+        val glb = StudioRoomModels.build(StudioScene.TechnicalDistrict.name)
+        val buffer = ByteBuffer.wrap(glb).order(ByteOrder.LITTLE_ENDIAN)
+        val model = JSONObject(String(glb, 20, buffer.getInt(12), Charsets.UTF_8))
+        val nodes = model.getJSONArray("nodes")
+        val names = (0 until nodes.length()).map { nodes.getJSONObject(it).getString("name") }
+        scenes.forEach { scene ->
+            assertEquals(StudioScene.TechnicalDistrict, scene.district)
+            assertNotNull(districtRoofColor(scene))
+            listOf("walls", "roof", "doorway").forEach { part ->
+                val node = "${scene.name} $part"
+                assertTrue(node, node in names)
+                assertEquals(scene, campusBuildingForNode(node))
+            }
+        }
+        assertTrue(StaticModelPreview.read(glb).triangles in 1..StaticModelPreview.MAX_TRIANGLES)
+        assertEquals(listOf(FilmCraft.TRANSPORTATION), studioFacilitySearch("transport garage", true))
+        assertTrue(studioRoomDetail(StudioScene.ArtStudio, "Concept sketch")!!.startsWith("Concept board"))
+        assertTrue(studioRoomDetail(StudioScene.LocationOffice, "Map route marker")!!.startsWith("Location board"))
+        assertTrue(studioRoomDetail(StudioScene.StuntGym, "Landing mat")!!.startsWith("Training area"))
+        assertTrue(studioRoomDetail(StudioScene.DanceStudio, "Formation mark")!!.startsWith("Formation practice"))
+        assertTrue(studioRoomDetail(StudioScene.PropsStore, "Prop shelf")!!.startsWith("Props inventory"))
+        assertTrue(studioRoomDetail(StudioScene.PracticalWorkshop, "Rain rig support")!!.startsWith("Weather effects"))
+        assertTrue(studioRoomDetail(StudioScene.TransportGarage, "Van body")!!.startsWith("Studio transport"))
     }
 }
