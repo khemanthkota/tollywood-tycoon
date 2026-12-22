@@ -6,13 +6,18 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.*
 
+/** Texture tiles use the existing approved campus atlas, with independent repeat scales. */
+internal enum class StudioTextureTile(val repeats:Float) {
+    GRASS(8f), ASPHALT(8f), WALL(2f), ROOF(2f), FLOOR(4f)
+}
+
 /** Lightweight procedural GLB rooms, with named equipment for picking. */
 internal object StudioRoomModels {
     private enum class Shape { BOX, ELLIPSOID, CYLINDER }
     private data class Part(val name:String,val x:Double,val y:Double,val z:Double,val w:Double,val h:Double,val d:Double,val color:Int,
         val shape:Shape=Shape.BOX, val rotation:List<Float> = listOf(0f,0f,0f,1f))
     private const val SAMPLE_COUNT=17
-    private data class SurfaceKey(val color:Int,val finish:Finish,val shape:Shape)
+    private data class SurfaceKey(val color:Int,val finish:Finish,val shape:Shape,val texture:StudioTextureTile?)
     private enum class Finish(val roughness:Double,val metallic:Double,val emissive:Double=0.0) {
         MATTE(.82,0.0), GLASS(.25,.12), METAL(.38,.58), SCREEN(.32,0.0,.30), LAMP(.45,0.0,.55)
     }
@@ -28,7 +33,19 @@ internal object StudioRoomModels {
     }
     private data class Move(val x:Float=0f,val y:Float=0f,val z:Float=0f)
     private data class Track(val node:Int,val moves:List<Move>,val rotations:List<List<Float>>?=null)
-    fun build(room:String, animated:Boolean=false):ByteArray {
+    private fun textureFor(part:Part):StudioTextureTile? {
+        if(part.shape!=Shape.BOX) return null
+        val n=part.name.lowercase()
+        return when {
+            n=="district ground" -> StudioTextureTile.GRASS
+            n=="central avenue" -> StudioTextureTile.ASPHALT
+            n=="floor" || n=="pedestrian pavement" -> StudioTextureTile.FLOOR
+            n=="rear wall" || n=="side wall" || n.endsWith(" walls") -> StudioTextureTile.WALL
+            n.endsWith(" roof") || n.endsWith(" raised roof") -> StudioTextureTile.ROOF
+            else -> null
+        }
+    }
+    fun build(room:String, animated:Boolean=false, textureTiles:Map<StudioTextureTile,ByteArray> = emptyMap()):ByteArray {
         val parts=mutableListOf<Part>()
         val tracks=mutableListOf<Track>()
         fun box(n:String,x:Number,y:Number,z:Number,w:Number,h:Number,d:Number,c:Int) {
@@ -586,7 +603,10 @@ internal object StudioRoomModels {
         for(shape in listOf(Shape.ELLIPSOID,Shape.CYLINDER)) if(parts.any { it.shape==shape }) geometries[shape]=roundVertices(shape)
         val geometryBytes=geometries.values.sumOf { it.size*4 }
         val animBytes=if(tracks.isEmpty()) 0 else SAMPLE_COUNT*4+tracks.sumOf { SAMPLE_COUNT*(12+if(it.rotations==null) 0 else 16) }
-        val bin=ByteBuffer.allocate(geometryBytes+animBytes).order(ByteOrder.LITTLE_ENDIAN)
+        val usedTextures=parts.mapNotNull(::textureFor).distinct().filter { textureTiles.containsKey(it) }
+        fun align4(size:Int)=(size+3)/4*4
+        val textureBytes=usedTextures.sumOf { 36*8 + align4(textureTiles.getValue(it).size) }
+        val bin=ByteBuffer.allocate(geometryBytes+animBytes+textureBytes).order(ByteOrder.LITTLE_ENDIAN)
         val views=JSONArray()
         val accessors=JSONArray()
         val geometryAccessors=mutableMapOf<Shape,Pair<Int,Int>>()
@@ -602,20 +622,55 @@ internal object StudioRoomModels {
             accessors.put(JSONObject().put("bufferView",view).put("byteOffset",12).put("componentType",5126).put("count",vertices.size/6).put("type","VEC3"))
             geometryAccessors[shape]=position to normal
         }
+        val images=JSONArray()
+        val textures=JSONArray()
+        val uvAccessors=mutableMapOf<StudioTextureTile,Int>()
+        val textureIndices=mutableMapOf<StudioTextureTile,Int>()
+        // Each face maps an entire repeatable tile. UVs are shared across all boxes using the tile.
+        val uvCorners=listOf(0f to 0f,1f to 0f,1f to 1f,0f to 1f)
+        for(tile in usedTextures) {
+            val uvOffset=bin.position()
+            repeat(6) {
+                for(i in intArrayOf(0,1,2,0,2,3)) {
+                    val (u,v)=uvCorners[i]
+                    bin.putFloat(u*tile.repeats).putFloat(v*tile.repeats)
+                }
+            }
+            val uvView=views.length()
+            views.put(JSONObject().put("buffer",0).put("byteOffset",uvOffset).put("byteLength",36*8).put("target",34962))
+            val uv=accessors.length()
+            accessors.put(JSONObject().put("bufferView",uvView).put("componentType",5126).put("count",36).put("type","VEC2"))
+            uvAccessors[tile]=uv
+            val png=textureTiles.getValue(tile)
+            val imageView=views.length()
+            views.put(JSONObject().put("buffer",0).put("byteOffset",bin.position()).put("byteLength",png.size))
+            bin.put(png)
+            repeat(align4(png.size)-png.size) { bin.put(0.toByte()) }
+            val index=images.length()
+            images.put(JSONObject().put("name",tile.name).put("bufferView",imageView).put("mimeType","image/png"))
+            textureIndices[tile]=textures.length()
+            textures.put(JSONObject().put("sampler",0).put("source",index))
+        }
         val materials=JSONArray(); val meshes=JSONArray(); val nodes=JSONArray(); val ids=JSONArray()
         // Reuse a mesh for each color/finish combination; named nodes remain individually pickable.
         val meshByMaterial=mutableMapOf<SurfaceKey,Int>()
         for((i,p) in parts.withIndex()){
             val surface=finish(p.name)
-            val meshIndex=meshByMaterial.getOrPut(SurfaceKey(p.color,surface,p.shape)) {
+            val tile=textureFor(p)?.takeIf { it in textureIndices }
+            val meshIndex=meshByMaterial.getOrPut(SurfaceKey(p.color,surface,p.shape,tile)) {
                 val index=materials.length()
                 val rgb=listOf((p.color shr 16 and 255)/255.0,(p.color shr 8 and 255)/255.0,(p.color and 255)/255.0)
                 val material=JSONObject().put("pbrMetallicRoughness",JSONObject()
                     .put("baseColorFactor",JSONArray(rgb+1.0)).put("metallicFactor",surface.metallic).put("roughnessFactor",surface.roughness))
+                tile?.let {
+                    material.getJSONObject("pbrMetallicRoughness").put("baseColorTexture",JSONObject().put("index",textureIndices.getValue(it)))
+                }
                 if(surface.emissive>0.0) material.put("emissiveFactor",JSONArray(rgb.map { it*surface.emissive }))
                 materials.put(material)
                 val attributes=geometryAccessors.getValue(p.shape)
-                meshes.put(JSONObject().put("primitives",JSONArray().put(JSONObject().put("attributes",JSONObject().put("POSITION",attributes.first).put("NORMAL",attributes.second)).put("material",index))))
+                val geometry=JSONObject().put("POSITION",attributes.first).put("NORMAL",attributes.second)
+                tile?.let { geometry.put("TEXCOORD_0",uvAccessors.getValue(it)) }
+                meshes.put(JSONObject().put("primitives",JSONArray().put(JSONObject().put("attributes",geometry).put("material",index))))
                 index
             }
             nodes.put(JSONObject().put("name",p.name).put("mesh",meshIndex).put("translation",JSONArray(listOf(p.x,p.y,p.z))).put("scale",JSONArray(listOf(p.w,p.h,p.d))).put("rotation",JSONArray(p.rotation)))
@@ -623,6 +678,10 @@ internal object StudioRoomModels {
         }
         val json=JSONObject().put("asset",JSONObject().put("version","2.0")).put("scene",0)
             .put("scenes",JSONArray().put(JSONObject().put("nodes",ids))).put("nodes",nodes).put("meshes",meshes).put("materials",materials)
+        if(usedTextures.isNotEmpty()) {
+            json.put("images",images).put("textures",textures)
+                .put("samplers",JSONArray().put(JSONObject().put("magFilter",9729).put("minFilter",9987).put("wrapS",10497).put("wrapT",10497)))
+        }
         if(tracks.isNotEmpty()) {
             val timeOffset=bin.position()
             for(i in 0 until SAMPLE_COUNT) bin.putFloat(i*.25f)

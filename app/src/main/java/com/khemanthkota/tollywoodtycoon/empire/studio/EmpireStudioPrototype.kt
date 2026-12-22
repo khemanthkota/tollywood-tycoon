@@ -136,6 +136,8 @@ internal fun EmpireStudioPrototype(
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("empire_graphics", Context.MODE_PRIVATE) }
     var shadows by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_shadows", true)) }
+    var textures by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_textures", prefs.getString("quality",null)!="LOW")) }
+    val generatedScene = scene.generatedRoom || (scene.craft==null && scene!=StudioScene.Backlot)
     var localLighting by remember { mutableStateOf(CampusLighting.DAY) }
     val lighting = selectedLighting ?: localLighting
     var showPerformance by remember { mutableStateOf(false) }
@@ -148,6 +150,7 @@ internal fun EmpireStudioPrototype(
     var failed by remember(scene, reset) { mutableStateOf(false) }
     var ready by remember(scene, reset) { mutableStateOf(false) }
     var hasActivity by remember(scene, reset) { mutableStateOf(false) }
+    var hasTextures by remember(scene, reset) { mutableStateOf(false) }
     var selection by remember(scene, reset) { mutableStateOf<String?>(null) }
     var showFacilities by remember { mutableStateOf(false) }
     var showControls by remember { mutableStateOf(true) }
@@ -173,7 +176,7 @@ internal fun EmpireStudioPrototype(
                 val panelLimit = maxHeight * .43f
                 if (!failed) key(scene, reset) {
                     AndroidView(
-                        factory = { StudioPrototypeSurface(it, scene, cameraPreset) },
+                        factory = { StudioPrototypeSurface(it, scene, cameraPreset, textures) },
                         modifier = Modifier.fillMaxSize().testTag("studio3d-renderer"),
                         update = { surface ->
                             surface.shadows = shadows
@@ -182,7 +185,7 @@ internal fun EmpireStudioPrototype(
                             surface.motion = !reduceMotion
                             surface.zoomTo(cameraStep)
                             surface.orbitTo(orbitSteps)
-                            surface.onReady = { active -> hasActivity = active; ready = true }
+                            surface.onReady = { active, textured -> hasActivity = active; hasTextures = textured; ready = true }
                             surface.onFailure = { failed = true }
                             surface.onBuilding = { scene = it; cameraStep = 0 }
                             surface.onDetail = { selection = it }
@@ -198,6 +201,7 @@ internal fun EmpireStudioPrototype(
                     // These markers stay independent of the overlay visibility.
                     Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-ready").size(1.dp))
                     if (hasActivity) Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-animation-ready").size(1.dp))
+                    if (hasTextures) Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-textures-ready").size(1.dp))
                     appliedLighting?.let { applied ->
                         Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-lighting-applied-${applied.name}").size(1.dp))
                     }
@@ -225,7 +229,15 @@ internal fun EmpireStudioPrototype(
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (failed) {
-                            Button(onClick = { reset++; cameraStep = 0 }, modifier = Modifier.align(Alignment.Center)) { Text("Retry 3D scene") }
+                            Button(onClick = {
+                                if(generatedScene && textures) {
+                                    textures = false
+                                    prefs.edit().putBoolean("prototype_textures",false).apply()
+                                }
+                                reset++; cameraStep = 0
+                            }, modifier = Modifier.align(Alignment.Center)) {
+                                Text(if(generatedScene && textures) "Retry without textures" else "Retry 3D scene")
+                            }
                         }
                         if (showControls && ready && !failed) {
                             if (showPerformance) StudioPerformanceOverlay(dialogWindow, Modifier.align(Alignment.TopStart))
@@ -342,6 +354,12 @@ internal fun EmpireStudioPrototype(
                                     shadows = !shadows
                                     prefs.edit().putBoolean("prototype_shadows", shadows).apply()
                                 }, label = { Text(if (shadows) "Shadows on" else "Shadows off") })
+                                if(generatedScene) FilterChip(selected=textures,onClick={
+                                    textures=!textures
+                                    prefs.edit().putBoolean("prototype_textures",textures).apply()
+                                    reset++
+                                },label={ Text(if(textures) "Textures on" else "Textures off") },
+                                    modifier=Modifier.testTag("studio3d-texture-toggle"))
                                 TextButton(onClick = { showPerformance = !showPerformance },
                                     modifier = Modifier.testTag("studio3d-performance-toggle")) {
                                     Text(if (showPerformance) "Hide stats" else "Stats")
@@ -401,9 +419,10 @@ internal fun EmpireStudioPrototype(
     }
 }
 
-private class StudioPrototypeSurface(context: Context, private val scene: StudioScene, private val preset: StudioCameraPreset) : TextureView(context),
+private class StudioPrototypeSurface(context: Context, private val scene: StudioScene, private val preset: StudioCameraPreset, private val requestTextures:Boolean) : TextureView(context),
     Choreographer.FrameCallback {
-    var onReady: (Boolean) -> Unit = {}
+    var onReady: (Boolean,Boolean) -> Unit = { _, _ -> }
+    private var loadedTextureDetail = false
     var onFailure: () -> Unit = {}
     var onBuilding: (StudioScene) -> Unit = {}
     var onDetail: (String) -> Unit = {}
@@ -484,8 +503,11 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 renderedLighting = null
             }
             current.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
-            val bytes = if (scene.generatedRoom || (backlot && scene != StudioScene.Backlot)) StudioRoomModels.build(scene.name, animated = true)
-                else context.assets.open("models/studio/${scene.name.lowercase()}.glb").use { it.readBytes() }
+            val bytes = if (scene.generatedRoom || (backlot && scene != StudioScene.Backlot)) {
+                val model=StudioRuntimeModels.load(context,scene,requestTextures)
+                loadedTextureDetail=model.textured
+                model.bytes
+            } else context.assets.open("models/studio/${scene.name.lowercase()}.glb").use { it.readBytes() }
             current.loadModelGlb(ByteBuffer.allocateDirect(bytes.size).put(bytes).apply { rewind() })
             checkNotNull(current.asset)
             setOnTouchListener { _, event ->
@@ -619,7 +641,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 }
             } else if (current.progress >= 1f) {
                 ready = true
-                onReady((current.animator?.animationCount ?: 0) > 0)
+                onReady((current.animator?.animationCount ?: 0) > 0,loadedTextureDetail)
             }
         }
         Choreographer.getInstance().postFrameCallback(this)

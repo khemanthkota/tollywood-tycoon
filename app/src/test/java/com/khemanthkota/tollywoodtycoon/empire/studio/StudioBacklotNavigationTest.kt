@@ -182,6 +182,73 @@ class StudioBacklotNavigationTest {
         }
     }
 
+    @Test fun texturedGlbEmbedsOnlyNeededTilesAndValidUvCoordinates() {
+        // Small valid PNG fixture; production tiles come from the installed artwork atlas.
+        val png=java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X7xkAAAAASUVORK5CYII=")
+        val tiles=StudioTextureTile.entries.associateWith { png }
+        for(scene in listOf(StudioScene.FinishingDistrict,StudioScene.ProductionSound)) {
+            val data=StudioRoomModels.build(scene.name,animated=true,textureTiles=tiles)
+            val b=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+            val jsonSize=b.getInt(12)
+            val doc=JSONObject(String(data,20,jsonSize,Charsets.UTF_8))
+            val images=doc.getJSONArray("images")
+            val textures=doc.getJSONArray("textures")
+            val views=doc.getJSONArray("bufferViews")
+            val accessors=doc.getJSONArray("accessors")
+            assertEquals(if(scene.craft==null) 5 else 2,images.length())
+            assertEquals(images.length(),textures.length())
+            val binStart=28+jsonSize
+            for(i in 0 until images.length()) {
+                val image=images.getJSONObject(i)
+                assertEquals("image/png",image.getString("mimeType"))
+                val view=views.getJSONObject(image.getInt("bufferView"))
+                val offset=view.getInt("byteOffset")
+                assertEquals(0,offset%4)
+                assertEquals(png.size,view.getInt("byteLength"))
+                assertArrayEquals(png,data.copyOfRange(binStart+offset,binStart+offset+png.size))
+            }
+            val materials=doc.getJSONArray("materials")
+            val meshes=doc.getJSONArray("meshes")
+            var mapped=0
+            for(i in 0 until meshes.length()) {
+                val primitive=meshes.getJSONObject(i).getJSONArray("primitives").getJSONObject(0)
+                val material=materials.getJSONObject(primitive.getInt("material")).getJSONObject("pbrMetallicRoughness")
+                if(material.has("baseColorTexture")) {
+                    mapped++
+                    val index=material.getJSONObject("baseColorTexture").getInt("index")
+                    assertTrue(index in 0 until images.length())
+                    val uv=accessors.getJSONObject(primitive.getJSONObject("attributes").getInt("TEXCOORD_0"))
+                    assertEquals("VEC2",uv.getString("type"))
+                    assertEquals(36,uv.getInt("count"))
+                    val view=views.getJSONObject(uv.getInt("bufferView"))
+                    val offset=binStart+view.getInt("byteOffset")
+                    assertTrue((0 until 72).all { b.getFloat(offset+it*4).isFinite() })
+                    assertTrue((0 until 72).any { b.getFloat(offset+it*4)>1f })
+                }
+            }
+            assertTrue(mapped>0)
+            assertEquals(10497,doc.getJSONArray("samplers").getJSONObject(0).getInt("wrapS"))
+            assertEquals(data.size-binStart,doc.getJSONArray("buffers").getJSONObject(0).getInt("byteLength"))
+            assertTrue(data.size<StaticModelPreview.MAX_BYTES)
+            assertTrue(StaticModelPreview.read(StudioRoomModels.build(scene.name)).triangles>0)
+        }
+    }
+
+    @Test fun runtimeModelCacheUsesBoundedLeastRecentlyUsedBytes() {
+        val cache=StudioModelByteCache(100)
+        cache.put("a",ByteArray(45)); cache.put("b",ByteArray(45))
+        assertNotNull(cache.get("a"))
+        cache.put("c",ByteArray(45))
+        assertNull(cache.get("b"))
+        assertNotNull(cache.get("a"))
+        assertEquals(90,cache.bytes)
+        cache.put("oversize",ByteArray(101))
+        assertNull(cache.get("oversize"))
+        assertEquals(90,cache.bytes)
+        cache.put("a",ByteArray(10))
+        assertEquals(55,cache.bytes)
+    }
+
     @Test fun roundedCharactersAndEquipmentUseSharedCurvedMeshes() {
         for(scene in listOf(StudioScene.CreativeDistrict,StudioScene.CameraDepot,StudioScene.ProductionSound)) {
             val data=StudioRoomModels.build(scene.name)

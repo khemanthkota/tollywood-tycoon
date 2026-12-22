@@ -129,7 +129,19 @@ class EmpireStudioPrototypeTest {
         compose.onNodeWithTag("studio3d-district-FinishingDistrict").performScrollTo().performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-animation-ready").assertExists()
-        capture("studio3d-finishing-articulated-crew")
+        // Texture mode can have been changed by a prior test or device preference.
+        if(compose.onAllNodesWithTag("studio3d-textures-ready").fetchSemanticsNodes().isEmpty()) {
+            compose.onNodeWithTag("studio3d-texture-toggle").performScrollTo().performClick()
+            awaitScene()
+        }
+        compose.onNodeWithTag("studio3d-textures-ready").assertExists()
+        capture("studio3d-finishing-textured")
+        compose.onNodeWithTag("studio3d-texture-toggle").performScrollTo().performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-textures-ready").assertDoesNotExist()
+        compose.onNodeWithTag("studio3d-texture-toggle").performScrollTo().performClick()
+        awaitScene()
+        compose.onNodeWithTag("studio3d-textures-ready").assertExists()
         compose.onNodeWithTag("studio3d-ProductionSound").performScrollTo().performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-animation-ready").assertExists()
