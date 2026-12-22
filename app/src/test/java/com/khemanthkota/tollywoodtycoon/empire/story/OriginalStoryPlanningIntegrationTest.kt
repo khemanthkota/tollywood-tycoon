@@ -57,4 +57,21 @@ class OriginalStoryPlanningIntegrationTest {
         assertNull(decoded.slots.movies.single().production.originalBrief)
         assertEquals(legacy.duration(1), decoded.slots.movies.single().production.duration(1))
     }
+    @Test fun unlockedExtraGenresChangeRealQuotesAndAreValidatedAtGreenlight() {
+        val plain = movie(simplePremise)
+        val hybrid = requireNotNull(genrePlan(StoryGenre.DRAMA, listOf(StoryGenre.SCI_FI, StoryGenre.SPORTS), 5, ProductionScale.INDEPENDENT))
+        val locked = genrePlan(StoryGenre.DRAMA, listOf(StoryGenre.SCI_FI, StoryGenre.SPORTS), 0, ProductionScale.INDEPENDENT)
+        assertTrue(locked.originalStoryFeatures().isEmpty())
+        val brief = OriginalStoryPlanner.generate(simplePremise, Genre.DRAMA, features = hybrid.originalStoryFeatures())
+        val plan = plain.plan.copy(hybrid = hybrid, operationsQuote = null, ensemble = null).scoped(null, brief)
+        val combined = plain.copy(plan = plan, originalBrief = brief)
+        val studio = newMarketStudio(42).copy(requiresOwnedCrew = false, career = Career(cash = 10000, seed = 42))
+        assertTrue(combined.duration(1) > plain.duration(1))
+        assertTrue(plan.coreOperationsCost > plain.plan.coreOperationsCost)
+        assertTrue(plan.minimumCost > plain.plan.minimumCost)
+        assertFalse(FilmCraft.VISUAL_EFFECTS in studio.resourceMarket(combined).exemptions)
+        assertNull(studio.greenlight(plan, null, simplePremise, studio.gameDay + brief.days.sum(),
+            originalBrief = plain.originalBrief))
+        assertEquals(brief, decodeOriginalBrief(encodeOriginalBrief(brief)))
+    }
 }

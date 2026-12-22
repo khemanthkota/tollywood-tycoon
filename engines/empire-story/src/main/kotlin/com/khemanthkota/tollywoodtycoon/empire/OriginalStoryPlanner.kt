@@ -40,26 +40,31 @@ data class OriginalStoryBrief(
         "${work[7]} estimated crew · ${work[0]} set builds · ${work[1]} stunt blocks · ${work[3]} VFX workload units"
 }
 
+/** Optional production requirements supplied by the selected, unlocked genre blend. */
+enum class OriginalStoryFeature { ACTION, VFX, PERIOD, CROWD, MUSIC, TRAVEL, SETS, LIGHTING }
+
 object OriginalStoryPlanner {
     /** Transparent offline keyword/genre estimate. Scope is adjustable; explicit needs are retained. */
-    fun generate(premise: String, genre: Genre, scopeOverride: StoryProductionScope? = null): OriginalStoryBrief {
+    fun generate(premise: String, genre: Genre, scopeOverride: StoryProductionScope? = null,
+                 features: Set<OriginalStoryFeature> = emptySet()): OriginalStoryBrief {
         require(premise.isNotBlank() && premise.length <= 240)
         val words = Regex("[\\p{L}\\p{N}]+").findAll(premise.lowercase(java.util.Locale.ROOT))
             .map { it.value }.toSet()
         fun has(vararg tags: String) = tags.any { it in words }
-        val action = has("fight", "fights", "chase", "chases", "battle", "battles", "war", "explosion", "stunt", "stunts", "rescue", "combat")
-        val spectacle = has("space", "spaceship", "spaceships", "alien", "aliens", "planet", "magic", "dragon", "dragons", "superhero", "superheroes", "futuristic", "monster", "monsters")
-        val historical = has("historical", "ancient", "kingdom", "palace", "medieval", "empire", "period")
-        val crowds = has("crowd", "crowds", "festival", "wedding", "stadium", "protest", "army", "audience", "concert", "parade")
-        val music = has("song", "songs", "dance", "dancing", "dancer", "music", "musical", "concert", "band", "singer", "singing")
-        val travel = has("journey", "travel", "road", "roads", "train", "trains", "ferry", "car", "cars", "mountain", "desert", "flight", "airplane")
+        val action = OriginalStoryFeature.ACTION in features || has("fight", "fights", "chase", "chases", "battle", "battles", "war", "explosion", "stunt", "stunts", "rescue", "combat")
+        val spectacle = OriginalStoryFeature.VFX in features || has("space", "spaceship", "spaceships", "alien", "aliens", "planet", "magic", "dragon", "dragons", "superhero", "superheroes", "futuristic", "monster", "monsters")
+        val historical = OriginalStoryFeature.PERIOD in features || has("historical", "ancient", "kingdom", "palace", "medieval", "empire", "period")
+        val crowds = OriginalStoryFeature.CROWD in features || has("crowd", "crowds", "festival", "wedding", "stadium", "protest", "army", "audience", "concert", "parade")
+        val music = OriginalStoryFeature.MUSIC in features || has("song", "songs", "dance", "dancing", "dancer", "music", "musical", "concert", "band", "singer", "singing")
+        val travel = OriginalStoryFeature.TRAVEL in features || has("journey", "travel", "road", "roads", "train", "trains", "ferry", "car", "cars", "mountain", "desert", "flight", "airplane")
+        val specialSets = OriginalStoryFeature.SETS in features
         val locationsFound = listOf(
             "Residential location" to has("home", "house", "apartment", "family", "village"),
             "Industrial location" to has("factory", "workshop", "garage", "mine", "laboratory", "engine"),
             "Public venue" to has("theater", "theatre", "school", "hospital", "market", "stadium", "court"),
             "Outdoor location" to has("forest", "river", "mountain", "desert", "ocean", "beach", "farm"),
             "Transport location" to travel,
-            "Special set" to (spectacle || historical),
+            "Special set" to (spectacle || historical || specialSets),
         ).filter { it.second }.map { it.first }
         val signals = buildList {
             if (action) add("Action sequences")
@@ -85,9 +90,14 @@ object OriginalStoryPlanner {
             add(FilmCraft.PRODUCTION_SOUND)
             if (action || genre == Genre.ACTION) addAll(listOf(FilmCraft.STUNTS, FilmCraft.PRACTICAL_EFFECTS))
             if (spectacle) add(FilmCraft.VISUAL_EFFECTS)
-            if (historical || spectacle) addAll(listOf(FilmCraft.SET_CONSTRUCTION, FilmCraft.COSTUME, FilmCraft.ART_DIRECTION, FilmCraft.PROPS))
+            if (historical || spectacle || specialSets) addAll(listOf(FilmCraft.SET_CONSTRUCTION, FilmCraft.COSTUME, FilmCraft.ART_DIRECTION, FilmCraft.PROPS))
             if (music) addAll(listOf(FilmCraft.MUSIC, FilmCraft.SINGING, FilmCraft.CHOREOGRAPHY))
             if (travel) add(FilmCraft.TRANSPORTATION)
+            if (OriginalStoryFeature.LIGHTING in features) add(FilmCraft.LIGHTING)
+            if (genre == Genre.ROMANCE) addAll(listOf(FilmCraft.MUSIC, FilmCraft.CHOREOGRAPHY, FilmCraft.COSTUME))
+            if (genre == Genre.COMEDY) addAll(listOf(FilmCraft.ACTING, FilmCraft.EDITING))
+            if (genre == Genre.THRILLER) addAll(listOf(FilmCraft.LIGHTING, FilmCraft.EDITING))
+            if (genre == Genre.DRAMA) addAll(listOf(FilmCraft.ACTING, FilmCraft.DIRECTION))
             if (crowds) add(FilmCraft.CASTING)
         }
         val roles = buildList {
@@ -100,7 +110,7 @@ object OriginalStoryPlanner {
             if (crowds) add("Event organizer")
             if (travel) add("Driver or local guide")
         }
-        val sets = (level + (if (historical || spectacle) 3 else 0) + (if (locationsFound.size > 2) 1 else 0))
+        val sets = (level + (if (historical || spectacle) 3 else if (specialSets) 2 else 0) + (if (locationsFound.size > 2) 1 else 0))
         val stunts = if (action) 2 + level * 2 else if (genre == Genre.ACTION) 1 + level else 0
         val vfx = if (spectacle) 3 + level * 3 else 0
         val crowdDays = if (crowds) 2 + level else 0
@@ -109,7 +119,7 @@ object OriginalStoryPlanner {
         val shoot = 12 + level * 12 + locations + stunts * 2 + vfx + crowdDays
         val days = listOf(7 + level * 6 + sets + complexity, shoot, 9 + level * 7 + vfx * 2)
         val runtime = 90 + level * 15
-        val work = listOf(sets, stunts, if (action) 1 + level else 0, vfx, if (music) 3+level else 1, if (music) 2+level else 0,
+        val work = listOf(sets, stunts, if (action || genre == Genre.ACTION) 1 + level else 0, vfx, if (music) 3+level else 1, if (music) 2+level else if (genre == Genre.ROMANCE) 1 else 0,
             crowdDays, crew, if (travel) 35 + level * 10 else 10)
         return OriginalStoryBrief(genre, scope, runtime, work, locations, days, needs, roles, background, signals)
     }

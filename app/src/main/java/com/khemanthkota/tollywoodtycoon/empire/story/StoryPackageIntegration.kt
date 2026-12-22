@@ -16,3 +16,19 @@ internal fun FilmPlan.scoped(script: StoryScript?, original: OriginalStoryBrief?
     val crewDays = d.work[7].toLong()*d.days[1]
     return copy(ensemble=ensembleQuote(d), operationsQuote=2+((crewDays*400+99999)/100000).toInt())
 }
+
+/** Map only unlocked, selected extra genres to production needs; keep the engine independent of asset modules. */
+internal fun HybridFilm?.originalStoryFeatures(): Set<OriginalStoryFeature> = this?.genres?.drop(1).orEmpty().flatMap { genre ->
+    when (genre) {
+        StoryGenre.ACTION -> listOf(OriginalStoryFeature.ACTION)
+        StoryGenre.ADVENTURE -> listOf(OriginalStoryFeature.ACTION, OriginalStoryFeature.TRAVEL)
+        StoryGenre.SPORTS -> listOf(OriginalStoryFeature.ACTION, OriginalStoryFeature.CROWD)
+        StoryGenre.SCI_FI, StoryGenre.FANTASY -> listOf(OriginalStoryFeature.VFX)
+        StoryGenre.MYTHOLOGY -> listOf(OriginalStoryFeature.VFX, OriginalStoryFeature.PERIOD)
+        StoryGenre.HISTORICAL -> listOf(OriginalStoryFeature.PERIOD)
+        StoryGenre.MUSICAL, StoryGenre.ROMANCE -> listOf(OriginalStoryFeature.MUSIC)
+        StoryGenre.CRIME, StoryGenre.COLLEGE -> listOf(OriginalStoryFeature.SETS)
+        StoryGenre.HORROR, StoryGenre.THRILLER, StoryGenre.MYSTERY -> listOf(OriginalStoryFeature.LIGHTING)
+        else -> emptyList()
+    }
+}.toSet()

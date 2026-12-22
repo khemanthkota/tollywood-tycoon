@@ -1252,8 +1252,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val ownedScripts = save.storyLibrary.owned
             val script = selectedScript?.takeIf { it in ownedScripts && it.genre == genre }
             val premise = originalPremise.trim().takeIf { originalSelected && it.isNotEmpty() }
-            val originalBrief = remember(premise, genre, originalScope) {
-                premise?.let { OriginalStoryPlanner.generate(it, genre, originalScope) }
+            val hybrid = genrePlan(StoryGenre.valueOf(genre.name), secondaryGenres, c.completed, scale)
+            val originalBrief = remember(premise, genre, originalScope, hybrid) {
+                premise?.let { OriginalStoryPlanner.generate(it, genre, originalScope, hybrid.originalStoryFeatures()) }
             }
             val estimateDay = save.gameDay + (script?.detail?.days?.sum() ?: originalBrief?.days?.sum() ?: ProductionEventSchedule.baseDuration) + creativeControl.preproductionDaysAdjustment
             var searchCast by remember { mutableStateOf(false) }
@@ -1275,7 +1276,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             val directorConflict = save.slots.bookedProduction(director)
             val baseBudget = budget.toIntOrNull() ?: 0
-            val hybrid = genrePlan(StoryGenre.valueOf(genre.name), secondaryGenres, c.completed, scale)
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
                 supportingCast, chemistryTest, leadPremiumLakh = leadQuote.total - cast.fee, otherLead = leadActress,
                 otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script, originalBrief)

@@ -72,7 +72,7 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
             activeAdaptation(script) != null) return null
     } else if (premise.isNullOrBlank() || premise.length > 240) return null
     if (originalBrief != null) {
-        if (script != null || premise == null || originalBrief != OriginalStoryPlanner.generate(premise, plan.genre, originalBrief.scope)) return null
+        if (script != null || premise == null || originalBrief != OriginalStoryPlanner.generate(premise, plan.genre, originalBrief.scope, plan.hybrid.originalStoryFeatures())) return null
         val required = plan.copy(operationsQuote = null, ensemble = null).scoped(null, originalBrief)
         if (required.ensemble != plan.ensemble || required.operationsQuote != plan.operationsQuote) return null
     }

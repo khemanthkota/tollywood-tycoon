@@ -31,4 +31,28 @@ class OriginalStoryPlannerTest {
         assertTrue(brief.background > 10)
         assertTrue(brief.signals.contains("Music and performance"))
     }
+    @Test fun allGenresAndScopesKeepWorkloadBoundedAndBlendNeedsMonotonic() {
+        val text = "Two friends reunite at home."
+        val scopes = StoryProductionScope.entries.sortedBy { it.quoteWeight }
+        for (genre in Genre.entries) {
+            val base = scopes.map { OriginalStoryPlanner.generate(text, genre, it) }
+            val blend = scopes.map { OriginalStoryPlanner.generate(text, genre, it, OriginalStoryFeature.entries.toSet()) }
+            for ((plain, expanded) in base.zip(blend)) {
+                assertTrue(expanded.needs.containsAll(plain.needs))
+                assertTrue(expanded.work[3] > plain.work[3])
+                assertTrue(expanded.work[6] > plain.work[6])
+                assertTrue(expanded.days.sum() > plain.days.sum())
+                assertTrue(FilmCraft.VISUAL_EFFECTS in expanded.needs)
+                assertTrue(FilmCraft.TRANSPORTATION in expanded.needs)
+            }
+            for ((leaner, larger) in blend.zipWithNext()) {
+                assertTrue(larger.days.sum() > leaner.days.sum())
+                assertTrue(larger.work[7] > leaner.work[7])
+                assertTrue(larger.background > leaner.background)
+                assertEquals(leaner.needs, larger.needs)
+            }
+        }
+        assertTrue(OriginalStoryPlanner.generate(text, Genre.ACTION).work[2] > 0)
+        assertTrue(OriginalStoryPlanner.generate(text, Genre.ROMANCE).work[5] > 0)
+    }
 }
