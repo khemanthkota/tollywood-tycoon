@@ -4,6 +4,29 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class EmpireLifetimeAndPosterTest {
+    @Test fun careerAwardsUseSettledResultsAndFullCosts() {
+        val live = FilmResult("Live", 90, 800, 0, 500, 100, 0,
+            exhibition = ExhibitionRun(800, 500, daysCollected = 1))
+        val first = live.copy(title = "Settled", exhibition = null, revenue = 101)
+        val loss = first.copy(title = "Loss", revenue = 102,
+            performance = FilmPerformance(100, 50, null, null, null, null, null, null, false, 45, prepaidStoryRights = 10))
+        val base = Save(career = Career(completed = 7), history = listOf(live, loss))
+        fun earned(save: Save, id: String) = save.careerAwards().first { it.id == id }.earned
+        assertFalse(earned(base, "first_profit"))
+        assertFalse(earned(base, "blockbuster"))
+        assertTrue(base.technologyAchievements().isEmpty())
+        val released = base.copy(history = base.history + first, career = base.career.copy(completed = 8))
+        assertTrue(earned(released, "first_profit"))
+        assertEquals(setOf("cinematography"), released.technologyAchievements())
+        assertTrue(released.hasNewCareerAward(base))
+        assertFalse(released.hasNewCareerAward(released))
+        val veteran = released.copy(career = released.career.copy(completed = 10, genreHits = mapOf(Genre.ACTION to 3)))
+        assertEquals(setOf("cinematography", "technical"), veteran.technologyAchievements())
+        assertTrue(earned(veteran, "genre_specialist"))
+        val settled = released.copy(history = listOf(live.copy(exhibition = null), loss, first))
+        assertTrue(earned(settled, "blockbuster"))
+    }
+
     @Test fun openingPeriodGrossUsesOnlyElapsedRecordedDays() {
         val film = FilmResult("Opening", 77, 0, 0, 0, 200, 0,
             exhibition = ExhibitionRun(700, 350))

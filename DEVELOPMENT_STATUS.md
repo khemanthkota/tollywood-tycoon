@@ -1,3 +1,8 @@
+## Completion checkpoint — career awards and progression (unmerged)
+- Studio and Career now share a career achievement panel, with milestones, awards and genre mastery in separate sections. Awards derive from saved movie results, including profitable releases, blockbusters, quality recognition and genre specialization.
+- Commercial awards exclude ongoing theatrical collections and use full movie cost including prepaid story rights. Cinematography and technical recognition reuse the existing asset eligibility requirements without changing the thresholds. No prize money, tax, revenue or save-format changes; progress reflects the current recorded results.
+- Added JVM award/eligibility regression and narrow-screen Compose award card test. New CI and physical phone verification pending; no merge or release.
+
 ## Completion checkpoint — market competition and release strategy (unmerged)
 - Talent/employee checkpoint passed all three GitHub workflows. Market outlook uses the active movie's actual timeline and appeal/genre, shows public/private screens, occupancy and which announced competitors affect its date. Stronger alternative dates rank by the existing screens × occupancy measure; forecasts are not guarantees.
 - Named AI studio target days are explicitly indicative, separate from the announced competition calendar that drives screen capacity. Rival cards show real saved career releases, budgets, gross, net result and 90-day performance, not projected fictional results.

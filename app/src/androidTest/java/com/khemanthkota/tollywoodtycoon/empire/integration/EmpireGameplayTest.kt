@@ -29,6 +29,23 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun careerAwardCardShowsRequirementsAndEarnedState() {
+        val count = mutableStateOf(2)
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp)) {
+                    EmpireCareerAwardCard(CareerAwardProgress("cinematography", "Cinematography recognition",
+                        listOf(CareerRequirement("Films released", 8, 8), CareerRequirement("Films rated 75 or higher", count.value, 3))))
+                }
+            }
+        }
+        compose.onNodeWithText("In progress").assertIsDisplayed()
+        compose.onNodeWithText("Films rated 75 or higher · 2/3").assertIsDisplayed()
+        compose.runOnIdle { count.value = 3 }
+        compose.onNodeWithText("Earned").assertIsDisplayed()
+        compose.onNodeWithText("Films rated 75 or higher · 3/3").assertIsDisplayed()
+    }
+
     @Test fun talentAgreementCardDisplaysExpiryAndRemainingFilms() {
         val agreement = mutableStateOf(TalentContract("a", Talent.NEWCOMER.name, "player", ContractType.MULTI_FILM,
             3, 20, 10, expiresDay = 360))
