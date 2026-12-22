@@ -1349,7 +1349,8 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     layout: List<CampusFacility> = campusFacilities,
     placementSelection: FilmCraft? = null, onGroundTap: ((CampusPoint) -> Unit)? = null,
     placementFeedback: String = "",
-    onCraft: (FilmCraft) -> Unit = {}) {
+    onCraft: (FilmCraft) -> Unit = {},
+    onEnterInterior: ((FilmCraft) -> Unit)? = null) {
     val shape = RoundedCornerShape(16.dp)
     val gold = Color(0xFFFFCF68)
     val graphics = rememberCampusGraphics()
@@ -1381,6 +1382,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
         }
     }
     val currentOnCraft by rememberUpdatedState(onCraft)
+    val currentEnterInterior by rememberUpdatedState(onEnterInterior)
     val currentGroundTap by rememberUpdatedState(onGroundTap)
     LaunchedEffect(placementSelection) {
         if (placementSelection != null) { facilities = true; focusedCraft = null }
@@ -1436,8 +1438,12 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                         if (facilities) {
                             val pixels = CampusCamera(size.width.toFloat(),size.height.toFloat(),cameraYaw,viewZoom,panX,panY)
                             val hit=pixels.pickFacility(touch,assets,layout,importedBuilding)
-                            if(hit!=null){ if(placementSelection==null) { expanded=false; focusedCraft=null }; currentOnCraft(hit) }
-                            else if(placementSelection!=null) currentGroundTap?.invoke(pixels.groundAt(touch))
+                            if(hit!=null){
+                                if(placementSelection==null) { expanded=false; focusedCraft=null }
+                                val enter = currentEnterInterior
+                                if (enter != null && campusInteriorDestination(hit, assets, placementSelection) != null) enter(hit)
+                                else currentOnCraft(hit)
+                            } else if(placementSelection!=null) currentGroundTap?.invoke(pixels.groundAt(touch))
                         }
                     }
                 }) {
@@ -1480,6 +1486,10 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
             Row(Modifier.fillMaxWidth().testTag("campus-focused-${craft.name}"), verticalAlignment = Alignment.CenterVertically) {
                 Text("Focused: ${craft.campusLabel}", modifier = Modifier.weight(1f), color = gold,
                     style = MaterialTheme.typography.labelMedium)
+                if (onEnterInterior != null && campusInteriorDestination(craft, assets, placementSelection) != null) {
+                    TextButton(onClick = { focusedCraft = null; expanded = false; onEnterInterior(craft) },
+                        modifier = Modifier.testTag("campus-enter-focused")) { Text("Enter 3D") }
+                }
                 TextButton(onClick = { focusedCraft = null; expanded = false; currentOnCraft(craft) },
                     modifier = Modifier.testTag("campus-manage-focused")) { Text("Manage") }
             }
@@ -1495,8 +1505,8 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
             }
         }
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-            Text(if(placementSelection!=null) "Move ${placementSelection.campusLabel}" else if(facilities) "Tap a plot or building" else subtitle,color=MaterialTheme.colorScheme.onSurfaceVariant,
-                style=MaterialTheme.typography.labelSmall)
+            Text(if(placementSelection!=null) "Move ${placementSelection.campusLabel}" else if(facilities) (if (onEnterInterior != null) "Tap owned rooms to enter" else "Tap a plot or building") else subtitle,color=MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),style=MaterialTheme.typography.labelSmall)
             TextButton(onClick={panMode=!panMode},modifier=Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF29374B)).testTag("campus-pan-mode"),
                 contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp)) { Text(if(panMode) "Drag: Pan" else "Drag: Orbit") }
         }

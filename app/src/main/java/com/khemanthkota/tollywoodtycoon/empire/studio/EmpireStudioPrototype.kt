@@ -69,9 +69,10 @@ internal fun EmpireStudioPrototype(
     reduceMotion: Boolean,
     onClose: () -> Unit,
     onManage: (FilmCraft) -> Unit,
-    onProduction: (() -> Unit)? = null
+    onProduction: (() -> Unit)? = null,
+    initialScene: StudioScene = StudioScene.Backlot
 ) {
-    var scene by remember { mutableStateOf(StudioScene.Backlot) }
+    var scene by remember(initialScene) { mutableStateOf(initialScene) }
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("empire_graphics", Context.MODE_PRIVATE) }
     var shadows by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_shadows", true)) }
@@ -433,6 +434,14 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
         Choreographer.getInstance().postFrameCallback(this)
     }
 }
+
+internal fun studioSceneForCraft(craft: FilmCraft): StudioScene? =
+    StudioScene.entries.firstOrNull { it.craft == craft }
+
+/** The map enters only an owned, implemented facility, never a plot being placed. */
+internal fun campusInteriorDestination(craft: FilmCraft, assets: CraftAssets, placementSelection: FilmCraft? = null): StudioScene? =
+    if (placementSelection != null || assets.level(craft, CraftAssetKind.FACILITY) == null) null
+    else studioSceneForCraft(craft)
 
 internal fun studioFacilitySearch(query: String, previewsOnly: Boolean): List<FilmCraft> {
     val term = query.trim()

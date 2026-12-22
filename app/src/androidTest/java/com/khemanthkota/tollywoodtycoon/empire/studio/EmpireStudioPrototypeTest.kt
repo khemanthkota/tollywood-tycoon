@@ -17,8 +17,13 @@ class EmpireStudioPrototypeTest {
         var openedProduction = false
         compose.setContent {
             EmpireStudioPrototype(assets, setOf(FilmCraft.EDITING, FilmCraft.MUSIC), false, {},
-                { managed = it }, { openedProduction = true })
+                { managed = it }, { openedProduction = true }, initialScene = StudioScene.Editing)
         }
+        awaitScene()
+        compose.onNodeWithText("In use · Professional facility").assertIsDisplayed()
+        compose.onNodeWithTag("studio3d-manage").performClick()
+        compose.runOnIdle { assertEquals(FilmCraft.EDITING, managed) }
+        compose.onNodeWithText("Backlot").performClick()
         awaitScene()
         capture("studio3d-backlot")
         compose.onNodeWithTag("studio3d-Soundstage").performClick()

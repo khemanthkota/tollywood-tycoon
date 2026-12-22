@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -65,6 +67,34 @@ class EmpireCampusNavigationTest {
         compose.onNodeWithTag("campus-focused-WRITING").assertIsDisplayed()
         compose.onNodeWithTag("campus-manage-focused").performClick()
         compose.runOnIdle { assertEquals(FilmCraft.WRITING, managed) }
+    }
+
+    @Test fun tappingAnOwnedPlotEntersItsRoomWhileManagementStaysAvailable() {
+        var entered: FilmCraft? = null
+        var managed: FilmCraft? = null
+        val craft = FilmCraft.WRITING
+        val plot = campusFacilities.first { it.craft == craft }
+        val assets = CraftAssets(levels = mapOf(craft to mapOf(CraftAssetKind.FACILITY to CraftCapability.PROFESSIONAL)))
+        compose.setContent {
+            MaterialTheme {
+                EmpireFilmCityCampus("QA Studio", "Tap a building", assets = assets,
+                    layout = listOf(plot), onCraft = { managed = it }, onEnterInterior = { entered = it })
+            }
+        }
+        fun focusPlot() {
+            compose.onNodeWithTag("campus-find-facility").performClick()
+            compose.onNodeWithTag("campus-focus-WRITING").performScrollTo().performClick()
+            compose.onNodeWithTag("campus-focused-WRITING").assertIsDisplayed()
+        }
+        focusPlot()
+        compose.onNodeWithTag("campus-enter-focused").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(craft, entered); entered = null }
+        focusPlot()
+        compose.onNodeWithTag("campus-manage-focused").performClick()
+        compose.runOnIdle { assertEquals(craft, managed); managed = null }
+        focusPlot()
+        compose.onNodeWithTag("campus-3d-map").performTouchInput { click(center) }
+        compose.runOnIdle { assertEquals(craft, entered); assertEquals(null, managed) }
     }
 
     @Test fun everyBuildingIsSelectableAndCoversItsCrafts() {

@@ -82,4 +82,21 @@ class StudioBacklotNavigationTest {
         assertTrue(studioRoomDetail(StudioScene.ScriptStudio, "Story outline board")!!.startsWith("Story planning"))
         assertTrue(studioRoomDetail(StudioScene.CastingRoom, "Audition platform")!!.startsWith("Screen test"))
     }
+
+    @Test fun ownedCampusRoomsEnterDirectlyButUnbuiltAndUnsupportedCraftsStillManage() {
+        val owned = CraftAssets(levels = mapOf(
+            FilmCraft.WRITING to mapOf(CraftAssetKind.FACILITY to CraftCapability.PROFESSIONAL),
+            FilmCraft.SINGING to mapOf(CraftAssetKind.FACILITY to CraftCapability.BASIC)
+        ))
+        assertEquals(StudioScene.ScriptStudio, campusInteriorDestination(FilmCraft.WRITING, owned))
+        assertNull(campusInteriorDestination(FilmCraft.WRITING, CraftAssets()))
+        assertNull(campusInteriorDestination(FilmCraft.WRITING, owned, FilmCraft.CASTING))
+        assertNull(campusInteriorDestination(FilmCraft.SINGING, owned))
+        assertNull(studioSceneForCraft(FilmCraft.SINGING))
+        StudioScene.entries.filter { it.craft != null }.forEach { room ->
+            val craft = requireNotNull(room.craft)
+            val assets = CraftAssets(levels = mapOf(craft to mapOf(CraftAssetKind.FACILITY to CraftCapability.BASIC)))
+            assertEquals(room, campusInteriorDestination(craft, assets))
+        }
+    }
 }
