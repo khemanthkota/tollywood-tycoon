@@ -780,9 +780,20 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val fraction = timeline.stageFraction
             val overall = timeline.productionFraction
             var expandedLiveSet by remember(p.seed,stage) { mutableStateOf(false) }
-            var showFilmDetails by remember(p.seed) { mutableStateOf(false) }
+            var shortcutPanel by remember(p.seed) { mutableStateOf<ProductionShortcut?>(null) }
+            val releaseRequester = remember(p.seed) { BringIntoViewRequester() }
+            val shortcutScope = rememberCoroutineScope()
+            fun openOttOffers() {
+                if (save.ottDeal == null && save.ottOffers.all { it.hasExpired(save.gameDay) }) {
+                    val updated = save.copy(ottOffers = OttValuation.openOffers(save))
+                    if (store.write(updated)) { save = updated; ottDialogSeed = p.seed } else error = "Save failed."
+                } else ottDialogSeed = p.seed
+            }
             LaunchedEffect(incidentPending, queuedEvent, pausedDeadline) {
-                if(incidentPending || queuedEvent != null || pausedDeadline != null) expandedLiveSet=false
+                if (incidentPending || queuedEvent != null || pausedDeadline != null) {
+                    expandedLiveSet = false
+                    shortcutPanel = null
+                }
             }
             if(expandedLiveSet) Dialog(onDismissRequest={expandedLiveSet=false},
                 properties=DialogProperties(usePlatformDefaultWidth=false)) {
@@ -836,12 +847,21 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     Text("Updated earliest release · ${empireCalendarDate(forecastRelease)}", color = EmpireCoral,
                         style = MaterialTheme.typography.labelMedium)
                 }
-                Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))) {
-                    EmpireStageScene(stage, reducedMotion = deadlineReducedMotion, hero = true)
-                    FilledTonalButton(onClick = { expandedLiveSet = true }, modifier = Modifier.align(Alignment.BottomEnd)
-                        .padding(8.dp).testTag("live-scene-expand")) {
-                        Text("View live set")
+                Row(Modifier.fillMaxWidth().height(220.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp))) {
+                        EmpireStageScene(stage, reducedMotion = deadlineReducedMotion, hero = true)
+                        FilledTonalButton(onClick = { expandedLiveSet = true }, modifier = Modifier.align(Alignment.BottomStart)
+                            .padding(6.dp).testTag("live-scene-expand")) {
+                            Text("View live set")
+                        }
                     }
+                    EmpireProductionShortcutRail(
+                        openOffers = save.ottOffers.count { it.isOpenOn(save.gameDay) },
+                        signed = save.ottDeal != null,
+                        onSelect = { shortcut ->
+                            if (shortcut == ProductionShortcut.OTT) openOttOffers() else shortcutPanel = shortcut
+                        }
+                    )
                 }
                 Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     EmpireProductionPhaseStrip(timeline)
@@ -857,7 +877,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     val activity = when {
                         queuedEvent != null -> queuedEvent.title
                         remaining > 0 -> "Stage ready ${empireCalendarDate(save.stageReadyDay)}"
-                        stage == 3 && save.releaseDay == null -> "Choose a release date below"
+                        stage == 3 && save.releaseDay == null -> "Choose a date with Release"
                         stage == 3 && forecastRelease > save.gameDay -> "Waiting for release date"
                         save.blockedCrewRoles().isNotEmpty() -> "Resolve crew bookings below"
                         !stageIsReady(p) -> "Resolve remaining production decisions"
@@ -883,11 +903,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     listOf("Director" to p.plan.director.profile()),
                 gameDay = save.gameDay, onProfile = { selectedCelebrity = it })
 
-            TextButton(onClick={showFilmDetails=!showFilmDetails},modifier=Modifier.fillMaxWidth()) {
-                Text(if(showFilmDetails) "Hide film details" else "Film details & agreements ▾")
-            }
-            if(showFilmDetails) {
-                EmpirePanel(Modifier.fillMaxWidth()) {
+            if (shortcutPanel == ProductionShortcut.DETAILS) {
+                EmpireProductionSidePanel("Film details & agreements", onClose = { shortcutPanel = null }) {
+                    Text(p.plan.title, style = MaterialTheme.typography.titleMedium)
                     Text("Approved budget: ${CineCredits.lakh(p.plan.budget)}")
                     Text("Cast and director fees · ${CineCredits.lakh(p.plan.remuneration)}")
                     if(p.plan.chemistryTest) Text("Screen test and rehearsal · ${CineCredits.lakh(p.plan.chemistryTestCost)}")
@@ -982,6 +1000,39 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             EmpireGameplayAction("Department sourcing · $assignedRoleCount/$stageRoleCount roles assigned",
                 "Compare fees, quality and availability by stage. Available internal resources are assigned when a stage begins. Review quotes before booking.",
                 onClick = ::openCraftSources)
+            if (shortcutPanel == ProductionShortcut.CREW) {
+                EmpireProductionSidePanel("Film crew", onClose = { shortcutPanel = null }) {
+                    Text("$assignedRoleCount/$stageRoleCount roles assigned", style = MaterialTheme.typography.titleMedium)
+                    Text("Compare fees, quality and availability by stage. Review quotes before booking.")
+                    val blocked = save.blockedCrewRoles()
+                    if (blocked.isNotEmpty()) Text("Bookings to resolve: " + blocked.joinToString { performanceLabel(it.name) },
+                        color = EmpireCoral)
+                    Button(onClick = { shortcutPanel = null; openCraftSources() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Manage crew")
+                    }
+                }
+            }
+            if (shortcutPanel == ProductionShortcut.RELEASE) {
+                EmpireProductionSidePanel("Release & distribution", onClose = { shortcutPanel = null }) {
+                    Text(if (save.releaseDay == null) "Estimated premiere" else "Booked premiere",
+                        style = MaterialTheme.typography.labelMedium)
+                    Text(empireCalendarDate(save.releaseDay ?: forecastRelease), style = MaterialTheme.typography.headlineSmall)
+                    Text(when {
+                        save.ottDeal?.directStreaming == true -> "Streaming exclusive"
+                        save.ottDeal != null -> "Theatrical first · ${save.ottDeal!!.theatricalWindowDays}-day window"
+                        else -> "Theatrical release · streaming rights not signed"
+                    })
+                    if (stage == 3) {
+                        Button(onClick = {
+                            shortcutPanel = null
+                            shortcutScope.launch { releaseRequester.bringIntoView() }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Open release planner") }
+                    } else Text("Release booking and ticket strategy open during the release stage.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = { shortcutPanel = null; openOttOffers() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Review OTT rights")
+                    }
+                }
+            }
             if (showCraftSources) {
                 EmpireCraftSourcing(
                     craftStage, craftPlan, craftBudget, p.plan.budget, craftMarket,
@@ -995,16 +1046,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     planningBudget = estimate.crewLimit(p.plan.budget, craftBudget),
                 )
             }
-            OutlinedButton(onClick = {
-                if(save.ottDeal == null && save.ottOffers.all { it.hasExpired(save.gameDay) }) {
-                    val updated = save.copy(ottOffers = OttValuation.openOffers(save))
-                    if(store.write(updated)) { save=updated; ottDialogSeed=p.seed } else error="Save failed."
-                } else ottDialogSeed=p.seed
-            }) { Text(save.ottDeal?.let { "OTT signed: ${it.buyer}" } ?: "Explore OTT offers") }
             if (ottDialogSeed == p.seed) {
                 val signed = save.ottDeal
-                AlertDialog(onDismissRequest = { ottDialogSeed = null }, title = { Text("Streaming rights") },
-                    text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                EmpireProductionSidePanel("OTT offers", onClose = { ottDialogSeed = null }) {
+                        Text(p.plan.title, style = MaterialTheme.typography.titleMedium)
                         EmpireInfo("OTT exclusivity", "A streaming-only agreement replaces theatrical revenue. A 28-day theatrical window keeps cinemas first and schedules payment after release.")
                         if (signed != null) {
                             Text("${signed.buyer} · Signed guarantee ${CineCredits.lakh(signed.guaranteedLakh)}")
@@ -1020,7 +1065,13 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                 val updated = save.copy(ottOffers=next)
                                 if(store.write(updated)) save=updated else error="Save failed."
                             }
-                            offers.forEachIndexed { index, deal ->
+                            var selectedOffer by remember(p.seed, offers.size) {
+                                mutableIntStateOf(offers.indexOfFirst { it.isOpenOn(save.gameDay) }.coerceAtLeast(0))
+                            }
+                            if (offers.isEmpty()) Text("No streaming offers are available.")
+                            EmpireOttOfferPicker(offers, save.gameDay, selectedOffer) { selectedOffer = it }
+                            val index = selectedOffer
+                            offers.getOrNull(index)?.let { deal ->
                                 StreamingComparisonCard(
                                     deal,
                                     day = save.gameDay,
@@ -1064,7 +1115,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                                 )
                             }
                         }
-                    } }, confirmButton = { TextButton(onClick = { ottDialogSeed=null }) { Text("Close") } })
+                }
             }
             val ready = stageIsReady(p)
             val blockedCrew = save.blockedCrewRoles()
@@ -1096,6 +1147,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         } }, confirmButton = {})
                 }
             } else if (stage == 3) {
+                Box(Modifier.fillMaxWidth().height(1.dp).bringIntoViewRequester(releaseRequester))
                 if (p.plan.pricing > 0) {
                     val offer = ticketPlan ?: Rollout(Price.Standard,Price.Standard,3,Reach.Wide)
                     EmpirePanel(Modifier.fillMaxWidth(), accent = EmpireLilac) {

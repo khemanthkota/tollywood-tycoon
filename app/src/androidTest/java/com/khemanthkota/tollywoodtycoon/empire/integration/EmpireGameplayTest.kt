@@ -29,6 +29,53 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun productionShortcutsOpenAndCloseSidePanelsOnNarrowScreen() {
+        val opened = mutableStateOf<ProductionShortcut?>(null)
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Box(Modifier.widthIn(max = 320.dp).height(220.dp)) {
+                    EmpireProductionShortcutRail(openOffers = 3, signed = false, onSelect = { opened.value = it })
+                }
+                opened.value?.let { selected ->
+                    EmpireProductionSidePanel(selected.label, onClose = { opened.value = null }) {
+                        androidx.compose.material3.Text("Selected " + selected.name)
+                    }
+                }
+            }
+        }
+        ProductionShortcut.entries.forEach { shortcut ->
+            compose.onNodeWithTag("production-shortcut-" + shortcut.name).assertIsDisplayed().performClick()
+            compose.onNodeWithTag("production-side-panel").assertIsDisplayed()
+            compose.onNodeWithText("Selected " + shortcut.name).assertIsDisplayed()
+            compose.onNodeWithTag("production-panel-close").performClick()
+            compose.onNodeWithTag("production-side-panel").assertDoesNotExist()
+        }
+    }
+
+    @Test fun ottOfferSelectionDisplaysLiveAmountsAndClosedStateWithoutSigning() {
+        val selection = mutableStateOf(0)
+        val offers = listOf(
+            RightsNegotiation(RightsOffer("StreamVista", RightsCategory.OTT, 320, theatricalWindowDays = 28), expiresDay = 12),
+            RightsNegotiation(RightsOffer("CineCloud", RightsCategory.OTT, 270, directStreaming = true), expiresDay = 4)
+        )
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column(Modifier.widthIn(max = 320.dp)) {
+                    EmpireOttOfferPicker(offers, 5, selection.value) { selection.value = it }
+                }
+            }
+        }
+        compose.onNodeWithTag("production-ott-offer-0").assertIsSelected()
+        compose.onNodeWithText(CineCredits.lakh(320)).assertExists()
+        compose.onNodeWithText("Offer expired").assertExists()
+        compose.onNodeWithTag("production-ott-offer-1").performClick().assertIsSelected()
+        compose.runOnIdle {
+            assertEquals(1, selection.value)
+            assertEquals(DealStatus.OPEN, offers[0].status)
+            assertEquals(320, offers[0].offer.guaranteedLakh)
+        }
+    }
+
     @Test fun assetOverviewSwitchesSectionsWithoutChangingStudioState() {
         val selected = mutableStateOf("Equipment")
         val state = Save(career = Career(cash = 1500))
