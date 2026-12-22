@@ -112,6 +112,7 @@ internal fun EmpireStudioPrototype(
     var cameraStep by remember { mutableIntStateOf(0) }
     var failed by remember(scene, reset) { mutableStateOf(false) }
     var ready by remember(scene, reset) { mutableStateOf(false) }
+    var hasActivity by remember(scene, reset) { mutableStateOf(false) }
     var selection by remember(scene, reset) { mutableStateOf<String?>(null) }
     var showFacilities by remember { mutableStateOf(false) }
 
@@ -142,7 +143,7 @@ internal fun EmpireStudioPrototype(
                             surface.onLightingApplied = { appliedLighting = it }
                             surface.motion = !reduceMotion
                             surface.zoomTo(cameraStep)
-                            surface.onReady = { ready = true }
+                            surface.onReady = { active -> hasActivity = active; ready = true }
                             surface.onFailure = { failed = true }
                             surface.onBuilding = { scene = it; cameraStep = 0 }
                             surface.onDetail = { selection = it }
@@ -177,6 +178,7 @@ internal fun EmpireStudioPrototype(
                 if (ready && !failed) {
                     // A visible ready marker lets the Android test wait for loaded assets rather than sleep.
                     Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-ready").size(1.dp))
+                    if (hasActivity) Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-animation-ready").size(1.dp))
                     appliedLighting?.let { applied ->
                         Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-lighting-applied-${applied.name}").size(1.dp))
                     }
@@ -323,7 +325,7 @@ internal fun EmpireStudioPrototype(
 
 private class StudioPrototypeSurface(context: Context, private val scene: StudioScene) : TextureView(context),
     Choreographer.FrameCallback {
-    var onReady: () -> Unit = {}
+    var onReady: (Boolean) -> Unit = {}
     var onFailure: () -> Unit = {}
     var onBuilding: (StudioScene) -> Unit = {}
     var onDetail: (String) -> Unit = {}
@@ -400,7 +402,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 renderedLighting = null
             }
             current.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
-            val bytes = if (scene.generatedRoom || (backlot && scene != StudioScene.Backlot)) StudioRoomModels.build(scene.name)
+            val bytes = if (scene.generatedRoom || (backlot && scene != StudioScene.Backlot)) StudioRoomModels.build(scene.name, animated = true)
                 else context.assets.open("models/studio/${scene.name.lowercase()}.glb").use { it.readBytes() }
             current.loadModelGlb(ByteBuffer.allocateDirect(bytes.size).put(bytes).apply { rewind() })
             checkNotNull(current.asset)
@@ -477,7 +479,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             current.view.setShadowingEnabled(shadows)
             current.animator?.let { animator ->
                 val seconds = if (motion) (frameTimeNanos - started) / 1_000_000_000f else 0f
-                // Each bundled clip targets a different crew member.
+                // Bundled crew and generated ambient clips target disjoint nodes.
                 repeat(animator.animationCount) { clip ->
                     val duration = animator.getAnimationDuration(clip)
                     animator.applyAnimation(clip, if (duration > 0) seconds % duration else 0f)
@@ -508,7 +510,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 }
             } else if (current.progress >= 1f) {
                 ready = true
-                onReady()
+                onReady((current.animator?.animationCount ?: 0) > 0)
             }
         }
         Choreographer.getInstance().postFrameCallback(this)

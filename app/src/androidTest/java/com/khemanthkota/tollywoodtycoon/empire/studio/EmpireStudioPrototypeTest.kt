@@ -104,8 +104,10 @@ class EmpireStudioPrototypeTest {
         awaitScene()
         compose.onNodeWithTag("studio3d-district-FinishingDistrict").performScrollTo().performClick()
         awaitScene()
+        compose.onNodeWithTag("studio3d-animation-ready").assertExists()
         compose.onNodeWithTag("studio3d-ProductionSound").performClick()
         awaitScene()
+        compose.onNodeWithTag("studio3d-animation-ready").assertExists()
         compose.onNodeWithTag("studio3d-manage").performClick()
         compose.runOnIdle { assertEquals(FilmCraft.PRODUCTION_SOUND, managed) }
         compose.onNodeWithText("Finishing district").performClick()

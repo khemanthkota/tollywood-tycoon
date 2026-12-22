@@ -70,6 +70,60 @@ class StudioBacklotNavigationTest {
         assertNull(studioRoomDetail(StudioScene.Distribution,"Floor"))
     }
 
+    @Test fun ambientActivityUsesValidLoopingTranslationTracksAndKeepsStaticGeometry() {
+        val scenes=listOf(StudioScene.CreativeDistrict,StudioScene.TechnicalDistrict,StudioScene.FinishingDistrict,
+            StudioScene.ProductionSound,StudioScene.SoundDesign,StudioScene.ColorSuite,StudioScene.LightingStage,StudioScene.Recording)
+        for(scene in scenes) {
+            val static=StudioRoomModels.build(scene.name)
+            val animated=StudioRoomModels.build(scene.name,animated=true)
+            assertTrue(scene.name,StaticModelPreview.read(static).triangles in 1..StaticModelPreview.MAX_TRIANGLES)
+            assertTrue(animated.size < StaticModelPreview.MAX_BYTES)
+            val b=ByteBuffer.wrap(animated).order(ByteOrder.LITTLE_ENDIAN)
+            val jsonLength=b.getInt(12)
+            val doc=JSONObject(String(animated,20,jsonLength,Charsets.UTF_8))
+            val nodes=doc.getJSONArray("nodes")
+            assertTrue(nodes.length()<=256)
+            val animations=doc.getJSONArray("animations")
+            assertEquals(1,animations.length())
+            val clip=animations.getJSONObject(0)
+            val samplers=clip.getJSONArray("samplers")
+            val channels=clip.getJSONArray("channels")
+            assertTrue(channels.length()>0)
+            assertEquals(samplers.length(),channels.length())
+            val accessors=doc.getJSONArray("accessors")
+            val views=doc.getJSONArray("bufferViews")
+            val binStart=28+jsonLength
+            fun offset(index:Int):Int {
+                val view=views.getJSONObject(accessors.getJSONObject(index).getInt("bufferView"))
+                return binStart+view.optInt("byteOffset",0)
+            }
+            val touched=mutableSetOf<Int>()
+            for(i in 0 until channels.length()) {
+                val channel=channels.getJSONObject(i)
+                val sampler=samplers.getJSONObject(channel.getInt("sampler"))
+                val target=channel.getJSONObject("target")
+                val node=target.getInt("node")
+                assertTrue(touched.add(node))
+                assertEquals("translation",target.getString("path"))
+                val name=nodes.getJSONObject(node).getString("name")
+                assertTrue(name, name.startsWith("Crew ") || name.contains("fader") || name.startsWith("Waveform") || name.startsWith("Scope"))
+                val times=offset(sampler.getInt("input"))
+                assertEquals(0f,b.getFloat(times),0f)
+                assertEquals(4f,b.getFloat(times+16),0f)
+                val values=offset(sampler.getInt("output"))
+                for(axis in 0..2) {
+                    assertEquals(b.getFloat(values+axis*4),b.getFloat(values+48+axis*4),.0001f)
+                    assertEquals(nodes.getJSONObject(node).getJSONArray("translation").getDouble(axis).toFloat(),b.getFloat(values+axis*4),.0001f)
+                }
+                assertTrue((0..14).all { b.getFloat(values+it*4).isFinite() })
+            }
+            if(scene.craft==null) {
+                assertEquals(14,channels.length())
+                assertTrue((0 until nodes.length()).any { nodes.getJSONObject(it).getString("name")=="Pedestrian pavement" })
+            }
+        }
+    }
+
     @Test fun creativeDistrictModelHasSixDistinctPickableBuildingsAndReturnRoutes() {
         val scenes = StudioScene.entries.filter { it.creative && it.craft != null }
         assertEquals(6, scenes.size)

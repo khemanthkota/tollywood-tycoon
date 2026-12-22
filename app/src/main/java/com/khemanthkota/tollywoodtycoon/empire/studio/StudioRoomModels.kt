@@ -8,10 +8,34 @@ import java.nio.ByteOrder
 /** Lightweight procedural GLB rooms, with named equipment for picking. */
 internal object StudioRoomModels {
     private data class Part(val name:String,val x:Double,val y:Double,val z:Double,val w:Double,val h:Double,val d:Double,val color:Int)
-    fun build(room:String):ByteArray {
+    private data class Move(val x:Float=0f,val y:Float=0f,val z:Float=0f)
+    private data class Track(val node:Int,val moves:List<Move>)
+    fun build(room:String, animated:Boolean=false):ByteArray {
         val parts=mutableListOf<Part>()
+        val tracks=mutableListOf<Track>()
         fun box(n:String,x:Number,y:Number,z:Number,w:Number,h:Number,d:Number,c:Int) {
             parts.add(Part(n,x.toDouble(),y.toDouble(),z.toDouble(),w.toDouble(),h.toDouble(),d.toDouble(),c))
+        }
+        fun animateLast(moves:List<Move>) {
+            if(animated) tracks.add(Track(parts.lastIndex,moves))
+        }
+        fun crew(x:Double,z:Double,direction:Float,jacket:Int) {
+            // Small stylized crew silhouettes; each part follows a synchronized looping stroll.
+            fun member(name:String,dx:Double,y:Double,w:Double,h:Double,d:Double,color:Int,limb:Int=0) {
+                box("Crew $name",x+dx,y,z,w,h,d,color)
+                val travel=listOf(0f,1.0f,2.0f,1.0f,0f)
+                animateLast(travel.mapIndexed { i,t ->
+                    Move(direction*t,if(i%2==1) .035f else 0f,
+                        if(i%2==1) limb*.12f else 0f)
+                })
+            }
+            member("head",0.0,1.25,.23,.25,.22,0xB9896D)
+            member("hair",0.0,1.39,.24,.09,.22,0x463D35)
+            member("torso",0.0,.91,.32,.45,.22,jacket)
+            member("left arm",-.22,.91,.10,.38,.12,jacket,-1)
+            member("right arm",.22,.91,.10,.38,.12,jacket,1)
+            member("left leg",-.09,.37,.12,.60,.13,0x333D49,1)
+            member("right leg",.09,.37,.12,.60,.13,0x333D49,-1)
         }
         if (room !in listOf("CreativeDistrict", "TechnicalDistrict", "FinishingDistrict")) {
             box("Floor",0,-.1,0,7,.2,6,0x555B65)
@@ -25,6 +49,17 @@ internal object StudioRoomModels {
                 box("District ground",0,-.16,0,width,.30,14,0x526E48)
                 box("Central avenue",0,.01,0,width-1,.04,2.6,0x525A64)
                 for(i in -(width/2-2)..(width/2-2) step 2) box("Avenue marking",i,.041,0,.7,.025,.09,0xC2B28B)
+                for(side in listOf(-1,1)) {
+                    box("Pedestrian pavement",0,.045,side*1.55,width-1,.07,.54,0x9B9A8F)
+                    box("Pavement curb",0,.075,side*1.31,width-1,.13,.10,0xB7B5A8)
+                    for(x in listOf(-width/3.0,width/3.0)) {
+                        box("Street lamp base",x,.20,side*1.86,.30,.40,.30,0x656E70)
+                        box("Street lamp post",x,1.25,side*1.86,.09,2.2,.09,0x4C5559)
+                        box("Street lamp housing",x,2.37,side*1.86,.36,.14,.34,0xD7C59C)
+                    }
+                }
+                crew(-2.8,1.56,1f,0x987151)
+                crew(3.2,-1.56,-1f,0x547C93)
                 fun building(scene: StudioScene,x:Double,z:Double,h:Double,style:Int) {
                     val prefix=scene.name
                     val roof=districtRoofColor(scene) ?: 0x557F8F
@@ -33,12 +68,17 @@ internal object StudioRoomModels {
                     box("$prefix foundation",x,.12,z,5.0,.24,3.65,0x939C9A)
                     box("$prefix walls",x,h/2+.24,z,4.7,h,3.45,0xB2A899)
                     box("$prefix roof",x,h+.34,z,4.98,.20,3.66,roof)
+                    box("$prefix roof cornice",x,h+.19,z,5.0,.14,3.68,0xD0C6B1)
+                    box("$prefix facade plinth",x,.30,z,4.80,.13,3.48,0x8F9695)
+                    box("$prefix door frame",x,1.01,doorZ,1.24,1.84,.08,0x8B8273)
                     box("$prefix doorway",x,.95,doorZ,1.10,1.70,.12,0x374453)
                     box("$prefix entry canopy",x,1.98,doorZ+facing*.25,1.65,.13,.62,roof)
                     box("$prefix walkway",x,.03,z+facing*2.4,1.2,.05,1.35,0x9BA6A6)
                     for(side in listOf(-1,1)) {
                         box("$prefix front window",x+side*1.45,1.2,doorZ,1.30,1.1,.10,0x416E80)
                         box("$prefix outer window",x+side*1.43,1.24,z-facing*1.76,1.28,1.02,.10,0x416E80)
+                        box("$prefix window mullion",x+side*1.45,1.2,doorZ+facing*.06,.045,1.10,.02,0xCAD1C9)
+                        box("$prefix window sill",x+side*1.45,.62,doorZ+facing*.07,1.4,.10,.20,0xC8BAA8)
                     }
                     when(style) {
                         0 -> for(i in 0..4) box("$prefix reading wing",x-1.8+i*.9,1.28,z-facing*1.86,.12,1.4,.10,roof)
@@ -399,6 +439,20 @@ internal object StudioRoomModels {
             }
             else -> error("Unknown studio room")
         }
+        if(animated) {
+            // Duplicate equipment names are intentional; node indices distinguish each movable part.
+            val equipmentPrefixes=listOf("Waveform segment","Scope trace","Recorder fader","Mix fader","Console fader","Mixer fader")
+            parts.forEachIndexed { i,p ->
+                if(equipmentPrefixes.any { p.name.startsWith(it) }) {
+                    val sign=if(i%2==0) 1f else -1f
+                    val waveform=p.name.startsWith("Waveform") || p.name.startsWith("Scope")
+                    val moves=listOf(0f,.06f,0f,-.06f,0f).map { delta ->
+                        if(waveform) Move(y=delta*sign) else Move(z=delta*sign)
+                    }
+                    tracks.add(Track(i,moves))
+                }
+            }
+        }
         // Shared cube geometry, outward-facing triangles with flat normals.
         val faces=arrayOf(
             floatArrayOf(1f,0f,0f, 1f,-1f,-1f, 1f,1f,-1f, 1f,1f,1f, 1f,-1f,1f),
@@ -407,7 +461,7 @@ internal object StudioRoomModels {
             floatArrayOf(0f,-1f,0f, -1f,-1f,1f, -1f,-1f,-1f, 1f,-1f,-1f, 1f,-1f,1f),
             floatArrayOf(0f,0f,1f, -1f,-1f,1f, 1f,-1f,1f, 1f,1f,1f, -1f,1f,1f),
             floatArrayOf(0f,0f,-1f, 1f,-1f,-1f, -1f,-1f,-1f, -1f,1f,-1f, 1f,1f,-1f))
-        val bin=ByteBuffer.allocate(36*24).order(ByteOrder.LITTLE_ENDIAN)
+        val bin=ByteBuffer.allocate(36*24 + if(tracks.isEmpty()) 0 else 20+tracks.size*60).order(ByteOrder.LITTLE_ENDIAN)
         for(f in faces) for(i in intArrayOf(0,1,2,0,2,3)) {
             repeat(3){bin.putFloat(f[3+i*3+it]/2)}
             repeat(3){bin.putFloat(f[it])}
@@ -428,10 +482,37 @@ internal object StudioRoomModels {
         }
         val accessors=JSONArray().put(JSONObject().put("bufferView",0).put("componentType",5126).put("count",36).put("type","VEC3").put("min",JSONArray(listOf(-.5,-.5,-.5))).put("max",JSONArray(listOf(.5,.5,.5))))
             .put(JSONObject().put("bufferView",0).put("byteOffset",12).put("componentType",5126).put("count",36).put("type","VEC3"))
+        val views=JSONArray().put(JSONObject().put("buffer",0).put("byteLength",36*24).put("byteStride",24).put("target",34962))
         val json=JSONObject().put("asset",JSONObject().put("version","2.0")).put("scene",0)
             .put("scenes",JSONArray().put(JSONObject().put("nodes",ids))).put("nodes",nodes).put("meshes",meshes).put("materials",materials)
-            .put("buffers",JSONArray().put(JSONObject().put("byteLength",bin.capacity())))
-            .put("bufferViews",JSONArray().put(JSONObject().put("buffer",0).put("byteLength",bin.capacity()).put("byteStride",24).put("target",34962))).put("accessors",accessors)
+        if(tracks.isNotEmpty()) {
+            val timeOffset=bin.position()
+            for(i in 0..4) bin.putFloat(i.toFloat())
+            val timeView=views.length()
+            views.put(JSONObject().put("buffer",0).put("byteOffset",timeOffset).put("byteLength",20))
+            val timeAccessor=accessors.length()
+            accessors.put(JSONObject().put("bufferView",timeView).put("componentType",5126).put("count",5)
+                .put("type","SCALAR").put("min",JSONArray(listOf(0))).put("max",JSONArray(listOf(4))))
+            val samplers=JSONArray()
+            val channels=JSONArray()
+            tracks.forEach { track ->
+                val part=parts[track.node]
+                val offset=bin.position()
+                track.moves.forEach { move ->
+                    bin.putFloat(part.x.toFloat()+move.x).putFloat(part.y.toFloat()+move.y).putFloat(part.z.toFloat()+move.z)
+                }
+                val view=views.length()
+                views.put(JSONObject().put("buffer",0).put("byteOffset",offset).put("byteLength",60))
+                val accessor=accessors.length()
+                accessors.put(JSONObject().put("bufferView",view).put("componentType",5126).put("count",5).put("type","VEC3"))
+                val sampler=samplers.length()
+                samplers.put(JSONObject().put("input",timeAccessor).put("output",accessor).put("interpolation","LINEAR"))
+                channels.put(JSONObject().put("sampler",sampler).put("target",JSONObject().put("node",track.node).put("path","translation")))
+            }
+            json.put("animations",JSONArray().put(JSONObject().put("name","Studio ambient activity").put("samplers",samplers).put("channels",channels)))
+        }
+        json.put("buffers",JSONArray().put(JSONObject().put("byteLength",bin.capacity())))
+            .put("bufferViews",views).put("accessors",accessors)
         val raw=json.toString().toByteArray(Charsets.UTF_8)
         val padded=(raw.size+3)/4*4
         return ByteBuffer.allocate(28+padded+bin.capacity()).order(ByteOrder.LITTLE_ENDIAN)
