@@ -563,11 +563,16 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                             style = MaterialTheme.typography.labelMedium)
                         Text("${if (displayedResult < 0) "−" else "+"}${CineCredits.lakh(kotlin.math.abs(displayedResult))}",
                             style = MaterialTheme.typography.headlineMedium, color = resultColor)
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            EmpireMetric(if (closedRun) "Studio revenue" else "Cash received",
+                                CineCredits.lakh(if (closedRun) film.revenue else film.revenue - pendingAmount),EmpireMint,Modifier.weight(1f))
+                            EmpireMetric("Movie costs",CineCredits.lakh(film.fullMovieCost),EmpireCoral,Modifier.weight(1f))
+                        }
+                        if (!closedRun && pendingAmount > 0) {
+                            Text("Result including promised payment: ${CineCredits.lakh(allIn)}", style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (!closedRun && run?.complete == false) Text("Not final · collections continue after release.", style = MaterialTheme.typography.bodySmall)
                         if (closedRun) {
-                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                EmpireMetric("Studio revenue","${CineCredits.lakh(film.revenue)}",EmpireMint,Modifier.weight(1f))
-                                EmpireMetric("Movie costs","${CineCredits.lakh(film.fullMovieCost)}",EmpireCoral,Modifier.weight(1f))
-                            }
                             Text(when {
                                 allIn > 0 -> "Movie costs recovered"
                                 allIn < 0 -> "Movie costs not fully recovered"
@@ -579,10 +584,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         Text("Streaming rights", style = MaterialTheme.typography.titleSmall)
                         if (payment != null && payment.amount > 0) {
                             Text(payment.buyer, style = MaterialTheme.typography.titleMedium)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                EmpireMetric("Payment due", "${CineCredits.lakh(payment.amount)}", EmpireLilac, Modifier.weight(1f))
-                                EmpireMetric("Recognized result", "${CineCredits.lakh(film.profit)}", if (film.profit < 0) EmpireCoral else EmpireMint, Modifier.weight(1f))
-                            }
+                            EmpireMetric("Payment due", CineCredits.lakh(payment.amount), EmpireLilac)
+                            Text("Not yet received", style = MaterialTheme.typography.bodySmall)
                             Text("Due ${empireCalendarDate(payment.dueDay)}", style = MaterialTheme.typography.labelMedium)
                         } else if (!film.ottSold) {
                             Text("OTT rights available to sell after release")
@@ -1776,9 +1779,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     modifier = Modifier.fillMaxWidth(), color = EmpireMint)
             }
         }
-        save.theaters.forEach { t ->
+        save.theaters.forEachIndexed { index, t ->
             EmpirePanel(Modifier.fillMaxWidth()) {
-            Text(t.id, style = MaterialTheme.typography.titleMedium)
+            // Hide generated storage IDs, preserve explicitly named legacy halls.
+            Text(if (t.id.matches(Regex("Cinema [0-9a-fA-F]{8}"))) "Cinema ${index + 1}" else t.id,
+                style = MaterialTheme.typography.titleMedium)
             Text(performanceLabel(t.acquisition.name), style = MaterialTheme.typography.labelMedium)
             Text(if (t.operating(save.gameDay)) "Open" else "Opens ${empireCalendarDate(t.openingDay)}",
                 color = if (t.operating(save.gameDay)) EmpireMint else MaterialTheme.colorScheme.primary)
@@ -1926,10 +1931,12 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             AlertDialog(onDismissRequest = { auctionAsset = null },
                 title = { Text("Sealed auction • ${technology.name}") },
                 text = { Column {
-                    Text("Reserve ${CineCredits.lakh(technology.price)} • Rival bids are hidden")
+                    Text("Minimum bid · ${CineCredits.lakh(technology.price)}")
+                    Text("Available cash · ${CineCredits.lakh(studioSpendingCash.coerceAtLeast(0))}")
+                    Text("Highest qualifying bid wins. You pay only if you win.", style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(bidText,{ bidText = it.filter(Char::isDigit).take(8) },label = { Text("Your bid (K CC)") })
                 } },
-                confirmButton = { Button(enabled = amount in technology.price..c.cash && !productionBooked,
+                confirmButton = { Button(enabled = amount >= technology.price && amount.toLong() <= studioSpendingCash && !productionBooked,
                     onClick = {
                         val bids = bidders.drop(1).mapNotNull { EmpireAssetCompetition.rivalBid(economy,asset,it,industry) } + AssetBid("player",amount)
                         val result = EmpireAssetCompetition.settle(economy,asset.id,bidders,bids,industry,technology.price)
@@ -1971,9 +1978,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                         })
                     }
                 }
-                Button(enabled = pending == null && save.slots.movies.isEmpty() && eligible && c.cash >= t.price && available.isNotEmpty(),
+                Button(enabled = pending == null && save.slots.movies.isEmpty() && eligible && studioSpendingCash >= t.price && available.isNotEmpty(),
                     onClick = { transact { economy.buy(available.first().id,"player",t.price,eligibility,industry) } }) { Text("Purchase") }
-                Button(enabled = pending == null && save.slots.movies.isEmpty() && eligible && c.cash >= t.price && available.isNotEmpty(), onClick = { auctionAsset = available.first(); bidText = t.price.toString() }) { Text("Enter auction") }
+                Button(enabled = pending == null && save.slots.movies.isEmpty() && eligible && studioSpendingCash >= t.price && available.isNotEmpty(), onClick = { auctionAsset = available.first(); bidText = t.price.toString() }) { Text("Enter auction") }
             } }
         }
         var recoveryAsset by remember { mutableStateOf<String?>(null) }

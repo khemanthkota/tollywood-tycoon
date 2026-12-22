@@ -29,6 +29,26 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 class EmpireGameplayTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun storyMarketplaceFiltersDoNotConsumeTheStoryList() {
+        val story = StoryMarketplace.matching(StoryMarketplace.slate(0), null, null, "", StoryMarketOrder.PRICE).first()
+        compose.setContent {
+            androidx.compose.material3.MaterialTheme {
+                StoryMarketplaceDialog(day = 0, difficulty = EconomicDifficulty.STANDARD, library = StoryLibrary(),
+                    activeAdaptation = { null }, adaptations = emptyMap(), spendableCash = 1000L, error = "",
+                    onBuy = {}, onSell = {}, onUse = null, onDismiss = {})
+            }
+        }
+        compose.onNodeWithText("Close").assertIsDisplayed()
+        compose.onNodeWithText("Search stories or writers").assertDoesNotExist()
+        compose.onNodeWithTag("story-market-filters").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Search stories or writers").assertExists()
+        compose.onNodeWithTag("story-market-list").performScrollToIndex(1)
+        compose.onNodeWithTag("story-market-card-${story.name}").assertIsDisplayed()
+        compose.onNodeWithText(story.title).assertIsDisplayed()
+        // The dialog exit remains visible while the list scrolls, even when filters are expanded.
+        compose.onNodeWithText("Close").assertIsDisplayed()
+    }
+
     @Test fun originalStoryOverviewShowsResponsiveEstimateAndExpandableRequirements() {
         val brief = mutableStateOf(OriginalStoryPlanner.generate("Two friends repair a house.", Genre.DRAMA))
         compose.setContent {

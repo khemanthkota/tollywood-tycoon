@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -24,12 +26,18 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 
 private enum class StoryMarketView { LIVE, CATALOGUE, OWNED }
@@ -57,6 +65,7 @@ internal fun StoryMarketplaceDialog(
     var search by remember { mutableStateOf("") }
     var order by remember { mutableStateOf(StoryMarketOrder.PRICE) }
     var affordableOnly by remember { mutableStateOf(false) }
+    var filtersExpanded by remember { mutableStateOf(false) }
     var sale by remember { mutableStateOf<StoryScript?>(null) }
     val live = remember(day) { StoryMarketplace.slate(day) }
     val catalogue = when (view) {
@@ -71,60 +80,65 @@ internal fun StoryMarketplaceDialog(
         matching.filter { it in library.owned || rightsPrice(it) <= spendableCash }
     } else matching
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Story rights") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = view == StoryMarketView.LIVE, onClick = { view = StoryMarketView.LIVE },
-                        label = { Text("For sale (${live.size})") })
-                    FilterChip(selected = view == StoryMarketView.CATALOGUE, onClick = { view = StoryMarketView.CATALOGUE },
-                        label = { Text("Full library (${StoryScript.entries.size})") })
-                    FilterChip(selected = view == StoryMarketView.OWNED, onClick = { view = StoryMarketView.OWNED },
-                        label = { Text("Owned (${library.owned.size})") })
+    val listState = rememberLazyListState()
+    LaunchedEffect(view, genre, scope, search, order, affordableOnly) { listState.scrollToItem(0) }
+    val filtered = genre != null || scope != null || search.isNotBlank() || affordableOnly || order != StoryMarketOrder.PRICE
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxWidth(.94f).fillMaxHeight(.90f), shape = MaterialTheme.shapes.extraLarge) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Story rights", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("Close") }
                 }
-                if (view != StoryMarketView.OWNED) {
-                    Text("Market refresh: ${empireCalendarDate(StoryMarketplace.nextRotation(day))}.",
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                Text("${scripts.size} matching · ${StoryScript.entries.size} total stories", style = MaterialTheme.typography.bodySmall)
-                if (view == StoryMarketView.CATALOGUE) {
-                    Text("Browse every story. Stories not currently for sale show their next offer date.", style = MaterialTheme.typography.bodySmall)
-                }
-                if (genre != null || scope != null || search.isNotBlank() || affordableOnly || order != StoryMarketOrder.PRICE) {
-                    TextButton(onClick = { genre = null; scope = null; search = ""; affordableOnly = false; order = StoryMarketOrder.PRICE }) { Text("Reset filters") }
-                }
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it.take(80) },
-                    label = { Text("Search stories or writers") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StoryMarketFilter(
-                        genre?.let { performanceLabel(it.name) } ?: "All genres",
-                        listOf(null) + Genre.entries,
-                        { it?.let { item -> performanceLabel(item.name) } ?: "All genres" }
-                    ) { genre = it }
-                    StoryMarketFilter(scope?.label ?: "All scopes", listOf(null) + StoryProductionScope.entries,
-                        { it?.label ?: "All scopes" }) { scope = it }
-                    StoryMarketFilter(order.label, StoryMarketOrder.entries, { it.label }) { order = it }
-                    if (view == StoryMarketView.LIVE) {
-                        FilterChip(selected = affordableOnly, onClick = { affordableOnly = !affordableOnly },
-                            label = { Text("Within budget") })
+                HorizontalDivider()
+                LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("story-market-list"),
+                    state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item(key = "market-controls") {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilterChip(selected = view == StoryMarketView.LIVE, onClick = { view = StoryMarketView.LIVE },
+                                    label = { Text("For sale (${live.size})") })
+                                FilterChip(selected = view == StoryMarketView.CATALOGUE, onClick = { view = StoryMarketView.CATALOGUE },
+                                    label = { Text("Full library (${StoryScript.entries.size})") })
+                                FilterChip(selected = view == StoryMarketView.OWNED, onClick = { view = StoryMarketView.OWNED },
+                                    label = { Text("Owned (${library.owned.size})") })
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("${scripts.size} stories" + if (filtered) " · filtered" else "",
+                                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                TextButton(onClick = { filtersExpanded = !filtersExpanded },
+                                    modifier = Modifier.testTag("story-market-filters")) {
+                                    Text(if (filtersExpanded) "Hide filters" else "Search & filters")
+                                }
+                            }
+                            if (view != StoryMarketView.OWNED) {
+                                Text("Market refresh: ${empireCalendarDate(StoryMarketplace.nextRotation(day))}",
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (filtered) TextButton(onClick = {
+                                genre = null; scope = null; search = ""; affordableOnly = false; order = StoryMarketOrder.PRICE
+                            }) { Text("Reset filters") }
+                            if (filtersExpanded) {
+                                OutlinedTextField(search, { search = it.take(80) }, label = { Text("Search stories or writers") },
+                                    modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    StoryMarketFilter(genre?.let { performanceLabel(it.name) } ?: "All genres",
+                                        listOf(null) + Genre.entries, { it?.let { item -> performanceLabel(item.name) } ?: "All genres" }) { genre = it }
+                                    StoryMarketFilter(scope?.label ?: "All scopes", listOf(null) + StoryProductionScope.entries,
+                                        { it?.label ?: "All scopes" }) { scope = it }
+                                    StoryMarketFilter(order.label, StoryMarketOrder.entries, { it.label }) { order = it }
+                                    if (view == StoryMarketView.LIVE) FilterChip(selected = affordableOnly,
+                                        onClick = { affordableOnly = !affordableOnly }, label = { Text("Within budget") })
+                                }
+                            }
+                            if (scripts.isEmpty()) Text(if (view == StoryMarketView.OWNED && library.owned.isEmpty())
+                                "Your acquired stories will appear here." else "No stories match. Reset filters or browse the full library.")
+                            if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+                        }
                     }
-                }
-                if (scripts.isEmpty()) {
-                    Text(if (view == StoryMarketView.OWNED && library.owned.isEmpty()) "Your acquired stories will appear here."
-                        else "No stories match these filters. Reset filters or browse the full library.")
-                }
-                if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
-                LazyColumn(Modifier.heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(scripts, key = { it.name }) { script ->
                         var expanded by remember(script) { mutableStateOf(false) }
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
+                        Card(modifier = Modifier.testTag("story-market-card-${script.name}"), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(script.title, style = MaterialTheme.typography.titleSmall)
                             Text("${performanceLabel(script.genre.name)} · ${script.scope.label} production",
@@ -170,9 +184,8 @@ internal fun StoryMarketplaceDialog(
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-    )
+        }
+    }
     sale?.let { script ->
         AlertDialog(
             onDismissRequest = { sale = null },
