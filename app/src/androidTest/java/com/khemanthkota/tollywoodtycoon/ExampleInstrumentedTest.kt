@@ -1,6 +1,9 @@
 package com.khemanthkota.tollywoodtycoon
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.os.SystemClock
 import android.view.ViewGroup
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -25,6 +28,29 @@ class ExampleInstrumentedTest {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("com.cinematycoonbid.game", appContext.packageName)
+    }
+
+    @Test
+    fun turningThePhoneKeepsTheHostScreenAlive() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val intent = Intent(instrumentation.targetContext, com.cinematycoonbid.game.MainActivity::class.java)
+            .putExtra("game_page", "party-modes.html")
+        ActivityScenario.launch<com.cinematycoonbid.game.MainActivity>(intent).use { scenario ->
+            var first: com.cinematycoonbid.game.MainActivity? = null
+            scenario.onActivity {
+                first = it
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+            val deadline = SystemClock.uptimeMillis() + 10_000
+            var landscape = false
+            while (!landscape && SystemClock.uptimeMillis() < deadline) {
+                SystemClock.sleep(200)
+                scenario.onActivity { landscape = it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE }
+            }
+            assertTrue("The screen did not turn", landscape)
+            // A rebuilt screen would stop the party server for every player.
+            scenario.onActivity { assertSame(first, it) }
+        }
     }
 
     @Test

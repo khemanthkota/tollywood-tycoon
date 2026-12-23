@@ -60,3 +60,15 @@ test('Former embedded WebP artwork resolves from separate image folders', () => 
   }
   assert.ok(server.includes('filename.endsWith(".webp") -> "image/webp"'));
 });
+
+test('Turning the host phone or a dark-mode change cannot rebuild the party or Empire screen', () => {
+  const manifest = readFileSync(join(__dirname,'..','app','src','main','AndroidManifest.xml'),'utf8');
+  for (const name of ['com.cinematycoonbid.game.MainActivity','.empire.CombinedEmpireActivity']) {
+    const entry = manifest.split('<activity ').find(part => part.includes('android:name="'+name+'"'));
+    for (const change of ['orientation','screenSize','uiMode']) assert.match(entry,new RegExp('configChanges="[^"]*\\b'+change+'\\b'),name);
+  }
+});
+test('How to Play covers every game and connection method', () => {
+  const html = readFileSync(join(root,'how-to-play.html'),'utf8');
+  for (const guide of ['auction','empire','trivia','codewords','party','roadtrip','tv','help']) assert.ok(html.includes('data-guide="'+guide+'"'),guide);
+});

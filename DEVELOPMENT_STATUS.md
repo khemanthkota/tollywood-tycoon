@@ -1351,3 +1351,11 @@ Debug lint found two errors in the deprecated legacy Back override. The follow-u
 - Closed Testing remains on hold. The [implementation and accounting audit](docs/ISSUE-41-EMPIRE-TRANSFORMATION.md) records the reconciled Last Receipt figures, verified duplicate-charge fix, new gameplay, existing systems, and remaining gates.
 - This checkpoint adds budget forecasting and original targets, guided preparation, story-aware crew and incident dialogue, six live story offers per genre, richer profiles, department pricing, a rental desk, and recorded box-office results. Latest physical-save, beginner and TV checks remain open.
 - QA app source `732d1da` passed 247 JVM tests, 31 Node tests, and all 36 hosted Android 15 device tests. The 10,000-film matrix and all four career horizons passed. Debug lint reported 0 errors and 49 warnings. Bundled Empire images total 1,911,206 bytes. The side-by-side APK and three emulator screenshots are available for QA. The latest build has no signed Play AAB. [Hosted Android run](https://github.com/khemanthkota/tollywood-tycoon/actions/runs/47666248898)
+
+### Phone rotation, guest rejoin and How to Play
+
+- The web-game and Empire screens now keep running through rotation and dark-mode changes. Before this, either one rebuilt the screen, which stopped a hosted party and cleared an Empire film draft.
+- A guest who closes the tab or scans the QR again can rejoin the same seat with the same name in the same browser. Join errors show the real reason.
+- How to Play covers all four games, home Wi-Fi, road trip, TV and troubleshooting. The auction's old TV help and setup button label are corrected.
+- Party auction results use cast cost and production only, not star ratings. This is unchanged and noted in How to Play.
+- Physical phone, hotspot and TV checks remain open.

@@ -50,6 +50,18 @@
    $('qr').hidden=true;
    if(link){const qr=native.qr(link);if(qr){$('qr').src=qr;$('qr').hidden=false;}}
  }
+ // A player's seat in this room. The tab copy comes first; the browser copy lets a guest who closed the
+ // tab or scanned the QR again return to the same seat instead of being refused as a duplicate name.
+ const seatPrefix='cinema-party-member-',seatKey=(address,code)=>seatPrefix+address+'-'+code;
+ function stores(){return ['sessionStorage','localStorage'].map(name=>{try{return window[name]||null;}catch(e){return null;}}).filter(Boolean);}
+ function savedSeat(address,code){for(const store of stores()){try{const seat=JSON.parse(store.getItem(seatKey(address,code))||'null');if(seat&&seat.token&&seat.name)return seat;}catch(e){}}return null;}
+ function forgetSeat(address,code){for(const store of stores()){try{store.removeItem(seatKey(address,code));}catch(e){}}}
+ function saveSeat(seat){
+   for(const store of stores()){try{
+     for(let i=store.length-1;i>=0;i--){const old=store.key(i);if(old&&old.indexOf(seatPrefix)===0)store.removeItem(old);}
+     store.setItem(seatKey(seat.address,seat.code),JSON.stringify(seat));
+   }catch(e){}}
+ }
  function save(){try{sessionStorage.setItem('cinema-party-session',JSON.stringify(session));}catch(e){}}
  function forget(){clearWifiQr();if(native&&native.setPartyActive)native.setPartyActive(false);session=null;snapshot=null;request=null;hostIp='';chosenIp='';addressKey='';save();clearTimeout(retryTimer);const old=ws;ws=null;if(old)old.close();clearFrame();$('room').hidden=true;$('start').hidden=false;$('standalone').hidden=false;}
  function renderLayout(){
@@ -139,10 +151,10 @@
    current.onopen=()=>{if(ws===current)send(first);};
    current.onmessage=e=>{
      if(ws!==current)return;let m;try{m=JSON.parse(e.data);}catch(e){return;}
-     if(m.type==='error'){if(!accepted&&(first.type==='party_resume'||first.type==='party_join'&&first.token)){if(first.type==='party_join'){try{sessionStorage.removeItem('cinema-party-member-'+first.address+'-'+first.code);}catch(e){}}forget();}status(m.message);if(!session){current.close();}return;}
+     if(m.type==='error'){if(!accepted&&(first.type==='party_resume'||first.type==='party_join'&&first.token)){if(first.type==='party_join')forgetSeat(first.address,first.code);forget();}status(m.message);if(!session){if(ws===current)ws=null;current.close();}return;}
      if(m.type==='room_ended'){forget();status(m.message);return;}
      if(m.type==='party_created'||m.type==='party_joined'){
-       accepted=true;session={host:m.type==='party_created',code:m.code||first.code,token:m.token,name:m.name||first.name||'',address:first.address||location.hostname,hostPlayer:m.type==='party_created'&&m.hostPlayer?m.hostPlayer:null,networkMode:first.networkMode||(session&&session.networkMode)||'wifi'};save();if(!session.host){try{sessionStorage.setItem('cinema-party-member-'+session.address+'-'+session.code,JSON.stringify(session));}catch(e){}}retries=0;hostIp='';if(session.host&&native&&native.setPartyActive)native.setPartyActive(true);$('tvOptions').open=session.host&&mode()!=='hotspot';status('Party connected.');return;
+       accepted=true;session={host:m.type==='party_created',code:m.code||first.code,token:m.token,name:m.name||first.name||'',address:first.address||location.hostname,hostPlayer:m.type==='party_created'&&m.hostPlayer?m.hostPlayer:null,networkMode:first.networkMode||(session&&session.networkMode)||'wifi'};save();if(!session.host)saveSeat(session);retries=0;hostIp='';if(session.host&&native&&native.setPartyActive)native.setPartyActive(true);$('tvOptions').open=session.host&&mode()!=='hotspot';status('Party connected.');return;
      }
      if(m.type==='party_state'){render(m);status('Party connected.');}
    };
@@ -161,7 +173,7 @@
  $('hostAddress').onchange=()=>{chosenIp=$('hostAddress').value;updateInvite();};
  $('copyJoin').onclick=()=>{if(session&&session.host&&hostIp&&native.copyPartyLink)native.copyPartyLink(session.code,hostIp);};
  $('create').onclick=()=>{const ip=native.start();if(!ip||ip.indexOf('ERROR:')===0){status(ip||'Enable hotspot or connect to Wi-Fi first.');return;}const hostName=$('hostPlayerEnabled').checked?$('hostPlayerName').value.trim():'';if($('hostPlayerEnabled').checked&&!hostName){status('Enter your player name or uncheck I want to play too.');return;}connect({type:'party_create',networkMode:mode(),hostName});};
- $('join').onclick=()=>{const code=$('code').value.trim(),name=$('name').value.trim();if(!/^\d{6}$/.test(code)||!name){status('Enter your name and six-digit room code.');return;}const address=native?$('address').value.trim():location.hostname;if(native&&(!/^\d{1,3}(\.\d{1,3}){3}$/.test(address)||address.split('.').some(x=>Number(x)>255))){status('Enter the organizer IP address shown on the host phone.');return;}let saved;try{saved=JSON.parse(sessionStorage.getItem('cinema-party-member-'+address+'-'+code)||'null');}catch(e){}connect({type:'party_join',code,name,address,token:saved&&saved.name===name?saved.token:''});};
+ $('join').onclick=()=>{const code=$('code').value.trim(),name=$('name').value.trim();if(!/^\d{6}$/.test(code)||!name){status('Enter your name and six-digit room code.');return;}const address=native?$('address').value.trim():location.hostname;if(native&&(!/^\d{1,3}(\.\d{1,3}){3}$/.test(address)||address.split('.').some(x=>Number(x)>255))){status('Enter the organizer IP address shown on the host phone.');return;}const saved=savedSeat(address,code);connect({type:'party_join',code,name,address,token:saved&&saved.name===name?saved.token:''});};
  function switchGame(game,restart){if(!session||!session.host||!snapshot)return;if(snapshot.game===game&&!restart)return;if(snapshot.game!=='lobby'&&!confirm('End the current round and '+(restart?'restart it':'switch games')+'? Players and TV stay connected.'))return;send({type:'party_switch',game,token:session.token,restart:!!restart});}
  document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>switchGame(b.dataset.game,false));
  $('hostPlayerEnabled').onchange=()=>{$('hostPlayerNameRow').hidden=!$('hostPlayerEnabled').checked;};
@@ -174,6 +186,8 @@
  $('end').onclick=()=>{if(session&&session.host&&confirm('End this party for all players and TV?'))send({type:'party_end',token:session.token});};
  if(params.has('code'))$('code').value=params.get('code');
  if(!native)$('partyBack').hidden=true;
+ $('partyHelp').hidden=!native;
  try{session=JSON.parse(sessionStorage.getItem('cinema-party-session')||'null');}catch(e){}
  if(session&&(!params.has('code')||params.get('code')===session.code))resume();else session=null;
+ if(!session&&!native&&params.has('code')){const seat=savedSeat(location.hostname,params.get('code'));if(seat){$('name').value=seat.name;status('Welcome back. Tap Join party to return to your place.');}}
 })();

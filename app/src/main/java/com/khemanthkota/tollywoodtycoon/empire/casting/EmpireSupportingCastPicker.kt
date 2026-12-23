@@ -38,6 +38,8 @@ internal fun EmpireSupportingCastPicker(
     onSelect: (Map<SupportingRole, Talent>) -> Unit
 ) {
     var roleToCast by remember { mutableStateOf<SupportingRole?>(null) }
+    Text("Supporting roles are optional. An unnamed actor plays any role you leave empty.",
+        style = MaterialTheme.typography.bodySmall)
     SupportingRole.entries.forEach { role ->
         val character = supportingCharacter(role, genre, script, originalBrief) ?: return@forEach
         Text("${role.label} · ${character.description}")
