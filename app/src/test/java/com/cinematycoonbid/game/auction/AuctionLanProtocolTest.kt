@@ -59,7 +59,8 @@ class AuctionLanProtocolTest {
         rejected { send(guest, "join", "code" to room) }
         rejected { send(guest, "join", "code" to room, "token" to joined.getString("id")) }
 
-        send(host, "lot", "kind" to "actor", "name" to "Lead")
+        send(host, "lot", "kind" to "actor", "name" to "Lead", "rating" to 97, "traits" to "action")
+        listOf(host, player, tv).forEach { org.junit.Assert.assertFalse(it.received.last().toString().contains("rating")) }
         val lot = host.state().getJSONObject("lot").getString("id")
         send(player, "bid", "lotId" to lot, "amount" to 1)
         rejected { send(player, "bid", "lotId" to lot, "amount" to 2) }
@@ -79,5 +80,11 @@ class AuctionLanProtocolTest {
         assertEquals(98, settled.getJSONArray("players").getJSONObject(1).getInt("budget"))
         send(returnedHost, "movies")
         assertEquals("movies", returnedHost.state().getString("phase"))
+        // Nobody can make a movie here. The host can still finish the game.
+        rejected { send(returnedHost, "results") }
+        send(returnedHost, "results", "final" to true)
+        val results = returnedHost.state().getJSONArray("results")
+        assertEquals("Rival", results.getJSONObject(1).getString("name"))
+        assertEquals(-2.0, results.getJSONObject(1).getDouble("profit"), 0.0)
     }
 }

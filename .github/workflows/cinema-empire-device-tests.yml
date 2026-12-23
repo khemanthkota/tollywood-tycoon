@@ -1,7 +1,7 @@
 name: Cinema Empire device tests
 on:
   push:
-    branches: [issue-41-empire-finances, release/closed-testing-1.2.2, feature/filament-studio-prototype, fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play]
+    branches: [issue-41-empire-finances, release/closed-testing-1.2.2, feature/filament-studio-prototype, fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings]
     paths:
       - 'app/src/**'
       - 'engines/**'
@@ -51,7 +51,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ (github.ref_name == 'feature/filament-studio-prototype' || github.ref_name == 'fix/universal-hotspot-party' || github.ref_name == 'feature/trivia-category-quality' || github.ref_name == 'feature/player-photos' || github.ref_name == 'fix/party-save-privacy' || github.ref_name == 'fix/rotation-and-how-to-play') && 'swangle_indirect' || 'swiftshader_indirect' }} -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ (github.ref_name == 'feature/filament-studio-prototype' || github.ref_name == 'fix/universal-hotspot-party' || github.ref_name == 'feature/trivia-category-quality' || github.ref_name == 'feature/player-photos' || github.ref_name == 'fix/party-save-privacy' || github.ref_name == 'fix/rotation-and-how-to-play' || github.ref_name == 'feature/party-star-ratings') && 'swangle_indirect' || 'swiftshader_indirect' }} -no-snapshot -noaudio -no-boot-anim
           script: >-
             adb shell am start -W -a android.settings.SETTINGS || true;
             adb shell settings put secure immersive_mode_confirmations confirmed || true;

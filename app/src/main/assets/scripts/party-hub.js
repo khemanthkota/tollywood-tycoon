@@ -131,7 +131,7 @@
    }
    const history=s.results||[];$('history').hidden=!history.length;$('results').replaceChildren();
    history.forEach(r=>{const row=document.createElement('p');const entries=r.results||r.players||[];
-     row.textContent=names[r.game]+': '+(r.winner?r.winner+' team won':entries.map(p=>p.name+' · '+(p.score!=null?p.score+' pts':'ROI '+p.roi+'%')).join(' | '));$('results').appendChild(row);});
+     row.textContent=names[r.game]+': '+(r.winner?r.winner+' team won':entries.map(p=>p.name+' · '+(p.score!=null?p.score+' pts':(p.noMovie?'no movie, ':'')+(p.profit<0?'lost ':'')+Math.round(Math.abs(p.profit)*100).toLocaleString('en-US')+'K CC'+(p.profit<0?'':' profit'))).join(' | '));$('results').appendChild(row);});
    // The organizer opens the existing game module first; participants join as soon as the server confirms readiness.
    if(s.game==='lobby'||(!session.host&&!s.ready)){if(s.game==='lobby'&&session.host&&activeKey!==s.game+':'+s.round){$('gameMenu').open=true;$('invite').open=true;}clearFrame();activeKey=s.game+':'+s.round;return;}activeKey=s.game+':'+s.round;
    const key=s.game+':'+s.round;

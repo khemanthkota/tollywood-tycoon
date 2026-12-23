@@ -6,9 +6,9 @@ Last updated: 2026-12-23 by Claude
 
 ## Start here
 
-- Newest code: branch `fix/rotation-and-how-to-play` (PR #51). It already contains #48, #49 and #50.
+- Newest code: branch `feature/party-star-ratings` (PR #52). It already contains #48 to #51.
 - Start new work from that branch, on a new branch. `main` and `fix/universal-hotspot-party` do not have this work yet.
-- Run `git fetch` first. If #51 has moved past the commit you expect, read its new commits before editing.
+- Run `git fetch` first. If #52 has moved past the commit you expect, read its new commits before editing.
 
 ## Open pull requests, in merge order
 
@@ -17,7 +17,8 @@ Last updated: 2026-12-23 by Claude
 | #48 | Trivia: 10 categories, one question from each per round, TV fixes | Passed |
 | #49 | Cinema Empire: players' own photos, kept on the phone | Passed |
 | #50 | Party restart, save recovery, privacy wording | Passed |
-| #51 | Rotation, guest rejoin, How to Play, this handoff | See the PR for the latest commit |
+| #51 | Rotation, guest rejoin, How to Play, this handoff | Passed |
+| #52 | Party auction: star ratings count, and the game can finish when a player has no movie | See the PR for the latest commit |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
@@ -27,6 +28,12 @@ Only the owner merges, signs and uploads to Play. Do not force-push. Do not prom
 - Party: host, two guests and a TV finished Trivia, Codewords and Auction in Chrome against the real server.
 - One-phone auction finished in all 7 industry options. 280 Codewords boards ended correctly.
 - Android 15 emulator: 90 tests passed on `81eae7de`, including turning the host phone.
+
+## Decided by the owner
+
+- Star ratings count in the party auction, using the one-phone formula. Overspending is the player's own lesson: no refunds, no help, and they rank last if they cannot make a movie.
+- `AuctionRules.boxOffice` must stay equal to `evaluate()` in `scripts/auction/standalone.js`. `AuctionRulesTest` checks fixed figures.
+- `multiplayer/server.js` is the old prototype server and keeps the old scoring. The app does not use it.
 
 ## Not verified
 
@@ -39,7 +46,6 @@ Only the owner merges, signs and uploads to Play. Do not force-push. Do not prom
 
 ## Waiting for the owner's decision
 
-- Party auction: should star ratings affect the result? Today only cast cost and production count, so a cheap cast with maximum production wins (`AuctionRules.score`).
 - Party Codewords has only Tollywood, Bollywood, Hollywood and Mix. The one-phone game has all six industries.
 
 ## In use now
@@ -53,4 +59,4 @@ List the files you are editing here, with your name, and clear the line when you
 - Web and rules: `node --test multiplayer/*.test.cjs multiplayer/*.test.mjs trivia/*.test.mjs`
 - Trivia rounds: `node trivia/simulate.mjs 14000`
 - Full party in a browser: steps at the top of `scripts/party-browser-e2e.cjs`
-- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `fix/rotation-and-how-to-play`.
+- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `feature/party-star-ratings`.
