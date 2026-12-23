@@ -2,7 +2,6 @@ package com.khemanthkota.tollywoodtycoon.empire
 
 import androidx.compose.runtime.mutableStateOf
 import com.khemanthkota.tollywoodtycoon.content.LocalContentPack
-import com.khemanthkota.tollywoodtycoon.content.rememberPackImage
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -168,6 +167,7 @@ internal fun EmpireCelebrityProfile(
                         "Filmography" -> CelebrityFilmography(filmography)
                         else -> {
                             Text("${profile.role} · Age ${profile.ageAt(gameDay)}", style = MaterialTheme.typography.titleSmall)
+                            EmpirePlayerPhotoControls(profile)
                             careerStage?.let { Text("Career stage · ${it.label}", style = MaterialTheme.typography.labelLarge) }
                             Text(availability, style = MaterialTheme.typography.bodyMedium)
                             Text(profile.importedPresentation()?.biography ?: profile.biography)
@@ -266,13 +266,11 @@ private fun ProfileBar(label: String, score: Int, color: Color) {
 }
 
 @Composable
-private fun CelebrityProfile.importedPresentation() = LocalContentPack.current?.profiles?.get(
-    talent?.let { "talent:" + it.name } ?: director?.let { "director:" + it.name } ?: ""
-)
+private fun CelebrityProfile.importedPresentation() = LocalContentPack.current?.profiles?.get(presentationId())
 
 @Composable
 internal fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp, gameDay: Int = 0) {
-    val imported = rememberPackImage(profile.importedPresentation()?.portrait)
+    val imported = rememberCustomPortrait(profile)
     val portrait = profile.portraitAt(gameDay)
     if (imported != null) {
         Surface(shape = CircleShape, modifier = Modifier.size(size)) {
@@ -296,7 +294,7 @@ internal fun CelebrityInitials(profile: CelebrityProfile, size: Dp = 36.dp, game
 
 @Composable
 internal fun CelebrityCastingPortrait(profile: CelebrityProfile, gameDay: Int = 0) {
-    val imported = rememberPackImage(profile.importedPresentation()?.portrait)
+    val imported = rememberCustomPortrait(profile)
     val portrait = profile.portraitAt(gameDay)
     Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer,
         border = BorderStroke(1.dp, Color(0xFFD6AA63)), modifier = Modifier.width(78.dp).height(100.dp)) {
