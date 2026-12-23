@@ -1,0 +1,52 @@
+name: Trivia release candidate
+# Builds an installable QA APK and an UNSIGNED release bundle. The owner signs the bundle with the existing upload key
+# (docs/ISSUE-41-CLOSED-TESTING.md). This workflow never uploads to Google Play.
+on:
+  workflow_dispatch:
+    inputs:
+      play_version_code:
+        description: Unused Play version code (blank uses the project default)
+        required: false
+  push:
+    branches: [feature/trivia-category-quality]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PLAY_VERSION_CODE: ${{ inputs.play_version_code }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test trivia/*.test.mjs multiplayer/*.test.cjs multiplayer/*.test.mjs
+      - run: node trivia/simulate.mjs 14000
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and build
+        run: |
+          args=()
+          if [ -n "$PLAY_VERSION_CODE" ]; then args+=("-PplayVersionCode=$PLAY_VERSION_CODE"); fi
+          bash tools/gradle-ci-retry.sh :engines:trivia:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug :app:bundleRelease "${args[@]}" --stacktrace
+      - name: Name artifacts by commit
+        run: |
+          mkdir -p candidate
+          cp app/build/outputs/apk/debug/app-debug.apk "candidate/Cinema-Trivia-${GITHUB_SHA:0:7}-debug.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "candidate/Cinema-Trivia-${GITHUB_SHA:0:7}-UNSIGNED.aab"
+          (cd candidate && sha256sum * > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trivia-release-candidate
+          path: candidate/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivia-simulation-report
+          path: trivia/reports/

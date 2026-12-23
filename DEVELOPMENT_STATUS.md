@@ -1,3 +1,7 @@
+## Trivia category restructuring (unmerged)
+- Trivia uses ten category files with one question from each per round, shared selection rules in Kotlin and JavaScript, and history kept across restarts. The 18,000 unverified drafts and previous banks moved to `trivia/archive`. Version 1.2.3 (15) proposed.
+- Node 84/84, trivia engine 15/15 and party server 22/22 passed locally; 14,000 simulated rounds had no rule violations. Gradle build, device tests, protected-release QA and physical-phone checks are pending. 2,928 questions still need a source. Details: [TRIVIA_EXECUTION_STATUS.md](TRIVIA_EXECUTION_STATUS.md). No merge or publication.
+
 ## Film City surface blackout remediation candidate (unmerged)
 - Replaced sampled-image materials in procedural districts/interiors with CPU-baked vertex-color modulation. The installed atlas supplies a 4×4 grid with each grayscale multiplier bounded to 0.72–1.0. A shared subdivided cube and per-tile COLOR_0 accessor preserve the base material hue without embedded PNGs, UVs, mipmaps or GPU image sampling. Plain geometry remains unchanged. This is coarse baked color detail, not full-resolution texture mapping; the precise cause of the prior black sampled surfaces remains unconfirmed.
 - Surface detail is opt-in with a fresh setting, retains the plain retry, and is named accurately in the UI. Bundled models and installed artwork inventory remain unchanged (4,605,868 bytes). Runtime cache stays at 768 KiB; no economy, ownership or save changes.

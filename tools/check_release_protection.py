@@ -16,7 +16,9 @@ assert len(apks) == 1, "Expected a single optimized release APK"
 with zipfile.ZipFile(apks[0]) as apk:
     names = set(apk.namelist())
     for path in ("assets/game.html", "assets/party-modes.html", "assets/scripts/auction/standalone.js",
-                 "assets/scripts/party-hub.js", "assets/data/trivia-lan-bank.json",
+                 "assets/scripts/party-hub.js", "assets/trivia/manifest.json", "assets/scripts/trivia/selector.js",
+                 *(f"assets/trivia/categories/{name}.json" for name in ("music", "characters", "cast", "biography",
+                   "directors_producers", "chronology", "stories_scenes", "dialogues", "awards_boxoffice", "filmmaking")),
                  "assets/models/studio/backlot.glb", "cinema/people.tsv", "cinema/stories.jsonl.gz"):
         assert path in names, f"Missing runtime dependency {path}"
     # Source packs, debug source maps, authoring files and imported encrypted stores must never ship.
@@ -31,6 +33,8 @@ with zipfile.ZipFile(apks[0]) as apk:
             if low.endswith(".glb"):
                 assert low in ("assets/models/studio/backlot.glb", "assets/models/studio/editing.glb",
                                "assets/models/studio/soundstage.glb"), f"Unexpected bundled GLB: {path}"
+    # Retired drafts stay in the repository archive and must not add weight or unreviewed content to the app.
+    assert not any("trivia-beta" in name or "trivia/archive" in name for name in names), "Archived trivia drafts packaged"
     dex = [apk.read(n) for n in names if re.fullmatch(r"classes\d*\.dex", n)]
     assert dex, "No DEX found"
     for name in ("networkDiagnostics", "copyPartyLink", "setAuctionActive", "findWirelessDisplays",
