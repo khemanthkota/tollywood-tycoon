@@ -2,7 +2,6 @@ package com.khemanthkota.tollywoodtycoon
 
 import android.content.Intent
 import android.os.Bundle
-import org.json.JSONArray
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -24,22 +23,11 @@ private data class TriviaQuestion(
 )
 
 private fun loadBetaQuestions(context: android.content.Context): List<TriviaQuestion> = try {
-    val text = context.assets.open("data/trivia-beta-18000.json").bufferedReader().use { it.readText() }
-    val json = JSONArray(text)
-    (0 until json.length()).mapNotNull { i ->
-        val item = json.getJSONObject(i)
-        val choices = item.getJSONArray("options")
-        val options = (0 until choices.length()).map { choices.getString(it) }
-        val answerIndex = options.indexOf(item.getString("answer"))
-        if (options.size != 4 || answerIndex < 0) null else TriviaQuestion(
-            item.getString("id"), item.optString("industry", "Mixed"),
-            item.getString("prompt"), options, answerIndex
-        )
-    }
+    val bank = com.cinematycoonbid.game.TriviaRoundRules.loadBank { context.assets.open(it) }
+    bank.byId.values.map { TriviaQuestion(it.id, it.industry, it.prompt, it.options, it.correct) }.ifEmpty { starterQuestions }
 } catch (_: Exception) { starterQuestions }
 
-
-// Offline starter set. The bulk draft dataset is NOT yet shipped in this app.
+// Offline starter set, used only if the packaged bank cannot be read.
 private val starterQuestions = listOf(
     TriviaQuestion("starter-001", "Tollywood", "Who directed the Telugu film Eega (2012)?", listOf("Sukumar", "S. S. Rajamouli", "Trivikram Srinivas", "Koratala Siva"), 1),
     TriviaQuestion("starter-002", "Hollywood", "Which film won the first Academy Award for Best Animated Feature?", listOf("Toy Story", "Shrek", "Finding Nemo", "Monsters, Inc."), 1),

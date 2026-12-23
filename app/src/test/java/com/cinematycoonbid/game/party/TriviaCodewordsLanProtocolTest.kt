@@ -113,12 +113,8 @@ class TriviaCodewordsLanProtocolTest {
 
     @Test
     fun triviaRejectsStaleSubmissionsAndKeepsExactlyOneScoreAfterRejoin() {
-        val questions = JSONArray(List(10) { index ->
-            JSONObject().put("industry", "tollywood").put("difficulty", "expert")
-                .put("question", "Who directed Film ${index + 1}?").put("correct", 0)
-                .put("options", JSONArray(listOf("Arun", "Meena", "Ravi", "Gita")))
-        })
-        val server = LocalPartyServer { questions.toString().byteInputStream() }
+        val history = TriviaHistoryStore.InMemory()
+        val server = LocalPartyServer(history, TriviaTestAssets::open)
         val host = Connection()
         val player = Connection()
         val tv = Connection()
@@ -139,7 +135,7 @@ class TriviaCodewordsLanProtocolTest {
         assertFalse(compatibility.toString().contains(token))
         assertFalse(compatibility.has("yourAnswer"))
         val options = question.getJSONArray("options")
-        val correct = (0 until options.length()).first { options.getString(it) == "Arun" }
+        val correct = (0 until options.length()).first { options.getString(it).startsWith("Arun") }
         assertThrows(IllegalStateException::class.java) {
             player.send(server, "trivia_answer", "answer" to correct, "index" to 1)
         }
@@ -153,5 +149,11 @@ class TriviaCodewordsLanProtocolTest {
         val resumed = returning.latest("trivia_state")
         assertEquals(correct, resumed.getInt("yourAnswer"))
         assertEquals(100, resumed.getJSONArray("players").getJSONObject(0).getInt("score"))
+        // Host, player and TV all received the same question, option order and category.
+        for (field in listOf("question", "options", "category", "index")) {
+            assertEquals(question.get(field).toString(), tv.latest("trivia_state").get(field).toString())
+            assertEquals(question.get(field).toString(), host.latest("trivia_state").get(field).toString())
+        }
+        assertEquals(10, history.load().seen.size)
     }
 }

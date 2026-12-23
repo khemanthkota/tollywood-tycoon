@@ -26,11 +26,7 @@ class UniversalPartyProtocolTest {
     }
 
     @Test fun sharedPartySwitchesGamesWithOneIdentityAndPublicDisplay() {
-        val questions = JSONArray(List(10) { index ->
-            JSONObject().put("industry","tollywood").put("difficulty","expert")
-                .put("question","Who directed Film ${index+1}?").put("correct",0).put("options",JSONArray(listOf("Arun","Meena","Ravi","Gita")))
-        })
-        val server = LocalPartyServer { questions.toString().byteInputStream() }
+        val server = LocalPartyServer(openAsset = TriviaTestAssets::open)
         val hub = Connection(); val playerHub=Connection(); val tv=Connection(); val outsider=Connection()
         hub.send(server,"party_create")
         val created=hub.latest("party_created")
@@ -114,11 +110,7 @@ class UniversalPartyProtocolTest {
     }
 
     @Test fun organizerCanPlayAllGamesWithoutLeakingOrganizerCredential() {
-        val questions = JSONArray(List(10) { index ->
-            JSONObject().put("industry","tollywood").put("difficulty","expert")
-                .put("question","Who directed Film ${index+1}?").put("correct",0).put("options",JSONArray(listOf("Arun","Meena","Ravi","Gita")))
-        })
-        val server = LocalPartyServer { questions.toString().byteInputStream() }
+        val server = LocalPartyServer(openAsset = TriviaTestAssets::open)
         val hub=Connection();hub.send(server,"party_create","hostName" to "Host")
         val created=hub.latest("party_created")
         val code=created.getString("code");val organizer=created.getString("token")
