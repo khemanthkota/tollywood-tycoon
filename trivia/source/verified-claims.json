@@ -1,0 +1,489 @@
+{
+ "note": "Only claims compared with the cited page. Facts here mark matching questions as verified. Pages were read through a fetch tool on the date shown.",
+ "directors": [
+  {
+   "person": "S. S. Rajamouli",
+   "source": "https://en.wikipedia.org/wiki/S._S._Rajamouli_filmography",
+   "date": "2026-12-23",
+   "films": {
+    "Student No. 1": 2001,
+    "Simhadri": 2003,
+    "Sye": 2004,
+    "Chatrapathi": 2005,
+    "Vikramarkudu": 2006,
+    "Yamadonga": 2007,
+    "Magadheera": 2009,
+    "Maryada Ramanna": 2010,
+    "Eega": 2012,
+    "Baahubali: The Beginning": 2015,
+    "Baahubali 2: The Conclusion": 2017,
+    "RRR": 2022
+   }
+  },
+  {
+   "person": "Mani Ratnam",
+   "source": "https://en.wikipedia.org/wiki/Mani_Ratnam_filmography",
+   "date": "2026-12-23",
+   "films": {
+    "Mouna Ragam": 1986,
+    "Nayakan": 1987,
+    "Thalapathi": 1991,
+    "Roja": 1992,
+    "Bombay": 1995,
+    "Iruvar": 1997,
+    "Alaipayuthey": 2000,
+    "Kannathil Muthamittal": 2002,
+    "Raavanan": 2010,
+    "Kadal": 2013,
+    "O Kadhal Kanmani": 2015,
+    "Ponniyin Selvan: Part I": 2022,
+    "Ponniyin Selvan: Part II": 2023,
+    "Thug Life": 2025
+   }
+  },
+  {
+   "person": "Christopher Nolan",
+   "source": "https://en.wikipedia.org/wiki/Christopher_Nolan_filmography",
+   "date": "2026-12-23",
+   "films": {
+    "Following": 1998,
+    "Memento": 2000,
+    "Insomnia": 2002,
+    "Batman Begins": 2005,
+    "The Prestige": 2006,
+    "The Dark Knight": 2008,
+    "Inception": 2010,
+    "The Dark Knight Rises": 2012,
+    "Interstellar": 2014,
+    "Dunkirk": 2017,
+    "Tenet": 2020,
+    "Oppenheimer": 2023
+   }
+  },
+  {
+   "person": "Steven Spielberg",
+   "source": "https://en.wikipedia.org/wiki/Steven_Spielberg_filmography",
+   "date": "2026-12-23",
+   "films": {
+    "Jaws": 1975,
+    "Close Encounters of the Third Kind": 1977,
+    "E.T. the Extra-Terrestrial": 1982,
+    "Jurassic Park": 1993,
+    "Schindler's List": 1993,
+    "Saving Private Ryan": 1998,
+    "Minority Report": 2002,
+    "War of the Worlds": 2005,
+    "Lincoln": 2012,
+    "The Fabelmans": 2022
+   }
+  },
+  {
+   "person": "Sanjay Leela Bhansali",
+   "source": "https://en.wikipedia.org/wiki/Sanjay_Leela_Bhansali",
+   "date": "2026-12-23",
+   "films": {
+    "Khamoshi: The Musical": 1996,
+    "Hum Dil De Chuke Sanam": 1999,
+    "Devdas": 2002,
+    "Black": 2005,
+    "Saawariya": 2007,
+    "Guzaarish": 2010,
+    "Goliyon Ki Raasleela Ram-Leela": 2013,
+    "Bajirao Mastani": 2015,
+    "Padmaavat": 2018,
+    "Gangubai Kathiawadi": 2022
+   }
+  }
+ ],
+ "composers": [
+  {
+   "person": "A. R. Rahman",
+   "source": "https://en.wikipedia.org/wiki/A._R._Rahman_discography",
+   "date": "2026-12-23",
+   "films": [
+    "Roja",
+    "Bombay",
+    "Indian",
+    "Iruvar",
+    "Padayappa",
+    "Alaipayuthey",
+    "Lagaan",
+    "Kannathil Muthamittal",
+    "Swades",
+    "Rang De Basanti",
+    "Sivaji: The Boss",
+    "Vinnaithaandi Varuvaayaa",
+    "Raavanan",
+    "Enthiran",
+    "Rockstar",
+    "Kadal",
+    "O Kadhal Kanmani",
+    "Tamasha",
+    "Mersal",
+    "Bigil",
+    "Ponniyin Selvan: Part I",
+    "Ponniyin Selvan: Part II",
+    "Aadujeevitham",
+    "Thug Life"
+   ]
+  }
+ ],
+ "cast": [
+  {
+   "film": "RRR",
+   "source": "https://en.wikipedia.org/wiki/RRR",
+   "date": "2026-12-23",
+   "roles": {
+    "Ram Charan": "Alluri Sitarama Raju",
+    "N. T. Rama Rao Jr.": "Komaram Bheem",
+    "Alia Bhatt": "Sita",
+    "Olivia Morris": "Jenny",
+    "Ray Stevenson": "Governor Scott Buxton"
+   }
+  }
+ ],
+ "questions": [
+  {
+   "contains": "For which film did Allu Arjun win",
+   "answer": "Pushpa: The Rise",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "did Dhanush first win",
+   "answer": "Aadukalam",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "did Dhanush share",
+   "answer": "Asuran",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "For which film did Vikram win",
+   "answer": "Pithamagan",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "playing a Bombay don",
+   "answer": "Nayakan",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "as a Kathakali artist",
+   "answer": "Vanaprastham",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Suraj Venjaramoodu win",
+   "answer": "Perariyathavar",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "playing B. R. Ambedkar",
+   "answer": "Dr. Babasaheb Ambedkar",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Best Actor for Kantara",
+   "answer": "Rishab Shetty",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Sanchari Vijay win",
+   "answer": "Naanu Avanalla...Avalu",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Charuhasan win",
+   "answer": "Tabarana Kathe",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "a boy with progeria",
+   "answer": "Paa",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actor",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Best Actress for Mahanati",
+   "answer": "Keerthy Suresh",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actress",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "brought Vijayashanti",
+   "answer": "Karthavyam",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actress",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Best Actress for Manichitrathazhu",
+   "answer": "Shobana",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Actress",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "official Oscar entry for 1986",
+   "answer": "Swathi Muthyam",
+   "source": "https://en.wikipedia.org/wiki/List_of_Indian_submissions_for_the_Academy_Award_for_Best_International_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "entry for the 89th",
+   "answer": "Visaranai",
+   "source": "https://en.wikipedia.org/wiki/List_of_Indian_submissions_for_the_Academy_Award_for_Best_International_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "entry for the 93rd",
+   "answer": "Jallikattu",
+   "source": "https://en.wikipedia.org/wiki/List_of_Indian_submissions_for_the_Academy_Award_for_Best_International_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "entry for the 96th",
+   "answer": "2018",
+   "source": "https://en.wikipedia.org/wiki/List_of_Indian_submissions_for_the_Academy_Award_for_Best_International_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "first Indian film nominated",
+   "answer": "Mother India",
+   "source": "https://en.wikipedia.org/wiki/List_of_Indian_submissions_for_the_Academy_Award_for_Best_International_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "nominee for Best Foreign Language Film in 2002",
+   "answer": "Lagaan",
+   "source": "https://en.wikipedia.org/wiki/List_of_Indian_submissions_for_the_Academy_Award_for_Best_International_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 63rd National Film Awards",
+   "answer": "Baahubali: The Beginning",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 68th National Film Awards",
+   "answer": "Soorarai Pottru",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "first Tamil film to win the National Award",
+   "answer": "Marupakkam",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "first South Indian film to win",
+   "answer": "Chemmeen",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "first Kannada film to win the National Award",
+   "answer": "Samskara",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 70th National Film Awards",
+   "answer": "Aattam",
+   "source": "https://en.wikipedia.org/wiki/National_Film_Award_for_Best_Feature_Film",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "award year 2023",
+   "answer": "Mohanlal",
+   "source": "https://en.wikipedia.org/wiki/Dadasaheb_Phalke_Award",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "award year 2022",
+   "answer": "Mithun Chakraborty",
+   "source": "https://en.wikipedia.org/wiki/Dadasaheb_Phalke_Award",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Phalke Award in 1969",
+   "answer": "Devika Rani",
+   "source": "https://en.wikipedia.org/wiki/Dadasaheb_Phalke_Award",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "award year 2018",
+   "answer": "Amitabh Bachchan",
+   "source": "https://en.wikipedia.org/wiki/Dadasaheb_Phalke_Award",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "award year 2019",
+   "answer": "Rajinikanth",
+   "source": "https://en.wikipedia.org/wiki/Dadasaheb_Phalke_Award",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "award year 2020",
+   "answer": "Asha Parekh",
+   "source": "https://en.wikipedia.org/wiki/Dadasaheb_Phalke_Award",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "award year 2016",
+   "answer": "K. Viswanath",
+   "source": "https://en.wikipedia.org/wiki/Dadasaheb_Phalke_Award",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 70th Filmfare Awards South",
+   "answer": "Pushpa 2: The Rule",
+   "source": "https://en.wikipedia.org/wiki/70th_Filmfare_Awards_South",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 70th Filmfare Awards South",
+   "answer": "Sukumar",
+   "source": "https://en.wikipedia.org/wiki/70th_Filmfare_Awards_South",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 70th Filmfare Awards South",
+   "answer": "Allu Arjun",
+   "source": "https://en.wikipedia.org/wiki/70th_Filmfare_Awards_South",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 70th Filmfare Awards South",
+   "answer": "Nivetha Thomas",
+   "source": "https://en.wikipedia.org/wiki/70th_Filmfare_Awards_South",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 70th Filmfare Awards South",
+   "answer": "Amitabh Bachchan",
+   "source": "https://en.wikipedia.org/wiki/70th_Filmfare_Awards_South",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 70th Filmfare Awards South",
+   "answer": "Lucky Baskhar",
+   "source": "https://en.wikipedia.org/wiki/70th_Filmfare_Awards_South",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 70th Filmfare Awards South",
+   "answer": "Teja Sajja",
+   "source": "https://en.wikipedia.org/wiki/70th_Filmfare_Awards_South",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Best Film at the 2025 Filmfare",
+   "answer": "Laapataa Ladies",
+   "source": "https://en.wikipedia.org/wiki/70th_Filmfare_Awards",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "At the 2025 Filmfare Awards, who won Best Director",
+   "answer": "Kiran Rao",
+   "source": "https://en.wikipedia.org/wiki/70th_Filmfare_Awards",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "At the 2025 Filmfare Awards, who won Best Actress",
+   "answer": "Alia Bhatt",
+   "source": "https://en.wikipedia.org/wiki/70th_Filmfare_Awards",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Best Film at the 2024 Filmfare Awards?",
+   "answer": "12th Fail",
+   "source": "https://en.wikipedia.org/wiki/69th_Filmfare_Awards",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "At the 2024 Filmfare Awards, who won Best Director",
+   "answer": "Vidhu Vinod Chopra",
+   "source": "https://en.wikipedia.org/wiki/69th_Filmfare_Awards",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "At the 2024 Filmfare Awards, who won Best Actor (Critics",
+   "answer": "Vikrant Massey",
+   "source": "https://en.wikipedia.org/wiki/69th_Filmfare_Awards",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "At the 2024 Filmfare Awards, who won Best Actress",
+   "answer": "Alia Bhatt",
+   "source": "https://en.wikipedia.org/wiki/69th_Filmfare_Awards",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "(Critics') at the 2024 Filmfare Awards",
+   "answer": "Joram",
+   "source": "https://en.wikipedia.org/wiki/69th_Filmfare_Awards",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 69th Filmfare Awards South",
+   "answer": "Daredevil Musthafa",
+   "source": "https://en.wikipedia.org/wiki/69th_Filmfare_Awards_South",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 69th Filmfare Awards South",
+   "answer": "Hemanth M. Rao",
+   "source": "https://en.wikipedia.org/wiki/69th_Filmfare_Awards_South",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "at the 69th Filmfare Awards South",
+   "answer": "Charan Raj",
+   "source": "https://en.wikipedia.org/wiki/69th_Filmfare_Awards_South",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Who was the cinematographer of RRR",
+   "answer": "K. K. Senthil Kumar",
+   "source": "https://en.wikipedia.org/wiki/RRR",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Who wrote the story of RRR",
+   "answer": "V. Vijayendra Prasad",
+   "source": "https://en.wikipedia.org/wiki/RRR",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "was Naatu Naatu filmed",
+   "answer": "Mariinskyi Palace, Kyiv",
+   "source": "https://en.wikipedia.org/wiki/RRR",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "Who choreographed Naatu Naatu",
+   "answer": "Prem Rakshith",
+   "source": "https://en.wikipedia.org/wiki/RRR",
+   "date": "2026-12-23"
+  },
+  {
+   "contains": "won the Academy Award for Best Original Song in 2023",
+   "answer": "Naatu Naatu",
+   "source": "https://en.wikipedia.org/wiki/RRR",
+   "date": "2026-12-23"
+  }
+ ]
+}

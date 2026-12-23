@@ -1,9 +1,7 @@
 package com.cinematycoonbid.game
 
 import java.text.Normalizer
-import java.util.Collections
 import java.util.Locale
-import java.util.Random
 
 data class TriviaQuestion(
     val industry: String,
@@ -13,45 +11,44 @@ data class TriviaQuestion(
     val correct: Int,
     val visual: String = "",
     val kind: String = "text",
+    val id: String = "",
+    val category: String = "",
+    val language: String = "",
+    val topics: List<String> = emptyList(),
 ) {
     val answer: String get() = options[correct]
-
-    fun shuffled(random: Random): TriviaQuestion {
-        val mixed = options.toMutableList()
-        Collections.shuffle(mixed, random)
-        return copy(options = mixed, correct = mixed.indexOf(answer))
+    // Comparison keys are reused across thousands of candidate checks per round.
+    internal val promptKey by lazy(LazyThreadSafetyMode.NONE) { triviaKey(prompt) }
+    internal val answerKey by lazy(LazyThreadSafetyMode.NONE) { triviaKey(answer) }
+    internal val words by lazy(LazyThreadSafetyMode.NONE) {
+        "$promptKey $answerKey".split(" ").filter { it.isNotEmpty() && it !in triviaStopWords }.toSet()
     }
+    internal fun reveals(other: TriviaQuestion): Boolean =
+        other.answerKey.length >= 4 && " ${other.answerKey} " in " $promptKey "
 }
 
-private val triviaLevels = listOf("easy", "medium", "hard", "expert")
+private val triviaStopWords = setOf("the", "a", "an", "of", "in", "which", "who", "what", "was", "is", "these", "film", "films",
+    "movie", "did", "by", "for", "and", "both", "to", "this")
+
+data class TriviaCategory(val id: String, val name: String)
+
 private val triviaSeparators = Regex("[^\\p{L}\\p{N}]+")
-private fun triviaKey(text: String): String =
+internal fun triviaKey(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase(Locale.ROOT)
         .replace(triviaSeparators, " ").trim()
 
-fun selectTriviaRound(
-    bank: List<TriviaQuestion>,
-    industry: String,
-    difficulty: String,
-    random: Random,
-    count: Int = 10,
-): List<TriviaQuestion> {
-    val rank = triviaLevels.indexOf(difficulty).takeIf { it >= 0 } ?: triviaLevels.indexOf("hard")
-    val candidates = bank.filter { question ->
-        (industry == "all" || question.industry == industry) &&
-            question.difficulty in triviaLevels && question.options.size == 4 &&
-            question.correct in question.options.indices && triviaKey(question.prompt).isNotEmpty() &&
-            question.options.map(::triviaKey).toSet().let { it.size == 4 && "" !in it } &&
-            triviaKey(question.answer).let { answer ->
-                answer.length < 4 || " $answer " !in " ${triviaKey(question.prompt)} "
-            }
-    }.toMutableList()
-    Collections.shuffle(candidates, random)
-    val seen = mutableSetOf<String>()
-    return candidates.sortedBy { kotlin.math.abs(triviaLevels.indexOf(it.difficulty) - rank) }
-        .asSequence()
-        .filter { seen.add(triviaKey(it.prompt)) }
-        .take(count)
-        .map { it.shuffled(random) }
-        .toList()
+internal val triviaLevels = listOf("easy", "medium", "hard")
+
+/** A scored question needs four distinct options, exactly one listed answer, and a prompt that does not contain it. */
+internal fun TriviaQuestion.isPlayable(): Boolean =
+    difficulty in triviaLevels && options.size == 4 && correct in options.indices && promptKey.isNotEmpty() &&
+        options.map(::triviaKey).toSet().let { it.size == 4 && "" !in it } && !reveals(this)
+
+/** Validated questions grouped by category, in manifest order. */
+class TriviaBank(val categories: List<TriviaCategory>, questions: List<TriviaQuestion>) {
+    val pools: Map<String, List<TriviaQuestion>> = categories.associate { category ->
+        category.id to questions.filter { it.category == category.id && it.isPlayable() }
+    }
+    val byId: Map<String, TriviaQuestion> = pools.values.flatten().associateBy { it.id }
+    val size: Int get() = byId.size
 }

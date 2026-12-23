@@ -1,0 +1,552 @@
+{
+ "generated": "2026-12-23",
+ "before": {
+  "bulkDrafts": 18000,
+  "bulkDraftsPlayable": 0,
+  "lanRows": 846,
+  "soloStoredRows": 1698
+ },
+ "after": 3826,
+ "perCategory": {
+  "music": {
+   "count": 464,
+   "shortfall": 1336,
+   "difficulty": {
+    "easy": 75,
+    "medium": 277,
+    "hard": 112
+   },
+   "industry": {
+    "hollywood": 80,
+    "mollywood": 63,
+    "kollywood": 79,
+    "bollywood": 77,
+    "tollywood": 102,
+    "sandalwood": 63
+   },
+   "verification": {
+    "unverified": 440,
+    "verified": 24
+   }
+  },
+  "characters": {
+   "count": 659,
+   "shortfall": 1141,
+   "difficulty": {
+    "medium": 386,
+    "easy": 178,
+    "hard": 95
+   },
+   "industry": {
+    "tollywood": 112,
+    "hollywood": 126,
+    "mollywood": 92,
+    "kollywood": 123,
+    "sandalwood": 71,
+    "bollywood": 135
+   },
+   "verification": {
+    "unverified": 567,
+    "source-linked": 87,
+    "verified": 5
+   }
+  },
+  "cast": {
+   "count": 979,
+   "shortfall": 821,
+   "difficulty": {
+    "hard": 179,
+    "medium": 342,
+    "easy": 458
+   },
+   "industry": {
+    "bollywood": 201,
+    "tollywood": 175,
+    "sandalwood": 109,
+    "mollywood": 132,
+    "hollywood": 184,
+    "kollywood": 178
+   },
+   "verification": {
+    "unverified": 879,
+    "source-linked": 86,
+    "verified": 5,
+    "corroborated": 9
+   }
+  },
+  "biography": {
+   "count": 133,
+   "shortfall": 1667,
+   "difficulty": {
+    "hard": 44,
+    "medium": 75,
+    "easy": 14
+   },
+   "industry": {
+    "sandalwood": 20,
+    "mollywood": 20,
+    "hollywood": 22,
+    "bollywood": 24,
+    "tollywood": 24,
+    "kollywood": 23
+   },
+   "verification": {
+    "unverified": 133
+   }
+  },
+  "directors_producers": {
+   "count": 697,
+   "shortfall": 1103,
+   "difficulty": {
+    "medium": 281,
+    "hard": 160,
+    "easy": 256
+   },
+   "industry": {
+    "sandalwood": 92,
+    "tollywood": 142,
+    "mollywood": 95,
+    "bollywood": 126,
+    "kollywood": 130,
+    "hollywood": 112
+   },
+   "verification": {
+    "unverified": 304,
+    "corroborated": 197,
+    "imported": 48,
+    "verified": 116,
+    "source-linked": 32
+   }
+  },
+  "chronology": {
+   "count": 547,
+   "shortfall": 1253,
+   "difficulty": {
+    "medium": 262,
+    "easy": 194,
+    "hard": 91
+   },
+   "industry": {
+    "hollywood": 93,
+    "mollywood": 69,
+    "kollywood": 103,
+    "tollywood": 102,
+    "bollywood": 103,
+    "sandalwood": 77
+   },
+   "verification": {
+    "verified": 56,
+    "source-linked": 144,
+    "unverified": 347
+   }
+  },
+  "stories_scenes": {
+   "count": 92,
+   "shortfall": 1708,
+   "difficulty": {
+    "medium": 41,
+    "hard": 25,
+    "easy": 26
+   },
+   "industry": {
+    "tollywood": 17,
+    "sandalwood": 14,
+    "kollywood": 14,
+    "mollywood": 14,
+    "hollywood": 16,
+    "bollywood": 17
+   },
+   "verification": {
+    "unverified": 92
+   }
+  },
+  "dialogues": {
+   "count": 65,
+   "shortfall": 1735,
+   "difficulty": {
+    "easy": 20,
+    "medium": 29,
+    "hard": 16
+   },
+   "industry": {
+    "hollywood": 12,
+    "bollywood": 12,
+    "sandalwood": 10,
+    "mollywood": 11,
+    "kollywood": 11,
+    "tollywood": 9
+   },
+   "verification": {
+    "unverified": 65
+   }
+  },
+  "awards_boxoffice": {
+   "count": 109,
+   "shortfall": 1691,
+   "difficulty": {
+    "hard": 79,
+    "medium": 17,
+    "easy": 13
+   },
+   "industry": {
+    "hollywood": 22,
+    "kollywood": 11,
+    "bollywood": 35,
+    "tollywood": 18,
+    "mollywood": 11,
+    "sandalwood": 12
+   },
+   "verification": {
+    "source-linked": 32,
+    "verified": 53,
+    "unverified": 24
+   }
+  },
+  "filmmaking": {
+   "count": 81,
+   "shortfall": 1719,
+   "difficulty": {
+    "medium": 34,
+    "hard": 31,
+    "easy": 16
+   },
+   "industry": {
+    "hollywood": 14,
+    "bollywood": 15,
+    "kollywood": 12,
+    "tollywood": 13,
+    "mollywood": 15,
+    "sandalwood": 12
+   },
+   "verification": {
+    "unverified": 77,
+    "verified": 4
+   }
+  }
+ },
+ "verification": {
+  "verified": 263,
+  "imported": 48,
+  "unverified": 2928,
+  "source-linked": 381,
+  "corroborated": 206
+ },
+ "ledger": {
+  "retained": 319,
+  "corrected": 34,
+  "removed": 17,
+  "superseded": 2122,
+  "duplicate": 52,
+  "details": [
+   {
+    "bank": "solo songs",
+    "item": "Srivalli",
+    "action": "removed",
+    "reason": "Replaced by the curated singer question."
+   },
+   {
+    "bank": "solo songs",
+    "item": "Kal Ho Naa Ho",
+    "action": "removed",
+    "reason": "Song title reveals the film title."
+   },
+   {
+    "bank": "solo songs",
+    "item": "Skyfall",
+    "action": "removed",
+    "reason": "Song title reveals the film title."
+   },
+   {
+    "bank": "solo songs",
+    "item": "Thudakkam Mangalyam",
+    "action": "removed",
+    "reason": "Same song as Maangalyam, listed twice under two spellings."
+   },
+   {
+    "bank": "solo songs",
+    "item": "Dheera Dheera",
+    "action": "removed",
+    "reason": "Title is shared by Magadheera and K.G.F: Chapter 1, so it has two correct answers."
+   },
+   {
+    "bank": "solo songs",
+    "item": "Spirit of Jersey",
+    "action": "removed",
+    "reason": "Song title reveals the film title."
+   },
+   {
+    "bank": "solo songs",
+    "item": "Vikram Title Track",
+    "action": "removed",
+    "reason": "Song title reveals the film title."
+   },
+   {
+    "bank": "solo songs",
+    "item": "Dheera Dheera",
+    "action": "removed",
+    "reason": "Title is shared by Magadheera and K.G.F: Chapter 1, so it has two correct answers."
+   },
+   {
+    "bank": "solo songs",
+    "item": "Minchagi Neenu Baralu",
+    "action": "corrected",
+    "reason": "Listed under Mungaru Male; the song is from Gaalipata (2008)."
+   },
+   {
+    "bank": "LAN",
+    "item": "A prince's identity and a kingdom's history unfold across two epic films. Which franchise?",
+    "action": "removed",
+    "reason": "Only one option is a two-part epic, so the wrong options are obvious."
+   },
+   {
+    "bank": "LAN",
+    "item": "Which film won the National Film Award for Best Feature Film in Telugu at the 66th National Film Awards?",
+    "action": "corrected",
+    "reason": "Repeated phrase."
+   },
+   {
+    "bank": "LAN",
+    "item": "Which film was directed by Mansore?",
+    "action": "removed",
+    "reason": "Marked Harikatha Prasanga correct; that film was directed by Ananya Kasaravalli."
+   },
+   {
+    "bank": "LAN",
+    "item": "In which city was actor Chiranjeevi born?",
+    "action": "corrected",
+    "reason": "Mogalthur is a village, not a city."
+   },
+   {
+    "bank": "LAN",
+    "item": "Which actress is the daughter of actor Lenny Kravitz?",
+    "action": "corrected",
+    "reason": "Lenny Kravitz is primarily a musician."
+   },
+   {
+    "bank": "LAN",
+    "item": "How many acknowledged film roles did Guinness record for Brahmanandam as of 24 June 2010?",
+    "action": "removed",
+    "reason": "Meaningless obscurity."
+   },
+   {
+    "bank": "LAN",
+    "item": "In which year did Guinness record Brahmanandam's 857 acknowledged film roles?",
+    "action": "removed",
+    "reason": "Meaningless obscurity."
+   },
+   {
+    "bank": "LAN",
+    "item": "Which Kannada actor received the Dadasaheb Phalke Award for award year 2024?",
+    "action": "removed",
+    "reason": "Could not be confirmed."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2025 Filmfare Awards, who or what won Best Director?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2025 Filmfare Awards, who or what won Best Actress in a Leading Role?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2025 Filmfare Awards, who or what won Best Supporting Actor?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2025 Filmfare Awards, who or what won Best Supporting Actress?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2025 Filmfare Awards, who or what won Best Debut Director (co-winner)?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2025 Filmfare Awards, who or what won Best Background Score?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2025 Filmfare Awards, who or what won Best Editing?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2025 Filmfare Awards, who or what won Best Sound Design?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2024 Filmfare Awards, who or what won Best Director?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2024 Filmfare Awards, who or what won Best Actor (Critics')?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2024 Filmfare Awards, who or what won Best Actress in a Leading Role?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2024 Filmfare Awards, who or what won Best Supporting Actor?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2024 Filmfare Awards, who or what won Best Supporting Actress?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2024 Filmfare Awards, who or what won Best Background Score?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2024 Filmfare Awards, who or what won Best Cinematography?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2023 Filmfare Awards, who or what won Best Director?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2023 Filmfare Awards, who or what won Best Actor in a Leading Role?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2023 Filmfare Awards, who or what won Best Supporting Actor?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2023 Filmfare Awards, who or what won Best Supporting Actress?",
+    "action": "corrected",
+    "reason": "Replaced 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "Which film won Best Film at the 2024 Filmfare Awards South?",
+    "action": "corrected",
+    "reason": "Missing language."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2024 Filmfare Awards South, who or what won Best Director?",
+    "action": "corrected",
+    "reason": "Missing language; awkward wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2024 Filmfare Awards South, who or what won Best Music Director?",
+    "action": "corrected",
+    "reason": "Missing language; awkward wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2024 Filmfare Awards South, who or what won Best Supporting Actress?",
+    "action": "removed",
+    "reason": "Joint winners are possible and could not be excluded."
+   },
+   {
+    "bank": "LAN",
+    "item": "Which film won Best Film at the 2026 Filmfare Awards South?",
+    "action": "corrected",
+    "reason": "Several languages have their own Best Film winner; the prompt did not say which."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2026 Filmfare Awards South, who or what won Best Director?",
+    "action": "corrected",
+    "reason": "Missing language; awkward 'who or what' wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2026 Filmfare Awards South, who or what won Best Actor in a Leading Role?",
+    "action": "corrected",
+    "reason": "Missing language; awkward wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2026 Filmfare Awards South, who or what won Best Actress in a Leading Role?",
+    "action": "corrected",
+    "reason": "Missing language; awkward wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2026 Filmfare Awards South, who or what won Best Supporting Actor?",
+    "action": "corrected",
+    "reason": "Missing language; awkward wording."
+   },
+   {
+    "bank": "LAN",
+    "item": "Which film won Best Film (Critics') at the 2026 Filmfare Awards South?",
+    "action": "corrected",
+    "reason": "Missing language."
+   },
+   {
+    "bank": "LAN",
+    "item": "At the 2026 Filmfare Awards South, who or what won Best Actor (Critics')?",
+    "action": "corrected",
+    "reason": "Missing language; awkward wording."
+   },
+   {
+    "bank": "solo hard facts",
+    "item": "Which Telugu film won the Oscar for Best Original Song?",
+    "action": "removed",
+    "reason": "Duplicate of the Naatu Naatu question."
+   },
+   {
+    "bank": "solo hard facts",
+    "item": "Which Tamil film won Best Feature Film at the 69th National Film Awards?",
+    "action": "corrected",
+    "reason": "Wording confused Best Tamil Film with the overall Best Feature Film."
+   },
+   {
+    "bank": "solo hard facts",
+    "item": "Who is actor Upendra married to?",
+    "action": "removed",
+    "reason": "The answer contains the actor's name."
+   },
+   {
+    "bank": "solo hard facts",
+    "item": "Which Kannada film won Best Feature Film at the 70th National Film Awards?",
+    "action": "removed",
+    "reason": "Duplicate of the curated question; wording confused Best Kannada Film with Best Feature Film."
+   }
+  ]
+ },
+ "quarantinedBulkDrafts": 18000,
+ "rejectedDuringBuild": 56,
+ "target": 1800
+}

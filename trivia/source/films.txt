@@ -1,0 +1,320 @@
+# industry|title|year|director|composer|cast (Actor=Character; * marks an actress; ~ marks an ensemble credit with no character)|fame 1(widely known)-3(specialist)
+t|RRR|2022|S. S. Rajamouli|M. M. Keeravani|Ram Charan=Alluri Sitarama Raju;N. T. Rama Rao Jr.=Komaram Bheem;*Alia Bhatt=Sita;*Olivia Morris=Jenny;Ray Stevenson=Governor Scott Buxton|1
+t|Baahubali: The Beginning|2015|S. S. Rajamouli|M. M. Keeravani|Prabhas=Shivudu;Rana Daggubati=Bhallaladeva;*Ramya Krishnan=Sivagami;Sathyaraj=Kattappa;*Tamannaah Bhatia=Avanthika;Nassar=Bijjaladeva|1
+t|Baahubali 2: The Conclusion|2017|S. S. Rajamouli|M. M. Keeravani|Prabhas=Amarendra Baahubali;*Anushka Shetty=Devasena|1
+t|Pushpa: The Rise|2021|Sukumar|Devi Sri Prasad|Allu Arjun=Pushpa Raj;*Rashmika Mandanna=Srivalli;Fahadh Faasil=Bhanwar Singh Shekhawat;Sunil=Mangalam Srinu;*Anasuya Bharadwaj=Dakshayani|1
+t|Pushpa 2: The Rule|2024|Sukumar|Devi Sri Prasad||1
+t|Rangasthalam|2018|Sukumar|Devi Sri Prasad|Ram Charan=Chitti Babu;*Samantha Ruth Prabhu=Rama Lakshmi;Aadhi Pinisetty=Kumar Babu;*Anasuya Bharadwaj=Rangammatta;Jagapathi Babu=Phanindra Bhupathi|1
+t|Magadheera|2009|S. S. Rajamouli|M. M. Keeravani|Ram Charan=Kala Bhairava;*Kajal Aggarwal=Mithravinda;Srihari=Sher Khan;Dev Gill=Ranadev Billa|1
+t|Eega|2012|S. S. Rajamouli|M. M. Keeravani|*Samantha Ruth Prabhu=Bindu;Sudeepa=Sudeep|1
+t|Sita Ramam|2022|Hanu Raghavapudi|Vishal Chandrasekhar|Dulquer Salmaan=Lieutenant Ram;*Mrunal Thakur=Noor Jahan;*Rashmika Mandanna=Afreen;Sumanth=Vishnu Sharma|1
+t|Student No. 1|2001|S. S. Rajamouli|M. M. Keeravani|N. T. Rama Rao Jr.=Aditya|2
+t|Simhadri|2003|S. S. Rajamouli|M. M. Keeravani|N. T. Rama Rao Jr.~|2
+t|Sye|2004|S. S. Rajamouli|M. M. Keeravani|Nithiin=Prithvi;*Genelia D'Souza=Indu|2
+t|Chatrapathi|2005|S. S. Rajamouli|M. M. Keeravani|Prabhas=Sivaji|2
+t|Vikramarkudu|2006|S. S. Rajamouli|M. M. Keeravani|Ravi Teja=Athili Sathi Babu;*Anushka Shetty=Neeraja|1
+t|Yamadonga|2007|S. S. Rajamouli|M. M. Keeravani|Mohan Babu=Yama;N. T. Rama Rao Jr.=Raja|2
+t|Maryada Ramanna|2010|S. S. Rajamouli|M. M. Keeravani|Sunil=Ramu|2
+t|Sarrainodu|2016|Boyapati Srinu|S. Thaman|Allu Arjun=Gana;Aadhi Pinisetty=Vairam Dhanush|2
+t|Duvvada Jagannadham|2017|Harish Shankar|Devi Sri Prasad|Allu Arjun~;*Pooja Hegde~|2
+t|Spyder|2017|A. R. Murugadoss|Harris Jayaraj|Mahesh Babu=Shiva;S. J. Suryah=Bhairavudu|2
+t|Bharat Ane Nenu|2018|Koratala Siva|Devi Sri Prasad|Mahesh Babu~;*Kiara Advani=Vasumathi|1
+t|Guntur Kaaram|2024|Trivikram Srinivas|S. Thaman|Mahesh Babu=Venkata Ramana;*Sreeleela~|2
+t|Majili|2019|Shiva Nirvana|Gopi Sundar|Naga Chaitanya=Poorna;*Samantha Ruth Prabhu=Sravani|2
+t|Geetha Govindam|2018|Parasuram|Gopi Sundar|Vijay Deverakonda=Vijay Govind;*Rashmika Mandanna~|1
+t|Arjun Reddy|2017|Sandeep Reddy Vanga|Radhan|*Shalini Pandey=Preethi;Vijay Deverakonda~|1
+t|Jersey|2019|Gowtam Tinnanuri|Anirudh Ravichander|Nani=Arjun;*Shraddha Srinath=Sarah|1
+t|Ala Vaikunthapurramuloo|2020|Trivikram Srinivas|S. Thaman|Allu Arjun=Bantu;*Pooja Hegde=Amulya|1
+t|Pokiri|2006|Puri Jagannadh|Mani Sharma|Mahesh Babu=Pandu;*Ileana D'Cruz=Shruti;Prakash Raj=Ali Bhai|1
+t|Athadu|2005|Trivikram Srinivas|Mani Sharma|Mahesh Babu=Nandagopal;*Trisha Krishnan=Poori|1
+t|Bommarillu|2006|Bhaskar|Devi Sri Prasad|Siddharth=Siddhu;*Genelia D'Souza=Hasini;Prakash Raj=Aravind|1
+t|Mahanati|2018|Nag Ashwin|Mickey J. Meyer|*Keerthy Suresh=Savitri;Dulquer Salmaan=Gemini Ganesan;*Samantha Ruth Prabhu=Madhuravani;Vijay Deverakonda=Vijay Antony|1
+t|Kalki 2898 AD|2024|Nag Ashwin|Santhosh Narayanan|Prabhas=Bhairava;Amitabh Bachchan=Ashwatthama;*Deepika Padukone=Sumathi;Kamal Haasan=Supreme Yaskin|1
+t|Yevade Subramanyam|2015|Nag Ashwin|Radhan|Nani~;Vijay Deverakonda=Rishi|3
+t|Pelli Choopulu|2016|Tharun Bhascker|Vivek Sagar|Vijay Deverakonda=Prashanth;*Ritu Varma=Chitra|2
+t|Ee Nagaraniki Emaindi|2018|Tharun Bhascker|Vivek Sagar|Vishwak Sen~|2
+t|Fidaa|2017|Sekhar Kammula|Shakthikanth Karthick|*Sai Pallavi=Bhanumathi;Varun Tej~|1
+t|Happy Days|2007|Sekhar Kammula|Mickey J. Meyer|Varun Sandesh~;*Tamannaah Bhatia~|1
+t|Love Story|2021|Sekhar Kammula|Pawan Ch|Naga Chaitanya=Revanth;*Sai Pallavi=Mounika|2
+t|Sankarabharanam|1980|K. Viswanath|K. V. Mahadevan|J. V. Somayajulu=Sankara Sastri|2
+t|Sagara Sangamam|1983|K. Viswanath|Ilaiyaraaja|Kamal Haasan=Balakrishna;*Jaya Prada=Madhavi|2
+t|Swathi Muthyam|1986|K. Viswanath|Ilaiyaraaja|Kamal Haasan=Sivayya;*Raadhika=Lalitha|2
+t|Mayabazar|1957|K. V. Reddy|Ghantasala|N. T. Rama Rao=Krishna;S. V. Ranga Rao=Ghatotkacha;*Savitri=Sasirekha;Akkineni Nageswara Rao=Abhimanyu|1
+t|Jagadeka Veerudu Athiloka Sundari|1990|K. Raghavendra Rao|Ilaiyaraaja|Chiranjeevi=Raju;*Sridevi=Indraja|1
+t|Shiva|1989|Ram Gopal Varma|Ilaiyaraaja|Nagarjuna Akkineni~;*Amala Akkineni~|1
+t|Gang Leader|1991|Vijaya Bapineedu|Bappi Lahiri|Chiranjeevi~;*Vijayashanti~|2
+t|Indra|2002|B. Gopal|Mani Sharma|Chiranjeevi=Indrasena Reddy|1
+t|Tagore|2003|V. V. Vinayak|Mani Sharma|Chiranjeevi~;*Shriya Saran~|2
+t|Arya|2004|Sukumar|Devi Sri Prasad|*Anuradha Mehta=Geetha;Allu Arjun~|1
+t|Nuvvu Naaku Nachav|2001|K. Vijaya Bhaskar|Koti|Venkatesh=Venky|1
+t|Okkadu|2003|Gunasekhar|Mani Sharma|Mahesh Babu=Ajay;*Bhumika Chawla=Swapna;Prakash Raj=Obul Reddy|1
+t|Srimanthudu|2015|Koratala Siva|Devi Sri Prasad|Mahesh Babu=Harsha;*Shruti Haasan=Charuseela|1
+t|Attarintiki Daredi|2013|Trivikram Srinivas|Devi Sri Prasad|Pawan Kalyan=Gautham Nanda;*Nadhiya=Sunanda|1
+t|Gabbar Singh|2012|Harish Shankar|Devi Sri Prasad|Pawan Kalyan~;*Shruti Haasan~|1
+t|Goodachari|2018|Sashi Kiran Tikka|Sricharan Pakala|Adivi Sesh=Gopi|2
+t|Major|2022|Sashi Kiran Tikka|Sricharan Pakala|Adivi Sesh=Sandeep Unnikrishnan|2
+t|Hi Nanna|2023|Shouryuv|Hesham Abdul Wahab|Nani=Viraj;*Mrunal Thakur=Yashna|2
+t|Shyam Singha Roy|2021|Rahul Sankrityan|Mickey J. Meyer|*Sai Pallavi=Maitreyi;Nani~|2
+t|Dasara|2023|Srikanth Odela|Santhosh Narayanan|Nani=Dharani;*Keerthy Suresh=Vennela|2
+t|Lucky Baskhar|2024|Venky Atluri|G. V. Prakash Kumar|Dulquer Salmaan~|2
+t|Karthikeya 2|2022|Chandoo Mondeti|Kaala Bhairava|Nikhil Siddhartha~|2
+t|Salaar: Part 1 - Ceasefire|2023|Prashanth Neel|Ravi Basrur|Prabhas=Deva;Prithviraj Sukumaran=Vardharaja Mannar;*Shruti Haasan=Aadhya|1
+t|Devara: Part 1|2024|Koratala Siva|Anirudh Ravichander|N. T. Rama Rao Jr.~;Saif Ali Khan=Bhaira;*Janhvi Kapoor=Thangam|2
+b|3 Idiots|2009|Rajkumar Hirani|Shantanu Moitra|Aamir Khan=Rancho;R. Madhavan=Farhan Qureshi;Sharman Joshi=Raju Rastogi;*Kareena Kapoor=Pia;Boman Irani=Viru Sahastrabuddhe;Omi Vaidya=Chatur Ramalingam|1
+b|Dangal|2016|Nitesh Tiwari|Pritam|Aamir Khan=Mahavir Singh Phogat;*Fatima Sana Shaikh=Geeta Phogat;*Sanya Malhotra=Babita Kumari|1
+b|Jawan|2023|Atlee|Anirudh Ravichander|Shah Rukh Khan=Vikram Rathore;Vijay Sethupathi=Kaalie Gaikwad;*Nayanthara=Narmada Rai|1
+b|Pathaan|2023|Siddharth Anand|Vishal–Shekhar|John Abraham=Jim;*Deepika Padukone=Rubina Mohsin|1
+b|Animal|2023|Sandeep Reddy Vanga||Ranbir Kapoor=Ranvijay Singh;*Rashmika Mandanna=Geetanjali;Anil Kapoor=Balbir Singh;Bobby Deol=Abrar Haque|1
+b|Piku|2015|Shoojit Sircar|Anupam Roy|Amitabh Bachchan=Bhashkor Banerjee;Irrfan Khan=Rana Chaudhary|1
+b|Bajirao Mastani|2015|Sanjay Leela Bhansali|Sanjay Leela Bhansali|*Priyanka Chopra=Kashibai;Ranveer Singh~|1
+b|Gangubai Kathiawadi|2022|Sanjay Leela Bhansali|Sanjay Leela Bhansali|Ajay Devgn=Rahim Lala;*Alia Bhatt~|1
+b|Raazi|2018|Meghna Gulzar|Shankar–Ehsaan–Loy|*Alia Bhatt=Sehmat;Vicky Kaushal=Iqbal Syed|1
+b|PK|2014|Rajkumar Hirani||*Anushka Sharma=Jaggu;Sushant Singh Rajput=Sarfaraz;Aamir Khan~|1
+b|Dilwale Dulhania Le Jayenge|1995|Aditya Chopra|Jatin–Lalit|Shah Rukh Khan=Raj Malhotra;*Kajol=Simran;Amrish Puri=Baldev Singh|1
+b|Khamoshi: The Musical|1996|Sanjay Leela Bhansali|Jatin–Lalit|*Manisha Koirala=Annie;Salman Khan=Raj|3
+b|Hum Dil De Chuke Sanam|1999|Sanjay Leela Bhansali|Ismail Darbar|*Aishwarya Rai=Nandini;Salman Khan=Sameer;Ajay Devgn=Vanraj|1
+b|Lagaan|2001|Ashutosh Gowariker|A. R. Rahman|Aamir Khan=Bhuvan;*Gracy Singh=Gauri;Paul Blackthorne=Captain Russell|1
+b|Devdas|2002|Sanjay Leela Bhansali|Ismail Darbar|*Aishwarya Rai=Paro;*Madhuri Dixit=Chandramukhi;Jackie Shroff=Chunnilal|1
+b|Munna Bhai M.B.B.S.|2003|Rajkumar Hirani|Anu Malik|Arshad Warsi=Circuit;Boman Irani=J. C. Asthana;Sanjay Dutt~|1
+b|Lage Raho Munna Bhai|2006|Rajkumar Hirani|Shantanu Moitra|*Vidya Balan=Jhanvi;Dilip Prabhavalkar=Mahatma Gandhi|1
+b|Swades|2004|Ashutosh Gowariker|A. R. Rahman|Shah Rukh Khan=Mohan Bhargava|1
+b|Black|2005|Sanjay Leela Bhansali|Monty Sharma|*Rani Mukerji=Michelle McNally;Amitabh Bachchan=Debraj Sahai|2
+b|Rang De Basanti|2006|Rakeysh Omprakash Mehra|A. R. Rahman|Aamir Khan=DJ;Siddharth=Karan Singhania;R. Madhavan=Ajay Singh Rathod|1
+b|Saawariya|2007|Sanjay Leela Bhansali|Monty Sharma|Ranbir Kapoor~;*Sonam Kapoor=Sakina|2
+b|Dunki|2023|Rajkumar Hirani|Pritam|Shah Rukh Khan=Hardy;*Taapsee Pannu=Manu|2
+b|Gully Boy|2019|Zoya Akhtar||Ranveer Singh=Murad;*Alia Bhatt=Safeena;Siddhant Chaturvedi=MC Sher|1
+b|Goliyon Ki Raasleela Ram-Leela|2013|Sanjay Leela Bhansali|Sanjay Leela Bhansali|*Supriya Pathak=Dhankor Baa;Ranveer Singh~|2
+b|Tamasha|2015|Imtiaz Ali|A. R. Rahman|Ranbir Kapoor=Ved;*Deepika Padukone=Tara|1
+b|Padmaavat|2018|Sanjay Leela Bhansali|Sanjay Leela Bhansali|Ranveer Singh=Alauddin Khalji;Shahid Kapoor=Ratan Singh|1
+b|Guzaarish|2010|Sanjay Leela Bhansali|Sanjay Leela Bhansali|Hrithik Roshan=Ethan Mascarenhas;*Aishwarya Rai=Sofia|2
+b|Sanju|2018|Rajkumar Hirani||Ranbir Kapoor=Sanjay Dutt;Paresh Rawal=Sunil Dutt;Vicky Kaushal=Kamlesh|1
+b|Sholay|1975|Ramesh Sippy|R. D. Burman|Amjad Khan=Gabbar Singh;Amitabh Bachchan=Jai;Dharmendra=Veeru;*Hema Malini=Basanti;Sanjeev Kumar=Thakur Baldev Singh|1
+b|Jab We Met|2007|Imtiaz Ali|Pritam|*Kareena Kapoor=Geet;Shahid Kapoor=Aditya Kashyap|1
+b|Om Shanti Om|2007|Farah Khan|Vishal–Shekhar|Arjun Rampal=Mukesh Mehra;*Deepika Padukone=Shantipriya;Shreyas Talpade=Pappu|1
+b|Rockstar|2011|Imtiaz Ali|A. R. Rahman|Ranbir Kapoor=Jordan;*Nargis Fakhri=Heer|1
+b|Kal Ho Naa Ho|2003|Nikkhil Advani|Shankar–Ehsaan–Loy|Shah Rukh Khan=Aman Mathur;*Preity Zinta=Naina;Saif Ali Khan=Rohit Patel|1
+b|Kabhi Khushi Kabhie Gham|2001|Karan Johar||*Kajol=Anjali;Hrithik Roshan=Rohan Raichand;*Kareena Kapoor=Pooja|1
+b|Kuch Kuch Hota Hai|1998|Karan Johar|Jatin–Lalit|Shah Rukh Khan=Rahul Khanna;*Kajol=Anjali Sharma;*Rani Mukerji=Tina Malhotra|1
+b|Aashiqui 2|2013|Mohit Suri||Aditya Roy Kapur=Rahul Jaykar;*Shraddha Kapoor=Aarohi|1
+b|Dil Chahta Hai|2001|Farhan Akhtar|Shankar–Ehsaan–Loy|Aamir Khan=Akash;Saif Ali Khan=Sameer;Akshaye Khanna=Siddharth|1
+b|Yeh Jawaani Hai Deewani|2013|Ayan Mukerji|Pritam|Ranbir Kapoor=Bunny;*Deepika Padukone=Naina;*Kalki Koechlin=Aditi|1
+b|Zindagi Na Milegi Dobara|2011|Zoya Akhtar|Shankar–Ehsaan–Loy|Hrithik Roshan=Arjun;Farhan Akhtar=Imran;Abhay Deol=Kabir;*Katrina Kaif=Laila|1
+b|Chak De! India|2007|Shimit Amin|Salim–Sulaiman|Shah Rukh Khan=Kabir Khan|1
+b|Queen|2013|Vikas Bahl|Amit Trivedi|*Kangana Ranaut=Rani;*Lisa Haydon=Vijayalakshmi|1
+b|Gangs of Wasseypur - Part 1|2012|Anurag Kashyap|Sneha Khanwalkar|Manoj Bajpayee=Sardar Khan;Tigmanshu Dhulia=Ramadhir Singh|1
+b|Andhadhun|2018|Sriram Raghavan|Amit Trivedi|Ayushmann Khurrana=Akash;*Tabu=Simi|1
+b|Kahaani|2012|Sujoy Ghosh|Vishal–Shekhar|*Vidya Balan=Vidya Bagchi;Nawazuddin Siddiqui=A. Khan|1
+b|Haider|2014|Vishal Bhardwaj|Vishal Bhardwaj|*Tabu=Ghazala;Kay Kay Menon=Khurram;*Shraddha Kapoor=Arshia|2
+b|Maqbool|2003|Vishal Bhardwaj|Vishal Bhardwaj|*Tabu=Nimmi;Pankaj Kapur=Abbaji|2
+b|Omkara|2006|Vishal Bhardwaj|Vishal Bhardwaj|Saif Ali Khan=Langda Tyagi;*Kareena Kapoor=Dolly|2
+b|Mughal-e-Azam|1960|K. Asif|Naushad|Prithviraj Kapoor=Akbar;Dilip Kumar=Salim;*Madhubala=Anarkali|1
+b|Mother India|1957|Mehboob Khan|Naushad|*Nargis=Radha;Sunil Dutt=Birju|1
+b|Mr. India|1987|Shekhar Kapur|Laxmikant–Pyarelal|Amrish Puri=Mogambo;Anil Kapoor=Arun Verma;*Sridevi=Seema|1
+b|Deewaar|1975|Yash Chopra|R. D. Burman|Amitabh Bachchan=Vijay Verma;Shashi Kapoor=Ravi Verma;*Nirupa Roy=Sumitra Devi|1
+b|Taare Zameen Par|2007|Aamir Khan|Shankar–Ehsaan–Loy|Darsheel Safary=Ishaan Awasthi;Aamir Khan=Ram Shankar Nikumbh|1
+b|Barfi!|2012|Anurag Basu|Pritam|*Priyanka Chopra=Jhilmil Chatterjee;*Ileana D'Cruz=Shruti|1
+b|12th Fail|2023|Vidhu Vinod Chopra|Shantanu Moitra|Vikrant Massey=Manoj Kumar Sharma;*Medha Shankr=Shraddha Joshi|1
+b|Tumbbad|2018|Rahi Anil Barve||Sohum Shah=Vinayak Rao|2
+b|Masaan|2015|Neeraj Ghaywan|Indian Ocean|*Richa Chadha=Devi Pathak;Vicky Kaushal=Deepak|2
+h|Titanic|1997|James Cameron|James Horner|Leonardo DiCaprio=Jack Dawson;*Kate Winslet=Rose DeWitt Bukater;Billy Zane=Cal Hockley|1
+h|Avatar|2009|James Cameron|James Horner|Sam Worthington=Jake Sully;*Zoe Saldaña=Neytiri;Stephen Lang=Colonel Miles Quaritch|1
+h|Inception|2010|Christopher Nolan|Hans Zimmer|Leonardo DiCaprio=Dom Cobb;Tom Hardy=Eames;*Marion Cotillard=Mal;Cillian Murphy=Robert Fischer;Joseph Gordon-Levitt=Arthur|1
+h|The Dark Knight|2008|Christopher Nolan||Christian Bale=Bruce Wayne;Heath Ledger=The Joker;Aaron Eckhart=Harvey Dent;Michael Caine=Alfred Pennyworth|1
+h|Batman Begins|2005|Christopher Nolan||Liam Neeson=Henri Ducard;Cillian Murphy=Jonathan Crane|1
+h|The Dark Knight Rises|2012|Christopher Nolan|Hans Zimmer|Tom Hardy=Bane;*Anne Hathaway=Selina Kyle|1
+h|Interstellar|2014|Christopher Nolan|Hans Zimmer|Matthew McConaughey=Cooper;*Anne Hathaway=Amelia Brand;*Jessica Chastain=Murph|1
+h|Oppenheimer|2023|Christopher Nolan|Ludwig Göransson|Robert Downey Jr.=Lewis Strauss;Matt Damon=Leslie Groves;*Florence Pugh=Jean Tatlock|1
+h|Following|1998|Christopher Nolan|David Julyan||3
+h|Memento|2000|Christopher Nolan|David Julyan|Guy Pearce=Leonard Shelby|2
+h|Insomnia|2002|Christopher Nolan|David Julyan|Al Pacino=Will Dormer|3
+h|The Prestige|2006|Christopher Nolan|David Julyan|Hugh Jackman=Robert Angier;Christian Bale=Alfred Borden;David Bowie=Nikola Tesla|2
+h|Dunkirk|2017|Christopher Nolan|Hans Zimmer|Tom Hardy=Farrier|1
+h|Tenet|2020|Christopher Nolan|Ludwig Göransson|Kenneth Branagh=Andrei Sator;Robert Pattinson=Neil|2
+h|Barbie|2023|Greta Gerwig|Mark Ronson and Andrew Wyatt|Ryan Gosling=Ken;Michael Cera=Allan;*Margot Robbie~|1
+h|Lady Bird|2017|Greta Gerwig|Jon Brion|*Saoirse Ronan=Christine McPherson|2
+h|Little Women|2019|Greta Gerwig|Alexandre Desplat|*Saoirse Ronan=Jo March;*Florence Pugh=Amy March;Timothée Chalamet=Laurie|1
+h|La La Land|2016|Damien Chazelle|Justin Hurwitz|*Emma Stone=Mia;Ryan Gosling=Sebastian|1
+h|Whiplash|2014|Damien Chazelle|Justin Hurwitz|J. K. Simmons=Terence Fletcher;Miles Teller=Andrew Neiman|1
+h|The Wolf of Wall Street|2013|Martin Scorsese||Leonardo DiCaprio=Jordan Belfort;*Margot Robbie=Naomi Lapaglia;Jonah Hill=Donnie Azoff|1
+h|Jaws|1975|Steven Spielberg|John Williams|Roy Scheider=Chief Brody;Robert Shaw=Quint;Richard Dreyfuss=Matt Hooper|1
+h|Close Encounters of the Third Kind|1977|Steven Spielberg|John Williams|Richard Dreyfuss=Roy Neary|2
+h|E.T. the Extra-Terrestrial|1982|Steven Spielberg|John Williams|Henry Thomas=Elliott;*Drew Barrymore=Gertie|1
+h|Jurassic Park|1993|Steven Spielberg|John Williams|Jeff Goldblum=Ian Malcolm;Sam Neill=Alan Grant;*Laura Dern=Ellie Sattler;Richard Attenborough=John Hammond|1
+h|Schindler's List|1993|Steven Spielberg|John Williams|Ralph Fiennes=Amon Göth;Ben Kingsley=Itzhak Stern;Liam Neeson=Oskar Schindler|1
+h|Saving Private Ryan|1998|Steven Spielberg|John Williams|Tom Hanks=Captain John Miller|1
+h|Minority Report|2002|Steven Spielberg|John Williams|Tom Cruise=John Anderton|2
+h|War of the Worlds|2005|Steven Spielberg|John Williams|Tom Cruise=Ray Ferrier|2
+h|Lincoln|2012|Steven Spielberg|John Williams|*Sally Field=Mary Todd Lincoln;Daniel Day-Lewis~|2
+h|The Fabelmans|2022|Steven Spielberg|John Williams|*Michelle Williams=Mitzi Fabelman|2
+h|The Favourite|2018|Yorgos Lanthimos||*Olivia Colman=Queen Anne;*Emma Stone=Abigail|2
+h|Poor Things|2023|Yorgos Lanthimos|Jerskin Fendrix|*Emma Stone=Bella Baxter;Willem Dafoe=Godwin Baxter;Mark Ruffalo=Duncan Wedderburn|1
+h|Django Unchained|2012|Quentin Tarantino||Leonardo DiCaprio=Calvin Candie;Christoph Waltz=Dr. King Schultz;Jamie Foxx=Django Freeman|1
+h|Once Upon a Time in Hollywood|2019|Quentin Tarantino||Leonardo DiCaprio=Rick Dalton;Brad Pitt=Cliff Booth;*Margot Robbie=Sharon Tate|1
+h|Pulp Fiction|1994|Quentin Tarantino||John Travolta=Vincent Vega;Samuel L. Jackson=Jules Winnfield;*Uma Thurman=Mia Wallace|1
+h|Inglourious Basterds|2009|Quentin Tarantino||Christoph Waltz=Hans Landa;Brad Pitt=Aldo Raine;*Mélanie Laurent=Shosanna Dreyfus|1
+h|The Godfather|1972|Francis Ford Coppola|Nino Rota|Marlon Brando=Vito Corleone;Al Pacino=Michael Corleone;James Caan=Sonny Corleone;Robert Duvall=Tom Hagen;*Diane Keaton=Kay Adams|1
+h|The Terminator|1984|James Cameron|Brad Fiedel|*Linda Hamilton=Sarah Connor;Michael Biehn=Kyle Reese|1
+h|Frozen|2013|Chris Buck and Jennifer Lee|Christophe Beck|*Idina Menzel=Elsa;*Kristen Bell=Anna;Josh Gad=Olaf|1
+h|Black Panther|2018|Ryan Coogler|Ludwig Göransson|Chadwick Boseman=T'Challa;Michael B. Jordan=Erik Killmonger;*Letitia Wright=Shuri|1
+h|The Lion King|1994|Roger Allers and Rob Minkoff|Hans Zimmer|Jeremy Irons=Scar;James Earl Jones=Mufasa;Matthew Broderick=Simba|1
+h|The Matrix|1999|The Wachowskis|Don Davis|Keanu Reeves=Neo;Laurence Fishburne=Morpheus;*Carrie-Anne Moss=Trinity;Hugo Weaving=Agent Smith|1
+h|Gladiator|2000|Ridley Scott|Hans Zimmer and Lisa Gerrard|Russell Crowe=Maximus;Joaquin Phoenix=Commodus|1
+h|Alien|1979|Ridley Scott|Jerry Goldsmith|*Sigourney Weaver=Ellen Ripley|1
+h|Fight Club|1999|David Fincher|The Dust Brothers|Brad Pitt=Tyler Durden;*Helena Bonham Carter=Marla Singer|1
+h|The Social Network|2010|David Fincher|Trent Reznor and Atticus Ross|Jesse Eisenberg=Mark Zuckerberg;Andrew Garfield=Eduardo Saverin;Justin Timberlake=Sean Parker|1
+h|The Silence of the Lambs|1991|Jonathan Demme|Howard Shore|Anthony Hopkins=Hannibal Lecter;*Jodie Foster=Clarice Starling|1
+h|Forrest Gump|1994|Robert Zemeckis|Alan Silvestri|Gary Sinise=Lieutenant Dan;*Robin Wright=Jenny;Tom Hanks~|1
+h|Back to the Future|1985|Robert Zemeckis|Alan Silvestri|Michael J. Fox=Marty McFly;Christopher Lloyd=Doc Brown|1
+h|The Shawshank Redemption|1994|Frank Darabont|Thomas Newman|Tim Robbins=Andy Dufresne;Morgan Freeman=Red|1
+h|Get Out|2017|Jordan Peele|Michael Abels|Daniel Kaluuya=Chris Washington|1
+h|Mad Max: Fury Road|2015|George Miller|Junkie XL|*Charlize Theron=Imperator Furiosa;Hugh Keays-Byrne=Immortan Joe|1
+h|Dune|2021|Denis Villeneuve|Hans Zimmer|Timothée Chalamet=Paul Atreides;*Rebecca Ferguson=Lady Jessica;*Zendaya=Chani|1
+h|Arrival|2016|Denis Villeneuve|Jóhann Jóhannsson|*Amy Adams=Louise Banks|2
+h|Everything Everywhere All at Once|2022|Daniel Kwan and Daniel Scheinert|Son Lux|*Michelle Yeoh=Evelyn Wang;Ke Huy Quan=Waymond Wang|1
+k|96|2018|C. Prem Kumar|Govind Vasantha|Vijay Sethupathi=Ramachandran;*Trisha Krishnan=Janaki|1
+k|Leo|2023|Lokesh Kanagaraj|Anirudh Ravichander|Vijay=Parthiban;*Trisha Krishnan=Sathya;Sanjay Dutt=Antony Das;Arjun Sarja=Harold Das|1
+k|Master|2021|Lokesh Kanagaraj|Anirudh Ravichander|Vijay=John Durairaj;Vijay Sethupathi=Bhavani|1
+k|Vikram|2022|Lokesh Kanagaraj|Anirudh Ravichander|Vijay Sethupathi=Santhanam;Fahadh Faasil=Amar;Suriya=Rolex|1
+k|Kaithi|2019|Lokesh Kanagaraj|Sam C. S.|Karthi=Dilli;Arjun Das=Anbu|1
+k|Maanagaram|2017|Lokesh Kanagaraj|Javed Riaz|Sundeep Kishan~;Sri~|3
+k|Coolie|2025|Lokesh Kanagaraj|Anirudh Ravichander|Rajinikanth=Deva;Nagarjuna Akkineni=Simon|1
+k|Bigil|2019|Atlee|A. R. Rahman|Vijay=Michael Rayappan;*Nayanthara=Angel|1
+k|Theri|2016|Atlee|G. V. Prakash Kumar|Vijay=Vijay Kumar;*Samantha Ruth Prabhu=Mithra|2
+k|Mersal|2017|Atlee|A. R. Rahman|Vijay=Vetrimaaran;S. J. Suryah=Daniel Arockiaraj|1
+k|Jai Bhim|2021|T. J. Gnanavel|Sean Roldan|Suriya=Chandru;*Lijomol Jose=Sengeni;Manikandan=Rajakannu|1
+k|Soorarai Pottru|2020|Sudha Kongara|G. V. Prakash Kumar|Suriya=Nedumaaran Rajangam;*Aparna Balamurali=Bommi;Paresh Rawal=Paresh Goswami|1
+k|Ponniyin Selvan: Part I|2022|Mani Ratnam|A. R. Rahman|*Trisha Krishnan=Kundavai;Vikram=Aditha Karikalan;Karthi=Vallavaraiyan Vandiyadevan;*Aishwarya Rai=Nandini;Jayam Ravi=Arulmozhi Varman|1
+k|Ponniyin Selvan: Part II|2023|Mani Ratnam|A. R. Rahman||1
+k|Mouna Ragam|1986|Mani Ratnam|Ilaiyaraaja|*Revathi=Divya;Mohan=Chandrakumar;Karthik=Manohar|1
+k|Nayakan|1987|Mani Ratnam|Ilaiyaraaja|Kamal Haasan=Velu Naicker;*Saranya=Neela|1
+k|Thalapathi|1991|Mani Ratnam|Ilaiyaraaja|Rajinikanth=Surya;Mammootty=Deva;Arvind Swamy=Arjun|1
+k|Roja|1992|Mani Ratnam|A. R. Rahman|Arvind Swamy=Rishi Kumar;*Madhoo~|1
+k|Bombay|1995|Mani Ratnam|A. R. Rahman|Arvind Swamy=Shekhar;*Manisha Koirala=Shaila Banu|1
+k|Iruvar|1997|Mani Ratnam|A. R. Rahman|Mohanlal=Anandan;Prakash Raj=Tamizhselvan|2
+k|Alaipayuthey|2000|Mani Ratnam|A. R. Rahman|R. Madhavan=Karthik;*Shalini=Shakthi|1
+k|Kannathil Muthamittal|2002|Mani Ratnam|A. R. Rahman|*P. S. Keerthana=Amudha;*Simran=Indira;*Nandita Das=Shyama|2
+k|Raavanan|2010|Mani Ratnam|A. R. Rahman|Vikram=Veeraiya;*Aishwarya Rai=Ragini|2
+k|Kadal|2013|Mani Ratnam|A. R. Rahman|Gautham Karthik=Thomas;Arjun Sarja=Bergmans|3
+k|O Kadhal Kanmani|2015|Mani Ratnam|A. R. Rahman|Dulquer Salmaan=Aditya;*Nithya Menen=Tara|1
+k|Thug Life|2025|Mani Ratnam|A. R. Rahman|Kamal Haasan=Rangaraaya Sakthivel;Silambarasan=Amaran|2
+k|Saamy|2003|Hari|Harris Jayaraj|Vikram=Aarusaamy;*Trisha Krishnan=Bhuvana|2
+k|Ghilli|2004|Dharani|Vidyasagar|Vijay=Velu;*Trisha Krishnan=Dhanalakshmi;Prakash Raj=Muthupandi|1
+k|Ghajini|2005|A. R. Murugadoss|Harris Jayaraj|Suriya=Sanjay Ramasamy;*Asin=Kalpana;*Nayanthara=Chitra|1
+k|Vaaranam Aayiram|2008|Gautham Vasudev Menon|Harris Jayaraj|Suriya=Krishnan;*Sameera Reddy=Meghna;*Simran=Malini|1
+k|Vinnaithaandi Varuvaayaa|2010|Gautham Vasudev Menon|A. R. Rahman|Silambarasan=Karthik;*Trisha Krishnan=Jessie|1
+k|Kaakha Kaakha|2003|Gautham Vasudev Menon|Harris Jayaraj|Suriya=Anbuchelvan;*Jyothika=Maya;Jeevan=Pandiya|1
+k|NGK|2019|Selvaraghavan|Yuvan Shankar Raja|Suriya=Nandha Gopalan Kumaran;*Sai Pallavi=Geetha Kumari|2
+k|7G Rainbow Colony|2004|Selvaraghavan|Yuvan Shankar Raja|Ravi Krishna=Kadhir;*Sonia Agarwal=Anitha|2
+k|Aayirathil Oruvan|2010|Selvaraghavan|G. V. Prakash Kumar|Karthi=Muthu;*Reemma Sen=Anitha Pandiyan;*Andrea Jeremiah=Lavanya|2
+k|Jailer|2023|Nelson Dilipkumar|Anirudh Ravichander|Rajinikanth=Muthuvel Pandian;Vinayakan=Varman;Shiva Rajkumar=Narasimha;Mohanlal=Mathew|1
+k|Doctor|2021|Nelson Dilipkumar|Anirudh Ravichander|Sivakarthikeyan=Varun|2
+k|Enthiran|2010|Shankar|A. R. Rahman|Rajinikanth=Chitti;*Aishwarya Rai=Sana;Danny Denzongpa=Professor Bohra|1
+k|Sivaji: The Boss|2007|Shankar|A. R. Rahman|*Shriya Saran=Tamizhselvi;Suman=Adiseshan;Rajinikanth~|1
+k|Anniyan|2005|Shankar|Harris Jayaraj|Vikram=Ambi;*Sadha=Nandini|1
+k|Indian|1996|Shankar|A. R. Rahman|Kamal Haasan=Senapathy;*Manisha Koirala=Aishwarya|1
+k|Baashha|1995|Suresh Krissna|Deva|Rajinikanth=Manikkam;Raghuvaran=Mark Antony|1
+k|Padayappa|1999|K. S. Ravikumar|A. R. Rahman|*Ramya Krishnan=Neelambari;*Soundarya=Vasundhara|1
+k|Chandramukhi|2005|P. Vasu|Vidyasagar|Rajinikanth=Saravanan;*Jyothika=Ganga;Vadivelu=Murugesan|1
+k|Asuran|2019|Vetrimaaran|G. V. Prakash Kumar|Dhanush=Sivasaamy;*Manju Warrier=Pachaiyammal|1
+k|Vada Chennai|2018|Vetrimaaran|Santhosh Narayanan|Dhanush=Anbu;Ameer=Rajan;*Andrea Jeremiah=Chandra|1
+k|Aadukalam|2011|Vetrimaaran|G. V. Prakash Kumar|Dhanush=Karuppu;*Taapsee Pannu=Irene|1
+k|Visaranai|2015|Vetrimaaran|G. V. Prakash Kumar|Samuthirakani=Muthuvel|2
+k|Super Deluxe|2019|Thiagarajan Kumararaja|Yuvan Shankar Raja|Vijay Sethupathi=Shilpa;*Samantha Ruth Prabhu=Vaembu;Mysskin=Arputham|2
+k|Vikram Vedha|2017|Pushkar–Gayathri|Sam C. S.|R. Madhavan~;Vijay Sethupathi~|1
+k|Jigarthanda|2014|Karthik Subbaraj|Santhosh Narayanan|Bobby Simha=Assault Sethu;Siddharth=Karthik|2
+k|Pariyerum Perumal|2018|Mari Selvaraj|Santhosh Narayanan|*Anandhi=Jothi Mahalakshmi;Kathir~|2
+k|Kabali|2016|Pa. Ranjith|Santhosh Narayanan|*Radhika Apte=Kumudhavalli;*Dhansika=Yogi;Rajinikanth~|1
+k|Sarpatta Parambarai|2021|Pa. Ranjith|Santhosh Narayanan|Arya=Kabilan;Pasupathy=Rangan;Shabeer Kallarakkal=Dancing Rose|1
+k|Amaran|2024|Rajkumar Periasamy|G. V. Prakash Kumar|Sivakarthikeyan=Mukund Varadarajan;*Sai Pallavi=Indhu Rebecca Varghese|1
+m|Drishyam|2013|Jeethu Joseph||Mohanlal=Georgekutty;*Meena=Rani;*Asha Sarath=Geetha Prabhakar;Kalabhavan Shajohn=Sahadevan|1
+m|Drishyam 2|2021|Jeethu Joseph|Anil Johnson||1
+m|Aavesham|2024|Jithu Madhavan|Sushin Shyam|Fahadh Faasil=Ranga;Sajin Gopu=Amban|1
+m|Romancham|2023|Jithu Madhavan|Sushin Shyam|Soubin Shahir=Jibi|2
+m|Bangalore Days|2014|Anjali Menon|Gopi Sundar|Dulquer Salmaan=Arjun;Nivin Pauly=Krishnan P. P.;*Nazriya Nazim=Divya;Fahadh Faasil=Shiva Das;*Parvathy Thiruvothu=RJ Sarah|1
+m|Lucifer|2019|Prithviraj Sukumaran|Deepak Dev|*Manju Warrier=Priyadarshini Ramdas;Mohanlal=Stephen Nedumpally;Vivek Oberoi=Bobby;Tovino Thomas=Jathin Ramdas|1
+m|Kaathal: The Core|2023|Jeo Baby|Mathews Pulickan|Mammootty=Mathew Devassy;*Jyothika=Omana|2
+m|The Great Indian Kitchen|2021|Jeo Baby||*Nimisha Sajayan~;Suraj Venjaramoodu~|1
+m|My Boss|2012|Jeethu Joseph||Dileep=Manu Varma;*Mamta Mohandas=Priya|3
+m|Maheshinte Prathikaaram|2016|Dileesh Pothan|Bijibal|*Aparna Balamurali=Jimsy;Fahadh Faasil~|1
+m|Thondimuthalum Driksakshiyum|2017|Dileesh Pothan|Bijibal|*Nimisha Sajayan=Sreeja|2
+m|Joji|2021|Dileesh Pothan|Justin Varghese|*Unnimaya Prasad=Bincy;Fahadh Faasil~|2
+m|Odiyan|2018|V. A. Shrikumar Menon||Mohanlal=Manikyan|2
+m|Aadhi|2018|Jeethu Joseph|Anil Johnson|Pranav Mohanlal~|3
+m|Kumbalangi Nights|2019|Madhu C. Narayanan|Sushin Shyam|Fahadh Faasil=Shammi;Soubin Shahir=Saji;Shane Nigam=Bobby;Sreenath Bhasi=Bonny;*Anna Ben=Baby Mol|1
+m|Trance|2020|Anwar Rasheed|Jackson Vijayan|Fahadh Faasil=Viju Prasad;*Nazriya Nazim=Esther Lopez|2
+m|Ustad Hotel|2012|Anwar Rasheed|Gopi Sundar|Dulquer Salmaan=Faizi;*Nithya Menen=Shahana|1
+m|Malik|2021|Mahesh Narayanan|Sushin Shyam|*Nimisha Sajayan=Roselin;Vinay Forrt=David|2
+m|Take Off|2017|Mahesh Narayanan||*Parvathy Thiruvothu=Sameera;Kunchacko Boban=Shaheed|2
+m|Kannur Squad|2023|Roby Varghese Raj|Sushin Shyam|Mammootty=George Martin|2
+m|Bheeshma Parvam|2022|Amal Neerad|Sushin Shyam|Mammootty=Michael Anjootty|1
+m|Turbo|2024|Vysakh|Christo Xavier|Mammootty=Jose|2
+m|Bramayugam|2024|Rahul Sadasivan|Christo Xavier|Mammootty=Kodumon Potti;Arjun Ashokan=Thevan|1
+m|Neru|2023|Jeethu Joseph|Vishnu Shyam|Mohanlal=Vijayamohan;*Anaswara Rajan=Sara|2
+m|Kooman|2022|Jeethu Joseph|Vishnu Shyam|Asif Ali=Giri|3
+m|Premam|2015|Alphonse Puthren|Rajesh Murugesan|Nivin Pauly=George David;*Sai Pallavi=Malar;*Madonna Sebastian=Celine;*Anupama Parameswaran=Mary|1
+m|Manjummel Boys|2024|Chidambaram|Sushin Shyam|Soubin Shahir=Kuttan;Sreenath Bhasi=Subhash|1
+m|Hridayam|2022|Vineeth Sreenivasan|Hesham Abdul Wahab|Pranav Mohanlal=Arun Neelakandan;*Darshana Rajendran=Darshana;*Kalyani Priyadarshan=Nithya|1
+m|Thattathin Marayathu|2012|Vineeth Sreenivasan|Shaan Rahman|Nivin Pauly=Vinod;*Isha Talwar=Aisha|1
+m|Charlie|2015|Martin Prakkat|Gopi Sundar|*Parvathy Thiruvothu=Tessa;Dulquer Salmaan~|1
+m|Nayattu|2021|Martin Prakkat|Vishnu Vijay|Joju George=Maniyan;*Nimisha Sajayan=Sunitha;Kunchacko Boban=Praveen Michael|2
+m|Minnal Murali|2021|Basil Joseph|Shaan Rahman|Tovino Thomas=Jaison;Guru Somasundaram=Shibu|1
+m|Jallikattu|2019|Lijo Jose Pellissery|Prashant Pillai|Antony Varghese=Antony;Chemban Vinod Jose=Kalan Varkey|2
+m|Angamaly Diaries|2017|Lijo Jose Pellissery|Prashant Pillai|Antony Varghese=Vincent Pepe;*Anna Rajan=Lichi;Sarath Kumar=Appani Ravi|1
+m|Ee.Ma.Yau.|2018|Lijo Jose Pellissery|Prashant Pillai|Chemban Vinod Jose=Eeshi|3
+m|Manichitrathazhu|1993|Fazil|M. G. Radhakrishnan|*Shobana=Ganga;Suresh Gopi=Nakulan;Mohanlal=Dr. Sunny Joseph|1
+m|Kireedam|1989|Sibi Malayil|Johnson|Mohanlal=Sethumadhavan;Thilakan=Achuthan Nair;Mohan Raj=Keerikkadan Jose|1
+m|Oru Vadakkan Veeragatha|1989|Hariharan|Bombay Ravi|Mammootty=Chandu|1
+m|Devasuram|1993|I. V. Sasi|M. G. Radhakrishnan|Mohanlal=Mangalassery Neelakandan;*Revathi=Bhanumathi|1
+m|Spadikam|1995|Bhadran|S. P. Venkatesh|Mohanlal=Aadu Thoma;Thilakan=Chacko Mash|1
+m|Chemmeen|1965|Ramu Kariat|Salil Chowdhury|*Sheela=Karuthamma;Madhu=Pareekutty;Sathyan=Palani|1
+m|Vanaprastham|1999|Shaji N. Karun|Zakir Hussain|Mohanlal=Kunhikuttan;*Suhasini Maniratnam=Subhadra|3
+m|Classmates|2006|Lal Jose|Alex Paul|Prithviraj Sukumaran=Sukumaran;*Kavya Madhavan=Tara Kurup;*Radhika=Razia;Indrajith Sukumaran=Pius|1
+m|Pulimurugan|2016|Vysakh|Gopi Sundar|Mohanlal=Murugan;Jagapathi Babu=Daddy Girija;*Kamalinee Mukherjee=Myna|1
+m|2018|2023|Jude Anthany Joseph|Nobin Paul|Tovino Thomas=Anoop|1
+m|Aadujeevitham|2024|Blessy|A. R. Rahman|Prithviraj Sukumaran=Najeeb;*Amala Paul=Sainu|1
+m|Ayyappanum Koshiyum|2020|Sachy|Jakes Bejoy|Biju Menon~;Prithviraj Sukumaran~;*Gowri Nandha=Kannamma|1
+s|K.G.F: Chapter 1|2018|Prashanth Neel|Ravi Basrur|Yash=Rocky;*Srinidhi Shetty=Reena Desai;Ramachandra Raju=Garuda;*Archana Jois=Shanthamma|1
+s|K.G.F: Chapter 2|2022|Prashanth Neel|Ravi Basrur|Sanjay Dutt=Adheera;*Raveena Tandon=Ramika Sen;Prakash Raj=Vijayendra Ingalagi|1
+s|Ugramm|2014|Prashanth Neel|Ravi Basrur|Sriimurali=Agastya|2
+s|Kantara|2022|Rishab Shetty|B. Ajaneesh Loknath|Rishab Shetty=Shiva;*Sapthami Gowda=Leela;Kishore=Muralidhar;Achyuth Kumar=Devendra Suttooru|1
+s|Kantara: A Legend - Chapter 1|2025|Rishab Shetty|B. Ajaneesh Loknath|Rishab Shetty=Berme;*Rukmini Vasanth=Kanakavathi;Gulshan Devaiah=Kulashekara|1
+s|Kirik Party|2016|Rishab Shetty|B. Ajaneesh Loknath|Rakshit Shetty=Karna;*Rashmika Mandanna=Saanvi Joseph;*Samyuktha Hegde=Aarya|1
+s|Ricky|2016|Rishab Shetty|Arjun Janya|Rakshit Shetty=Radhakrishna|3
+s|777 Charlie|2022|Kiranraj K.|Nobin Paul|Rakshit Shetty=Dharma;*Sangeetha Sringeri=Devika|1
+s|Avane Srimannarayana|2019|Sachin Ravi||*Shanvi Srivastava=Lakshmi;Rakshit Shetty~|1
+s|Ulidavaru Kandanthe|2014|Rakshit Shetty|B. Ajaneesh Loknath|Rakshit Shetty=Richi|1
+s|Moggina Manasu|2008|Shashank|Mano Murthy|*Radhika Pandit=Chanchala|2
+s|Googly|2013|Pavan Wadeyar|Joshua Sridhar|Yash=Sharath;*Kriti Kharbanda=Swathi|2
+s|Simple Agi Ondh Love Story|2013|Suni|Bharath B. J.|Rakshit Shetty~;*Shwetha Srivatsav~|2
+s|Mr. and Mrs. Ramachari|2014|Santhosh Ananddram|V. Harikrishna|*Radhika Pandit=Divya;Yash~|1
+s|Raajakumara|2017|Santhosh Ananddram|V. Harikrishna|Puneeth Rajkumar=Siddharth|1
+s|Godhi Banna Sadharana Mykattu|2016|Hemanth M. Rao|Charan Raj|Anant Nag=Venkob Rao;Rakshit Shetty=Shiva;*Sruthi Hariharan=Sahana|1
+s|Kavaludaari|2019|Hemanth M. Rao|Charan Raj|Rishi=Shyam;Anant Nag=Muthanna|2
+s|Sapta Sagaradaache Ello - Side A|2023|Hemanth M. Rao|Charan Raj|Rakshit Shetty=Manu;*Rukmini Vasanth=Priya|1
+s|Lucia|2013|Pawan Kumar|Poornachandra Tejaswi|Sathish Ninasam=Nikki;*Sruthi Hariharan=Shwetha|1
+s|U Turn|2016|Pawan Kumar||*Shraddha Srinath=Rachana;Roger Narayan=Nayak|1
+s|RangiTaranga|2015|Anup Bhandari|Anup Bhandari|Nirup Bhandari=Gautam Suvarna;*Radhika Chetan=Indu;*Avantika Shetty=Sandhya|1
+s|Vikrant Rona|2022|Anup Bhandari|B. Ajaneesh Loknath|*Jacqueline Fernandez=Rakkamma;Nirup Bhandari=Sanju;Sudeepa~|1
+s|Ondu Motteya Kathe|2017|Raj B. Shetty|Midhun Mukundan|Raj B. Shetty=Janardhana|2
+s|Garuda Gamana Vrishabha Vahana|2021|Raj B. Shetty|Midhun Mukundan|Rishab Shetty=Hari;Raj B. Shetty=Shiva|1
+s|Bell Bottom|2019|Jayatheertha|B. Ajaneesh Loknath|Rishab Shetty=Divakara|2
+s|Mungaru Male|2006|Yogaraj Bhat|Mano Murthy|Ganesh=Preetham;*Pooja Gandhi=Nandini;Anant Nag=Subbayya|1
+s|Gaalipata|2008|Yogaraj Bhat|V. Harikrishna|Ganesh~;Diganth~;*Daisy Bopanna=Sowmya|1
+s|Paramathma|2011|Yogaraj Bhat|V. Harikrishna|Puneeth Rajkumar~|2
+s|Milana|2007|Prakash|Mano Murthy|Puneeth Rajkumar=Akash;*Parvathy Thiruvothu=Anjali|1
+s|Jackie|2010|Duniya Soori|V. Harikrishna|Puneeth Rajkumar~|1
+s|Duniya|2007|Duniya Soori|V. Manohar|Duniya Vijay=Shivalinga|1
+s|Tagaru|2018|Duniya Soori|Charan Raj|Dhananjaya=Dolly;*Bhavana~|1
+s|Om|1995|Upendra|Hamsalekha|Shiva Rajkumar=Sathya|1
+s|Upendra|1999|Upendra|Gurukiran|*Prema=Keerthi|3
+s|Aptha Mitra|2004|P. Vasu|Gurukiran|*Soundarya=Ganga|1
+s|Bangaarada Manushya|1972|Siddalingaiah|G. K. Venkatesh|Dr. Rajkumar=Rajeeva|1
+s|Kasturi Nivasa|1971|Dorai–Bhagavan|G. K. Venkatesh|Dr. Rajkumar=Ravi Varma|2
+s|Nagarahavu|1972|Puttanna Kanagal|Vijaya Bhaskar|Vishnuvardhan=Ramachari;K. S. Ashwath=Chamayya Meshtru|1
+s|Gandhada Gudi|1973|Vijay|Rajan–Nagendra|Dr. Rajkumar=Kumar|1
+s|Jogi|2005|Prem|Gurukiran|Shiva Rajkumar=Madesha|1
+s|Mufti|2017|Narthan|Ravi Basrur|Sriimurali=Gana;Shiva Rajkumar=Bhairathi Ranagal|1
+s|Roberrt|2021|Tharun Sudhir|Arjun Janya||2
+s|Kaatera|2023|Tharun Sudhir|V. Harikrishna|*Aradhana Ram=Prabhavathi;Darshan~|2
+s|Thithi|2015|Raam Reddy||Channegowda=Century Gowda|2
+s|Nathicharami|2018|Mansore|Bindhu Malini|*Sruthi Hariharan=Gowri;Sanchari Vijay=Suresh|3

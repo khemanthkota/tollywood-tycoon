@@ -21,10 +21,14 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /** In-memory LAN-only party server. Host device and all players must share a reachable LAN. */
-class LocalPartyServer internal constructor(private val openAsset: (String) -> InputStream) {
+class LocalPartyServer internal constructor(
+    private val triviaHistory: TriviaHistoryStore = TriviaHistoryStore.InMemory(),
+    private val openAsset: (String) -> InputStream,
+) {
     private var networkContext: Context? = null
     private var lanRegistration: PartyLanDiscovery.Registration? = null
-    constructor(context: Context) : this({ filename -> context.assets.open(filename) }) { networkContext = context.applicationContext }
+    constructor(context: Context) : this(TriviaHistoryStore.Preferences(context.applicationContext),
+        { filename -> context.assets.open(filename) }) { networkContext = context.applicationContext }
 
     private val random = SecureRandom()
     private val players = linkedMapOf<String, Player>()
@@ -164,25 +168,7 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
     private var triviaHost:WebSocket?=null
     private var triviaRoom=""
     private val triviaRound=TriviaRoundState()
-    private val triviaFullBank:List<TriviaQuestion> by lazy { TriviaRoundRules.loadBank(openAsset) }
-    // Question, four options, correct answer index. Curated starter set; expand using the existing trivia dataset later.
-    private val triviaBank=listOf(
-        listOf("Who directed RRR?","S. S. Rajamouli","Sukumar","Trivikram","Shankar","0"),
-        listOf("Which movie features the character Pushpa Raj?","Salaar","Pushpa: The Rise","Jersey","Devara","1"),
-        listOf("Which film features the song Naatu Naatu?","Baahubali","RRR","Pushpa","Magadheera","1"),
-        listOf("Who directed Inception?","James Cameron","Christopher Nolan","Steven Spielberg","Ridley Scott","1"),
-        listOf("Which movie is set aboard an ocean liner?","Avatar","Titanic","Interstellar","Gladiator","1"),
-        listOf("Who played the lead role in Dangal?","Shah Rukh Khan","Ranveer Singh","Aamir Khan","Hrithik Roshan","2"),
-        listOf("Which film features the character Rancho?","3 Idiots","PK","Lagaan","Dangal","0"),
-        listOf("Which film features the fictional world Pandora?","Star Wars","Avatar","The Matrix","Jurassic Park","1"),
-        listOf("Who directed Jurassic Park (1993)?","James Cameron","Christopher Nolan","Steven Spielberg","George Lucas","2"),
-        listOf("Which movie features the character Jack Dawson?","Titanic","Avatar","The Matrix","Oppenheimer","0"),
-        listOf("Who directed Baahubali: The Beginning?","S. S. Rajamouli","Shankar","Sukumar","Mani Ratnam","0"),
-        listOf("Which superhero uses a shield made of vibranium?","Iron Man","Captain America","Thor","Batman","1"),
-        listOf("Who played the title character in Barbie (2023)?","Emma Stone","Margot Robbie","Anne Hathaway","Gal Gadot","1"),
-        listOf("Which film features the character Mahavir Singh Phogat?","Dangal","Lagaan","PK","Sultan","0"),
-        listOf("Which film stars Keanu Reeves as a retired assassin?","The Matrix","John Wick","Speed","Constantine","1")
-    )
+    private val triviaBank by lazy { TriviaRoundRules.loadBank(openAsset) }
     private fun triviaReset(){triviaHost=null;triviaRoom="";triviaPlayers.clear();triviaScreens.clear();triviaRound.reset()}
     private fun triviaState():JSONObject =
         triviaRound.snapshot(triviaRoom,System.currentTimeMillis(),
@@ -206,9 +192,12 @@ class LocalPartyServer internal constructor(private val openAsset: (String) -> I
                     triviaHost=c;send(c,JSONObject().put("type","trivia_created").put("code",triviaRoom));triviaBroadcast();return true
                 }
                 val industry=m.optString("industry","all")
-                val difficulty=m.optString("difficulty","hard").takeIf{it in listOf("easy","medium","hard","expert")} ?: "hard"
-                val deck=selectTriviaRound(triviaFullBank, industry, difficulty, random)
-                if(deck.size<10)error("Not enough questions for this industry")
+                // Only the host selects. Players and TVs receive these questions, option orders and results over the socket.
+                val round=TriviaSelector.select(triviaBank, industry, m.optString("difficulty","balanced"), random.nextInt(), triviaHistory.load())
+                if(round.missing.isNotEmpty())error("Not enough questions for this industry: "+round.missing.joinToString())
+                if(round.questions.isEmpty())error("The trivia question bank could not be loaded")
+                val deck=round.questions
+                triviaHistory.save(round.history)
                 triviaReset();triviaHost=c;triviaRoom=nextRoom
                 triviaRound.start(deck,m.optInt("seconds",30).takeIf{it in listOf(15,30,45,60)}?:30)
                 send(c,JSONObject().put("type","trivia_created").put("code",triviaRoom));triviaBroadcast()

@@ -1,3 +1,10 @@
+# Cinema Tycoon Bid 1.2.3 (15) - Closed Testing Alpha candidate
+
+<en-US>
+Trivia Break is rebuilt. Every round now has 10 different kinds of question: songs, characters, actors, biographies, directors, release dates, stories, dialogues, awards and behind the scenes.
+Wrong answers are harder to spot, movies no longer repeat in a round, and questions do not return until you have played the rest.
+</en-US>
+
 # Cinema Tycoon Bid 1.2.2 (14) - Closed Testing Alpha candidate
 
 <en-US>

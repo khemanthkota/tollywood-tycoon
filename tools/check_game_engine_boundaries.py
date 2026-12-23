@@ -6,7 +6,7 @@ root = Path(__file__).resolve().parents[1]
 files = [
     "auction/AuctionRules.kt", "auction/AuctionLotState.kt", "auction/AuctionContestant.kt",
     "codewords/CodewordsRules.kt", "codewords/CodewordsRoundState.kt", "codewords/CodewordsRoster.kt",
-    "trivia/TriviaQuestions.kt", "trivia/TriviaRoundRules.kt", "trivia/TriviaRoundState.kt", "trivia/TriviaScoreCard.kt",
+    "trivia/TriviaQuestions.kt", "trivia/TriviaSelector.kt", "trivia/TriviaRoundRules.kt", "trivia/TriviaRoundState.kt", "trivia/TriviaScoreCard.kt",
 ]
 for rel in files:
     module, filename = rel.split("/")

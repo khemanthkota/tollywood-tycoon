@@ -1,0 +1,338 @@
+[
+ {
+  "category": "cast",
+  "question": "Who played Michael Rayappan in Bigil (2019)?",
+  "answer": "Vijay",
+  "reason": "option overlaps the answer"
+ },
+ {
+  "category": "cast",
+  "question": "Who played Vijay Kumar in Theri (2016)?",
+  "answer": "Vijay",
+  "reason": "prompt reveals the answer"
+ },
+ {
+  "category": "cast",
+  "question": "Who played Vetrimaaran in Mersal (2017)?",
+  "answer": "Vijay",
+  "reason": "option overlaps the answer"
+ },
+ {
+  "category": "directors_producers",
+  "question": "Who is credited as a producer of My Boss (2012)?",
+  "answer": "East Coast Vijayan",
+  "reason": "needs four distinct options"
+ },
+ {
+  "category": "directors_producers",
+  "question": "Who is credited as a producer of Maheshinte Prathikaaram (2016)?",
+  "answer": "Aashiq Abu",
+  "reason": "needs four distinct options"
+ },
+ {
+  "category": "characters",
+  "question": "Which character did Darshana Rajendran play in Hridayam (2022)?",
+  "answer": "Darshana",
+  "reason": "prompt reveals the answer"
+ },
+ {
+  "category": "characters",
+  "question": "Which character did Antony Varghese play in Jallikattu (2019)?",
+  "answer": "Antony",
+  "reason": "prompt reveals the answer"
+ },
+ {
+  "category": "directors_producers",
+  "question": "Who is credited as a producer of Manichitrathazhu (1993)?",
+  "answer": "Navodaya Appachan",
+  "reason": "needs four distinct options"
+ },
+ {
+  "category": "characters",
+  "question": "Which character did Prithviraj Sukumaran play in Classmates (2006)?",
+  "answer": "Sukumaran",
+  "reason": "prompt reveals the answer"
+ },
+ {
+  "category": "cast",
+  "question": "Who played Murugan in Pulimurugan (2016)?",
+  "answer": "Mohanlal",
+  "reason": "option overlaps the answer"
+ },
+ {
+  "category": "directors_producers",
+  "question": "Which of these films was directed by Duniya Soori?",
+  "answer": "Duniya",
+  "reason": "prompt reveals the answer"
+ },
+ {
+  "category": "directors_producers",
+  "question": "Who directed Upendra (1999)?",
+  "answer": "Upendra",
+  "reason": "prompt reveals the answer"
+ },
+ {
+  "category": "directors_producers",
+  "question": "Which of these films was directed by Upendra?",
+  "answer": "Upendra",
+  "reason": "prompt reveals the answer"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Dosti”?",
+  "answer": "RRR",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Daakko Daakko Meka”?",
+  "answer": "Pushpa: The Rise",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Kissik”?",
+  "answer": "Pushpa 2: The Rule",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Ramuloo Ramulaa”?",
+  "answer": "Ala Vaikunthapurramuloo",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Sittharala Sirapadu”?",
+  "answer": "Ala Vaikunthapurramuloo",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Manohari”?",
+  "answer": "Baahubali: The Beginning",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Dandaalayyaa”?",
+  "answer": "Baahubali 2: The Conclusion",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Kaanunna Kalyanam”?",
+  "answer": "Sita Ramam",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Jigelu Rani”?",
+  "answer": "Rangasthalam",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Gala Gala Paruthunna”?",
+  "answer": "Pokiri",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Holi Ke Din”?",
+  "answer": "Sholay",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Ruk Ja O Dil Deewane”?",
+  "answer": "Dilwale Dulhania Le Jayenge",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Zara Sa Jhoom Loon Main”?",
+  "answer": "Dilwale Dulhania Le Jayenge",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Say Shava Shava”?",
+  "answer": "Kabhi Khushi Kabhie Gham",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Deewangi Deewangi”?",
+  "answer": "Om Shanti Om",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Give Me Some Sunshine”?",
+  "answer": "3 Idiots",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Nadaan Parindey”?",
+  "answer": "Rockstar",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Chahun Main Ya Naa”?",
+  "answer": "Aashiqui 2",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Kabira”?",
+  "answer": "Yeh Jawaani Hai Deewani",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Yeh Ishq Hai”?",
+  "answer": "Jab We Met",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Chale Chalo”?",
+  "answer": "Lagaan",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “For the First Time in Forever”?",
+  "answer": "Frozen",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Hakuna Matata”?",
+  "answer": "The Lion King",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “A Million Dreams”?",
+  "answer": "The Greatest Showman",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Never Enough”?",
+  "answer": "The Greatest Showman",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “I'll Never Love Again”?",
+  "answer": "A Star Is Born",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “I'm Just Ken”?",
+  "answer": "Barbie",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “The Family Madrigal”?",
+  "answer": "Encanto",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Po Nee Po”?",
+  "answer": "3",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Arima Arima”?",
+  "answer": "Enthiran",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Vaaji Vaaji”?",
+  "answer": "Sivaji: The Boss",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Jujubee”?",
+  "answer": "Jailer",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Andha Kanna Paathaakaa”?",
+  "answer": "Master",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Anbenum”?",
+  "answer": "Leo",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Rockaankuthu”?",
+  "answer": "Premam",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Pottu Thotta Pournami”?",
+  "answer": "Hridayam",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Galatta”?",
+  "answer": "Aavesham",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Ezhutha Kadha”?",
+  "answer": "Kumbalangi Nights",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Mehabooba”?",
+  "answer": "K.G.F: Chapter 2",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Last Bench Party”?",
+  "answer": "Kirik Party",
+  "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which movie features the song “Jackie Jackie”?",
+  "answer": "Jackie",
+  "reason": "prompt reveals the answer"
+ },
+ {
+  "category": "biography",
+  "question": "Who was the father of Mahesh Babu?",
+  "answer": "Krishna",
+  "reason": "option overlaps the answer"
+ },
+ {
+  "category": "biography",
+  "question": "Which actor and writer is Vineeth Sreenivasan's father?",
+  "answer": "Sreenivasan",
+  "reason": "prompt reveals the answer"
+ }
+]

@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
 export const BANK_SIZE = 18000;
-export const BANK_PATH = 'app/src/main/assets/data/trivia-beta-18000.json';
+export const BANK_PATH = 'trivia/archive/bulk-drafts-18000.json'; // archived, never packaged
 
 export function validateBetaBank(questions, size = BANK_SIZE) {
   if (!Array.isArray(questions) || questions.length !== size)

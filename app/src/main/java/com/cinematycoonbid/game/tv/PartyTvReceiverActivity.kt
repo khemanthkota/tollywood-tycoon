@@ -1,21 +1,28 @@
 package com.cinematycoonbid.game
 
-import android.app.Activity
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 
-class PartyTvReceiverActivity : Activity() {
+class PartyTvReceiverActivity : ComponentActivity() {
     private var web: WebView? = null
+    // Enabled only while a room is on screen; otherwise Back leaves the app as usual.
+    private val backToPairing = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = showPairing()
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, backToPairing)
         showPairing()
     }
     private fun showPairing() {
         web?.destroy()
         web = null
+        backToPairing.isEnabled = false
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 32, 48, 32)
@@ -112,11 +119,9 @@ class PartyTvReceiverActivity : Activity() {
             }
         }
         web = display
+        backToPairing.isEnabled = true
         setContentView(display, ViewGroup.LayoutParams(-1, -1))
         display.loadUrl(url)
-    }
-    override fun onBackPressed() {
-        if (web != null) showPairing() else super.onBackPressed()
     }
     override fun onDestroy() {
         web?.destroy()

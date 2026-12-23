@@ -4,7 +4,8 @@ on:
     paths:
       - 'trivia/**'
       - '.github/workflows/trivia-validation.yml'
-      - 'app/src/main/assets/data/trivia-beta-18000.json'
+      - 'app/src/main/assets/trivia/**'
+      - 'app/src/main/assets/scripts/trivia/**'
   workflow_dispatch:
     inputs:
       refresh_candidates:
@@ -23,7 +24,9 @@ jobs:
           node-version: '22'
       - name: Run trivia tests
         run: node --test trivia/*.test.mjs
-      - name: Validate existing offline beta bank
+      - name: Simulate 14,000 rounds
+        run: node trivia/simulate.mjs 14000
+      - name: Validate the archived beta drafts
         run: node trivia/beta-bank.mjs
   research-refresh:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_candidates }}

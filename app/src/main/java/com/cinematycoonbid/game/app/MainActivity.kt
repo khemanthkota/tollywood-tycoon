@@ -297,8 +297,8 @@ class MainActivity : ComponentActivity() {
     }
     private inner class TriviaBankBridge {
         @JavascriptInterface fun load(): String = try {
-            assets.open("data/trivia-beta-18000.json").bufferedReader().use { it.readText() }
-        } catch (_: Exception) { "[]" }
+            TriviaRoundRules.bundle { assets.open(it) }
+        } catch (_: Exception) { "" }
     }
     private inner class ScreenBridge {
         @JavascriptInterface fun setAuctionActive(active: Boolean) {

@@ -49,13 +49,8 @@ class UniversalPartySocketTest {
     }
 
     @Test(timeout = 90_000) fun realSocketsShareOneRoomAndKeepTvReadOnlyAcrossAllGames() {
-        val questions = JSONArray(List(10) { i ->
-            JSONObject().put("industry", "tollywood").put("difficulty", "expert")
-                .put("question", "Who directed Film ${i + 1}?").put("correct", 0)
-                .put("options", JSONArray(listOf("Arun", "Meena", "Ravi", "Gita")))
-        })
         val server = LocalPartyServer { filename ->
-            if (filename.endsWith(".json")) questions.toString().byteInputStream()
+            if (filename.endsWith(".json")) TriviaTestAssets.open(filename)
             else "asset:$filename".byteInputStream()
         }
         val clients = mutableListOf<Client>()
