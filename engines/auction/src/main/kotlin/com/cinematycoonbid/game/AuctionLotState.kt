@@ -17,12 +17,13 @@ class AuctionLotState {
         while(history.length()>0)history.remove(0)
     }
     private fun clearLot(){lot=null;highId=null;highAmount=0;deadline=0}
-    fun open(id:String,kind:String,name:String,automatic:Boolean,seconds:Int,now:Long) {
+    fun open(id:String,kind:String,name:String,automatic:Boolean,seconds:Int,now:Long,rating:Int=AuctionRules.DEFAULT_RATING,traits:String="") {
         if(lot!=null)error("Finish current auction first")
         if(kind !in listOf("director","actor","actress")||name.isEmpty())error("Enter a valid celebrity")
         val key=kind+"|"+name
         if(!usedLots.add(key))error("This exact contract has already been auctioned. Choose another contract or celebrity.")
         lot=JSONObject().put("id",id).put("kind",kind).put("name",name)
+            .put("rating",rating.takeIf{it in 1..100}?:AuctionRules.DEFAULT_RATING).put("traits",traits.take(80))
         highId=null;highAmount=0
         deadline=if(automatic)now+seconds*1000L else 0
     }

@@ -19,15 +19,16 @@ class AuctionContestant(val id:String,val name:String) {
     }
     fun submit(message:JSONObject) { movie=AuctionRules.submittedMovie(contracts,budget,message) }
     fun publicState():JSONObject=JSONObject().put("id",id).put("name",name).put("budget",budget)
-        .put("contracts",JSONArray(contracts.toString()))
+        .put("contracts",JSONArray((0 until contracts.length()).map{AuctionRules.publicEntry(contracts.getJSONObject(it))}))
         .put("movie",if(submitted)JSONObject().put("submitted",true) else JSONObject.NULL)
-    private fun score():JSONObject=AuctionRules.score(name,movie?:error("Wait for all players"))
+    private fun score():JSONObject=AuctionRules.score(name,100-budget,movie)
 
     companion object {
-        fun rank(players:Collection<AuctionContestant>):JSONArray {
-            if(players.any{!it.submitted})error("Wait for all players")
+        /** Without [final], every player must submit. With it, a player with no movie is ranked last with the loss they made. */
+        fun rank(players:Collection<AuctionContestant>,final:Boolean=false):JSONArray {
+            if(!final&&players.any{!it.submitted})error("Wait for all players")
             return JSONArray().apply {
-                players.map{it.score()}.sortedByDescending{it.getDouble("profit")}.forEach{put(it)}
+                players.map{it.score()}.sortedWith(compareBy<JSONObject>{it.getBoolean("noMovie")}.thenByDescending{it.getDouble("profit")}).forEach{put(it)}
             }
         }
     }

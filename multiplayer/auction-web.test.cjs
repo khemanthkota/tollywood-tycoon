@@ -308,3 +308,20 @@ test('Cast TV shows the lobby game list and room code without inventing a LAN QR
   assert.equal(page.element('tvControls').classList.contains('hidden'),true);
   assert.equal(page.sent().some(m=>m.type==='party_tv_switch'),false);
 });
+
+test('a player who cannot make a movie is told why instead of waiting on the form', () => {
+  const page = loadPage('multiplayer');
+  page.connectPlayer();
+  page.receive({type: 'joined', id: 'one', code: '123456', token: 'private-token'});
+  const state = auctionState('movies');
+  const won = (director, actor, actress) => [['director',director],['actor',actor],['actress',actress]].filter(x => x[1]).map(([kind,price]) => ({kind,price,name:kind}));
+  state.players[0].contracts = won(40, 30, 0); state.players[0].budget = 30;
+  page.receive({type: 'state', state, you: 'one'});
+  assert.match(page.element('movieProblem').textContent, /did not win an actress/);
+  state.players[0].contracts = won(40, 30, 20); state.players[0].budget = 10;
+  page.receive({type: 'state', state, you: 'one'});
+  assert.match(page.element('movieProblem').textContent, /1,000K CC left.*needs 2,700K CC/);
+  state.players[0].contracts = won(10, 10, 10); state.players[0].budget = 70;
+  page.receive({type: 'state', state, you: 'one'});
+  assert.equal(page.element('movieProblem').textContent, '');
+});

@@ -27,6 +27,15 @@ class AuctionContestantTest {
         assertFalse(publicMovie.has("title"))
         assertFalse(p.publicState().has("token"))
         assertEquals("Film",AuctionContestant.rank(listOf(p)).getJSONObject(0).getString("title"))
-        assertTrue(runCatching{AuctionContestant.rank(listOf(p,AuctionContestant("2","B")))}.isFailure)
+        val broke=AuctionContestant("2","B")
+        assertTrue(broke.award(contract("actor","Z").put("rating",99),100))
+        assertFalse(broke.publicState().toString().contains("rating"))
+        assertTrue(runCatching{AuctionContestant.rank(listOf(broke,p))}.isFailure)
+        val ranked=AuctionContestant.rank(listOf(broke,AuctionContestant("3","Idle"),p),final=true)
+        assertEquals("A",ranked.getJSONObject(0).getString("name"))
+        assertEquals("Idle",ranked.getJSONObject(1).getString("name"))
+        val loss=ranked.getJSONObject(2)
+        assertTrue(loss.getBoolean("noMovie"))
+        assertEquals(-100.0,loss.getDouble("profit"),0.0)
     }
 }

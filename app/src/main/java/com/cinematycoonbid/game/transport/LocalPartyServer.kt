@@ -587,7 +587,7 @@ class LocalPartyServer internal constructor(
         val auctionTime = if (bidHostResumeUntil > 0) bidHostResumeUntil - 30_000 else System.currentTimeMillis()
         val remaining = auctionLot.remaining(auctionTime)
         val high=auctionLot.highId?.let{players[it]}?.let{JSONObject().put("id", it.id).put("name",it.name).put("amount",auctionLot.highAmount)}
-        return JSONObject().put("code",room).put("mode",mode).put("seconds",seconds).put("phase",phase).put("tvControlEnabled",tvControlEnabled).put("lot",auctionLot.lot?:JSONObject.NULL).put("high",high?:JSONObject.NULL)
+        return JSONObject().put("code",room).put("mode",mode).put("seconds",seconds).put("phase",phase).put("tvControlEnabled",tvControlEnabled).put("lot",auctionLot.lot?.let(AuctionRules::publicEntry)?:JSONObject.NULL).put("high",high?:JSONObject.NULL)
             .put("hostConnected", host != null)
             .put("remainingMillis", remaining ?: JSONObject.NULL)
             .put("remaining", remaining?.let { (it + 999) / 1000 } ?: JSONObject.NULL).put("players",list).put("history",auctionLot.history).put("results",results?:JSONObject.NULL)
@@ -613,7 +613,8 @@ class LocalPartyServer internal constructor(
             "lot" -> {
                 if(phase!="auction"||auctionLot.lot!=null)error("Finish current auction first")
                 val kind=m.optString("kind");val name=m.optString("name").trim().take(40)
-                auctionLot.open(UUID.randomUUID().toString(),kind,name,mode=="auto",seconds,System.currentTimeMillis());broadcast()
+                auctionLot.open(UUID.randomUUID().toString(),kind,name,mode=="auto",seconds,System.currentTimeMillis(),
+                    m.optInt("rating",AuctionRules.DEFAULT_RATING),m.optString("traits"));broadcast()
             }
             "close" -> {if(phase!="auction")error("Auction not started");endLot()}
             "movies" -> {if(phase!="auction"||auctionLot.lot!=null)error("Finish auction first");phase="movies";broadcast()}
@@ -705,7 +706,7 @@ class LocalPartyServer internal constructor(
                 if(isHost||p==null||phase!="movies")error("Movie submissions unavailable")
                 p.contestant.submit(m);broadcast()
             }
-            "results" -> {if(!isHost||phase!="movies")error("Host only during movie making");val ranked=AuctionContestant.rank(players.values.map{it.contestant})
+            "results" -> {if(!isHost||phase!="movies")error("Host only during movie making");val ranked=AuctionContestant.rank(players.values.map{it.contestant},m.optBoolean("final"))
                 phase="results";results=ranked
                 broadcast()
             }

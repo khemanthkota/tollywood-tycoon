@@ -32,12 +32,17 @@ let win='';for(let i=0;i<40&&!win;i++){win=await h.evaluate(()=>{if(/Winner/.tes
 // AUCTION
 await sw('bid');await S(1500);h=await fr(host,'frame');const bp=[await fr(host,'playerFrame'),await fr(gs[0],'frame'),await fr(gs[1],'frame')];for(const f of bp)await wait(f,()=>!document.querySelector('#room').classList.contains('hide'),'bid join');
 await wait(h,()=>!document.querySelector('#startGame').disabled,'start');await S(500);await h.evaluate(()=>document.querySelector('#startGame').click());await S(500);
-for(const kind of ['director','actor','actress'])for(let w=0;w<3;w++){await h.evaluate((k,n)=>{kind.value=k;celebrity.value=n;document.querySelector('#reveal').click()},kind,kind+w);await wait(bp[w],()=>!document.querySelector('#bid').disabled,'bid '+kind+w);await bp[w].evaluate(()=>document.querySelector('#bid').click());await wait(h,()=>/Highest/.test(document.querySelector('#high').textContent),'high');
+for(const kind of ['director','actor','actress'])for(let w=0;w<3;w++){if(kind==='actress'&&w===2)continue; // Sita misses out and cannot make a movie
+ await h.evaluate((k,n)=>{kind.value=k;celebrity.value=n;document.querySelector('#reveal').click()},kind,{director:['S. S. Rajamouli','Teja','Maruthi'],actor:['Prabhas','Ashok Galla','Nani'],actress:['Anushka Shetty','Sakshi Vaidya','Eesha Rebba']}[kind][w]);await wait(bp[w],()=>!document.querySelector('#bid').disabled,'bid '+kind+w);await bp[w].evaluate(()=>document.querySelector('#bid').click());await wait(h,()=>/Highest/.test(document.querySelector('#high').textContent),'high');
  await h.evaluate(()=>document.querySelector('#close').click());await wait(h,()=>!document.querySelector('#reveal').disabled,'closed')}
-await h.evaluate(()=>document.querySelector('#movies').click());for(const f of bp){await wait(f,()=>document.querySelectorAll('.movieCheck').length==3,'form');await f.evaluate(()=>{document.querySelectorAll('.movieCheck').forEach(c=>c.checked=true);movieTitle.value='Film';document.querySelector('#submit').click()})}await S(600);
-await h.evaluate(()=>document.querySelector('#results').click());await S(600);console.log('AUCTION',await h.$eval('#history',e=>e.innerText.replace(/\n+/g,' | ')));
+await h.evaluate(()=>document.querySelector('#movies').click());for(const f of bp.slice(0,2)){await wait(f,()=>document.querySelectorAll('.movieCheck').length==3,'form');await f.evaluate(()=>{document.querySelectorAll('.movieCheck').forEach(c=>c.checked=true);movieTitle.value='Film';document.querySelector('#submit').click()})}await S(600);
+await wait(bp[2],()=>/did not win an actress/.test(document.querySelector('#movieProblem').textContent),'reason shown to the player without a movie');
+await h.evaluate(()=>document.querySelector('#results').click());await S(600);
+assert.match(await h.$eval('#history',e=>e.innerText),/^Hemanth[\s\S]*Ravi[\s\S]*Sita · No movie/);
+console.log('AUCTION',await h.$eval('#history',e=>e.innerText.replace(/\n+/g,' | ')));
 // leave and rejoin lobby
 await sw('lobby');await S(800);console.log('history',await host.$eval('#results',e=>e.textContent));
 await host.reload();await wait(host,()=>/Party connected/.test(document.querySelector('#status').textContent),'host reload');await wait(host,c=>partyCode.textContent===c,'party kept after host reload',code);console.log('host reload keeps party');
 await host.evaluate(()=>document.querySelector('#end').click());await S(600);console.log('guest after end:',await gs[0].$eval('#status',e=>e.textContent));
-const bad=errs.filter(e=>!/dialog End/.test(e));assert.deepEqual(bad,[]);console.log('PASS');await br.close()})().catch(e=>{console.log('FAIL',e);console.log(errs);process.exit(1)})
+assert.ok(errs.some(e=>/No movie yet from Sita/.test(e)),'host is asked before closing without a movie');
+const bad=errs.filter(e=>!/dialog End|No movie yet from Sita/.test(e));assert.deepEqual(bad,[]);console.log('PASS');await br.close()})().catch(e=>{console.log('FAIL',e);console.log(errs);process.exit(1)})
