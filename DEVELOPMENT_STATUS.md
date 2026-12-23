@@ -1,3 +1,6 @@
+## Party restart, save recovery and privacy wording (unmerged)
+- The party server uses a new WebSocket server for each start, so a busy port or a stopped party no longer blocks later attempts until the app restarts; its timer ends with the party. A failed Cinema Empire save restores the last good career in memory instead of blocking later saves. The privacy page now explains the location and nearby-device permissions used for wireless display search. Branch `fix/party-save-privacy`, stacked on `feature/player-photos`. See the pull request for test results. No merge or publication.
+
 ## Player photos for Cinema Empire (unmerged)
 - Players can choose their own picture for an actor, actress or director from the Profile screen, after a warning. A small encrypted copy stays in private, never-backed-up storage. It appears in casting, production and the premiere poster; imported pack portraits now appear on the poster too. No new permission, artwork, save or economy change. Branch `feature/player-photos`, stacked on `feature/trivia-category-quality`. See the pull request for test results; physical-phone checks are pending. No merge or publication.
 

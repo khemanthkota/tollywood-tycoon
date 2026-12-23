@@ -82,6 +82,7 @@ internal class CareerStore(context: Context, private val slot: String = "legacy"
             try { CareerSaveProtection.protect(raw, slot, createKey = false) }
             catch (_: Exception) { return@synchronized false }
         } else raw
+        val previous = observedSnapshot
         val committed = prefs.edit().putString("career", encoded).commit()
         if (committed) {
             observedSnapshot = encoded
@@ -99,6 +100,10 @@ internal class CareerStore(context: Context, private val slot: String = "legacy"
             }
             lastCash = s.career.cash
             journal = nextJournal
+        } else {
+            // A failed commit still changes the in-memory value. Put back the last saved career, or every later save
+            // in this session would look like a conflict and be refused.
+            prefs.edit().apply { if (previous == null) remove("career") else putString("career", previous) }.commit()
         }
         committed
     }

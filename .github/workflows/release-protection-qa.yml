@@ -2,7 +2,7 @@ name: Protected release QA
 on:
   workflow_dispatch:
   push:
-    branches: [fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos]
+    branches: [fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy]
     paths:
       - 'app/build.gradle.kts'
       - 'app/src/**'

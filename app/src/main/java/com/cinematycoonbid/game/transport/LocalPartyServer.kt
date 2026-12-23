@@ -12,6 +12,7 @@ import org.java_websocket.server.WebSocketServer
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.InputStream
+import java.net.BindException
 import java.net.InetSocketAddress
 import java.security.SecureRandom
 import java.util.UUID
@@ -44,8 +45,6 @@ class LocalPartyServer internal constructor(
     private val auctionLot=AuctionLotState()
     private var results: JSONArray? = null
     private var running = false
-    private val socketStarted = CountDownLatch(1)
-    private val socketStartupError = AtomicReference<Exception?>(null)
 
     private val codeScreens=linkedSetOf<WebSocket>()
     private val bidScreens=linkedSetOf<WebSocket>()
@@ -337,16 +336,21 @@ class LocalPartyServer internal constructor(
         }
     }
 
-    private val socket = object: WebSocketServer(InetSocketAddress("0.0.0.0",3000)) {
+    /** A WebSocketServer can only be started once, so every start uses a new one. */
+    private inner class PartySocket : WebSocketServer(InetSocketAddress("0.0.0.0",3000)) {
+        val started = CountDownLatch(1)
+        val failure = AtomicReference<Exception?>(null)
+        init { isReuseAddr = true }
         override fun onOpen(conn:WebSocket, handshake:ClientHandshake) {}
         override fun onClose(conn:WebSocket, code:Int, reason:String, remote:Boolean) { handlePartyDisconnect(conn) }
         override fun onMessage(conn:WebSocket, message:String) = synchronized(this@LocalPartyServer) {
             try { if(message.length>8192) error("Message too large"); handlePartyMessage(conn,JSONObject(message)) }
             catch(e:Exception) { send(conn,JSONObject().put("type","error").put("message",e.message?:"Invalid request")) }
         }
-        override fun onError(conn:WebSocket?, ex:Exception) { socketStartupError.compareAndSet(null, ex); socketStarted.countDown() }
-        override fun onStart() { connectionLostTimeout=30; socketStarted.countDown() }
+        override fun onError(conn:WebSocket?, ex:Exception) { if (started.count > 0) failure.compareAndSet(null, ex); started.countDown() }
+        override fun onStart() { connectionLostTimeout=30; started.countDown() }
     }
+    private var socket: PartySocket? = null
     internal fun handlePartyDisconnect(conn: WebSocket): Unit = synchronized(this) {
             universalSockets.remove(conn)
             if(partyTvSockets.remove(conn)) broadcastParty()
@@ -532,15 +536,20 @@ class LocalPartyServer internal constructor(
 
     fun start():String = synchronized(lifecycleLock) {
         if(!running) {
+            val next = PartySocket()
             try {
                 http.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
-                socket.start()
-                if(!socketStarted.await(5, TimeUnit.SECONDS)) error("WebSocket server did not finish starting within 5 seconds")
-                socketStartupError.get()?.let { throw IllegalStateException("WebSocket server failed to start: ${it.message}", it) }
+                next.start()
+                if(!next.started.await(5, TimeUnit.SECONDS)) error("WebSocket server did not finish starting within 5 seconds")
+                next.failure.get()?.let { throw it }
+                socket = next
                 running=true
+                startTicker()
                 lanRegistration = PartyLanDiscovery.advertise(networkContext)
             } catch (e:Exception) {
+                try { next.stop(500) } catch (_:Exception) {}
                 try { http.stop() } catch (_:Exception) {}
+                if (e is BindException) throw IllegalStateException("Another copy of the game is using the party connection. Close it, then try again.", e)
                 throw e
             }
         }
@@ -550,9 +559,11 @@ class LocalPartyServer internal constructor(
         if (running) {
             lanRegistration?.close(); lanRegistration = null
             // The WebSocket close callback acquires the room-state lock.
-            socket.stop(1000)
+            socket?.stop(1000)
+            socket = null
             http.stop()
             running = false
+            ticker = null
         }
         synchronized(this) {
             reset()
@@ -701,8 +712,11 @@ class LocalPartyServer internal constructor(
             else -> error("Unknown action")
         }
     }
-    init { Thread {
-        while(true) {Thread.sleep(250);synchronized(this@LocalPartyServer) {
+    @Volatile private var ticker: Thread? = null
+    /** Runs only while the party is open; clearing [ticker] ends it. */
+    private fun startTicker() {
+        val next = Thread({
+        while(ticker === Thread.currentThread()) {Thread.sleep(250);synchronized(this@LocalPartyServer) {
             if (running && room != universalParty?.code && bidHostResumeUntil > 0 && System.currentTimeMillis() >= bidHostResumeUntil) {
                 val ended = JSONObject().put("type", "room_ended").put("message", "Host did not reconnect. The room ended.")
                 players.values.forEach { send(it.ws, ended) }
@@ -720,5 +734,9 @@ class LocalPartyServer internal constructor(
                 if(triviaRound.next(System.currentTimeMillis()))triviaPlayers.values.forEach{it.progress.nextQuestion()}
                 triviaBroadcast()
             }} }
-    }.apply {isDaemon=true;start()} }
+        }, "cinema-party-timer")
+        next.isDaemon = true
+        ticker = next // registered before it starts, because the loop checks it
+        next.start()
+    }
 }
