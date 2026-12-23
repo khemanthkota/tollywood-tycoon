@@ -48,6 +48,33 @@ class UniversalPartySocketTest {
         } finally { connection.disconnect() }
     }
 
+    @Test(timeout = 60_000) fun partyCanRestartAndRecoversAfterTheConnectionWasBusy() {
+        fun tickers() = Thread.getAllStackTraces().keys.count { it.name == "cinema-party-timer" }
+        val server = LocalPartyServer(openAsset = TriviaTestAssets::open)
+        fun works() {
+            val client = Client()
+            try {
+                assertTrue("WebSocket connection", client.connectBlocking(5, TimeUnit.SECONDS))
+                assertTrue("The game timer must run during a party", tickers() >= 1)
+                client.request("party_create")
+                assertEquals(6, client.await("party_created").getString("code").length)
+                assertTrue(http("/tv-discovery.json").contains("\"party\""))
+            } finally { client.closeBlocking() }
+        }
+        try {
+            for (port in listOf(3000, 8080)) {
+                java.net.ServerSocket(port).use {
+                    val failure = runCatching { server.start() }.exceptionOrNull()
+                    assertTrue("Port $port: ${failure?.message}", failure?.message.orEmpty().startsWith("Another copy of the game"))
+                }
+                server.start(); works(); server.stop()
+            }
+            repeat(3) { server.start(); works(); server.stop() }
+            Thread.sleep(600)
+            assertEquals("Timers left running", 0, tickers())
+        } finally { server.stop() }
+    }
+
     @Test(timeout = 90_000) fun realSocketsShareOneRoomAndKeepTvReadOnlyAcrossAllGames() {
         val server = LocalPartyServer { filename ->
             if (filename.endsWith(".json")) TriviaTestAssets.open(filename)
