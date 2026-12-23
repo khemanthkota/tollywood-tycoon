@@ -33,7 +33,7 @@ jobs:
         run: |
           args=()
           if [ -n "$PLAY_VERSION_CODE" ]; then args+=("-PplayVersionCode=$PLAY_VERSION_CODE"); fi
-          bash tools/gradle-ci-retry.sh :engines:trivia:test :app:testDebugUnitTest :app:lintRelease :app:assembleDebug :app:bundleRelease "${args[@]}" --stacktrace
+          bash tools/gradle-ci-retry.sh :engines:trivia:test :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease "${args[@]}" --stacktrace
       - name: Name artifacts by commit
         run: |
           mkdir -p candidate
@@ -45,6 +45,14 @@ jobs:
           name: trivia-release-candidate
           path: candidate/
           if-no-files-found: error
+      # Lint still fails the job. It runs last so testers can get the builds and the full report shows every error.
+      - name: Lint
+        run: bash tools/gradle-ci-retry.sh :app:lintRelease --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-release.*
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -11,8 +11,8 @@ Percentages count finished and validated tasks out of the tasks listed. They are
 | Selection engine | 100% | 100% (3/3) | Kotlin, JavaScript, and a shared fixture both reproduce |
 | Platform integration | 100% | 75% (3/4) | Done: solo page, party server, TV and player messages. Open: run on a physical phone and TV |
 | Automated simulations | 100% | 75% (3/4) | Done: 14,000 JavaScript and 10,000 Kotlin rounds, load time. Open: memory on an Android device |
-| Regression testing | 100% | 60% (3/5) | Done: Node, trivia engine and party server tests. Open: full Gradle suite, device and protected-release workflows |
-| APK/AAB generation | 100% | 0% | Blocked: needs GitHub Actions (branch not pushed). Workflow is ready |
+| Regression testing | 100% | 83% (5/6) | Done: Node, engine, app unit tests, protected-release and device workflows. Open: 3 release lint errors, the first in TV code unchanged by this branch |
+| APK/AAB generation | 100% | 50% (1/2) | Done: APK and unsigned AAB from the Trivia release candidate workflow. Open: owner signs the AAB |
 | Google Play closed-testing submission | Confirmed | Not submitted | Blocked: needs a signed AAB and Play Console access |
 
 ## What the audit found
@@ -56,10 +56,11 @@ Legacy rows: 319 retained, 34 corrected, 17 removed, 52 duplicates dropped, 2,12
 - Node: 84 of 84 (71 before this work). Layout, artwork, engine-boundary and tool checks pass.
 - Kotlin trivia engine: 15 of 15, compiled locally with Kotlin 2.2.20.
 - App party, socket and trivia tests: 22 of 22. Real networking libraries, with stand-ins for Android system classes.
-- **Not run:** Android compile of the two edited activities, lint, device tests, release build.
+- GitHub Actions on `1de143a2`: Android unit tests, Hotspot party QA, Protected release QA, Trivia validation and Cinema Empire device tests passed.
+- **Failing:** `lintRelease`, 3 errors. The one shown is `GestureBackNavigation` in `PartyTvReceiverActivity.kt`, unchanged by this branch.
 
 ## Blockers
 
-1. **GitHub write access.** Needed to push, open the pull request and run Actions.
+1. **Owner approval.** Draft pull request #48 is open and must not be merged before approval.
 2. **Upload keystore.** The repository has no CI signing. `docs/ISSUE-41-CLOSED-TESTING.md` has the owner sign locally.
 3. **Google Play Console access.** No upload workflow exists. Also confirm that version code 15 is unused.
