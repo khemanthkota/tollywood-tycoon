@@ -26,8 +26,8 @@ internal object StudioRoomModels {
         return when {
             n.endsWith("window") || n.contains("mirror") && !n.contains("light") && !n.contains("divider") -> Finish.GLASS
             n.endsWith("screen") || n.endsWith("display") || n.endsWith("monitor") || n.contains("waveform") || n.contains("scope trace") -> Finish.SCREEN
-            n.contains("mirror light") || n.contains("street lamp housing") || n.contains("led diffuser") -> Finish.LAMP
-            n.contains("stand") || n.contains("tripod") || n.contains("wheel hub") || n.contains("metal") || n.contains("rail") -> Finish.METAL
+            n.contains("mirror light") || n.contains("street lamp housing") || n.contains("led diffuser") || n.endsWith("entry light") || n.endsWith("wall light diffuser") -> Finish.LAMP
+            n.contains("stand") || n.contains("tripod") || n.contains("wheel hub") || n.contains("metal") || n.contains("rail") || n.endsWith("roof vent") -> Finish.METAL
             else -> Finish.MATTE
         }
     }
@@ -179,6 +179,13 @@ internal object StudioRoomModels {
             box("Side wall baseboard",-3.40,.10,0,.055,.18,5.9,0x707781)
             for(i in -3..3) box("Floor joint",i,.002,0,.018,.004,5.94,0x494E57)
             for(i in -2..2) box("Floor joint",0,.003,i,6.90,.004,.018,0x494E57)
+            // High-mounted practical fixtures leave the open-front room and equipment accessible.
+            // Their diffusers are emissive materials, not additional shadow-casting lights.
+            for(x in listOf(-1.95,1.95)) {
+                box("Interior wall light housing",x,2.91,-2.84,1.48,.15,.14,0x515B66)
+                box("Interior wall light diffuser",x,2.91,-2.75,1.36,.09,.05,0xF2DDB0)
+            }
+            box("Interior upper wall trim",0,3.12,-2.88,6.9,.09,.07,0x6D7780)
         }
         when(room) {
             "CreativeDistrict", "TechnicalDistrict", "FinishingDistrict" -> {
@@ -205,13 +212,16 @@ internal object StudioRoomModels {
                     val doorZ=z + if(z<0) 1.78 else -1.78
                     val facing=-kotlin.math.sign(z)
                     box("$prefix foundation",x,.12,z,5.0,.24,3.65,0x939C9A)
-                    box("$prefix walls",x,h/2+.24,z,4.7,h,3.45,0xB2A899)
+                    val facade=listOf(0xB9AA94,0xA5B7BA,0xC1B39D,0xA6AAA9,0xB8A397,0xB3B8A3)[style]
+                    box("$prefix walls",x,h/2+.24,z,4.7,h,3.45,facade)
                     box("$prefix roof",x,h+.34,z,4.98,.20,3.66,roof)
                     box("$prefix roof cornice",x,h+.19,z,5.0,.14,3.68,0xD0C6B1)
                     box("$prefix facade plinth",x,.30,z,4.80,.13,3.48,0x8F9695)
                     box("$prefix door frame",x,1.01,doorZ,1.24,1.84,.08,0x8B8273)
                     box("$prefix doorway",x,.95,doorZ,1.10,1.70,.12,0x374453)
                     box("$prefix entry canopy",x,1.98,doorZ+facing*.25,1.65,.13,.62,roof)
+                    box("$prefix entry light",x,1.895,doorZ+facing*.25,1.18,.04,.24,0xF2DDB0)
+                    box("$prefix roof vent",x+2.12,h+.58,z+.9,.40,.28,.58,0x899395)
                     box("$prefix walkway",x,.03,z+facing*2.4,1.2,.05,1.35,0x9BA6A6)
                     for(side in listOf(-1,1)) {
                         box("$prefix front window",x+side*1.45,1.2,doorZ,1.30,1.1,.10,0x416E80)
@@ -770,7 +780,8 @@ internal object StudioRoomModels {
 
 /** Equipment descriptions are informational; tapping a model never changes the studio ledger. */
 internal fun studioRoomDetail(scene: StudioScene, name: String): String? {
-    if (name.isBlank() || name in listOf("Floor", "Rear wall", "Side wall") || name.startsWith("Floor joint") || name.endsWith("baseboard")) return null
+    if (name.isBlank() || name in listOf("Floor", "Rear wall", "Side wall") || name.startsWith("Floor joint") ||
+        name.endsWith("baseboard") || name.startsWith("Interior wall light") || name=="Interior upper wall trim") return null
     return when (scene) {
         StudioScene.ProductionSound -> when {
             name.startsWith("Field recorder") || name.startsWith("Recorder") || name.startsWith("Wireless") -> "Location recording · captures dialogue and sound during filming."

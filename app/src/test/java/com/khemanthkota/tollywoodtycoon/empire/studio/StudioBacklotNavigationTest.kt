@@ -139,6 +139,45 @@ class StudioBacklotNavigationTest {
         assertTrue((0 until finishes.length()).any { finishes.getJSONObject(it).has("emissiveFactor") })
     }
 
+    @Test fun architecturalDetailsAndPracticalLightsPreserveGeometryAndPicking() {
+        val scenes=StudioScene.entries.filter { it.generatedRoom || (it.craft==null && it!=StudioScene.Backlot) }
+        for(scene in scenes) {
+            val raw=StudioRoomModels.build(scene.name)
+            val doc=JSONObject(String(raw,20,ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).getInt(12),Charsets.UTF_8))
+            val nodes=doc.getJSONArray("nodes")
+            val meshes=doc.getJSONArray("meshes")
+            val materials=doc.getJSONArray("materials")
+            val named=(0 until nodes.length()).map { nodes.getJSONObject(it) }
+            fun material(node:JSONObject):JSONObject {
+                val primitive=meshes.getJSONObject(node.getInt("mesh")).getJSONArray("primitives").getJSONObject(0)
+                return materials.getJSONObject(primitive.getInt("material"))
+            }
+            if(scene.craft==null) {
+                val facilities=StudioScene.entries.filter { it.craft!=null && it.district==scene }
+                for(facility in facilities) {
+                    val light=named.single { it.getString("name")=="${facility.name} entry light" }
+                    val vent=named.single { it.getString("name")=="${facility.name} roof vent" }
+                    assertTrue(material(light).has("emissiveFactor"))
+                    assertTrue(material(vent).getJSONObject("pbrMetallicRoughness").getDouble("metallicFactor")>.5)
+                    assertEquals(facility,campusBuildingForNode(light.getString("name")))
+                    assertEquals(facility,campusBuildingForNode(vent.getString("name")))
+                }
+                val facadeColors=named.filter { it.getString("name").endsWith(" walls") }.map {
+                    material(it).getJSONObject("pbrMetallicRoughness").getJSONArray("baseColorFactor").toString()
+                }.toSet()
+                assertTrue(facadeColors.size>=5)
+            } else {
+                val diffusers=named.filter { it.getString("name")=="Interior wall light diffuser" }
+                assertEquals(2,diffusers.size)
+                assertTrue(diffusers.all { material(it).has("emissiveFactor") })
+                assertNull(studioRoomDetail(scene,"Interior wall light diffuser"))
+                assertNull(studioRoomDetail(scene,"Interior upper wall trim"))
+            }
+            assertTrue(scene.name,nodes.length()<=256)
+            assertTrue(scene.name,StaticModelPreview.read(raw).triangles in 1..StaticModelPreview.MAX_TRIANGLES)
+        }
+    }
+
     @Test fun ambientActivityUsesValidLoopingArticulatedTracksAndKeepsStaticGeometry() {
         val scenes=listOf(StudioScene.CreativeDistrict,StudioScene.TechnicalDistrict,StudioScene.FinishingDistrict,
             StudioScene.ProductionSound,StudioScene.SoundDesign,StudioScene.ColorSuite,StudioScene.LightingStage,StudioScene.Recording)

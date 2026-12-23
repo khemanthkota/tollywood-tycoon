@@ -37,6 +37,11 @@ class CampusLightingTest {
         assertTrue(night.keyColor[2] > night.keyColor[0])
         assertTrue(studioLightProfile(CampusLighting.NIGHT,false).ambientLux > night.ambientLux)
         assertTrue(abs(golden.direction.y) < abs(day.direction.y))
+        assertTrue(golden.ambientColor[2] > golden.ambientColor[0])
+        val interiorNight=studioLightProfile(CampusLighting.NIGHT,false)
+        assertTrue(interiorNight.keyColor[0] > interiorNight.keyColor[2])
+        assertTrue(interiorNight.ambientColor[2] > interiorNight.ambientColor[0])
+        assertTrue(CampusLighting.entries.all { studioLightProfile(it,false).direction.z<0f })
         for(mode in CampusLighting.entries) for(outdoors in listOf(true,false)) {
             val profile=studioLightProfile(mode,outdoors)
             assertTrue(profile.keyLux > 0 && profile.ambientLux > 0)
