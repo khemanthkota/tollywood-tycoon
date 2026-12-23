@@ -11,6 +11,8 @@ import android.view.Window
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.TextureView
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +44,7 @@ import com.google.android.filament.utils.Manipulator
 import com.google.android.filament.utils.ModelViewer
 import com.google.android.filament.utils.Utils
 import java.nio.ByteBuffer
+import kotlin.math.roundToInt
 
 internal enum class StudioDistrict(val label: String) {
     BACKLOT("Backlot"), CREATIVE("Creative"), TECHNICAL("Technical"), FINISHING("Finishing")
@@ -120,8 +123,22 @@ internal fun studioZoomFrame(current: Float, target: Float, elapsed: Float, moti
     return current + (target-current)*(1f-kotlin.math.exp(-14f*elapsed.coerceIn(0f,.10f)))
 }
 
+/** Ease incremental orbit gestures in pixel space, snapping the final pixel without overshoot. */
+internal fun studioOrbitFrame(current: Int, target: Int, elapsed: Float, motion: Boolean): Int {
+    if (!motion || current == target) return target
+    if (elapsed <= 0f) return current
+    val delta = target - current
+    val eased = (delta * (1f-kotlin.math.exp(-12f*elapsed.coerceIn(0f,.10f)))).roundToInt()
+    return current + if(eased == 0) if(delta > 0) 1 else -1 else eased
+}
+
 /** Select a render-attempt cap without requesting a display refresh mode. */
 internal enum class StudioFrameRate(val fps: Int) { BATTERY(30), SMOOTH(60) }
+
+/** Still, settled scenes need fewer render attempts; input restores the selected cap. */
+internal fun studioEffectiveFrameRate(requested: StudioFrameRate, ready: Boolean, active: Boolean,
+    inputPending: Boolean): StudioFrameRate =
+    if (ready && !active && !inputPending) StudioFrameRate.BATTERY else requested
 
 /** Phase-based pacing tolerates vsync jitter without accumulating missed frames. */
 internal class StudioFramePacer {
@@ -221,6 +238,14 @@ internal fun EmpireStudioPrototype(
                             surface.onBuilding = { scene = it; cameraStep = 0 }
                             surface.onDetail = { selection = it }
                         })
+                }
+                // Cover partial native frames during model/preset changes, then reveal the finished view.
+                key(scene, reset) {
+                    val veil by animateFloatAsState(
+                        targetValue = if (ready && !failed) 0f else 1f,
+                        animationSpec = tween(if(reduceMotion) 0 else 220),
+                        label = "Film City reveal")
+                    if (veil > 0f) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha=veil)))
                 }
                 if (!ready || failed) {
                     Text(if (failed) "This device couldn't open the 3D scene. Close to return to the campus."
@@ -469,6 +494,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     var onFrameRateApplied: (StudioFrameRate) -> Unit = {}
     private val pacer = StudioFramePacer()
     private var renderedRate: StudioFrameRate? = null
+    private var sampledRate: StudioFrameRate? = null
     private var renderedShadows: Boolean? = null
     private var renderedMotion: Boolean? = null
     var motion = true
@@ -484,7 +510,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     private var zoom = 0
     private var lastAppliedZoom = 0f
     private var orbitSteps = 0
-    private var appliedOrbitSteps = 0
+    private var appliedOrbitPixels = 0
     private var lastCameraFrame = 0L
     private var touchActive = false
     private var multiTouch = false
@@ -493,6 +519,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
     private var samples = 0
     private var cpuNanos = 0L
     private var ready = false
+    private var sceneHasActivity = false
     private val pickDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(event: MotionEvent) = true
         override fun onSingleTapUp(event: MotionEvent): Boolean {
@@ -562,7 +589,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                         multiTouch = false
                         // Direct gestures supersede any queued button motion.
                         lastAppliedZoom = zoom.toFloat()
-                        appliedOrbitSteps = orbitSteps
+                        appliedOrbitPixels = orbitSteps * 48
                     }
                     MotionEvent.ACTION_POINTER_DOWN -> multiTouch = true
                 }
@@ -628,7 +655,11 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
         val current = viewer ?: return
         if (!isAttachedToWindow) return
         if (isShown && windowVisibility == VISIBLE && isAvailable) {
-            val rate = frameRate
+            val requestedRate = frameRate
+            val inputPending = touchActive || lastAppliedZoom != zoom.toFloat() ||
+                appliedOrbitPixels != orbitSteps * 48 || renderedLighting != lighting ||
+                renderedShadows != shadows || renderedMotion != motion
+            val rate = studioEffectiveFrameRate(requestedRate,ready,motion && sceneHasActivity,inputPending)
             if (!pacer.shouldRender(frameTimeNanos, rate)) {
                 Choreographer.getInstance().postFrameCallback(this)
                 return
@@ -644,14 +675,15 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                     manipulator?.scroll(width/2,height/2,(lastAppliedZoom-next)*12f)
                     lastAppliedZoom = next
                 }
-                if(appliedOrbitSteps != orbitSteps) {
-                    val delta = (orbitSteps-appliedOrbitSteps).coerceIn(-1,1)
+                val nextOrbit = studioOrbitFrame(appliedOrbitPixels,orbitSteps*48,elapsed,motion)
+                if(nextOrbit != appliedOrbitPixels) {
+                    val delta = nextOrbit-appliedOrbitPixels
                     manipulator?.let { orbit ->
                         orbit.grabBegin(width/2,height/2,false)
-                        orbit.grabUpdate(width/2+delta*48,height/2)
+                        orbit.grabUpdate(width/2+delta,height/2)
                         orbit.grabEnd()
                     }
-                    appliedOrbitSteps += delta
+                    appliedOrbitPixels = nextOrbit
                 }
             }
             val mode = lighting
@@ -668,15 +700,18 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                     val duration = animator.getAnimationDuration(clip)
                     animator.applyAnimation(clip, if (duration > 0) seconds % duration else 0f)
                 }
-                if (current.progress >= 1f) renderedMotion = motion
             }
+            if (current.progress >= 1f) renderedMotion = motion
             current.render(frameTimeNanos)
-            if (renderedRate != rate) {
-                renderedRate = rate
+            if (sampledRate != rate) {
+                sampledRate = rate
                 sampleStart = 0L
                 samples = 0
                 cpuNanos = 0L
-                onFrameRateApplied(rate)
+            }
+            if (renderedRate != requestedRate) {
+                renderedRate = requestedRate
+                onFrameRateApplied(requestedRate)
             }
             if (lightingChanged) {
                 renderedLighting = mode
@@ -702,7 +737,8 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
                 }
             } else if (current.progress >= 1f) {
                 ready = true
-                onReady((current.animator?.animationCount ?: 0) > 0,loadedTextureDetail)
+                sceneHasActivity = (current.animator?.animationCount ?: 0) > 0
+                onReady(sceneHasActivity,loadedTextureDetail)
             }
         } else {
             pacer.reset()

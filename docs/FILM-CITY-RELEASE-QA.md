@@ -24,6 +24,8 @@ Test a compact phone, the owner's primary Android phone, and a lower-performance
 | Compact and landscape viewport | Separate camera and management regions; scroll reaches every control; Close stays visible. |
 | Hide/Show controls | Clear view with Close and Show available; restoration retains room and lighting. |
 | Drag, pinch and tap | Smooth responses; a pinch does not enter another room. |
+| Camera preset, orbit and reduced motion | Preset reload reveals completed scene, button rotation eases without overshoot; reduced motion snaps immediately. |
+| Still scene render pacing | Static/reduced-motion scene settles at up to 30 render attempts/s; camera input restores the selected cap. Verify on a physical phone, not solely by callback logs. |
 | Lighting and shadows | Distinct three presets; night equipment readable; no persistent load errors. |
 | Animation and motion setting | Crew/equipment move without jitter; reduced motion freezes movement. |
 | Repeated entry and return | No crash, stuck clock, incorrect facility, or growing memory trend after 20 cycles. |

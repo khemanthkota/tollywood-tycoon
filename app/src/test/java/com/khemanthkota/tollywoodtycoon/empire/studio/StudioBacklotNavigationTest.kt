@@ -8,6 +8,35 @@ import java.nio.ByteOrder
 import org.json.JSONObject
 
 class StudioBacklotNavigationTest {
+    @Test fun orbitEasesBothDirectionsAndSnapsWhenMotionReduced() {
+        for(hz in listOf(30,60,120)) {
+            for(target in listOf(-96,48,144)) {
+                var position=0
+                for(frame in 1..hz) {
+                    val next=studioOrbitFrame(position,target,1f/hz,true)
+                    assertTrue(next in minOf(position,target)..maxOf(position,target))
+                    if(frame==1) assertNotEquals(target,next)
+                    position=next
+                }
+                assertEquals(target,position)
+            }
+        }
+        assertEquals(48,studioOrbitFrame(0,48,0f,false))
+        assertEquals(0,studioOrbitFrame(0,48,0f,true))
+        assertEquals(1,studioOrbitFrame(0,1,1f/60f,true))
+        assertEquals(0,studioOrbitFrame(1,0,1f/60f,true))
+    }
+
+    @Test fun settledStillScenesUseLowerCapWithoutSlowingInputOrLoading() {
+        val smooth=StudioFrameRate.SMOOTH
+        val battery=StudioFrameRate.BATTERY
+        assertEquals(battery,studioEffectiveFrameRate(smooth,true,false,false))
+        assertEquals(smooth,studioEffectiveFrameRate(smooth,false,false,false))
+        assertEquals(smooth,studioEffectiveFrameRate(smooth,true,true,false))
+        assertEquals(smooth,studioEffectiveFrameRate(smooth,true,false,true))
+        assertEquals(battery,studioEffectiveFrameRate(battery,true,true,true))
+    }
+
     @Test fun framePacerTargets30Or60AcrossCommonRefreshRates() {
         for(hz in listOf(60,90,120)) for(rate in StudioFrameRate.entries) {
             val pacer = StudioFramePacer()
