@@ -1,0 +1,132 @@
+{
+ "songs": {
+  "Minchagi Neenu Baralu": {
+   "film": "Gaalipata",
+   "reason": "Listed under Mungaru Male; the song is from Gaalipata (2008)."
+  },
+  "Dheera Dheera": {
+   "drop": true,
+   "reason": "Title is shared by Magadheera and K.G.F: Chapter 1, so it has two correct answers."
+  },
+  "Thudakkam Mangalyam": {
+   "drop": true,
+   "reason": "Same song as Maangalyam, listed twice under two spellings."
+  },
+  "Skyfall": {
+   "drop": true,
+   "reason": "Song title reveals the film title."
+  },
+  "Kal Ho Naa Ho": {
+   "drop": true,
+   "reason": "Song title reveals the film title."
+  },
+  "Srivalli": {
+   "drop": true,
+   "reason": "Replaced by the curated singer question."
+  },
+  "Vikram Title Track": {
+   "drop": true,
+   "reason": "Song title reveals the film title."
+  },
+  "Spirit of Jersey": {
+   "drop": true,
+   "reason": "Song title reveals the film title."
+  }
+ },
+ "lan": {
+  "Which film was directed by Mansore?": {
+   "drop": true,
+   "reason": "Marked Harikatha Prasanga correct; that film was directed by Ananya Kasaravalli."
+  },
+  "In which city was actor Chiranjeevi born?": {
+   "question": "In which place was Chiranjeevi born?",
+   "reason": "Mogalthur is a village, not a city."
+  },
+  "Which actress is the daughter of actor Lenny Kravitz?": {
+   "question": "Which actress is the daughter of musician Lenny Kravitz and Lisa Bonet?",
+   "reason": "Lenny Kravitz is primarily a musician."
+  },
+  "A prince's identity and a kingdom's history unfold across two epic films. Which franchise?": {
+   "drop": true,
+   "reason": "Only one option is a two-part epic, so the wrong options are obvious."
+  },
+  "How many acknowledged film roles did Guinness record for Brahmanandam as of 24 June 2010?": {
+   "drop": true,
+   "reason": "Meaningless obscurity."
+  },
+  "Which Kannada actor received the Dadasaheb Phalke Award for award year 2024?": {
+   "drop": true,
+   "reason": "Could not be confirmed."
+  },
+  "Which film won Best Film at the 2026 Filmfare Awards South?": {
+   "question": "Which Telugu film won Best Film at the 70th Filmfare Awards South?",
+   "reason": "Several languages have their own Best Film winner; the prompt did not say which."
+  },
+  "At the 2026 Filmfare Awards South, who or what won Best Director?": {
+   "question": "Who won Best Director (Telugu) at the 70th Filmfare Awards South?",
+   "reason": "Missing language; awkward 'who or what' wording."
+  },
+  "At the 2026 Filmfare Awards South, who or what won Best Actor in a Leading Role?": {
+   "question": "Who won Best Actor (Telugu) at the 70th Filmfare Awards South?",
+   "reason": "Missing language; awkward wording."
+  },
+  "At the 2026 Filmfare Awards South, who or what won Best Actress in a Leading Role?": {
+   "question": "Who won Best Actress (Telugu) at the 70th Filmfare Awards South?",
+   "reason": "Missing language; awkward wording."
+  },
+  "At the 2026 Filmfare Awards South, who or what won Best Supporting Actor?": {
+   "question": "Who won Best Supporting Actor (Telugu) at the 70th Filmfare Awards South?",
+   "reason": "Missing language; awkward wording."
+  },
+  "Which film won Best Film (Critics') at the 2026 Filmfare Awards South?": {
+   "question": "Which Telugu film won the Critics' Best Film award at the 70th Filmfare Awards South?",
+   "reason": "Missing language."
+  },
+  "At the 2026 Filmfare Awards South, who or what won Best Actor (Critics')?": {
+   "question": "Who won the Critics' Best Actor award (Telugu) at the 70th Filmfare Awards South?",
+   "reason": "Missing language; awkward wording."
+  },
+  "Which film won Best Film at the 2024 Filmfare Awards South?": {
+   "question": "Which Kannada film won Best Film at the 69th Filmfare Awards South?",
+   "reason": "Missing language."
+  },
+  "At the 2024 Filmfare Awards South, who or what won Best Director?": {
+   "question": "Who won Best Director (Kannada) at the 69th Filmfare Awards South?",
+   "reason": "Missing language; awkward wording."
+  },
+  "At the 2024 Filmfare Awards South, who or what won Best Music Director?": {
+   "question": "Who won Best Music Director (Kannada) at the 69th Filmfare Awards South?",
+   "reason": "Missing language; awkward wording."
+  },
+  "At the 2024 Filmfare Awards South, who or what won Best Supporting Actress?": {
+   "drop": true,
+   "reason": "Joint winners are possible and could not be excluded."
+  },
+  "In which year did Guinness record Brahmanandam's 857 acknowledged film roles?": {
+   "drop": true,
+   "reason": "Meaningless obscurity."
+  },
+  "Which film won the National Film Award for Best Feature Film in Telugu at the 66th National Film Awards?": {
+   "question": "Which film won Best Telugu Feature Film at the 66th National Film Awards?",
+   "reason": "Repeated phrase."
+  }
+ },
+ "hard": {
+  "Who is actor Upendra married to?": {
+   "drop": true,
+   "reason": "The answer contains the actor's name."
+  },
+  "Which Kannada film won Best Feature Film at the 70th National Film Awards?": {
+   "drop": true,
+   "reason": "Duplicate of the curated question; wording confused Best Kannada Film with Best Feature Film."
+  },
+  "Which Tamil film won Best Feature Film at the 69th National Film Awards?": {
+   "question": "Which film won Best Tamil Feature Film at the 69th National Film Awards?",
+   "reason": "Wording confused Best Tamil Film with the overall Best Feature Film."
+  },
+  "Which Telugu film won the Oscar for Best Original Song?": {
+   "drop": true,
+   "reason": "Duplicate of the Naatu Naatu question."
+  }
+ }
+}

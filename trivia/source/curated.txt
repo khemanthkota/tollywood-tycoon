@@ -1,0 +1,366 @@
+# category|industry|difficulty|movie|question|answer|distractor|distractor|distractor
+stories|t|easy|Eega|In which film does a murdered man return as a housefly to avenge himself?|Eega|Magadheera|Vikramarkudu|Yamadonga
+stories|t|easy|Magadheera|A stunt biker discovers he was a warrior who died protecting a princess 400 years earlier. Which film is this?|Magadheera|Baahubali: The Beginning|Chatrapathi|Arundhati
+stories|t|easy|RRR|Two revolutionaries, one secretly serving in the colonial police, become friends in 1920s Delhi. Which film is this?|RRR|Sye Raa Narasimha Reddy|Major|Khaidi No. 150
+stories|t|medium|Sita Ramam|An orphaned army officer receives letters from a stranger who signs as his wife. Which film is this?|Sita Ramam|Majili|Hi Nanna|Radhe Shyam
+stories|t|medium|Jersey|A former Ranji cricketer returns to the sport at 36 after his son asks for a birthday gift. Which film is this?|Jersey|Majili|Golconda High School|Dear Comrade
+stories|t|medium|Rangasthalam|A partially deaf man supports his brother against a long-serving village president. Which film is this?|Rangasthalam|Dasara|Palasa 1978|Virata Parvam
+stories|t|easy|Bommarillu|A son struggles under a loving father who makes every choice for him. Which film is this?|Bommarillu|Nuvvu Naaku Nachav|Anand|Parugu
+stories|t|medium|Srimanthudu|A billionaire's heir adopts his father's native village. Which film is this?|Srimanthudu|Maharshi|Bharat Ane Nenu|Businessman
+stories|t|medium|Okkadu|A kabaddi player rescues a young woman from a Kurnool faction leader. Which film is this?|Okkadu|Athadu|Indra|Aadi
+stories|t|medium|Pokiri|A ruthless hired gun in Hyderabad is revealed to be an undercover police officer. Which film is this?|Pokiri|Dookudu|Khaleja|Businessman
+stories|t|medium|Athadu|A professional killer framed for a politician's murder hides in a village under a dead man's identity. Which film is this?|Athadu|Khaleja|Okkadu|Atithi
+stories|t|hard|Agent Sai Srinivasa Athreya|A small-town Nellore detective stumbles onto a scam built around abandoned dead bodies. Which film is this?|Agent Sai Srinivasa Athreya|Goodachari|HIT: The First Case|Evaru
+stories|t|hard|Mathu Vadalara|A cash-on-delivery agent wakes up beside a dead body in a customer's flat. Which film is this?|Mathu Vadalara|Brochevarevarura|Swamy Ra Ra|Evaru
+stories|t|hard|Swathi Muthyam|An innocent man with a childlike mind marries a young widow to protect her. Which film is this?|Swathi Muthyam|Sagara Sangamam|Swayamkrushi|Sirivennela
+stories|t|hard|C/o Kancharapalem|Four love stories across ages and religions in one Visakhapatnam neighbourhood share a final twist. Which film is this?|C/o Kancharapalem|Pelli Choopulu|Middle Class Melodies|Mallesham
+stories|t|hard|Aditya 369|A time machine takes a couple to the court of Krishnadevaraya and then to the future. Which film is this?|Aditya 369|Bhairava Dweepam|Yamaleela|Patala Bhairavi
+stories|b|easy|3 Idiots|Two friends search for the engineering classmate who once changed how they saw success. Which film is this?|3 Idiots|Chhichhore|Dil Chahta Hai|Student of the Year
+stories|b|easy|Dangal|A former wrestler trains his daughters to win the medals he could not. Which film is this?|Dangal|Sultan|Mary Kom|Panga
+stories|b|easy|Lagaan|Villagers must beat British officers at cricket to escape three years of land tax. Which film is this?|Lagaan|Mangal Pandey: The Rising|1942: A Love Story|Iqbal
+stories|b|easy|Chak De! India|A disgraced hockey captain returns to coach the national women's team. Which film is this?|Chak De! India|Soorma|Gold|Saala Khadoos
+stories|b|easy|Taare Zameen Par|An art teacher discovers that a struggling boy has dyslexia. Which film is this?|Taare Zameen Par|Hichki|Stanley Ka Dabba|Black
+stories|b|medium|Andhadhun|A pianist who pretends to be blind becomes witness to a murder. Which film is this?|Andhadhun|Kaabil|Badlapur|Johnny Gaddaar
+stories|b|medium|Kahaani|A pregnant woman arrives in Kolkata searching for her missing husband. Which film is this?|Kahaani|Talaash|Te3n|Parineeta
+stories|b|medium|Queen|A jilted bride goes on her European honeymoon alone. Which film is this?|Queen|English Vinglish|Cocktail|Tanu Weds Manu
+stories|b|medium|Swades|A NASA project manager visits an Indian village and helps it generate electricity. Which film is this?|Swades|Mission Mangal|Manjhi: The Mountain Man|Peepli Live
+stories|b|medium|The Lunchbox|A misdelivered tiffin starts a correspondence between two lonely strangers in Mumbai. Which film is this?|The Lunchbox|Piku|Dhobi Ghat|Photograph
+stories|b|medium|Rang De Basanti|College friends acting in a documentary on revolutionaries are drawn into rebellion themselves. Which film is this?|Rang De Basanti|Yuva|Gulaal|Haasil
+stories|b|medium|Zindagi Na Milegi Dobara|Three friends take a bachelor road trip through Spain, each choosing an adventure sport. Which film is this?|Zindagi Na Milegi Dobara|Dil Chahta Hai|Tamasha|Dil Dhadakne Do
+stories|b|hard|Tumbbad|A greedy man repeatedly robs the cursed god Hastar of gold coins. Which film is this?|Tumbbad|Pari|Bulbbul|Kaun
+stories|b|hard|Masaan|A Dom community youth from the Varanasi ghats and a woman facing blackmail each cope with loss. Which film is this?|Masaan|Mukti Bhawan|Newton|Raanjhanaa
+stories|b|hard|Udaan|An expelled teenager returns to Jamshedpur and a tyrannical father. Which film is this?|Udaan|Lootera|Rockford|Wake Up Sid
+stories|b|hard|Anand|A cheerful man with terminal lymphosarcoma transforms the life of a brooding doctor. Which film is this?|Anand|Safar|Mili|Bawarchi
+stories|h|easy|Jurassic Park|Cloned dinosaurs escape at an island theme park before it opens. Which film is this?|Jurassic Park|King Kong|Godzilla|Journey to the Center of the Earth
+stories|h|easy|The Matrix|A hacker learns that the world he knows is a computer simulation. Which film is this?|The Matrix|Tron: Legacy|Minority Report|Total Recall
+stories|h|easy|Inception|A thief who steals secrets from dreams is hired to plant an idea instead. Which film is this?|Inception|Tenet|Paprika|Source Code
+stories|h|easy|Interstellar|A farmer and former pilot travels through a wormhole to find humanity a new home. Which film is this?|Interstellar|The Martian|Gravity|Ad Astra
+stories|h|easy|Back to the Future|A teenager travels to 1955 and endangers his own parents' romance. Which film is this?|Back to the Future|Peggy Sue Got Married|Bill & Ted's Excellent Adventure|Hot Tub Time Machine
+stories|h|medium|Memento|A man with no short-term memory hunts his wife's killer using tattoos and Polaroids. Which film is this?|Memento|Insomnia|The Machinist|Shutter Island
+stories|h|medium|The Shawshank Redemption|A banker convicted of murder tunnels out of prison over nearly two decades. Which film is this?|The Shawshank Redemption|The Green Mile|Escape from Alcatraz|Papillon
+stories|h|medium|Get Out|A photographer uncovers a sinister secret while visiting his girlfriend's family. Which film is this?|Get Out|Us|The Invitation|Ready or Not
+stories|h|medium|Whiplash|A young jazz drummer is pushed to extremes by an abusive conservatory conductor. Which film is this?|Whiplash|Black Swan|Sound of Metal|Tár
+stories|h|medium|Arrival|A linguist deciphers the circular written language of visiting aliens. Which film is this?|Arrival|Contact|Annihilation|Close Encounters of the Third Kind
+stories|h|medium|The Truman Show|A man discovers his whole life is a television programme. Which film is this?|The Truman Show|EDtv|Pleasantville|The Game
+stories|h|hard|The Prestige|Two rival magicians in Victorian London destroy each other's lives over one trick. Which film is this?|The Prestige|The Illusionist|Now You See Me|Magic
+stories|h|hard|The Conversation|A surveillance expert fears that a couple he recorded will be murdered. Which film is this?|The Conversation|Blow Out|Klute|The Parallax View
+stories|h|hard|12 Angry Men|One juror gradually persuades the others to reconsider a murder verdict. Which film is this?|12 Angry Men|Anatomy of a Murder|Witness for the Prosecution|Runaway Jury
+stories|h|hard|Children of Men|In a world without births, a former activist escorts a pregnant refugee to safety. Which film is this?|Children of Men|The Road|Never Let Me Go|V for Vendetta
+stories|k|easy|Enthiran|A scientist's humanoid robot develops feelings and turns against its creator. Which film is this?|Enthiran|Vikram|Indru Netru Naalai|Anniyan
+stories|k|easy|Kaithi|A freed prisoner drives a lorry of drugged police officers to hospital through one long night. Which film is this?|Kaithi|Vikram|Maanagaram|Theeran Adhigaaram Ondru
+stories|k|easy|Ghilli|A kabaddi player rescues a girl from a Madurai strongman and hides her in his home. Which film is this?|Ghilli|Thirumalai|Thirupaachi|Run
+stories|k|easy|96|School sweethearts meet again at a class reunion after 22 years. Which film is this?|96|Autograph|Attakathi|Raja Rani
+stories|k|medium|Jai Bhim|A lawyer fights for an Irula woman whose husband vanished from police custody. Which film is this?|Jai Bhim|Visaranai|Nerkonda Paarvai|Karnan
+stories|k|medium|Soorarai Pottru|A former Air Force officer sets out to start a low-cost airline. Which film is this?|Soorarai Pottru|Vaaranam Aayiram|Doctor|Kaatru Veliyidai
+stories|k|medium|Asuran|A farmer flees into the forest with his younger son after the boy kills a landlord. Which film is this?|Asuran|Karnan|Aadukalam|Kaala
+stories|k|medium|Anniyan|A meek lawyer's alternate personality punishes wrongdoers with methods from the Garuda Purana. Which film is this?|Anniyan|Indian|Aalavandhan|Gentleman
+stories|k|medium|Roja|A village woman pleads for the release of her cryptologist husband, kidnapped in Kashmir. Which film is this?|Roja|Bombay|Kannathil Muthamittal|Kaatru Veliyidai
+stories|k|medium|Kannathil Muthamittal|A nine-year-old learns she is adopted and travels to Sri Lanka to find her mother. Which film is this?|Kannathil Muthamittal|Anjali|Abhiyum Naanum|Deiva Thirumagal
+stories|k|hard|Super Deluxe|A dead lover in a fridge and a returning transgender parent feature in which interwoven film?|Super Deluxe|Aaranya Kaandam|Maanagaram|Jigarthanda
+stories|k|hard|Jigarthanda|An aspiring director secretly studies a Madurai gangster for a movie. Which film is this?|Jigarthanda|Subramaniapuram|Aadukalam|Soodhu Kavvum
+stories|k|hard|Visaranai|Migrant Tamil workers in Andhra are tortured into confessing to a robbery. Which film is this?|Visaranai|Vada Chennai|Angadi Theru|Paradesi
+stories|k|hard|Oththa Seruppu Size 7|Only one character is ever seen on screen, being questioned at a police station. Which film is this?|Oththa Seruppu Size 7|Kuttram 23|Dhuruvangal Pathinaaru|Ratsasan
+stories|m|easy|Drishyam|A cable TV operator uses his knowledge of films to build an alibi for his family. Which film is this?|Drishyam|Memories|Mumbai Police|Joseph
+stories|m|easy|Manjummel Boys|Friends try to rescue a companion who falls into a deep Kodaikanal cave. Which film is this?|Manjummel Boys|Malayankunju|2018|Helen
+stories|m|easy|Premam|A man's life is told through three romances at different ages, including a college guest lecturer. Which film is this?|Premam|Hridayam|Thattathin Marayathu|Ohm Shanthi Oshaana
+stories|m|easy|Bangalore Days|Three cousins from Kerala chase their dreams in another city. Which film is this?|Bangalore Days|Classmates|Ohm Shanthi Oshaana|Hridayam
+stories|m|medium|Minnal Murali|A village tailor gains superpowers after being struck by lightning. Which film is this?|Minnal Murali|Joker|Athisayan|Lokah Chapter 1: Chandra
+stories|m|medium|The Great Indian Kitchen|A newly married dancer is worn down by endless domestic work in a patriarchal home. Which film is this?|The Great Indian Kitchen|How Old Are You?|Uyare|Jaya Jaya Jaya Jaya Hey
+stories|m|medium|Maheshinte Prathikaaram|A studio photographer vows not to wear slippers until he avenges a public beating. Which film is this?|Maheshinte Prathikaaram|Thondimuthalum Driksakshiyum|Action Hero Biju|Annayum Rasoolum
+stories|m|medium|Manichitrathazhu|A locked room in an ancestral home is linked to a dancer named Nagavalli. Which film is this?|Manichitrathazhu|Kaliyattam|Devadoothan|Aakasha Ganga
+stories|m|medium|Kireedam|A constable's son training to join the police is branded a goonda after one fight. Which film is this?|Kireedam|Chenkol|Spadikam|Bharatham
+stories|m|medium|Aadujeevitham|A Malayali migrant is forced to herd goats in the Saudi desert. Which film is this?|Aadujeevitham|Pathemari|Gaddama|Arabikkatha
+stories|m|hard|Thondimuthalum Driksakshiyum|A thief swallows a newlywed's gold chain on a bus and denies everything. Which film is this?|Thondimuthalum Driksakshiyum|Nayattu|Kali|Kammattipaadam
+stories|m|hard|Nayattu|Three police officers go on the run after being implicated in a young man's death. Which film is this?|Nayattu|Joseph|Unda|Action Hero Biju
+stories|m|hard|Jallikattu|A buffalo escapes slaughter and drives a whole village into frenzy. Which film is this?|Jallikattu|Churuli|Angamaly Diaries|Ee.Ma.Yau.
+stories|m|hard|Bramayugam|A folk singer fleeing slavery is trapped in a decaying mansion and loses at dice to its master. Which film is this?|Bramayugam|Bhoothakaalam|Kumari|Ezra
+stories|s|easy|K.G.F: Chapter 1|A Mumbai enforcer enters a brutally guarded gold mine to assassinate its heir. Which film is this?|K.G.F: Chapter 1|Ugramm|Kabzaa|Mufti
+stories|s|easy|Kantara|A Kambala athlete clashes with a forest officer over land tied to a village deity. Which film is this?|Kantara|Ulidavaru Kandanthe|RangiTaranga|Avane Srimannarayana
+stories|s|easy|777 Charlie|A lonely factory worker takes a Labrador across India to see snow. Which film is this?|777 Charlie|Dia|Love Mocktail|Kirik Party
+stories|s|easy|Kirik Party|An engineering student grows up through first love, loss and hostel life. Which film is this?|Kirik Party|Googly|Gaalipata|Love Mocktail
+stories|s|medium|Lucia|An insomniac theatre usher takes a pill that gives him a second life in dreams. Which film is this?|Lucia|U Turn|Super|Upendra
+stories|s|medium|U Turn|Motorists who break a rule on a Bengaluru flyover start dying the same day. Which film is this?|U Turn|Kavaludaari|Aatagara|6-5=2
+stories|s|medium|Godhi Banna Sadharana Mykattu|A son searches for his father, who has Alzheimer's disease and has gone missing. Which film is this?|Godhi Banna Sadharana Mykattu|Raajakumara|Humble Politician Nograj|Nathicharami
+stories|s|medium|Mungaru Male|A young man falls for a woman in Madikeri, only to learn she is about to marry. Which film is this?|Mungaru Male|Milana|Moggina Manasu|Cheluvina Chittara
+stories|s|medium|Garuda Gamana Vrishabha Vahana|Two childhood friends rise together as gangsters in Mangaluru. Which film is this?|Garuda Gamana Vrishabha Vahana|Ulidavaru Kandanthe|Duniya|Tagaru
+stories|s|medium|RangiTaranga|A reclusive novelist's pregnant wife vanishes in the village of Kamarottu. Which film is this?|RangiTaranga|Aptha Mitra|Vikrant Rona|Karvva
+stories|s|hard|Thithi|Three generations respond very differently to the death of a 101-year-old man. Which film is this?|Thithi|Ondu Motteya Kathe|Ulidavaru Kandanthe|Harivu
+stories|s|hard|Ondu Motteya Kathe|A balding Kannada lecturer struggles to find a bride. Which film is this?|Ondu Motteya Kathe|Bell Bottom|Gultoo|Sarkari Hi. Pra. Shaale, Kasaragodu
+stories|s|hard|Bangaarada Manushya|A man gives up city life to farm and support his widowed sister's family. Which film is this?|Bangaarada Manushya|Kasturi Nivasa|Bhootayyana Maga Ayyu|Gandhada Gudi
+stories|s|hard|Sapta Sagaradaache Ello - Side A|A driver takes the blame for a hit-and-run to fund a home with his fiancée. Which film is this?|Sapta Sagaradaache Ello - Side A|Dia|Milana|Sakutumba Sametha
+dialogues|t|easy|Pushpa: The Rise|Which film made the line “Thaggede Le” a catchphrase?|Pushpa: The Rise|Sarrainodu|Ala Vaikunthapurramuloo|Julayi
+dialogues|t|medium|Pokiri|“Evadu kodithe dimma thirigi mind block avuthundo…” is a famous line from which film?|Pokiri|Dookudu|Businessman|Athadu
+dialogues|t|easy|Baahubali 2: The Conclusion|Whose killing of Baahubali became the question asked across India between the two films?|Kattappa|Bhallaladeva|Bijjaladeva|Kalakeya
+dialogues|t|easy|Baahubali: The Beginning|What does Shivudu lift and carry on his shoulder in a celebrated early scene?|A Shiva lingam|A temple bell|A golden statue|A war drum
+dialogues|t|medium|RRR|During their first meeting, what do Ram and Bheem work together to rescue?|A boy trapped by a river fire|A tiger caught in a net|A train full of soldiers|A girl in a palace tower
+dialogues|t|medium|Magadheera|How many warriors does Kala Bhairava vow to defeat one after another at the cliff?|100|50|25|1,000
+dialogues|t|medium|Mayabazar|Which character argues that new words appear only because someone invents them?|Ghatotkacha|Krishna|Shakuni|Abhimanyu
+dialogues|t|hard|Shiva|Which object does Shiva famously rip from a bicycle to use in a college fight?|The chain|The pedal|The handlebar|The seat post
+dialogues|t|medium|Bommarillu|What superstition does Hasini repeat after accidentally bumping heads?|Bumping only once makes horns grow|Bumping twice brings rain|Bumping once loses a tooth|Bumping twice causes a fight
+dialogues|b|easy|Sholay|“Kitne aadmi the?” is spoken by which villain?|Gabbar Singh|Mogambo|Shakaal|Dr. Dang
+dialogues|b|easy|Deewaar|Which film features the reply “Mere paas maa hai”?|Deewaar|Trishul|Zanjeer|Shakti
+dialogues|b|easy|Mr. India|Which villain's satisfaction is always announced as “…khush hua”?|Mogambo|Gabbar Singh|Shakaal|Bhallaladeva
+dialogues|b|easy|3 Idiots|Which phrase does Rancho teach his friends to calm a worried heart?|All is well|Hakuna matata|Tension mat lo|Jaadu ki jhappi
+dialogues|b|medium|Munna Bhai M.B.B.S.|What does Munna call the hug he prescribes to anxious patients?|Jaadu ki jhappi|Gandhigiri|Dil ki dawa|Pyaar ki pudiya
+dialogues|b|easy|Dilwale Dulhania Le Jayenge|Where does the climactic “Jaa Simran, jaa” moment take place?|A railway platform|An airport|A wedding hall|A mustard field
+dialogues|b|medium|Om Shanti Om|“Picture abhi baaki hai, mere dost” is from which film?|Om Shanti Om|Billu|Luck by Chance|Rangeela
+dialogues|b|medium|Chak De! India|How long is the motivational speech remembered as, given before the final by Kabir Khan?|Seventy minutes|Sixty seconds|Ninety minutes|Thirty minutes
+dialogues|b|medium|Amar Prem|“I hate tears” is a famous Rajesh Khanna line from which film?|Amar Prem|Aradhana|Kati Patang|Anand
+dialogues|b|hard|Gangs of Wasseypur - Part 2|“Baap ka, dada ka, bhai ka, sabka badla lega” concerns which character?|Faizal Khan|Sardar Khan|Ramadhir Singh|Danish Khan
+dialogues|b|hard|Damini|The “tareekh pe tareekh” courtroom outburst comes from which film?|Damini|Ghayal|Ghatak|Meri Jung
+dialogues|b|hard|Pakeezah|In which film does a stranger leave a note praising a dancer's feet on a train?|Pakeezah|Umrao Jaan|Devdas|Mughal-e-Azam
+dialogues|h|easy|The Terminator|Which character first says “I'll be back” at a police station desk?|The Terminator|Kyle Reese|Sarah Connor|RoboCop
+dialogues|h|easy|Titanic|Which film features a young man shouting “I'm the king of the world!” at a ship's bow?|Titanic|The Perfect Storm|Pirates of the Caribbean|Master and Commander
+dialogues|h|easy|The Dark Knight|“Why so serious?” is asked by which villain?|The Joker|Bane|Two-Face|Scarecrow
+dialogues|h|easy|The Godfather|Which film popularised the phrase about making “an offer he can't refuse”?|The Godfather|Goodfellas|Scarface|Casino
+dialogues|h|medium|Jaws|Which vehicle needs to be “bigger” in a famous line from Jaws?|A boat|A truck|A helicopter|A submarine
+dialogues|h|medium|A Few Good Men|“You can't handle the truth!” is from which courtroom drama?|A Few Good Men|The Verdict|Philadelphia|Primal Fear
+dialogues|h|medium|Casablanca|“Here's looking at you, kid” is spoken by which character?|Rick Blaine|Victor Laszlo|Louis Renault|Sam Spade
+dialogues|h|medium|The Matrix|Which pill does Neo choose?|Red|Blue|Green|White
+dialogues|h|medium|Forrest Gump|What does Forrest's mother compare life to?|A box of chocolates|A long bus ride|A running race|A feather in the wind
+dialogues|h|hard|Network|“I'm as mad as hell, and I'm not going to take this anymore!” is from which film?|Network|Broadcast News|All the President's Men|Good Night, and Good Luck
+dialogues|h|hard|Sunset Boulevard|Which character announces she is ready for her close-up?|Norma Desmond|Margo Channing|Blanche DuBois|Lorelei Lee
+dialogues|h|hard|Blade Runner|The “tears in rain” monologue is delivered by which replicant?|Roy Batty|Leon Kowalski|Pris Stratton|Rachael
+dialogues|k|easy|Baashha|“Naan oru thadava sonna…” is a famous line from which film?|Baashha|Annamalai|Muthu|Padayappa
+dialogues|k|medium|Sivaji: The Boss|“Singam single-aa than varum” is a famous line from which film?|Sivaji: The Boss|Singam|Jailer|Kabali
+dialogues|k|easy|Kabali|“Neruppu da” is the signature phrase of which film?|Kabali|Kaala|Petta|Lingaa
+dialogues|k|medium|Nayakan|“Neenga nallavara kettavara?” is asked of which character?|Velu Naicker|Manikkam|Senapathy|Surya
+dialogues|k|medium|Chandramukhi|Whose possessed cry of “Lakalakalaka” terrifies a palace?|The spirit of Vettaiyan|Murugesan|Swarna|Akhilandeshwari
+dialogues|k|medium|Vikram|Which late cameo reveals the drug lord Rolex?|Suriya|Karthi|Vijay|Dhanush
+dialogues|k|medium|Ghajini|What does the hero use to remember facts about his enemy?|Tattoos and Polaroid photos|A tape recorder|A coded diary|Painted walls
+dialogues|k|hard|Mudhalvan|What challenge does a TV reporter accept from the chief minister?|To rule the state for one day|To live a week without pay|To win an election in a month|To spend a night in prison
+dialogues|k|hard|16 Vayathinile|“Idhu eppadi irukku?” is the catchphrase of which character?|Parattai|Chappani|Velu|Manik Baashha
+dialogues|k|hard|Thevar Magan|“Potri paadadi penne” belongs to which Kamal Haasan film?|Thevar Magan|Nayakan|Virumaandi|Michael Madana Kama Rajan
+dialogues|k|hard|Parasakthi|Which 1952 film's courtroom monologue was written by M. Karunanidhi?|Parasakthi|Manohara|Andha Naal|Velaikari
+dialogues|m|easy|Manichitrathazhu|Which dancer's personality does Ganga take on?|Nagavalli|Unniyarcha|Karuthamma|Kunjali
+dialogues|m|easy|Drishyam|Which date does the family claim to have spent at a spiritual retreat in Panaji?|August 2|July 15|September 10|June 1
+dialogues|m|medium|Lucifer|“Narcotics is a dirty business” is a line associated with which character?|Stephen Nedumpally|Jathin Ramdas|Mayilvahanam|Zayed Masood
+dialogues|m|medium|Kumbalangi Nights|Which character smugly calls himself “the complete man” while looking in a mirror?|Shammi|Saji|Bobby|Franky
+dialogues|m|medium|Aavesham|“Eda mone!” is the catchphrase of which character?|Ranga|Amban|Bibi|Shammi
+dialogues|m|easy|Premam|In the college section, which teacher's dance surprises her students?|Malar|Mary|Celine|Anju
+dialogues|m|medium|Nadodikkattu|Which two friends think they have reached Dubai but land in Madras?|Dasan and Vijayan|Mahadevan and Appukuttan|Thomaskutty and Govindan Kutty|Ramji and Balakrishnan
+dialogues|m|medium|Spadikam|Which item does Aadu Thoma famously remove and use as a weapon in fights?|His mundu|His belt|His sunglasses|His wristwatch
+dialogues|m|hard|Sandesham|“Polandine patti oraksharam mindaruthu” is from which political satire?|Sandesham|Panchavadi Palam|Arabikkatha|Vellanakalude Nadu
+dialogues|m|hard|The King|Which profession does Joseph Alex, known for his fiery speeches, have?|District Collector|Police commissioner|Public prosecutor|Newspaper editor
+dialogues|m|hard|Commissioner|“Ormayundo ee mukham?” is a famous line of which character?|Bharathchandran|Joseph Alex|Mangalassery Neelakandan|Balram
+dialogues|s|easy|K.G.F: Chapter 2|What does Rocky famously say he does not like, but which likes him?|Violence|Money|Power|Fame
+dialogues|s|easy|Kantara|What is the traditional ritual performance at the heart of Kantara's climax?|Bhoota Kola|Yakshagana|Dollu Kunitha|Veeragase
+dialogues|s|easy|K.G.F: Chapter 1|What promise does young Rocky make to his dying mother?|To die rich and powerful|To become a police officer|To avenge his father|To return to his village
+dialogues|s|medium|Mungaru Male|What kind of animal is Preetham's companion Devadas?|A rabbit|A dog|A parrot|A goat
+dialogues|s|medium|Kantara|Which sport features the hero racing with buffaloes early in Kantara?|Kambala|Jallikattu|Cockfighting|Bullock-cart racing
+dialogues|s|medium|Nagarahavu|Which teacher is devoted to the hot-headed Ramachari?|Chamayya Meshtru|Venkob Rao|Shankar Meshtru|Subbayya
+dialogues|s|medium|777 Charlie|What experience does Dharma travel to give his dog?|Playing in snow|Seeing the ocean|Climbing Everest|Meeting Charlie Chaplin
+dialogues|s|medium|Kirik Party|Which old car do the friends buy together in college?|Contessa|Ambassador|Premier Padmini|Maruti 800
+dialogues|s|hard|Om|Which profession do many real people appearing in Om share?|Gangsters|Priests|Wrestlers|Policemen
+dialogues|s|hard|Bangaarada Manushya|Which popular song's title advises never backing away from what one has begun?|Aagadu Endu|Nagunagutha Nali|Baala Bangaara|Aaha Mysooru Mallige
+filmmaking|t|medium|RRR|At which presidential location was Naatu Naatu filmed?|Mariinskyi Palace, Kyiv|Buckingham Palace, London|Rashtrapati Bhavan, New Delhi|The Kremlin, Moscow
+filmmaking|t|medium|Baahubali: The Beginning|At which studio complex was the Mahishmati set built?|Ramoji Film City|Annapurna Studios|Ramanaidu Studios|AVM Studios
+filmmaking|t|hard|RRR|Who was the cinematographer of RRR?|K. K. Senthil Kumar|R. Rathnavelu|Tirru|P. S. Vinod
+filmmaking|t|hard|Rangasthalam|Who was the cinematographer of Rangasthalam?|R. Rathnavelu|K. K. Senthil Kumar|P. S. Vinod|Chota K. Naidu
+filmmaking|t|easy|Baahubali: The Beginning|For which language was the Baahubali series shot alongside Telugu?|Tamil|Kannada|Malayalam|Marathi
+filmmaking|t|hard|Baahubali: The Beginning|Who served as production designer of the Baahubali films?|Sabu Cyril|Thota Tharani|Anand Sai|Ramakrishna
+filmmaking|t|medium|RRR|Who choreographed Naatu Naatu?|Prem Rakshith|Jani Master|Sekhar Master|Prabhu Deva
+filmmaking|t|medium|Mayabazar|What was done to Mayabazar for its 2010 re-release?|It was digitally colourised|It was converted to 3D|It was reshot with a new cast|It was dubbed into English
+filmmaking|t|easy|Eega|How was the title character of Eega mainly created?|Computer animation|Hand puppetry|A trained insect|Stop-motion clay
+filmmaking|t|medium|Baahubali: The Beginning|Who created the fictional Kiliki language for the Kalakeyas?|Madhan Karky|Vijayendra Prasad|Chandrabose|Ananta Sriram
+filmmaking|t|hard|Alluri Seetharama Raju|Which 1974 Krishna film is known as the first Telugu film in CinemaScope?|Alluri Seetharama Raju|Mosagallaku Mosagadu|Simhasanam|Pandanti Kapuram
+filmmaking|t|hard|Simhasanam|Which 1986 film is known as the first Telugu film made in 70 mm?|Simhasanam|Alluri Seetharama Raju|Kondaveeti Donga|Khaidi
+filmmaking|t|medium|RRR|Who wrote the story of RRR?|V. Vijayendra Prasad|Kona Venkat|Paruchuri Brothers|Burra Sai Madhav
+filmmaking|b|medium|Sholay|Near which town was Ramgarh village built for Sholay?|Ramanagara, Karnataka|Panchgani, Maharashtra|Mandawa, Rajasthan|Ooty, Tamil Nadu
+filmmaking|b|easy|Alam Ara|What was Alam Ara (1931) the first of in India?|A sound feature film|A colour feature film|A 3D feature film|A widescreen feature film
+filmmaking|b|medium|Raja Harishchandra|Who made Raja Harishchandra (1913)?|Dadasaheb Phalke|Himanshu Rai|Ardeshir Irani|V. Shantaram
+filmmaking|b|hard|Kaagaz Ke Phool|Which 1959 film was India's first in CinemaScope?|Kaagaz Ke Phool|Mughal-e-Azam|Pyaasa|Navrang
+filmmaking|b|medium|Mughal-e-Azam|Which song from the black-and-white Mughal-e-Azam was originally shot in Technicolor?|Pyar Kiya To Darna Kya|Mohe Panghat Pe|Teri Mehfil Mein|Prem Jogan Ban Ke
+filmmaking|b|easy|Sholay|Which writing duo wrote Sholay?|Salim–Javed|Abbas–Mustan|Laxmikant–Pyarelal|Kalyanji–Anandji
+filmmaking|b|hard|Lagaan|Near which town in Gujarat was the village of Lagaan built?|Bhuj|Dwarka|Junagadh|Porbandar
+filmmaking|b|medium|3 Idiots|Which lake appears in the final scene of 3 Idiots?|Pangong Tso|Dal Lake|Chandra Taal|Naini Lake
+filmmaking|b|hard|Dil Se..|Who choreographed the train-top song Chaiyya Chaiyya?|Farah Khan|Saroj Khan|Shiamak Davar|Vaibhavi Merchant
+filmmaking|b|medium|Dil Se..|On which railway was Chaiyya Chaiyya filmed?|Nilgiri Mountain Railway|Darjeeling Himalayan Railway|Kalka–Shimla Railway|Matheran Hill Railway
+filmmaking|b|hard|Kisan Kanya|Which 1937 film was India's first indigenously made colour feature?|Kisan Kanya|Sairandhri|Jhansi Ki Rani|Aan
+filmmaking|b|easy|3 Idiots|3 Idiots was loosely adapted from which novel?|Five Point Someone|2 States|One Night @ the Call Center|Revolution 2020
+filmmaking|b|hard|Andhadhun|Who edited Andhadhun?|Pooja Ladha Surti|Namrata Rao|Aarti Bajaj|Deepa Bhatia
+filmmaking|h|easy|The Matrix|What is the name of the slow-motion camera effect popularised by The Matrix?|Bullet time|Dolly zoom|Match cut|Whip pan
+filmmaking|h|easy|Toy Story|What milestone did Toy Story (1995) achieve?|First entirely computer-animated feature|First animated film in colour|First film with digital sound|First film shot on video
+filmmaking|h|medium|Vertigo|Which Hitchcock film made the dolly zoom famous?|Vertigo|Psycho|Rear Window|North by Northwest
+filmmaking|h|medium|Jaws|What nickname did the crew give the mechanical shark in Jaws?|Bruce|Quint|Jonah|Chomper
+filmmaking|h|medium|The Lord of the Rings: The Fellowship of the Ring|In which country was The Lord of the Rings trilogy mainly filmed?|New Zealand|Iceland|Ireland|Norway
+filmmaking|h|medium|Avatar|Which technique recorded the actors' movements for the Na'vi?|Performance capture|Rotoscoping|Stop motion|Matte painting
+filmmaking|h|hard|1917|Who was the cinematographer of 1917?|Roger Deakins|Emmanuel Lubezki|Hoyte van Hoytema|Greig Fraser
+filmmaking|h|hard|Blade Runner 2049|Who was the cinematographer of Blade Runner 2049?|Roger Deakins|Greig Fraser|Hoyte van Hoytema|Emmanuel Lubezki
+filmmaking|h|hard|Whiplash|Who edited Whiplash?|Tom Cross|Lee Smith|Thelma Schoonmaker|Joe Walker
+filmmaking|h|medium|Jurassic Park|Whose studio built the full-size animatronic dinosaurs for Jurassic Park?|Stan Winston|Rick Baker|Ray Harryhausen|Rob Bottin
+filmmaking|h|medium|Oppenheimer|Which large film format did Christopher Nolan use extensively for Oppenheimer?|IMAX 65mm|Super 8|Super 16|VistaVision
+filmmaking|h|hard|Birdman|Which 2014 film was edited to look like one continuous take?|Birdman|Boyhood|Gravity|Nightcrawler
+filmmaking|h|easy|The Jazz Singer|The Jazz Singer (1927) is remembered as a landmark for which reason?|Synchronised dialogue in a feature|The first use of colour|The first animated sequence|The first widescreen image
+filmmaking|h|hard|Blade Runner|Who was the production designer of the 1982 film Blade Runner?|Lawrence G. Paull|Dennis Gassner|Rick Carter|Ken Adam
+filmmaking|k|medium|Enthiran|Which Hollywood studio founded by a make-up legend worked on Enthiran's robots?|Stan Winston Studio|Weta Workshop|Industrial Light & Magic|Digital Domain
+filmmaking|k|hard|Iruvar|Who was the cinematographer of Iruvar?|Santosh Sivan|P. C. Sreeram|Ravi K. Chandran|Rajiv Menon
+filmmaking|k|hard|Nayakan|Who was the cinematographer of Nayakan?|P. C. Sreeram|Santosh Sivan|Balu Mahendra|Rajiv Menon
+filmmaking|k|hard|Bombay|Who was the cinematographer of Bombay?|Rajiv Menon|Santosh Sivan|P. C. Sreeram|Ravi K. Chandran
+filmmaking|k|medium|Alibabavum 40 Thirudargalum|What distinguishes Alibabavum 40 Thirudargalum (1956) in Tamil cinema?|First full-length colour film|First talking film|First 3D film|First film in 70 mm
+filmmaking|k|medium|Kalidas|What distinguishes Kalidas (1931) in Tamil cinema?|First Tamil talkie|First Tamil colour film|First Tamil animated film|First Tamil film in CinemaScope
+filmmaking|k|medium|Ponniyin Selvan: Part I|Whose historical novel was adapted as Ponniyin Selvan?|Kalki Krishnamurthy|Sujatha|Jayakanthan|Sandilyan
+filmmaking|k|medium|Visaranai|Which novel, written by an auto driver, inspired Visaranai?|Lock Up|Vekkai|Ponniyin Selvan|Koogai
+filmmaking|k|hard|Asuran|Asuran is based on which Poomani novel?|Vekkai|Piragu|Lock Up|Agnaadi
+filmmaking|k|easy|Kaithi|Which shared film series began with Kaithi?|Lokesh Cinematic Universe|Madras Universe|Sathuranga Series|Vetri Universe
+filmmaking|k|medium|Pushpaka Vimana|What is unusual about the 1987 Kamal Haasan film known as Pesum Padam in Tamil?|It has no spoken dialogue|It was shot in one take|It uses only puppets|It is entirely in sepia
+filmmaking|k|easy|Soorarai Pottru|Which entrepreneur's life inspired Soorarai Pottru?|G. R. Gopinath|Naresh Goyal|Vijay Mallya|Rahul Bhatia
+filmmaking|m|medium|My Dear Kuttichathan|What was My Dear Kuttichathan (1984) the first of in India?|A 3D film|A colour film|A film in 70 mm|An animated feature
+filmmaking|m|medium|Balan|What was Balan (1938)?|The first Malayalam talkie|The first Malayalam colour film|The first Malayalam silent film|The first Malayalam 3D film
+filmmaking|m|medium|Vigathakumaran|Who made Vigathakumaran, the first Malayalam feature film?|J. C. Daniel|Ramu Kariat|P. Bhaskaran|S. Nottani
+filmmaking|m|hard|Kandam Becha Kottu|Which 1961 film was the first Malayalam feature in colour?|Kandam Becha Kottu|Chemmeen|Neelakuyil|Newspaper Boy
+filmmaking|m|hard|Kumbalangi Nights|Who was the cinematographer of Kumbalangi Nights?|Shyju Khalid|Madhu Neelakandan|Sanu Varghese|Rajeev Ravi
+filmmaking|m|hard|Kumbalangi Nights|Who wrote the screenplay of Kumbalangi Nights?|Syam Pushkaran|Dileesh Pothan|Unni R.|Bobby–Sanjay
+filmmaking|m|medium|Chemmeen|Whose novel was adapted as Chemmeen?|Thakazhi Sivasankara Pillai|Vaikom Muhammad Basheer|M. T. Vasudevan Nair|S. K. Pottekkatt
+filmmaking|m|medium|Aadujeevitham|Whose novel was adapted as Aadujeevitham?|Benyamin|K. R. Meera|S. Hareesh|M. Mukundan
+filmmaking|m|medium|Bramayugam|What visual choice sets Bramayugam (2024) apart?|It is in black and white|It is in 3D|It has no spoken dialogue|It is entirely animated
+filmmaking|m|hard|Angamaly Diaries|What is Angamaly Diaries' climax famous for?|An uncut take of about 11 minutes|A fully silent sequence|A split-screen chase|An animated flashback
+filmmaking|m|hard|Jallikattu|Jallikattu was based on a short story titled what?|Maoist|Theyyam|Bhoomi|Kaattu
+filmmaking|m|hard|Manichitrathazhu|Who wrote the screenplay of Manichitrathazhu?|Madhu Muttam|Lohithadas|Sreenivasan|Padmarajan
+filmmaking|m|easy|Oru Vadakkan Veeragatha|Who wrote the screenplay of Oru Vadakkan Veeragatha?|M. T. Vasudevan Nair|Lohithadas|Sreenivasan|Padmarajan
+filmmaking|m|easy|Premam|Which director also edited his own film Premam?|Alphonse Puthren|Vineeth Sreenivasan|Anjali Menon|Martin Prakkat
+filmmaking|m|easy|Drishyam|Which industry remade Drishyam with Kamal Haasan in the lead?|Tamil|Telugu|Hindi|Kannada
+filmmaking|s|medium|Lucia|How was Lucia mainly financed?|Public crowdfunding|A state film grant|A television network|A lottery
+filmmaking|s|medium|Sati Sulochana|What was Sati Sulochana (1934)?|The first Kannada talkie|The first Kannada colour film|The first Kannada 3D film|The first Kannada silent film
+filmmaking|s|medium|K.G.F: Chapter 1|Where were the mine scenes of K.G.F largely shot?|Kolar Gold Fields|Hampi|Bidar Fort|Sandur
+filmmaking|s|hard|K.G.F: Chapter 1|Who was the cinematographer of K.G.F: Chapter 1?|Bhuvan Gowda|Arvind S. Kashyap|Karm Chawla|Manohar Joshi
+filmmaking|s|hard|Kantara|Who was the cinematographer of Kantara?|Arvind S. Kashyap|Bhuvan Gowda|Karm Chawla|S. Krishna
+filmmaking|s|hard|K.G.F: Chapter 2|Who edited K.G.F: Chapter 2 as a teenager?|Ujwal Kulkarni|Shrikanth Gowda|K. M. Prakash|Pradeep Rao
+filmmaking|s|easy|Kantara|Which company produced both K.G.F and Kantara?|Hombale Films|Paramvah Studios|KRG Studios|Rockline Entertainments
+filmmaking|s|medium|Mungaru Male|At which waterfall was a famous Mungaru Male song sequence filmed?|Jog Falls|Abbey Falls|Shivanasamudra Falls|Hebbe Falls
+filmmaking|s|easy|Upendra|Which actor directed himself in the 1999 film named after him?|Upendra|Sudeepa|Ganesh|Darshan
+filmmaking|s|hard|Samskara|Whose novel was adapted as Samskara (1970)?|U. R. Ananthamurthy|S. L. Bhairappa|Kuvempu|Girish Karnad
+filmmaking|s|medium|Ulidavaru Kandanthe|Which actor made his directorial debut with Ulidavaru Kandanthe?|Rakshit Shetty|Rishab Shetty|Raj B. Shetty|Kishore
+filmmaking|s|easy|K.G.F: Chapter 1|How many theatrical chapters of K.G.F had been released by the end of 2022?|Two|One|Three|Four
+awards|t|easy|RRR|Which song from a Telugu film won the Academy Award for Best Original Song in 2023?|Naatu Naatu|Dosti|Komuram Bheemudo|Srivalli
+awards|t|medium|Pushpa: The Rise|For which film did Allu Arjun win the National Film Award for Best Actor?|Pushpa: The Rise|Ala Vaikunthapurramuloo|Rudhramadevi|Vedam
+awards|t|medium|Mahanati|Who won the National Film Award for Best Actress for Mahanati?|Keerthy Suresh|Samantha Ruth Prabhu|Anushka Shetty|Sai Pallavi
+awards|t|medium|Baahubali: The Beginning|Which Telugu film won the overall Best Feature Film award at the 63rd National Film Awards?|Baahubali: The Beginning|Kanche|Srimanthudu|Eega
+awards|t|hard|Sankarabharanam|Which 1980 Telugu film won the National Film Award for Best Popular Film?|Sankarabharanam|Sagara Sangamam|Swathi Muthyam|Seethakoka Chilaka
+awards|t|hard|Swathi Muthyam|Which Telugu film was India's official Oscar entry for 1986?|Swathi Muthyam|Sagara Sangamam|Sankarabharanam|Swarna Kamalam
+awards|t|easy|RRR|Who won the Golden Globe as composer of Naatu Naatu?|M. M. Keeravani|S. Thaman|Devi Sri Prasad|Mani Sharma
+awards|t|hard|Karthavyam|Which film brought Vijayashanti the National Film Award for Best Actress?|Karthavyam|Osey Ramulamma|Pratighatana|Bharata Nari
+awards|b|easy|Lagaan|Which Hindi film was an Oscar nominee for Best Foreign Language Film in 2002?|Lagaan|Devdas|Asoka|Monsoon Wedding
+awards|b|medium|Mother India|Which was the first Indian film nominated for the Best Foreign Language Film Oscar?|Mother India|Pather Panchali|Awaara|Do Bigha Zamin
+awards|b|hard|Neecha Nagar|Which Chetan Anand film shared the top prize at the 1946 Cannes Film Festival?|Neecha Nagar|Dharti Ke Lal|Kismet|Do Bigha Zamin
+awards|b|medium|Dilwale Dulhania Le Jayenge|Which film ran for more than 20 years at Mumbai's Maratha Mandir?|Dilwale Dulhania Le Jayenge|Sholay|Hum Aapke Hain Koun..!|Mughal-e-Azam
+awards|b|hard|Paa|For which film did Amitabh Bachchan win a National Award playing a boy with progeria?|Paa|Black|Piku|Agneepath
+awards|h|medium|Titanic|How many Academy Awards did Titanic win?|11|14|9|7
+awards|h|medium|The Lord of the Rings: The Return of the King|Which fantasy film won all 11 Oscars for which it was nominated?|The Lord of the Rings: The Return of the King|Avatar|The Shape of Water|Harry Potter and the Deathly Hallows – Part 2
+awards|h|easy|The Dark Knight|Who won a posthumous Oscar for playing the Joker?|Heath Ledger|Joaquin Phoenix|Jack Nicholson|Jared Leto
+awards|h|easy|Parasite|Which was the first non-English-language film to win Best Picture?|Parasite|Roma|Crouching Tiger, Hidden Dragon|Amour
+awards|h|easy|Shrek|Which film won the first Academy Award for Best Animated Feature?|Shrek|Monsters, Inc.|Finding Nemo|Spirited Away
+awards|h|hard|The Hurt Locker|For which film did Kathryn Bigelow become the first woman to win the Best Director Oscar?|The Hurt Locker|Zero Dark Thirty|Point Break|Detroit
+awards|h|hard|The Silence of the Lambs|Which 1991 film won all five major Oscars?|The Silence of the Lambs|JFK|Bugsy|Thelma & Louise
+awards|h|easy|Avatar|Which 2009 film became the highest-grossing film worldwide?|Avatar|2012|Up|Star Trek
+awards|k|medium|Asuran|For which film did Dhanush share the National Film Award for Best Actor announced in 2021?|Asuran|Vada Chennai|Karnan|Maari
+awards|k|medium|Soorarai Pottru|Which Tamil film won the overall Best Feature Film award at the 68th National Film Awards?|Soorarai Pottru|Sarpatta Parambarai|Karnan|Kadaisi Vivasayi
+awards|k|medium|Aadukalam|For which film did Dhanush first win the National Film Award for Best Actor?|Aadukalam|Pudhupettai|Polladhavan|Kaadhal Kondein
+awards|k|hard|Marupakkam|Which was the first Tamil film to win the National Award for Best Feature Film?|Marupakkam|Nayakan|Veedu|Anjali
+awards|k|easy|Roja|For which film did A. R. Rahman win a National Film Award on his debut?|Roja|Bombay|Gentleman|Thiruda Thiruda
+awards|k|hard|Pithamagan|For which film did Vikram win the National Film Award for Best Actor?|Pithamagan|Sethu|Anniyan|Kasi
+awards|k|hard|Visaranai|Which Vetrimaaran film was India's Oscar entry for the 89th Academy Awards?|Visaranai|Aadukalam|Asuran|Vada Chennai
+awards|k|medium|Nayakan|For which film did Kamal Haasan win the National Award for playing a Bombay don?|Nayakan|Indian|Thevar Magan|Moondram Pirai
+awards|k|easy|Jailer|Which director made the 2023 Rajinikanth blockbuster Jailer?|Nelson Dilipkumar|Lokesh Kanagaraj|Atlee|Siva
+awards|m|medium|Chemmeen|Which was the first South Indian film to win the National Award for Best Feature Film?|Chemmeen|Neelakuyil|Nirmalyam|Swayamvaram
+awards|m|medium|Manichitrathazhu|Who won the National Film Award for Best Actress for Manichitrathazhu?|Shobana|Revathi|Urvashi|Manju Warrier
+awards|m|medium|Jallikattu|Which Malayalam film was India's entry for the 93rd Academy Awards?|Jallikattu|Virus|Moothon|The Great Indian Kitchen
+awards|m|hard|2018|Which Malayalam film was India's entry for the 96th Academy Awards?|2018|Kaathal: The Core|Nayattu|Iratta
+awards|m|hard|Marana Simhasanam|Which Malayalam film won the Caméra d'Or at Cannes in 1999?|Marana Simhasanam|Piravi|Vanaprastham|Swaham
+awards|m|easy|Vanaprastham|For which film did Mohanlal win a National Award as a Kathakali artist?|Vanaprastham|Kamaladalam|Bharatham|Iruvar
+awards|m|hard|Perariyathavar|For which film did Suraj Venjaramoodu win the National Film Award for Best Actor?|Perariyathavar|Android Kunjappan Version 5.25|Driving Licence|Action Hero Biju
+awards|m|hard|Dr. Babasaheb Ambedkar|For which film did Mammootty win a National Award playing B. R. Ambedkar?|Dr. Babasaheb Ambedkar|Mathilukal|Vidheyan|Ponthan Mada
+awards|m|easy|Manjummel Boys|Which 2024 survival thriller became one of Malayalam cinema's biggest hits, including in Tamil Nadu?|Manjummel Boys|Bramayugam|Turbo|Kishkindha Kaandam
+awards|s|medium|Kantara|Who won the National Film Award for Best Actor for Kantara?|Rishab Shetty|Yash|Rakshit Shetty|Raj B. Shetty
+awards|s|medium|777 Charlie|Which film won Best Kannada Feature Film at the 69th National Film Awards?|777 Charlie|Garuda Gamana Vrishabha Vahana|Dollu|Act 1978
+awards|s|medium|K.G.F: Chapter 2|Which film won Best Kannada Feature Film at the 70th National Film Awards?|K.G.F: Chapter 2|Kantara|Vikrant Rona|777 Charlie
+awards|s|hard|Samskara|Which 1970 film was the first Kannada film to win the National Award for Best Feature Film?|Samskara|Vamsha Vriksha|Kaadu|Chomana Dudi
+awards|s|hard|Naanu Avanalla...Avalu|For which film did Sanchari Vijay win the National Film Award for Best Actor?|Naanu Avanalla...Avalu|Harivu|Nathicharami|Ondalla Eradalla
+awards|s|hard|Tabarana Kathe|For which film did Charuhasan win the National Film Award for Best Actor?|Tabarana Kathe|Ghatashraddha|Mane|Kaadu
+awards|s|easy|K.G.F: Chapter 2|Which Kannada film became the industry's first to pass ₹1,000 crore worldwide?|K.G.F: Chapter 2|Kantara|Vikrant Rona|K.G.F: Chapter 1
+awards|s|hard|Thithi|Which Kannada film won two awards at the 2015 Locarno Film Festival?|Thithi|Lucia|Harivu|RangiTaranga
+awards|s|easy|Kantara|Which 2022 Kannada film was made for about ₹16 crore yet became a nationwide hit?|Kantara|777 Charlie|Vikrant Rona|Gaalipata 2
+biography|t|easy||What is Chiranjeevi's birth name?|Konidela Siva Sankara Vara Prasad|Akkineni Nageswara Rao|Ghattamaneni Siva Rama Krishna|Daggubati Venkatesh
+biography|t|easy||Which party did N. T. Rama Rao found in 1982?|Telugu Desam Party|Praja Rajyam Party|Jana Sena Party|Lok Satta Party
+biography|t|medium||Which film marked Mahesh Babu's debut as a leading man?|Raja Kumarudu|Murari|Yuvaraju|Vamsi
+biography|t|medium||In which film did Prabhas make his acting debut?|Eeswar|Varsham|Raghavendra|Chatrapathi
+biography|t|medium||In which film did Ram Charan make his acting debut?|Chirutha|Magadheera|Orange|Racha
+biography|t|medium||Who is the father of director S. S. Rajamouli?|V. Vijayendra Prasad|K. Raghavendra Rao|M. M. Keeravani|Kodandarami Reddy
+biography|t|medium||In which film did Samantha Ruth Prabhu make her Telugu debut?|Ye Maaya Chesave|Brindavanam|Dookudu|Eega
+biography|t|hard||Which reality show did N. T. Rama Rao Jr. host in 2017?|Bigg Boss Telugu|Dhee|Jabardasth|Super Singer
+biography|t|hard||Who was the father of Mahesh Babu?|Krishna|Sobhan Babu|Krishnam Raju|Akkineni Nageswara Rao
+biography|b|easy||What is Akshay Kumar's birth name?|Rajiv Hari Om Bhatia|Jatin Khanna|Ajay Dev Singh|Yusuf Khan
+biography|b|easy||Which actor was born Mohammed Yusuf Khan?|Dilip Kumar|Dev Anand|Raaj Kumar|Sanjeev Kumar
+biography|b|medium||Which actor was born Jatin Khanna?|Rajesh Khanna|Vinod Khanna|Jeetendra|Shashi Kapoor
+biography|b|medium||In which film did Shah Rukh Khan make his big-screen debut?|Deewana|Baazigar|Raju Ban Gaya Gentleman|Darr
+biography|b|medium||In which film did Amitabh Bachchan make his acting debut?|Saat Hindustani|Zanjeer|Anand|Bombay to Goa
+biography|b|easy||Which actress won Miss World 1994?|Aishwarya Rai|Sushmita Sen|Priyanka Chopra|Lara Dutta
+biography|b|easy||In which film did Deepika Padukone make her Hindi debut?|Om Shanti Om|Bachna Ae Haseeno|Chandni Chowk to China|Love Aaj Kal
+biography|h|easy||In which country was Charlize Theron born?|South Africa|Australia|New Zealand|Namibia
+biography|h|easy||Which actor worked as a carpenter before Star Wars?|Harrison Ford|Mark Hamill|Kurt Russell|Sylvester Stallone
+biography|h|medium||Which actor became the 40th President of the United States?|Ronald Reagan|Clint Eastwood|Arnold Schwarzenegger|Charlton Heston
+biography|h|medium||In which film did Natalie Portman make her feature debut?|Léon: The Professional|Heat|Beautiful Girls|Mars Attacks!
+biography|h|medium||In which city was Charlie Chaplin born?|London|New York City|Manchester|Dublin
+biography|h|hard||In which city was Keanu Reeves born?|Beirut|Toronto|Honolulu|Sydney
+biography|k|easy||What is Rajinikanth's birth name?|Shivaji Rao Gaekwad|Ramachandran Gopalan|Joseph Vijay Chandrasekhar|Kennedy John Victor
+biography|k|easy||What job did Rajinikanth hold before films?|Bus conductor|Postman|School teacher|Railway clerk
+biography|k|medium||What is actor Vikram's birth name?|Kennedy John Victor|Shivaji Rao Gaekwad|Saravanan Sivakumar|Venkatesh Prabhu
+biography|k|medium||What is actor Suriya's birth name?|Saravanan Sivakumar|Kennedy John Victor|Venkatesh Prabhu|Karthik Sivakumar
+biography|k|medium||What is actor Dhanush's birth name?|Venkatesh Prabhu|Saravanan Sivakumar|Kennedy John Victor|Selvaraghavan Raja
+biography|k|medium||In which film did Kamal Haasan debut as a child actor?|Kalathur Kannamma|Parthal Pasi Theerum|Moondru Mudichu|Apoorva Raagangal
+biography|k|medium||Which film marked Rajinikanth's screen debut in 1975?|Apoorva Raagangal|Moondru Mudichu|Avargal|16 Vayathinile
+biography|k|hard||Which director is Dhanush's elder brother?|Selvaraghavan|Vetrimaaran|Gautham Vasudev Menon|Karthik Subbaraj
+biography|k|hard||In which sport did Ajith Kumar compete professionally in 2003–04?|Formula racing|Shooting|Tennis|Chess
+biography|k|medium||Which political party did actor Vijay launch in 2024?|Tamilaga Vettri Kazhagam|Makkal Needhi Maiam|Desiya Murpokku Dravida Kazhagam|Naam Tamilar Katchi
+biography|m|easy||Which film introduced Mohanlal as the villain Narendran in 1980?|Manjil Virinja Pookkal|Thiranottam|Rajavinte Makan|Nadodikkattu
+biography|m|easy||Which profession did Mammootty qualify for before acting full time?|Law|Medicine|Engineering|Accountancy
+biography|m|medium||In which film did Dulquer Salmaan make his debut?|Second Show|Ustad Hotel|Theevram|ABCD
+biography|m|medium||In which film did Fahadh Faasil first appear as a lead in 2002?|Kaiyethum Doorath|Chaappa Kurishu|22 Female Kottayam|Diamond Necklace
+biography|m|medium||In which film did Nivin Pauly make his debut?|Malarvaadi Arts Club|Thattathin Marayathu|Neram|Traffic
+biography|m|medium||In which film did Prithviraj Sukumaran make his directorial debut?|Lucifer|Bro Daddy|L2: Empuraan|Koode
+biography|m|medium||Which profession did Sai Pallavi study in Georgia?|Medicine|Law|Architecture|Journalism
+biography|m|hard||Which film marked Vineeth Sreenivasan's debut as director?|Malarvaadi Arts Club|Thattathin Marayathu|Jacobinte Swargarajyam|Thira
+biography|m|hard||Which actor and writer is Vineeth Sreenivasan's father?|Sreenivasan|Innocent|Jagathy Sreekumar|Nedumudi Venu
+biography|s|easy||What is actor Yash's birth name?|Naveen Kumar Gowda|Sanjeev Manjappa|Prashanth Shetty|Lohith Rajkumar
+biography|s|easy||What was Dr. Rajkumar's birth name?|Singanalluru Puttaswamayya Muthuraj|Sampath Kumar|Naveen Kumar Gowda|Hunsur Krishnamurthy
+biography|s|medium||What was Vishnuvardhan's birth name?|Sampath Kumar|Muthuraj|Amarnath|Naveen Kumar
+biography|s|medium||For which film did child actor Puneeth Rajkumar win a National Film Award?|Bettada Hoovu|Eradu Nakshatragalu|Bhakta Prahlada|Chalisuva Modagalu
+biography|s|medium||In which film did Puneeth Rajkumar debut as an adult lead?|Appu|Abhi|Akash|Veera Kannadiga
+biography|s|medium||Which nickname is Puneeth Rajkumar remembered by?|Power Star|Rebel Star|Challenging Star|Golden Star
+biography|s|medium||Which title is associated with the actor Ambareesh?|Rebel Star|Power Star|Real Star|Hat-trick Hero
+biography|s|hard||Which film was Rishab Shetty's first as a director?|Ricky|Kirik Party|Kantara|Sarkari Hi. Pra. Shaale, Kasaragodu
+biography|s|hard||In which film did Rashmika Mandanna make her acting debut?|Kirik Party|Anjani Putra|Chamak|Chalo
+biography|s|hard||Which film was Prashanth Neel's first as a director?|Ugramm|K.G.F: Chapter 1|Mufti|Salaar: Part 1 - Ceasefire
+characters|t|medium|Geetha Govindam|Which character did Rashmika Mandanna play opposite Vijay Deverakonda in the 2018 romance directed by Parasuram?|Geetha|Srivalli|Aaradhya|Lilly
+music|t|medium|RRR|Which singers performed the Telugu original of Naatu Naatu?|Rahul Sipligunj and Kaala Bhairava|Sid Sriram and Anurag Kulkarni|Karthik and Hemachandra|Haricharan and Ranjith
+music|t|medium|Geetha Govindam|Who sang Inkem Inkem Inkem Kaavaale?|Sid Sriram|Armaan Malik|Anurag Kulkarni|Karthik
+music|t|medium|Ala Vaikunthapurramuloo|Who sang Butta Bomma?|Armaan Malik|Sid Sriram|Anurag Kulkarni|Rahul Sipligunj
+music|t|medium|Pushpa: The Rise|Who sang the Telugu song Srivalli?|Sid Sriram|Javed Ali|Karthik|Haricharan
+music|t|hard|Pushpa: The Rise|Who sang the Telugu version of Oo Antava?|Indravathi Chauhan|Geetha Madhuri|Mangli|Mounika Yadav
+music|t|hard|RRR|Who wrote the Telugu lyrics of Naatu Naatu?|Chandrabose|Ramajogayya Sastry|Sirivennela Seetharama Sastry|Ananta Sriram
+music|b|easy|Aashiqui 2|Who sang the male version of Tum Hi Ho?|Arijit Singh|Atif Aslam|Mohit Chauhan|Ankit Tiwari
+music|b|medium|Rockstar|Who was the main male playback voice of Jordan in Rockstar?|Mohit Chauhan|Arijit Singh|KK|Shaan
+music|b|medium|Dil Se..|Which singer performed Chaiyya Chaiyya with Sapna Awasthi?|Sukhwinder Singh|Sonu Nigam|Daler Mehndi|Kailash Kher
+music|b|medium|Slumdog Millionaire|Who wrote the lyrics of Jai Ho?|Gulzar|Javed Akhtar|Prasoon Joshi|Sameer
+music|h|easy|Titanic|Who sang My Heart Will Go On?|Celine Dion|Whitney Houston|Mariah Carey|Shania Twain
+music|h|easy|A Star Is Born|Who performed Shallow with Bradley Cooper?|Lady Gaga|Adele|Billie Eilish|Katy Perry
+music|h|easy|The Bodyguard|Who sang I Will Always Love You for The Bodyguard?|Whitney Houston|Celine Dion|Dolly Parton|Toni Braxton
+music|h|medium|Barbie|Who performed What Was I Made For?|Billie Eilish|Dua Lipa|Olivia Rodrigo|Lizzo
+music|h|medium|Skyfall|Who sang the 2012 James Bond theme written with Paul Epworth?|Adele|Sam Smith|Shirley Bassey|Billie Eilish
+music|h|hard|Psycho|Who composed the shrieking-strings score of Psycho?|Bernard Herrmann|Max Steiner|Dimitri Tiomkin|Franz Waxman
+music|k|easy|3|Who sang Why This Kolaveri Di?|Dhanush|Anirudh Ravichander|Silambarasan|Vijay
+music|k|medium|Bombay|Which singer performed Uyire with K. S. Chithra?|Hariharan|S. P. Balasubrahmanyam|K. J. Yesudas|Unni Menon
+music|k|medium|Roja|Who sang Chinna Chinna Aasai?|Minmini|Harini|K. S. Chithra|Sujatha Mohan
+music|k|hard|Karuththamma|Who won a National Film Award for Poraale Ponnuthayi?|Swarnalatha|K. S. Chithra|S. Janaki|Vani Jairam
+music|m|medium|Premam|Who sang Malare?|Vijay Yesudas|Vineeth Sreenivasan|Haricharan|Najim Arshad
+music|m|hard|Chemmeen|Who sang Manasa Maine Varoo?|Manna Dey|K. J. Yesudas|P. Jayachandran|Hemanta Mukherjee
+music|m|medium|Bheeshma Parvam|Which 2022 Mammootty film featured the song Parudeesa?|Bheeshma Parvam|Puzhu|Rorschach|CBI 5
+music|m|medium|Thattathin Marayathu|Which Nivin Pauly film featured Muthuchippi Poloru?|Thattathin Marayathu|Premam|Neram|Ohm Shanthi Oshaana
+music|m|medium|Thallumaala|Which Tovino Thomas film featured Manavalan Thug?|Thallumaala|Minnal Murali|Naaradan|Kala
+music|m|hard|His Highness Abdullah|Who sang Pramadavanam?|K. J. Yesudas|P. Jayachandran|M. G. Sreekumar|S. P. Balasubrahmanyam
+music|s|easy|Mungaru Male|Who sang Anisuthide?|Sonu Nigam|Rajesh Krishnan|Udit Narayan|S. P. Balasubrahmanyam
+music|s|medium|Raajakumara|Who sang Bombe Helutaithe?|Vijay Prakash|Rajesh Krishnan|Sonu Nigam|Armaan Malik
+music|s|medium|Kantara|Who sang Varaha Roopam?|Sai Vignesh|Vijay Prakash|Venky|Santhosh Venky
+music|s|medium|K.G.F: Chapter 1|Who sang the Kannada lullaby-style song Garbadhi?|Ananya Bhat|Anuradha Bhat|Shreya Ghoshal|Vani Harikrishna
+music|s|medium|Vikrant Rona|Which 2022 film featured Ra Ra Rakkamma?|Vikrant Rona|Kantara|James|Gaalipata 2
+music|s|hard|Bangaarada Manushya|Who composed the music of the 1972 classic Bangaarada Manushya?|G. K. Venkatesh|Rajan–Nagendra|Vijaya Bhaskar|Hamsalekha

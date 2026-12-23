@@ -1,20 +1,41 @@
-# Filmography count trivia: data quality and integration
+# Trivia question bank
 
-Run `node --test trivia/filmography-counts.test.mjs` with Node 18+.
+The app ships ten independent category files in `app/src/main/assets/trivia/`, listed in `manifest.json`. Every round takes one question from each.
 
-## Data model
-Each credit identifies a stable person ID and film ID, release date, role(s), source URLs, and verification date. One released feature film is counted once per person in the total, even if that person has multiple roles. Role-specific counts can overlap. The mixed count counts films with two or more roles.
+## Change or add questions
 
-## Critical editorial rule
-**A verified individual credit is not proof of a complete filmography.** Do not publish questions that claim lifetime totals or rankings until a reviewer has confirmed that each candidate's filmography is complete through the stated cutoff. The current generator is a development tool for curated, complete datasets only. A source URL's presence is not independent source verification.
+1. Edit a source table in `trivia/source/`:
+   - `films.txt`: film facts. Generates cast, character, director, composer and release-date questions.
+   - `curated.txt`: hand-written questions (stories, dialogues, awards, biography, behind the scenes, singers).
+   - `extra-credits.txt`: cameos and supporting parts. **Add anyone who appears in a film here**, so they can never be offered as a wrong answer for it.
+   - `verified-claims.json`: facts actually compared with a cited page.
+   - `legacy-overrides.json`: corrections and removals made to the previous banks, with reasons.
+2. `node trivia/build-bank.mjs` rebuilds the category files and `reports/`. Do not edit category files by hand.
+3. `node trivia/make-fixture.mjs` refreshes the rounds that the Kotlin and JavaScript selectors must both reproduce.
+4. `node --test trivia/*.test.mjs` and `node trivia/simulate.mjs 14000`.
 
-## Pending
-- Populate a comprehensive reviewed credits dataset for each supported industry.
-- Add a person-level completeness certification and require it in the generator.
-- Add language/industry filtering, appearance-type exclusions, milestone/debut questions, plausible distractors and review workflow.
-- Connect question data to the actual trivia gameplay. The current Android MainActivity is a starter screen, not a trivia UI.
-- Execute tests in CI and validate against authoritative filmography references.
+No game code changes are needed for new content.
 
-## Offline beta CI and candidate refresh
+## Verification status
 
-Regular CI validates the committed 18,000-question unverified beta bank and runs deterministic trivia tests without external network access to film sources. The optional workflow-dispatch research refresh generates fresh candidate artifacts, reports source shortfalls, and does not change the checked-in Android bank. Complete candidate exports still require review before replacement. An incomplete import is never padded with fabricated questions.
+| Status | Meaning |
+| --- | --- |
+| `verified` | A person or assistant compared the fact with the cited page on `verifiedOn`. |
+| `corroborated` | The curated fact agrees with the independent archived Wikidata import. Automated, not reviewed. |
+| `source-linked` | Carries a citation from the previous bank that nobody has re-read. |
+| `imported` | Comes only from the Wikidata import. Not reviewed. |
+| `unverified` | Written from general knowledge. Needs a source. |
+
+Passing the build or the tests is **not** factual verification.
+
+## Selection rules
+
+`scripts/trivia/selector.js` (solo) and `engines/trivia/.../TriviaSelector.kt` (party host) implement the same algorithm. For party games only the host selects; players and TVs receive the questions, option order and results from it. If a category has no question for a filter the round is refused and the category is named; it is never filled from another category.
+
+Priority: one per category, then no shared movie or person, then unplayed questions, then the 3/4/3 difficulty mix, then movies not seen in the last five rounds. The mix is a target: near the end of a small pool it can differ.
+
+## Archive
+
+`trivia/archive/` keeps the previous banks in full. The 18,000 bulk drafts are quarantined: they were never verified, use eight templates and repeat the same wrong options. They are used only as a second opinion on credits.
+
+Older import and draft tools in this folder (`import-*.mjs`, `generate-*.mjs`, `audit-*.mjs`) still work on candidate files and never change the shipped bank.

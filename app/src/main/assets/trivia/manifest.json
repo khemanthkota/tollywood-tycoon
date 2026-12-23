@@ -1,0 +1,72 @@
+{
+ "schema": 1,
+ "bankVersion": "2026-12-23",
+ "roundSize": 10,
+ "difficultyTarget": {
+  "easy": 3,
+  "medium": 4,
+  "hard": 3
+ },
+ "categories": [
+  {
+   "id": "music",
+   "name": "Songs, singers and lyrics",
+   "file": "categories/music.json",
+   "count": 464
+  },
+  {
+   "id": "characters",
+   "name": "Characters and roles",
+   "file": "categories/characters.json",
+   "count": 659
+  },
+  {
+   "id": "cast",
+   "name": "Actors and actresses",
+   "file": "categories/cast.json",
+   "count": 979
+  },
+  {
+   "id": "biography",
+   "name": "Biography and career",
+   "file": "categories/biography.json",
+   "count": 133
+  },
+  {
+   "id": "directors_producers",
+   "name": "Directors and producers",
+   "file": "categories/directors_producers.json",
+   "count": 697
+  },
+  {
+   "id": "chronology",
+   "name": "Release dates",
+   "file": "categories/chronology.json",
+   "count": 547
+  },
+  {
+   "id": "stories_scenes",
+   "name": "Stories and scenes",
+   "file": "categories/stories_scenes.json",
+   "count": 92
+  },
+  {
+   "id": "dialogues",
+   "name": "Dialogues and iconic moments",
+   "file": "categories/dialogues.json",
+   "count": 65
+  },
+  {
+   "id": "awards_boxoffice",
+   "name": "Awards and box office",
+   "file": "categories/awards_boxoffice.json",
+   "count": 109
+  },
+  {
+   "id": "filmmaking",
+   "name": "Behind the scenes",
+   "file": "categories/filmmaking.json",
+   "count": 81
+  }
+ ]
+}

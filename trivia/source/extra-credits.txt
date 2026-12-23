@@ -1,0 +1,157 @@
+# film: performers who also appear (cameos, supporting parts, archive or voice). Used only to block unsafe wrong options.
+RRR: Ajay Devgn, Shriya Saran, Samuthirakani
+Baahubali: The Beginning: Anushka Shetty, Sudeepa
+Baahubali 2: The Conclusion: Rana Daggubati, Ramya Krishnan, Sathyaraj, Nassar, Tamannaah Bhatia
+Pushpa: The Rise: Samantha Ruth Prabhu
+Pushpa 2: The Rule: Allu Arjun, Rashmika Mandanna, Fahadh Faasil, Sreeleela, Jagapathi Babu, Sunil, Anasuya Bharadwaj
+Rangasthalam: Pooja Hegde, Prakash Raj
+Magadheera: Chiranjeevi, Sunil
+Eega: Nani
+Sita Ramam: Prakash Raj, Murali Sharma
+Simhadri: Bhumika Chawla, Nassar
+Chatrapathi: Shriya Saran
+Vikramarkudu: Prakash Raj
+Duvvada Jagannadham: Murali Sharma
+Bharat Ane Nenu: Prakash Raj
+Guntur Kaaram: Ramya Krishnan, Prakash Raj, Jagapathi Babu
+Geetha Govindam: Nithya Menen
+Ala Vaikunthapurramuloo: Tabu, Murali Sharma, Samuthirakani, Sunil
+Mahanati: Naga Chaitanya, Prakash Raj, Mohan Babu, Shalini Pandey
+Kalki 2898 AD: Vijay Deverakonda, Dulquer Salmaan, Mrunal Thakur, Keerthy Suresh, Pasupathy, Shobana, Anna Ben
+Yevade Subramanyam: Ritu Varma
+Happy Days: Kamalinee Mukherjee, Nikhil Siddhartha
+Shyam Singha Roy: Madonna Sebastian
+Salaar: Part 1 - Ceasefire: Jagapathi Babu
+Devara: Part 1: Prakash Raj
+Srimanthudu: Jagapathi Babu
+Attarintiki Daredi: Samantha Ruth Prabhu, Boman Irani
+Nuvvu Naaku Nachav: Prakash Raj, Sunil, Aarthi Agarwal
+Indra: Prakash Raj, Sunil
+Athadu: Prakash Raj, Sunil, Nassar
+Pokiri: Nassar
+Bommarillu: Sunil
+Arya: Sunil
+Major: Prakash Raj, Revathi
+Goodachari: Prakash Raj, Jagapathi Babu
+Hi Nanna: Shruti Haasan
+Tagore: Prakash Raj, Jyothika
+Kabhi Khushi Kabhie Gham: Amitabh Bachchan, Shah Rukh Khan, Rani Mukerji
+Kal Ho Naa Ho: Kajol, Rani Mukerji
+Om Shanti Om: Shah Rukh Khan, Rani Mukerji, Vidya Balan, Kajol, Priyanka Chopra, Preity Zinta, Saif Ali Khan, Hrithik Roshan, Salman Khan, Sanjay Dutt, Akshaye Khanna, Dharmendra, Madhuri Dixit
+Kuch Kuch Hota Hai: Salman Khan
+Jawan: Deepika Padukone, Sanya Malhotra, Sanjay Dutt
+Pathaan: Shah Rukh Khan, Salman Khan
+PK: Sanjay Dutt, Boman Irani, Ranbir Kapoor
+Sanju: Anushka Sharma, Sonam Kapoor, Manisha Koirala, Boman Irani, Arshad Warsi
+Lage Raho Munna Bhai: Sanjay Dutt, Arshad Warsi, Boman Irani
+Munna Bhai M.B.B.S.: Sunil Dutt
+Dunki: Vicky Kaushal, Boman Irani
+Yeh Jawaani Hai Deewani: Aditya Roy Kapur, Madhuri Dixit
+Padmaavat: Deepika Padukone
+Goliyon Ki Raasleela Ram-Leela: Priyanka Chopra, Deepika Padukone, Richa Chadha
+Bajirao Mastani: Deepika Padukone
+Saawariya: Rani Mukerji, Salman Khan
+Devdas: Shah Rukh Khan
+Piku: Deepika Padukone
+Gully Boy: Kalki Koechlin
+Andhadhun: Radhika Apte
+Omkara: Ajay Devgn, Vivek Oberoi
+Maqbool: Irrfan Khan
+Haider: Shahid Kapoor, Irrfan Khan
+Barfi!: Ranbir Kapoor
+Dil Chahta Hai: Preity Zinta
+Guzaarish: Aditya Roy Kapur
+Gangs of Wasseypur - Part 1: Nawazuddin Siddiqui, Richa Chadha
+Oppenheimer: Cillian Murphy, Kenneth Branagh, Emily Blunt
+Batman Begins: Christian Bale, Michael Caine, Morgan Freeman
+The Dark Knight: Cillian Murphy, Morgan Freeman
+The Dark Knight Rises: Christian Bale, Michael Caine, Morgan Freeman, Marion Cotillard, Joseph Gordon-Levitt, Cillian Murphy, Liam Neeson
+Inception: Michael Caine
+Interstellar: Matt Damon, Michael Caine, Timothée Chalamet
+The Prestige: Michael Caine
+Dunkirk: Cillian Murphy, Kenneth Branagh, Michael Caine
+Tenet: Michael Caine
+Saving Private Ryan: Matt Damon
+Lincoln: Joseph Gordon-Levitt
+Jurassic Park: Samuel L. Jackson
+Django Unchained: Samuel L. Jackson, Jonah Hill
+Inglourious Basterds: Samuel L. Jackson
+Once Upon a Time in Hollywood: Al Pacino
+Lady Bird: Timothée Chalamet
+Little Women: Laura Dern
+The Wolf of Wall Street: Matthew McConaughey
+Avatar: Sigourney Weaver
+La La Land: J. K. Simmons
+Vikram: Kamal Haasan, Narain, Arjun Das
+Leo: Mysskin, Madonna Sebastian, Kamal Haasan
+Master: Andrea Jeremiah, Arjun Das
+Coolie: Shruti Haasan, Aamir Khan, Upendra, Sathyaraj, Soubin Shahir, Pooja Hegde
+Mersal: Nithya Menen, Samantha Ruth Prabhu, Kajal Aggarwal, Sathyaraj
+Theri: Prabhu
+Ponniyin Selvan: Part I: Prakash Raj, Nassar
+Ponniyin Selvan: Part II: Prakash Raj, Nassar, Trisha Krishnan, Vikram, Karthi, Aishwarya Rai, Jayam Ravi
+Nayakan: Nassar
+Thalapathi: Shobana
+Bombay: Nassar, Prakash Raj
+Roja: Nassar
+Iruvar: Aishwarya Rai, Tabu, Revathi, Nassar
+Alaipayuthey: Arvind Swamy
+Kannathil Muthamittal: R. Madhavan, Prakash Raj, Pasupathy
+Raavanan: Prithviraj Sukumaran, Karthik
+O Kadhal Kanmani: Prakash Raj
+Thug Life: Trisha Krishnan, Joju George, Nassar, Sanya Malhotra
+Vinnaithaandi Varuvaayaa: Samantha Ruth Prabhu, Naga Chaitanya
+Jailer: Tamannaah Bhatia, Ramya Krishnan, Jackie Shroff, Sunil
+Sivaji: The Boss: Raghuvaran, Nayanthara
+Anniyan: Prakash Raj, Nassar
+Indian: Nassar
+Padayappa: Nassar, Rajinikanth
+Chandramukhi: Nayanthara, Nassar
+Asuran: Prakash Raj, Pasupathy
+Vada Chennai: Samuthirakani, Kishore
+Aadukalam: Kishore
+Super Deluxe: Fahadh Faasil, Ramya Krishnan
+Vikram Vedha: Shraddha Srinath
+Jigarthanda: Nassar, Vijay Sethupathi
+Kabali: Kishore, Dinesh
+Jai Bhim: Prakash Raj
+Bigil: Jackie Shroff
+Aavesham: Sreenath Bhasi
+Bangalore Days: Nithya Menen, Isha Talwar, Vinay Forrt
+Lucifer: Prithviraj Sukumaran, Indrajith Sukumaran
+Drishyam 2: Mohanlal, Meena, Asha Sarath
+Ustad Hotel: Asif Ali, Mammootty, Thilakan
+Take Off: Fahadh Faasil, Asif Ali
+Bheeshma Parvam: Soubin Shahir, Sreenath Bhasi, Nadhiya
+Trance: Soubin Shahir, Vinayakan, Sreenath Bhasi
+Premam: Vinay Forrt
+Malik: Fahadh Faasil, Joju George
+Charlie: Soubin Shahir
+2018: Kunchacko Boban, Asif Ali, Narain, Aparna Balamurali
+Manichitrathazhu: Thilakan
+Maheshinte Prathikaaram: Soubin Shahir
+Thondimuthalum Driksakshiyum: Fahadh Faasil, Suraj Venjaramoodu
+Odiyan: Manju Warrier, Prakash Raj
+Romancham: Arjun Ashokan, Chemban Vinod Jose
+Turbo: Raj B. Shetty, Sunil
+K.G.F: Chapter 1: Achyuth Kumar, Anant Nag, Tamannaah Bhatia
+K.G.F: Chapter 2: Yash, Srinidhi Shetty, Achyuth Kumar, Archana Jois
+Ulidavaru Kandanthe: Achyuth Kumar, Rishab Shetty
+Kirik Party: Achyuth Kumar
+Avane Srimannarayana: Achyuth Kumar, Rishab Shetty
+Raajakumara: Anant Nag, Achyuth Kumar, Priya Anand, Prakash Raj
+Mr. and Mrs. Ramachari: Achyuth Kumar
+Lucia: Achyuth Kumar
+Gaalipata: Anant Nag
+Paramathma: Anant Nag, Deepa Sannidhi
+Googly: Anant Nag
+Godhi Banna Sadharana Mykattu: Achyuth Kumar
+Kavaludaari: Achyuth Kumar
+Sapta Sagaradaache Ello - Side A: Achyuth Kumar
+777 Charlie: Raj B. Shetty
+Bell Bottom: Achyuth Kumar, Haripriya
+Moggina Manasu: Yash
+Ricky: Haripriya
+Ugramm: Haripriya
+Om: Prema
+Jackie: Bhavana
