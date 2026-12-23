@@ -11,7 +11,7 @@ Percentages count finished and validated tasks out of the tasks listed. They are
 | Selection engine | 100% | 100% (3/3) | Kotlin, JavaScript, and a shared fixture both reproduce |
 | Platform integration | 100% | 75% (3/4) | Done: solo page, party server, TV and player messages. Open: run on a physical phone and TV |
 | Automated simulations | 100% | 75% (3/4) | Done: 14,000 JavaScript and 10,000 Kotlin rounds, load time. Open: memory on an Android device |
-| Regression testing | 100% | 83% (5/6) | Done: Node, engine, app unit tests, protected-release and device workflows. Open: confirm release lint after the TV fixes |
+| Regression testing | 100% | 100% (6/6) | Done: Node, engine, app unit tests, protected-release, device workflows and release lint |
 | APK/AAB generation | 100% | 50% (1/2) | Done: APK and unsigned AAB from the Trivia release candidate workflow. Open: owner signs the AAB |
 | Google Play closed-testing submission | Confirmed | Not submitted | Blocked: needs a signed AAB and Play Console access |
 

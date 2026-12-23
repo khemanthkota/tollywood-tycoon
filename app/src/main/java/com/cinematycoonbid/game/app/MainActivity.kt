@@ -424,8 +424,10 @@ class MainActivity : ComponentActivity() {
                         "file:///android_asset/trivia.html",
                         "file:///android_asset/cinema-codewords.html",
                         "file:///android_asset/privacy.html",
+                        "file:///android_asset/how-to-play.html",
+                        "file:///android_asset/party-modes.html",
                     )) {
-                    finish()
+                    if (partyScreenAwake) returnToGames() else finish()
                     return true
                 }
                 if (uri.scheme == "file" && uri.path?.startsWith("/android_asset/") == true) return false
@@ -518,6 +520,11 @@ class MainActivity : ComponentActivity() {
 
     private fun returnToGames() {
         if (!::webView.isInitialized || rendererGone) { finish(); return }
+        // Reading pages have nothing to lose, so they close without a warning.
+        if (webView.url?.substringAfterLast('/')?.substringBefore('?') in setOf("how-to-play.html", "privacy.html")) {
+            if (webView.canGoBack()) webView.goBack() else finish()
+            return
+        }
         webView.evaluateJavascript("Boolean(window.CinemaGameLifecycle && window.CinemaGameLifecycle.isAuctionActive())") { active ->
             if (active == "true") {
                 webView.evaluateJavascript("window.CinemaGameLifecycle.pauseAuction()", null)
@@ -532,7 +539,7 @@ class MainActivity : ComponentActivity() {
             } else if (webView.url?.contains("/android_asset/index.html") == false) {
                 AlertDialog.Builder(this)
                     .setTitle(R.string.leave_game_title)
-                    .setMessage(R.string.leave_game_message)
+                    .setMessage(if (partyScreenAwake) R.string.leave_party_message else R.string.leave_game_message)
                     .setNegativeButton(R.string.stay_in_game, null)
                     .setPositiveButton(R.string.leave_game) { _, _ -> finish() }
                     .show()

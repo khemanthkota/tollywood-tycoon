@@ -4,7 +4,7 @@ const explanations={
  choosePhoto:'Select an alternative celebrity portrait. Online photos may include photographer and license credits.',
  timerStartNoBid:'Start the countdown when no one has bid. After three unanswered calls, the lot becomes unsold.',
  timerNext:'Advance to the next auction call.',
- nextSetup:'Continue to enter player names.',startGame:'Begin the game with the selected players and auction rules.',
+ nextSetup:'Start the auction with these players and settings.',startGame:'Begin the game with the selected players and auction rules.',
  revealNext:'Reveal the next celebrity for auction.',revealNextBottom:'Reveal the next celebrity.',
  passLot:'Skip this celebrity without selling a contract.',passLotBottom:'Skip this celebrity without a sale.',
  returnPassed:'Give previously unsold celebrities another chance.',
