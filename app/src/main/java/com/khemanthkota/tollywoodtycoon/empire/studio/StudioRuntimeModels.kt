@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
 import com.khemanthkota.tollywoodtycoon.R
-import java.io.ByteArrayOutputStream
 
 /** Byte-weighted cache; never retains native Filament objects, activities, or unbounded room data. */
 internal class StudioModelByteCache(private val budget:Int) {
@@ -26,25 +25,25 @@ internal class StudioModelByteCache(private val budget:Int) {
     }
 }
 
-/** Original, installed atlas; a grayscale detail modulation preserves individual building colors. */
+/** Original, installed atlas; a CPU-sampled surface detail preserves individual building colors. */
 internal object StudioRuntimeModels {
     private val cache=StudioModelByteCache(768*1024)
-    private var tiles:Map<StudioTextureTile,ByteArray>?=null
+    private var tiles:Map<StudioSurfaceTile,FloatArray>?=null
 
-    data class Loaded(val bytes:ByteArray,val textured:Boolean)
+    data class Loaded(val bytes:ByteArray,val detailed:Boolean)
 
     @Synchronized
-    fun load(context:Context,scene:StudioScene,requestTextures:Boolean):Loaded {
-        val assets=if(requestTextures) textureTiles(context) else emptyMap()
-        val textured=assets.isNotEmpty()
-        val key="${scene.name}:${textured}"
-        cache.get(key)?.let { return Loaded(it,textured) }
-        val model=StudioRoomModels.build(scene.name,animated=true,textureTiles=assets)
+    fun load(context:Context,scene:StudioScene,requestDetail:Boolean):Loaded {
+        val assets=if(requestDetail) surfaceTiles(context) else emptyMap()
+        val detailed=assets.isNotEmpty()
+        val key="${scene.name}:${detailed}"
+        cache.get(key)?.let { return Loaded(it,detailed) }
+        val model=StudioRoomModels.build(scene.name,animated=true,surfaceTiles=assets)
         cache.put(key,model)
-        return Loaded(model,textured)
+        return Loaded(model,detailed)
     }
 
-    private fun textureTiles(context:Context):Map<StudioTextureTile,ByteArray> {
+    private fun surfaceTiles(context:Context):Map<StudioSurfaceTile,FloatArray> {
         tiles?.let { return it }
         return try {
             val atlas=BitmapFactory.decodeResource(context.resources,R.drawable.empire_campus_materials,
@@ -52,36 +51,25 @@ internal object StudioRuntimeModels {
             val result=try {
                 val w=atlas.width/2
                 val h=atlas.height/2
-                fun tile(index:Int):ByteArray {
+                fun tile(index:Int):FloatArray {
                     val crop=Bitmap.createBitmap(atlas,index%2*w,index/2*h,w,h)
-                    val scaled=Bitmap.createScaledBitmap(crop,128,128,true)
+                    val scaled=Bitmap.createScaledBitmap(crop,STUDIO_SURFACE_GRID,STUDIO_SURFACE_GRID,true)
                     try {
-                        val pixels=IntArray(128*128)
-                        scaled.getPixels(pixels,0,128,0,0,128,128)
-                        for(i in pixels.indices) {
-                            val rgb=pixels[i]
-                            val luma=((rgb shr 16 and 255)*54+(rgb shr 8 and 255)*183+(rgb and 255)*19)/256
-                            val shade=155 + luma*100/255
-                            pixels[i]=(0xff000000.toInt()) or (shade shl 16) or (shade shl 8) or shade
-                        }
-                        val detail=Bitmap.createBitmap(pixels,128,128,Bitmap.Config.ARGB_8888)
-                        try {
-                            val out=ByteArrayOutputStream()
-                            check(detail.compress(Bitmap.CompressFormat.PNG,100,out))
-                            return out.toByteArray()
-                        } finally { detail.recycle() }
+                        val pixels=IntArray(STUDIO_SURFACE_GRID*STUDIO_SURFACE_GRID)
+                        scaled.getPixels(pixels,0,STUDIO_SURFACE_GRID,0,0,STUDIO_SURFACE_GRID,STUDIO_SURFACE_GRID)
+                        return FloatArray(pixels.size) { studioSurfaceShade(pixels[it]) }
                     } finally {
                         if(scaled!==crop) scaled.recycle()
                         if(crop!==atlas) crop.recycle()
                     }
                 }
                 val grass=tile(0); val asphalt=tile(1); val wall=tile(2); val roof=tile(3)
-                mapOf(StudioTextureTile.GRASS to grass,StudioTextureTile.ASPHALT to asphalt,
-                    StudioTextureTile.WALL to wall,StudioTextureTile.ROOF to roof,StudioTextureTile.FLOOR to asphalt)
+                mapOf(StudioSurfaceTile.GRASS to grass,StudioSurfaceTile.ASPHALT to asphalt,
+                    StudioSurfaceTile.WALL to wall,StudioSurfaceTile.ROOF to roof,StudioSurfaceTile.FLOOR to asphalt)
             } finally { atlas.recycle() }
             result.also { tiles=it }
         } catch(error:Exception) {
-            Log.w("EmpireStudio3D","Texture atlas unavailable; using plain materials",error)
+            Log.w("EmpireStudio3D","Surface atlas unavailable; using plain materials",error)
             emptyMap()
         }
     }

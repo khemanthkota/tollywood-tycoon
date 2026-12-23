@@ -307,52 +307,51 @@ class StudioBacklotNavigationTest {
         }
     }
 
-    @Test fun texturedGlbEmbedsOnlyNeededTilesAndValidUvCoordinates() {
-        // Small valid PNG fixture; production tiles come from the installed artwork atlas.
-        val png=java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X7xkAAAAASUVORK5CYII=")
-        val tiles=StudioTextureTile.entries.associateWith { png }
-        for(scene in listOf(StudioScene.FinishingDistrict,StudioScene.ProductionSound)) {
-            val data=StudioRoomModels.build(scene.name,animated=true,textureTiles=tiles)
+    @Test fun bakedMaterialDetailUsesBoundedVertexColorsWithoutTextures() {
+        assertEquals(.72f,studioSurfaceShade(0xff000000.toInt()),.00001f)
+        assertEquals(1f,studioSurfaceShade(0xffffffff.toInt()),.00001f)
+        assertEquals(studioSurfaceShade(0x007799aa),studioSurfaceShade(0xff7799aa.toInt()),0f)
+        val samples=FloatArray(STUDIO_SURFACE_GRID*STUDIO_SURFACE_GRID) { .72f+.28f*it/15f }
+        val tiles=StudioSurfaceTile.entries.associateWith { samples }
+        for(scene in listOf(StudioScene.CreativeDistrict,StudioScene.TechnicalDistrict,StudioScene.FinishingDistrict,StudioScene.ProductionSound)) {
+            val data=StudioRoomModels.build(scene.name,animated=true,surfaceTiles=tiles)
             val b=ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
             val jsonSize=b.getInt(12)
             val doc=JSONObject(String(data,20,jsonSize,Charsets.UTF_8))
-            val images=doc.getJSONArray("images")
-            val textures=doc.getJSONArray("textures")
+            for(key in listOf("images","textures","samplers")) assertFalse(doc.has(key))
             val views=doc.getJSONArray("bufferViews")
             val accessors=doc.getJSONArray("accessors")
-            assertEquals(if(scene.craft==null) 5 else 2,images.length())
-            assertEquals(images.length(),textures.length())
             val binStart=28+jsonSize
-            for(i in 0 until images.length()) {
-                val image=images.getJSONObject(i)
-                assertEquals("image/png",image.getString("mimeType"))
-                val view=views.getJSONObject(image.getInt("bufferView"))
-                val offset=view.getInt("byteOffset")
-                assertEquals(0,offset%4)
-                assertEquals(png.size,view.getInt("byteLength"))
-                assertArrayEquals(png,data.copyOfRange(binStart+offset,binStart+offset+png.size))
-            }
             val materials=doc.getJSONArray("materials")
             val meshes=doc.getJSONArray("meshes")
-            var mapped=0
-            for(i in 0 until meshes.length()) {
-                val primitive=meshes.getJSONObject(i).getJSONArray("primitives").getJSONObject(0)
+            val nodes=doc.getJSONArray("nodes")
+            val colorIndices=mutableSetOf<Int>()
+            var triangles=0
+            for(i in 0 until nodes.length()) {
+                val primitive=meshes.getJSONObject(nodes.getJSONObject(i).getInt("mesh")).getJSONArray("primitives").getJSONObject(0)
                 val material=materials.getJSONObject(primitive.getInt("material")).getJSONObject("pbrMetallicRoughness")
-                if(material.has("baseColorTexture")) {
-                    mapped++
-                    val index=material.getJSONObject("baseColorTexture").getInt("index")
-                    assertTrue(index in 0 until images.length())
-                    val uv=accessors.getJSONObject(primitive.getJSONObject("attributes").getInt("TEXCOORD_0"))
-                    assertEquals("VEC2",uv.getString("type"))
-                    assertEquals(36,uv.getInt("count"))
-                    val view=views.getJSONObject(uv.getInt("bufferView"))
+                assertFalse(material.has("baseColorTexture"))
+                val attributes=primitive.getJSONObject("attributes")
+                val positions=accessors.getJSONObject(attributes.getInt("POSITION")).getInt("count")
+                triangles+=positions/3
+                if(attributes.has("COLOR_0")) {
+                    val colorIndex=attributes.getInt("COLOR_0")
+                    colorIndices.add(colorIndex)
+                    val color=accessors.getJSONObject(colorIndex)
+                    assertEquals("VEC3",color.getString("type"))
+                    assertEquals(positions,color.getInt("count"))
+                    assertEquals(6*6*(STUDIO_SURFACE_GRID-1)*(STUDIO_SURFACE_GRID-1),positions)
+                    val view=views.getJSONObject(color.getInt("bufferView"))
+                    assertEquals(0,view.getInt("byteOffset")%4)
+                    assertEquals(positions*12,view.getInt("byteLength"))
                     val offset=binStart+view.getInt("byteOffset")
-                    assertTrue((0 until 72).all { b.getFloat(offset+it*4).isFinite() })
-                    assertTrue((0 until 72).any { b.getFloat(offset+it*4)>1f })
+                    val values=(0 until positions*3).map { b.getFloat(offset+it*4) }
+                    assertTrue(values.all { it.isFinite() && it in .72f..1f })
+                    assertTrue(values.distinct().size>1)
                 }
             }
-            assertTrue(mapped>0)
-            assertEquals(10497,doc.getJSONArray("samplers").getJSONObject(0).getInt("wrapS"))
+            assertEquals(if(scene.craft==null) 5 else 2,colorIndices.size)
+            assertTrue(scene.name, triangles<=8_000)
             assertEquals(data.size-binStart,doc.getJSONArray("buffers").getJSONObject(0).getInt("byteLength"))
             assertTrue(data.size<StaticModelPreview.MAX_BYTES)
             assertTrue(StaticModelPreview.read(StudioRoomModels.build(scene.name)).triangles>0)

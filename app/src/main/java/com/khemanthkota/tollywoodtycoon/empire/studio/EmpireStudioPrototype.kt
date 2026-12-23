@@ -177,8 +177,8 @@ internal fun EmpireStudioPrototype(
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("empire_graphics", Context.MODE_PRIVATE) }
     var shadows by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_shadows", true)) }
-    // Texture preview is opt-in until textured colors are verified on physical GPUs.
-    var textures by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_texture_preview", false)) }
+    // Baked surface detail stays opt-in until its rendered appearance is verified.
+    var surfaceDetail by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_surface_detail", false)) }
     var frameRate by remember(prefs) {
         val default = if(prefs.getString("quality",null)=="LOW") 30 else 60
         mutableStateOf(if(prefs.getInt("prototype_fps",default)==30) StudioFrameRate.BATTERY else StudioFrameRate.SMOOTH)
@@ -197,7 +197,7 @@ internal fun EmpireStudioPrototype(
     var failed by remember(scene, reset) { mutableStateOf(false) }
     var ready by remember(scene, reset) { mutableStateOf(false) }
     var hasActivity by remember(scene, reset) { mutableStateOf(false) }
-    var hasTextures by remember(scene, reset) { mutableStateOf(false) }
+    var hasDetail by remember(scene, reset) { mutableStateOf(false) }
     var selection by remember(scene, reset) { mutableStateOf<String?>(null) }
     var showFacilities by remember { mutableStateOf(false) }
     var showControls by remember { mutableStateOf(true) }
@@ -223,7 +223,7 @@ internal fun EmpireStudioPrototype(
                 val panelLimit = maxHeight * .43f
                 if (!failed) key(scene, reset) {
                     AndroidView(
-                        factory = { StudioPrototypeSurface(it, scene, cameraPreset, textures) },
+                        factory = { StudioPrototypeSurface(it, scene, cameraPreset, surfaceDetail) },
                         modifier = Modifier.fillMaxSize().testTag("studio3d-renderer"),
                         update = { surface ->
                             surface.frameRate = frameRate
@@ -234,7 +234,7 @@ internal fun EmpireStudioPrototype(
                             surface.motion = !reduceMotion
                             surface.zoomTo(cameraStep)
                             surface.orbitTo(orbitSteps)
-                            surface.onReady = { active, textured -> hasActivity = active; hasTextures = textured; ready = true }
+                            surface.onReady = { active, detailed -> hasActivity = active; hasDetail = detailed; ready = true }
                             surface.onFailure = { failed = true }
                             surface.onBuilding = { scene = it; cameraStep = 0 }
                             surface.onDetail = { selection = it }
@@ -258,7 +258,7 @@ internal fun EmpireStudioPrototype(
                     // These markers stay independent of the overlay visibility.
                     Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-ready").size(1.dp))
                     if (hasActivity) Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-animation-ready").size(1.dp))
-                    if (hasTextures) Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-textures-ready").size(1.dp))
+                    if (hasDetail) Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-detail-ready").size(1.dp))
                     appliedRate?.let { applied ->
                         Spacer(Modifier.align(Alignment.TopStart).testTag("studio3d-frame-rate-${applied.fps}").size(1.dp))
                     }
@@ -290,13 +290,13 @@ internal fun EmpireStudioPrototype(
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (failed) {
                             Button(onClick = {
-                                if(generatedScene && textures) {
-                                    textures = false
-                                    prefs.edit().putBoolean("prototype_texture_preview",false).apply()
+                                if(generatedScene && surfaceDetail) {
+                                    surfaceDetail = false
+                                    prefs.edit().putBoolean("prototype_surface_detail",false).apply()
                                 }
                                 reset++; cameraStep = 0
                             }, modifier = Modifier.align(Alignment.Center)) {
-                                Text(if(generatedScene && textures) "Retry without textures" else "Retry 3D scene")
+                                Text(if(generatedScene && surfaceDetail) "Retry with plain surfaces" else "Retry 3D scene")
                             }
                         }
                         if (showControls && ready && !failed) {
@@ -414,12 +414,12 @@ internal fun EmpireStudioPrototype(
                                     shadows = !shadows
                                     prefs.edit().putBoolean("prototype_shadows", shadows).apply()
                                 }, label = { Text(if (shadows) "Shadows on" else "Shadows off") })
-                                if(generatedScene) FilterChip(selected=textures,onClick={
-                                    textures=!textures
-                                    prefs.edit().putBoolean("prototype_texture_preview",textures).apply()
+                                if(generatedScene) FilterChip(selected=surfaceDetail,onClick={
+                                    surfaceDetail=!surfaceDetail
+                                    prefs.edit().putBoolean("prototype_surface_detail",surfaceDetail).apply()
                                     reset++
-                                },label={ Text(if(textures) "Texture preview on" else "Texture preview off") },
-                                    modifier=Modifier.testTag("studio3d-texture-toggle"))
+                                },label={ Text(if(surfaceDetail) "Surface detail on" else "Surface detail off") },
+                                    modifier=Modifier.testTag("studio3d-detail-toggle"))
                                 FilterChip(selected = frameRate == StudioFrameRate.SMOOTH, onClick = {
                                     frameRate = if(frameRate == StudioFrameRate.SMOOTH) StudioFrameRate.BATTERY else StudioFrameRate.SMOOTH
                                     prefs.edit().putInt("prototype_fps",frameRate.fps).apply()
@@ -484,10 +484,10 @@ internal fun EmpireStudioPrototype(
     }
 }
 
-private class StudioPrototypeSurface(context: Context, private val scene: StudioScene, private val preset: StudioCameraPreset, private val requestTextures:Boolean) : TextureView(context),
+private class StudioPrototypeSurface(context: Context, private val scene: StudioScene, private val preset: StudioCameraPreset, private val requestDetail:Boolean) : TextureView(context),
     Choreographer.FrameCallback {
     var onReady: (Boolean,Boolean) -> Unit = { _, _ -> }
-    private var loadedTextureDetail = false
+    private var loadedSurfaceDetail = false
     var onFailure: () -> Unit = {}
     var onBuilding: (StudioScene) -> Unit = {}
     var onDetail: (String) -> Unit = {}
@@ -577,8 +577,8 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             }
             current.renderer.clearOptions = Renderer.ClearOptions().apply { clear = true }
             val bytes = if (scene.generatedRoom || (backlot && scene != StudioScene.Backlot)) {
-                val model=StudioRuntimeModels.load(context,scene,requestTextures)
-                loadedTextureDetail=model.textured
+                val model=StudioRuntimeModels.load(context,scene,requestDetail)
+                loadedSurfaceDetail=model.detailed
                 model.bytes
             } else context.assets.open("models/studio/${scene.name.lowercase()}.glb").use { it.readBytes() }
             current.loadModelGlb(ByteBuffer.allocateDirect(bytes.size).put(bytes).apply { rewind() })
@@ -739,7 +739,7 @@ private class StudioPrototypeSurface(context: Context, private val scene: Studio
             } else if (current.progress >= 1f) {
                 ready = true
                 sceneHasActivity = (current.animator?.animationCount ?: 0) > 0
-                onReady(sceneHasActivity,loadedTextureDetail)
+                onReady(sceneHasActivity,loadedSurfaceDetail)
             }
         } else {
             pacer.reset()

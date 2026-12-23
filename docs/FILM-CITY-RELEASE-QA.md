@@ -26,7 +26,7 @@ Test a compact phone, the owner's primary Android phone, and a lower-performance
 | Drag, pinch and tap | Smooth responses; a pinch does not enter another room. |
 | Camera preset, orbit and reduced motion | Preset reload reveals completed scene, button rotation eases without overshoot; reduced motion snaps immediately. |
 | Still scene render pacing | Static/reduced-motion scene settles at up to 30 render attempts/s; camera input restores the selected cap. Verify on a physical phone, not solely by callback logs. |
-| Material preview | Compare plain and opt-in textured captures of the same district. Roof/wall colors must remain visible in daylight; texture preview is not release-ready until the dark-surface defect is resolved. |
+| Material preview | Compare plain and opt-in baked surface-detail captures of the same district. Roof/wall colors must remain visible in daylight; baked detail is not release-ready until the dark-surface defect is visually verified absent. |
 | Lighting and shadows | Distinct three presets; night equipment readable; no persistent load errors. |
 | Animation and motion setting | Crew/equipment move without jitter; reduced motion freezes movement. |
 | Repeated entry and return | No crash, stuck clock, incorrect facility, or growing memory trend after 20 cycles. |
