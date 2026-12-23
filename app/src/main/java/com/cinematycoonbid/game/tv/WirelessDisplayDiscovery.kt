@@ -91,8 +91,11 @@ internal class WirelessDisplayDiscovery(private val context: Context) {
     }
 
     private fun isDisplay(device: WifiP2pDevice): Boolean {
-        val wfd = if (Build.VERSION.SDK_INT >= 30) device.wfdInfo else null
-        return displayCandidate(wfd?.isEnabled == true, wfd?.deviceType, device.primaryDeviceType)
+        if (Build.VERSION.SDK_INT >= 30) {
+            val wfd = device.wfdInfo
+            return displayCandidate(wfd?.isEnabled == true, wfd?.deviceType, device.primaryDeviceType)
+        }
+        return displayCandidate(false, null, device.primaryDeviceType)
     }
 
     @SuppressLint("MissingPermission")

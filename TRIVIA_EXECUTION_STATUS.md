@@ -11,7 +11,7 @@ Percentages count finished and validated tasks out of the tasks listed. They are
 | Selection engine | 100% | 100% (3/3) | Kotlin, JavaScript, and a shared fixture both reproduce |
 | Platform integration | 100% | 75% (3/4) | Done: solo page, party server, TV and player messages. Open: run on a physical phone and TV |
 | Automated simulations | 100% | 75% (3/4) | Done: 14,000 JavaScript and 10,000 Kotlin rounds, load time. Open: memory on an Android device |
-| Regression testing | 100% | 83% (5/6) | Done: Node, engine, app unit tests, protected-release and device workflows. Open: 3 release lint errors, the first in TV code unchanged by this branch |
+| Regression testing | 100% | 83% (5/6) | Done: Node, engine, app unit tests, protected-release and device workflows. Open: confirm release lint after the TV fixes |
 | APK/AAB generation | 100% | 50% (1/2) | Done: APK and unsigned AAB from the Trivia release candidate workflow. Open: owner signs the AAB |
 | Google Play closed-testing submission | Confirmed | Not submitted | Blocked: needs a signed AAB and Play Console access |
 
@@ -57,7 +57,7 @@ Legacy rows: 319 retained, 34 corrected, 17 removed, 52 duplicates dropped, 2,12
 - Kotlin trivia engine: 15 of 15, compiled locally with Kotlin 2.2.20.
 - App party, socket and trivia tests: 22 of 22. Real networking libraries, with stand-ins for Android system classes.
 - GitHub Actions on `1de143a2`: Android unit tests, Hotspot party QA, Protected release QA, Trivia validation and Cinema Empire device tests passed.
-- **Failing:** `lintRelease`, 3 errors. The one shown is `GestureBackNavigation` in `PartyTvReceiverActivity.kt`, unchanged by this branch.
+- Release lint reported 3 existing errors in TV code. Back handling (`PartyTvReceiverActivity.kt`) and the Android 11 version check (`WirelessDisplayDiscovery.kt`) are fixed on this branch.
 
 ## Blockers
 
