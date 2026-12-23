@@ -177,7 +177,8 @@ internal fun EmpireStudioPrototype(
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("empire_graphics", Context.MODE_PRIVATE) }
     var shadows by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_shadows", true)) }
-    var textures by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_textures", prefs.getString("quality",null)!="LOW")) }
+    // Texture preview is opt-in until textured colors are verified on physical GPUs.
+    var textures by remember(prefs) { mutableStateOf(prefs.getBoolean("prototype_texture_preview", false)) }
     var frameRate by remember(prefs) {
         val default = if(prefs.getString("quality",null)=="LOW") 30 else 60
         mutableStateOf(if(prefs.getInt("prototype_fps",default)==30) StudioFrameRate.BATTERY else StudioFrameRate.SMOOTH)
@@ -291,7 +292,7 @@ internal fun EmpireStudioPrototype(
                             Button(onClick = {
                                 if(generatedScene && textures) {
                                     textures = false
-                                    prefs.edit().putBoolean("prototype_textures",false).apply()
+                                    prefs.edit().putBoolean("prototype_texture_preview",false).apply()
                                 }
                                 reset++; cameraStep = 0
                             }, modifier = Modifier.align(Alignment.Center)) {
@@ -415,9 +416,9 @@ internal fun EmpireStudioPrototype(
                                 }, label = { Text(if (shadows) "Shadows on" else "Shadows off") })
                                 if(generatedScene) FilterChip(selected=textures,onClick={
                                     textures=!textures
-                                    prefs.edit().putBoolean("prototype_textures",textures).apply()
+                                    prefs.edit().putBoolean("prototype_texture_preview",textures).apply()
                                     reset++
-                                },label={ Text(if(textures) "Textures on" else "Textures off") },
+                                },label={ Text(if(textures) "Texture preview on" else "Texture preview off") },
                                     modifier=Modifier.testTag("studio3d-texture-toggle"))
                                 FilterChip(selected = frameRate == StudioFrameRate.SMOOTH, onClick = {
                                     frameRate = if(frameRate == StudioFrameRate.SMOOTH) StudioFrameRate.BATTERY else StudioFrameRate.SMOOTH

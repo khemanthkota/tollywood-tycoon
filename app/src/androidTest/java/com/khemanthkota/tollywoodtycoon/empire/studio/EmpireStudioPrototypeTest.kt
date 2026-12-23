@@ -152,6 +152,7 @@ class EmpireStudioPrototypeTest {
         compose.onNodeWithTag("studio3d-texture-toggle").performScrollTo().performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-textures-ready").assertDoesNotExist()
+        capture("studio3d-finishing-plain")
         compose.onNodeWithTag("studio3d-texture-toggle").performScrollTo().performClick()
         awaitScene()
         compose.onNodeWithTag("studio3d-textures-ready").assertExists()
