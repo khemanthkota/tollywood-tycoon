@@ -48,6 +48,11 @@ jobs:
       # Lint still fails the job. It runs last so testers can get the builds and the full report shows every error.
       - name: Lint
         run: bash tools/gradle-ci-retry.sh :app:lintRelease --stacktrace
+      - name: List lint errors
+        if: failure()
+        run: |
+          test -f app/build/reports/lint-results-release.sarif || exit 0
+          jq -r '.runs[].results[] | select(.level=="error") | "LINT-ERROR \(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' app/build/reports/lint-results-release.sarif
       - uses: actions/upload-artifact@v4
         if: always()
         with:
