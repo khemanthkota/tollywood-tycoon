@@ -37,11 +37,12 @@ class CareerSaveRecoveryDeviceTest {
         }
         try {
             val store = CareerStore(isolated, slot)
-            val first = Save(career = Career(cash = 900, seed = 42), gameDay = 10)
+            val new = Save(career = Career(cash = 900, seed = 42), gameDay = 10)
             failing.failNext = true
-            assertFalse(store.write(first))
+            assertFalse(store.write(new))
             assertFalse("A failed first save must leave no career behind", real.contains("career"))
-            assertTrue(store.write(first))
+            assertTrue(store.write(new))
+            val first = store.load() // loading fills in empty defaults, such as zero genre hits
             val saved = requireNotNull(real.getString("career", null))
             val journal = store.journal
             failing.failNext = true
