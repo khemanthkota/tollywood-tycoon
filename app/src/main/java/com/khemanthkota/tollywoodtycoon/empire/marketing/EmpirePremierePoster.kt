@@ -111,16 +111,17 @@ internal fun EmpirePremierePoster(film: FilmResult) {
 @Composable
 private fun PosterLead(profile: CelebrityProfile, releaseDay: Int, modifier: Modifier, index: Int) {
     val artwork = remember(profile, releaseDay) { profile.portraitAt(releaseDay) }
+    val custom = rememberCustomPortrait(profile)
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        artwork?.let { resource ->
-            Image(painterResource(resource), contentDescription = null,
-                modifier = Modifier.widthIn(max = 86.dp).fillMaxWidth().height(88.dp)
-                    .clip(RoundedCornerShape(8.dp)).testTag("poster-lead-portrait-$index"),
-                contentScale = ContentScale.Crop)
+        val frame = Modifier.widthIn(max = 86.dp).fillMaxWidth().height(88.dp)
+            .clip(RoundedCornerShape(8.dp)).testTag("poster-lead-portrait-$index")
+        if (custom != null) Image(custom, contentDescription = null, modifier = frame, contentScale = ContentScale.Crop)
+        else artwork?.let { resource ->
+            Image(painterResource(resource), contentDescription = null, modifier = frame, contentScale = ContentScale.Crop)
         }
         Text(profile.name, color = Color.White, style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,

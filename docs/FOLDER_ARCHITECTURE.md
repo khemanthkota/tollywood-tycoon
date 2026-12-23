@@ -20,6 +20,7 @@ At this checkpoint: 14 independent JVM modules (11 Empire and 3 multiplayer), 80
 ## Updating content without rebuilding engine code
 
 - Existing themes, portraits, biographies and supported building/equipment/stage artwork: use native Theme → Content packs. Up to 12 saved themes, 5 MiB combined imported JSON, existing IDs only; Christmas, Diwali and Sankranti examples are under `content-packs/themes/`.
+- Player photos: open a person's Profile in Cinema Empire and choose a picture. One encrypted file per character in no-backup storage, 512 px maximum; not part of packs, careers or LAN play.
 - Imported GLB: Theme → 3D model library; separate building/film-set/camera categories with constrained preview and optional CPU scene use. See the model guide for limits.
 - Newly playable cast identities, pricing, skills, buildings with new game behavior, browser/TV theme integration, and new executable scripts are not supported by the presentation-only importer. They require validated development changes. Adding built-in artwork requires rebuilding the APK.
 - Existing career saves use the version-1 schema. The codec and Android store now live in the app persistence folder.

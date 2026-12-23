@@ -8,7 +8,7 @@ on:
         description: Unused Play version code (blank uses the project default)
         required: false
   push:
-    branches: [feature/trivia-category-quality]
+    branches: [feature/trivia-category-quality, feature/player-photos]
 permissions:
   contents: read
 jobs:
