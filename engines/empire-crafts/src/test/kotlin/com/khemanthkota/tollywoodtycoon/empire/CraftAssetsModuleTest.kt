@@ -55,12 +55,15 @@ class CraftAssetsModuleTest {
         assertEquals(0, sold.upkeep)
     }
 
-    @Test fun acceptedQuoteTermsRoundTripWithoutChangingLegacyValidation() {
+    @Test fun acceptedQuoteTermsRoundTripAndImpossibleValuesAreRejected() {
         val fees = mapOf(FilmCraft.WRITING to 0, FilmCraft.EDITING to 50)
         val suppliers = mapOf(FilmCraft.EDITING to "Original editors")
         assertEquals(fees, CraftQuotePersistence.decode(CraftQuotePersistence.encode(fees)))
         assertEquals(suppliers, CraftQuotePersistence.decodeSuppliers(CraftQuotePersistence.encodeSuppliers(suppliers)))
-        assertTrue(CraftQuotePersistence.decode(JSONObject().put("WRITING", 51)).isEmpty())
+        // Rising prices take real fees past the original limit of 50. Dropping them changed the bill after reopening.
+        assertEquals(mapOf(FilmCraft.WRITING to 51), CraftQuotePersistence.decode(JSONObject().put("WRITING", 51)))
+        assertTrue(CraftQuotePersistence.decode(JSONObject().put("WRITING", -1)).isEmpty())
+        assertTrue(CraftQuotePersistence.decode(JSONObject().put("WRITING", "unknown")).isEmpty())
         assertTrue(CraftQuotePersistence.decodeSuppliers(JSONObject().put("WRITING", "")).isEmpty())
     }
 }
