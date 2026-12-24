@@ -31,7 +31,7 @@ internal fun StudioFinanceDashboard(save: Save, available: Long, journal: CashJo
     val facilityDebt = playerAssets.sumOf { it.debt.toLong() }
     val pastDue = save.accounts.arrears + save.overdue
     val liabilities = loanPrincipal + facilityDebt + pastDue
-    val assets = save.craftAssets.liquidationValue + playerAssets.sumOf { it.value.toLong() } + save.theaters.sumOf { save.marketCost(StudioEvents.resale(it), save.gameDay).toLong() }
+    val assets = save.craftAssets.levels.entries.sumOf { (role, kinds) -> kinds.keys.sumOf { save.craftResaleValue(role, it).toLong() } } + playerAssets.sumOf { it.value.toLong() } + save.theaters.sumOf { save.marketCost(StudioEvents.resale(it), save.gameDay).toLong() }
     val nextMonth = plan.nextBillDay
     val studioCosts = save.monthlyOperatingCosts(nextMonth)
     var report by remember { mutableStateOf("Balance") }

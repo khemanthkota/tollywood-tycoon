@@ -124,7 +124,8 @@ internal object CareerSaveCodec {
             marketEconomy = j.optBoolean("marketEconomy"), requiresOwnedCrew = j.optBoolean("requiresOwnedCrew"), craftAssets = CraftAssets.decode(j.optJSONObject("craftAssets")),
             rivalFilmCredits = RivalFilmCredit.decode(j.optJSONArray("rivalFilmCredits")),
             rosterSeed = j.optInt("rosterSeed", career.seed),
-            rent = StudioRent.decode(j.optJSONObject("studioRent")), lab = ResearchLab.decode(j.optJSONObject("researchLab")))
+            rent = StudioRent.decode(j.optJSONObject("studioRent")), lab = ResearchLab.decode(j.optJSONObject("researchLab")),
+            care = StudioCare.decode(j.optJSONObject("studioCare")))
         return CareerSnapshot(restored, journal)
     }
 
@@ -159,7 +160,7 @@ internal object CareerSaveCodec {
             .put("craftStaff", StudioCraftStaffPersistence.encode(s.craftStaff))
             .put("rivalFilmCredits", JSONArray().apply { s.rivalFilmCredits.forEach { put(it.encode()) } })
             .put("rosterSeed", s.rosterSeed)
-            .put("studioRent", s.rent.encode()).put("researchLab", s.lab.encode())
+            .put("studioRent", s.rent.encode()).put("researchLab", s.lab.encode()).put("studioCare", s.care.encode())
             .put("cashJournal", nextJournal.encode()).toString()
     }
 }

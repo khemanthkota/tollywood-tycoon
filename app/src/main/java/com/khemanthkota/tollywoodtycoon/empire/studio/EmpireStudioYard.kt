@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,9 +84,40 @@ private fun YardTile(title: String, note: String, @DrawableRes picture: Int, dim
     }
 }
 
+private fun conditionLabel(condition: Int): String = if (condition < CLOSED_CONDITION) "Closed" else "$condition%"
+
+@Composable
+private fun ColumnScope.BuildingCarePanel(save: Save, onChange: (Save?, String) -> Unit) {
+    HorizontalDivider()
+    EmpireSection("Building care", "Buildings wear out as game days pass. Full care keeps them good for years. Half care and no care cost less now but wear them out faster, and unpaid bills count as no care. Below $GOOD_CONDITION% a building gives smaller savings and less rent. Below $CLOSED_CONDITION% it closes until you repair it.")
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        CarePlan.entries.forEach { plan ->
+            FilterChip(selected = save.care.plan == plan, onClick = { if (save.care.plan != plan) onChange(save.copy(care = save.care.copy(plan = plan)), "Building care plan") },
+                label = { Text("${plan.label} · ${CineCredits.lakh(save.yearlyUpkeep(plan))} a year") }, modifier = Modifier.testTag("care-${plan.name}"))
+        }
+    }
+    Text(if (save.accounts.arrears > 0) "Bills are unpaid, so buildings wear out ${CarePlan.NONE.yearlyWear}% a year."
+        else "Buildings wear out about ${save.care.plan.yearlyWear}% a year.", style = MaterialTheme.typography.bodySmall)
+    val worst = EmpireCampusBuilding.entries.filter { save.repairCost(it) > 0 }
+    val cash = save.labCash()
+    val total = worst.sumOf { save.repairCost(it).toLong() }
+    if (worst.isEmpty()) Text("Every building is as good as new.", color = EmpireMint, style = MaterialTheme.typography.bodySmall)
+    else {
+        Button(onClick = { onChange(save.repair(worst), "Building repairs") }, enabled = cash >= total,
+            modifier = Modifier.fillMaxWidth().testTag("repair-all")) { Text("Repair all · ${CineCredits.lakh(total)}") }
+        worst.filter { save.care.condition(it) < GOOD_CONDITION }.forEach { building ->
+            OutlinedButton(onClick = { onChange(save.repair(listOf(building)), "${building.label} repairs") }, enabled = cash >= save.repairCost(building),
+                modifier = Modifier.testTag("repair-${building.name}")) {
+                Text("Repair ${building.label} (${conditionLabel(save.care.condition(building))}) · ${CineCredits.lakh(save.repairCost(building))}")
+            }
+        }
+    }
+}
+
 /** Every studio building with the rent it is holding, plus the Research Center. */
 @Composable
-internal fun EmpireStudioYard(save: Save, onCollect: () -> Unit, onBuilding: (EmpireCampusBuilding) -> Unit, onResearch: () -> Unit) {
+internal fun EmpireStudioYard(save: Save, onCollect: () -> Unit, onBuilding: (EmpireCampusBuilding) -> Unit, onResearch: () -> Unit,
+    onCare: (Save?, String) -> Unit) {
     val total = save.rent.total
     EmpirePanel(Modifier.fillMaxWidth(), accent = CoinGold) {
         EmpireSection("Bonus rent", "Every room and piece of equipment you own earns a bonus each game day, on top of renting it out to other studios. It keeps adding up until you collect it. Tap any coin to collect from every building.")
@@ -107,7 +139,7 @@ internal fun EmpireStudioYard(save: Save, onCollect: () -> Unit, onBuilding: (Em
                     } else {
                         val owned = building.crafts.count { save.craftAssets.value(it) > 0 }
                         val ready = save.rent.ready(building)
-                        YardTile(building.label, if (owned == 0) "Nothing owned" else "$owned/${building.crafts.size} crafts owned", building.picture,
+                        YardTile(building.label, if (owned == 0) "Nothing owned" else if (save.marketEconomy) "$owned/${building.crafts.size} crafts · ${conditionLabel(save.care.condition(building))}" else "$owned/${building.crafts.size} crafts owned", building.picture,
                             owned == 0, "yard-${building.name}", { onBuilding(building) }, Modifier.weight(1f)) {
                             if (ready > 0) RentBubble(ready, building.label,
                                 Modifier.align(Alignment.TopCenter).padding(top = 8.dp).testTag("rent-${building.name}"), onCollect)
@@ -122,6 +154,7 @@ internal fun EmpireStudioYard(save: Save, onCollect: () -> Unit, onBuilding: (Em
             Text(if (total > 0) "Collect all · ${CineCredits.lakh(total)}" else "No bonus rent yet",
                 modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
         }
+        if (save.marketEconomy && save.craftAssets.levels.isNotEmpty()) BuildingCarePanel(save, onCare)
     }
 }
 
@@ -149,8 +182,8 @@ internal fun EmpireResearchCenterDialog(save: Save, onChange: (Save?, String) ->
                     val block = save.researchBlock(project)
                     Text(project.label, style = MaterialTheme.typography.titleSmall)
                     when (project) {
-                        in lab.installed -> if (save.craftAssets.available(save.gameDay).roomsReady(project)) Text("Installed", color = EmpireMint)
-                            else Text("Resting. Every room must be ${project.rooms.label} or better and not booked out.", color = EmpireCoral)
+                        in lab.installed -> if (save.workingAssets.roomsReady(project)) Text("Installed", color = EmpireMint)
+                            else Text("Resting. Every room must be ${project.rooms.label} or better, not booked out, and not closed for repairs.", color = EmpireCoral)
                         in lab.unlocked -> Button(onClick = { onChange(save.installAdvanced(project), "${project.label} installed") },
                             enabled = cash >= price(project.installPrice), modifier = Modifier.testTag("install-${project.name}")) {
                             Text("Install · ${CineCredits.lakh(price(project.installPrice))}")

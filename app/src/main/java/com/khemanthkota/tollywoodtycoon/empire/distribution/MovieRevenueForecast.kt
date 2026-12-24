@@ -19,7 +19,7 @@ internal fun Save.previewTheatricalRevenue(
         EmpireEngine.finishWithRights(
             career.copy(cash = safeCash),
             movie.copy(plan = plan, event = false, seed = 731 * index + 17),
-            null, assignments, RightsBook(), forecast, craftStaff, craftAssets.available(gameDay),
+            null, assignments, RightsBook(), forecast, craftStaff, workingAssets,
         ).second.revenue.toLong()
     }.sorted()
     return MovieRevenueForecast(scenarios[3], scenarios[11])

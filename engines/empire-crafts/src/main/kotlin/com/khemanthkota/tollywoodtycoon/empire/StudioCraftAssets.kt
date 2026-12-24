@@ -77,6 +77,8 @@ data class CraftAssets(
     val rentals: Map<FilmCraft, Map<CraftAssetKind, CraftRental>> = emptyMap(),
     private val investmentBasis: Map<FilmCraft, Map<CraftAssetKind, Int>> = emptyMap(),
     private val autoRentalDisabled: Set<String> = emptySet(),
+    /** Percent each worn craft can still do. Crafts that are not listed work fully. Worked out from building care, never saved. */
+    val performance: Map<FilmCraft, Int> = emptyMap(),
 ) {
     private fun rentalKey(role: FilmCraft, kind: CraftAssetKind) = role.name + ":" + kind.name
     fun autoRentalEnabled(role: FilmCraft, kind: CraftAssetKind) = rentalKey(role, kind) !in autoRentalDisabled
@@ -100,14 +102,16 @@ data class CraftAssets(
 
     fun level(role: FilmCraft, kind: CraftAssetKind): CraftCapability? = levels[role]?.get(kind)
 
-    fun bonus(role: FilmCraft): Int = levels[role].orEmpty().values.sumOf { it.ordinal + 1 }
+    private fun working(role: FilmCraft, amount: Int): Int = amount * (performance[role] ?: 100) / 100
+
+    fun bonus(role: FilmCraft): Int = working(role, levels[role].orEmpty().values.sumOf { it.ordinal + 1 })
 
     /** Percent off an outside crew's fee when it works with the studio's own equipment and rooms. */
-    fun crewSaving(role: FilmCraft): Int = levels[role].orEmpty().entries.sumOf { (kind, level) -> kind.crewSaving(level) }
+    fun crewSaving(role: FilmCraft): Int = working(role, levels[role].orEmpty().entries.sumOf { (kind, level) -> kind.crewSaving(level) })
 
     /** Percent off a film's core running costs. Grows with the workspaces the studio owns, up to 40. */
     val operationsSaving: Int get() =
-        levels.values.sumOf { assets -> assets[CraftAssetKind.FACILITY]?.let { 60 + 25 * it.ordinal } ?: 0 } / (4 * FilmCraft.entries.size)
+        levels.entries.sumOf { (role, assets) -> assets[CraftAssetKind.FACILITY]?.let { working(role, 60 + 25 * it.ordinal) } ?: 0 } / (4 * FilmCraft.entries.size)
 
     private fun invested(role: FilmCraft, kind: CraftAssetKind): Int {
         val level = level(role, kind) ?: return 0

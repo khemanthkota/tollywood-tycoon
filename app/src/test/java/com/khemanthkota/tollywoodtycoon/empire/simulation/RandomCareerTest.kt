@@ -113,6 +113,7 @@ private class RandomCareer(val seed:Int,val diff:EconomicDifficulty,val style:In
    set(x.save,"premiere ${x.film.title} q${x.film.quality} profit ${x.film.profit}",x.cashMovements);films++;lastProgress=s.gameDay } }
  fun idle(){ val free=s.pending==null&&s.slots.movies.isEmpty(); val sc=spend()
   if(style!=1&&style!=3&&p(6))FilmCraft.entries.random(r).let{c->CraftAssetKind.entries.random(r).let{k->if(s.canInvestInCraft(c,k))s.investInCraft(c,k)?.let{set(it,"invest $c $k")};if(p(30))s.rentCraftAsset(c,k)?.let{set(it,"rent out $c")};if(p(10))s.sellCraftAsset(c,k)?.let{set(it,"sell $c")};if(p(20))s=s.copy(craftAssets=s.craftAssets.withAutoRental(c,k,true))}}
+  if(EmpireCampusBuilding.entries.any{s.care.condition(it)<80})s.repair(EmpireCampusBuilding.entries)?.let{set(it,"repair")};if(style==1&&p(1))set(s.copy(care=s.care.copy(plan=CarePlan.entries.random(r))),"care plan")
   if(p(5))s.collectRent()?.let{set(it,"collect rent")}
   if(s.gameDay>900&&p(if(style==1)1 else 4)){s.buildResearchCenter()?.let{set(it,"research center")};LabProject.entries.random(r).let{k->s.startResearch(k)?.let{set(it,"research $k")};s.installAdvanced(k)?.let{set(it,"install $k")}}}
   if(style==2&&p(2))s.hireManager(Department.entries.random(r))?.let{set(it,"hire manager")}

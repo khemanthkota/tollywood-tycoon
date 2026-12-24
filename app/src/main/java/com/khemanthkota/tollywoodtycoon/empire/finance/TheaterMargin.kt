@@ -27,7 +27,7 @@ internal fun Save.theaterCount(city: TheaterCity): Int = theaters.count { it.cit
 
 /** Null when the city is full, a film is in production, or the studio cannot spare the price. */
 internal fun Save.openTheater(id: String, city: TheaterCity, mode: TheaterAcquisition, spendableCash: Long): Save? {
-    val price = marketCost(city.upfront(mode), gameDay)
+    val price = theaterPrice(city, mode)
     if (pending != null || slots.movies.isNotEmpty() || theaterCount(city) >= city.limit || spendableCash < price) return null
     return copy(theaters = theaters + StudioTheater(id, mode, gameDay + mode.buildDays, city), career = career.copy(cash = career.cash - price))
 }

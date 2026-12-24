@@ -116,7 +116,9 @@ class StudioContinuityTest {
             val day=365*year
             val later=studio.copy(gameDay=day)
             val paid=later.career.cash-checkNotNull(later.investInCraft(asset,type)).career.cash
-            check(paid==Prices.at(base,day))
+            // Inflation, plus the slow and boom years of the building market.
+            check(paid==later.buildingPrice(base))
+            check(paid in Prices.at(base*84/100,day)..Prices.at(base*116/100+1,day))
             check(signed.scoped(story)==signed)
             check(draft(story,day).primaryLeadFee==Prices.at(signed.cast.fee,day))
             check(Prices.at(250,day)==later.marketCost(TheaterAcquisition.PURCHASE.upfront,day))

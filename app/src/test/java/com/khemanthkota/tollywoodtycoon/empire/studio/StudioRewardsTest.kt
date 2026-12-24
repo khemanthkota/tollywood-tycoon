@@ -69,7 +69,7 @@ class StudioRewardsTest {
         assertNull(studio.openTheater("extra", TheaterCity.HYDERABAD, TheaterAcquisition.LEASE, 50_000))
         assertNotNull(studio.openTheater("other", TheaterCity.GUNTUR, TheaterAcquisition.BUILD, 50_000))
         assertNull(rich.openTheater("poor", TheaterCity.MUMBAI, TheaterAcquisition.PURCHASE, 1_559))
-        assertEquals(rich.career.cash - 180 * 4, studio.career.cash)
+        assertEquals(rich.career.cash - rich.theaterPrice(TheaterCity.HYDERABAD, TheaterAcquisition.LEASE) * 4, studio.career.cash)
         val old = studio.copy(theaters = studio.theaters + StudioTheater("Old hall", TheaterAcquisition.PURCHASE, 0))
         assertEquals(old.theaters, CareerSaveCodec.decode(CareerSaveCodec.encode(old, CashJournal())).save.theaters)
     }

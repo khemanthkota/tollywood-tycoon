@@ -9,3 +9,5 @@ internal enum class EmpireCampusBuilding(val label: String, val title: String, v
     EDITING("Editing", "Editing & VFX", .25f, .76f, setOf(FilmCraft.EDITING, FilmCraft.VISUAL_EFFECTS, FilmCraft.COLOR_GRADING)),
     RELEASE("Release", "Publicity & distribution", .75f, .76f, setOf(FilmCraft.PUBLICITY, FilmCraft.DISTRIBUTION));
 }
+
+internal val FilmCraft.campusBuilding: EmpireCampusBuilding get() = EmpireCampusBuilding.entries.first { this in it.crafts }
