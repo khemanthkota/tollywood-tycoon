@@ -30,7 +30,7 @@ internal fun Save.premiereAt(p:Production,response:Response?,strategy:Rollout?):
     val conditionalBonus = TheatricalOttBonus.from(ottDeal, gameDay)
     val currentRights = ottDeal?.let { if (conditionalBonus == null) it else it.copy(bonusLakh = 0) }
     val rights = currentRights?.let { RightsBook().accept(it) } ?: RightsBook()
-    val (rawNext, rawFilm) = EmpireEngine.finishWithRights(career, p, response, crafts, rights, forecast, staff = craftStaff, craftAssets = craftAssets)
+    val (rawNext, rawFilm) = EmpireEngine.finishWithRights(career, p, response, crafts, rights, forecast, staff = craftStaff, craftAssets = craftAssets.available(gameDay))
     val agreements = p.plan.leads.mapNotNull { talent ->
         contracts.firstOrNull {
             it.talent == talent.name && it.remainingFilms > 0 && it.expiresDay > gameDay

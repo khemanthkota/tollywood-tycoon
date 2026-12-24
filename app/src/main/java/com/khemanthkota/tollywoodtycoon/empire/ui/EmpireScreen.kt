@@ -1252,7 +1252,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val baseBudget = budget.toIntOrNull() ?: 0
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
                 supportingCast, chemistryTest, leadPremiumLakh = leadQuote.total - cast.fee, otherLead = leadActress,
-                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script, originalBrief)
+                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, studioSaving = save.studioSaving, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script, originalBrief)
             val sourcingBudget = productionFundsAvailable(productionCash, draft.chargeableBase, payrollReserve, contingency = contingency)
             val draftMarket = remember(save,draft,script,originalBrief,premise) {
                 save.resourceMarket(Production(draft, false, c.seed, script = script, originalPremise = premise, originalBrief = originalBrief))
@@ -1785,13 +1785,13 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(if (t.id.matches(Regex("Cinema [0-9a-fA-F]{8}"))) "Cinema ${index + 1}" else t.id,
                         style = MaterialTheme.typography.titleMedium)
-                    Text(performanceLabel(t.acquisition.name), style = MaterialTheme.typography.labelMedium)
+                    Text(listOfNotNull(t.city?.label, performanceLabel(t.acquisition.name)).joinToString(" · "), style = MaterialTheme.typography.labelMedium)
                     Text(if (t.operating(save.gameDay)) "Open" else "Opens ${empireCalendarDate(t.openingDay)}",
                         color = if (t.operating(save.gameDay)) EmpireMint else MaterialTheme.colorScheme.primary)
                 }
             }
             if (!t.operating(save.gameDay)) Text("${t.openingDay - save.gameDay} days until opening", style = MaterialTheme.typography.bodySmall)
-            Text("Monthly when open · ${CineCredits.lakh(save.marketCost(t.acquisition.monthly,save.gameDay))}", style = MaterialTheme.typography.bodySmall)
+            Text("Monthly when open · ${CineCredits.lakh(save.marketCost(t.monthly,save.gameDay))}", style = MaterialTheme.typography.bodySmall)
             val exitValue = save.marketCost(StudioEvents.resale(t),save.gameDay)
             OutlinedButton(onClick = { clockSpeed = 0; confirmExit = true }) {
                 Text("Sell / exit · ${CineCredits.lakh(exitValue)}")
@@ -1811,13 +1811,24 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             }
         }
-        TheaterAcquisition.values().forEach { mode ->
-            OutlinedButton(enabled = !productionBooked && studioSpendingCash >= save.marketCost(mode.upfront,save.gameDay),onClick={
-                val theater=StudioTheater("Cinema ${java.util.UUID.randomUUID().toString().take(8)}",mode,save.gameDay+mode.buildDays)
-                val updated=save.copy(theaters=save.theaters+theater,career=c.copy(cash=c.cash-save.marketCost(mode.upfront,save.gameDay)))
-                if(store.write(updated)) save=updated else error="Save failed."
-            }) { Text("${performanceLabel(mode.name)} theater · ${CineCredits.lakh(save.marketCost(mode.upfront,save.gameDay))}") }
-            Text("${if (mode.buildDays == 0) "Opens immediately" else "Opens in ${mode.buildDays} days"} · ${CineCredits.lakh(save.marketCost(mode.monthly,save.gameDay))} monthly when open", style = MaterialTheme.typography.bodySmall)
+        var theaterCity by rememberSaveable { mutableStateOf(TheaterCity.GUNTUR) }
+        val cityCount = save.theaterCount(theaterCity)
+        Text("Open a new theater", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TheaterCity.entries.forEach { city ->
+                FilterChip(selected = theaterCity == city, onClick = { theaterCity = city }, label = { Text(city.label) })
+            }
+        }
+        Text("Prices and earnings depend on the city. ${theaterCity.label} has room for ${theaterCity.limit} of your theaters. You have $cityCount there. A theater takes at least four full years to earn back its price, so treat it as a slow, steady income.",
+            style = MaterialTheme.typography.bodySmall)
+        TheaterAcquisition.entries.forEach { mode ->
+            val price = save.marketCost(theaterCity.upfront(mode), save.gameDay)
+            OutlinedButton(enabled = !productionBooked && cityCount < theaterCity.limit && studioSpendingCash >= price, onClick = {
+                val updated = save.openTheater("Cinema ${java.util.UUID.randomUUID().toString().take(8)}", theaterCity, mode, studioSpendingCash.toLong())
+                if (updated != null && store.write(updated)) { save = updated; error = "" } else error = "Save failed."
+            }) { Text("${performanceLabel(mode.name)} in ${theaterCity.label} · ${CineCredits.lakh(price)}") }
+            Text("${if (mode.buildDays == 0) "Opens immediately" else "Opens in ${mode.buildDays} days"} · up to ${CineCredits.lakh(save.marketCost(theaterCity.yearlyPotential(mode), save.gameDay))} profit a year after bills · ${CineCredits.lakh(save.marketCost(theaterCity.monthly(mode), save.gameDay))} monthly bill",
+                style = MaterialTheme.typography.bodySmall)
         }
         }
         if (assetSection == "Relationships") {
@@ -2169,7 +2180,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         }
         if (showCraftStaff) {
-            StudioCraftStaffDialog(save.craftStaff, save.craftSpendingCash(reserves), save.managers.sumOf { it.salary }, save.craftAssets,
+            StudioCraftStaffDialog(price = { save.marketCost(it, save.gameDay) }, staff = save.craftStaff, availableCash = save.craftSpendingCash(reserves), save.managers.sumOf { it.salary }, save.craftAssets,
                 canChange = pending == null && save.slots.movies.isEmpty(),
                 canInvest = save::canInvestInCraft,
                 onInvest = { role, kind ->

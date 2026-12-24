@@ -10,6 +10,7 @@ data class StudioOperatingCosts(
 
 private val studioTechnologyById by lazy { EmpireAssetCatalog.allTechnologies.associateBy { it.id } }
 
+/** [craftUpkeep] is a yearly amount, collected in twelve parts. */
 fun studioOperatingCosts(day: Int, owned: List<StudioAsset>, craftUpkeep: Int,
                          hasCraftAssets: Boolean, internalCrew: Boolean, hasStaff: Boolean,
                          hasManagers: Boolean): StudioOperatingCosts {
@@ -23,7 +24,7 @@ fun studioOperatingCosts(day: Int, owned: List<StudioAsset>, craftUpkeep: Int,
     val period = (day.toLong() * 12 / 365 - 1) % 12 + 1
     fun monthlyShare(annual: Long): Long = annual * period / 12 - annual * (period - 1) / 12
     return StudioOperatingCosts(
-        maintenance = craftUpkeep.toLong() + if (internalCrew && assets.isEmpty()) 1 else monthlyShare(annualMaintenance),
+        maintenance = monthlyShare(craftUpkeep.toLong()) + if (internalCrew && assets.isEmpty()) 1 else monthlyShare(annualMaintenance),
         utilities = if (operating) 1 else 0,
         insurance = if (internalCrew && assets.isEmpty()) 1 else monthlyShare(annualInsurance),
     )

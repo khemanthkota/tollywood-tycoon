@@ -2,7 +2,7 @@ name: Hotspot party QA
 on:
   workflow_dispatch:
   push:
-    branches: [fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings, feature/party-resume, fix/empire-audit]
+    branches: [fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings, feature/party-resume, fix/empire-audit, feature/empire-theaters-and-studio]
 permissions:
   contents: read
 jobs:

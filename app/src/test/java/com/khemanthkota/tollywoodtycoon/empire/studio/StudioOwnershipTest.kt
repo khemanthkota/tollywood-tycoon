@@ -10,6 +10,8 @@ class StudioOwnershipTest {
     private val premise = "Two friends help a new school."
     private val movie = Production(plan, false, 42)
 
+    private fun Save.yearlyMaintenance() = (1..365).sumOf { monthlyOperatingCosts(it).maintenance }
+
     @Test fun entryPricesMatchTheCraftAndKeepRecruitmentSeparate() {
         val writing = FilmCraft.WRITING
         val equipment = CraftAssetKind.EQUIPMENT
@@ -35,14 +37,14 @@ class StudioOwnershipTest {
         val studio = newStudioSave(42)
         val role = FilmCraft.WRITING
         val kind = CraftAssetKind.EQUIPMENT
-        val exact = studio.copy(career = studio.career.copy(cash = studio.firstFilmReserve + 8 + 2))
+        val exact = studio.copy(career = studio.career.copy(cash = studio.firstFilmReserve + 8 + 1))
         val short = exact.copy(career = exact.career.copy(cash = exact.career.cash - 1))
 
         assertFalse(short.canInvestInCraft(role, kind))
         assertNull(short.investInCraft(role, kind))
         assertTrue(exact.canInvestInCraft(role, kind))
         val equipped = requireNotNull(exact.investInCraft(role, kind))
-        assertEquals(2L, equipped.nextStudioOperatingCosts().total)
+        assertEquals(1L, equipped.nextStudioOperatingCosts().total)
         assertEquals(0L, equipped.craftSpendingCash())
         assertEquals(exact.firstFilmReserve, equipped.productionReserves().cash - equipped.productionReserves().payroll)
     }
@@ -58,7 +60,7 @@ class StudioOwnershipTest {
         assertEquals(105, original.resale(role, facility))
         assertEquals(126L, original.liquidationValue)
         val quote = requireNotNull(studio.craftRentalOffer(role, equipment))
-        assertTrue(quote.fee in 2..4)
+        assertTrue(quote.fee in 1..2)
         assertEquals(quote, studio.craftRentalOffer(role, equipment))
         val rented = requireNotNull(studio.rentCraftAsset(role, equipment))
         assertEquals(studio.career.cash + quote.fee, rented.career.cash)
@@ -144,7 +146,7 @@ class StudioOwnershipTest {
         assertEquals(studio.career.cash + studio.craftAssets.resale(role, equipment), sold.career.cash)
         assertNull(sold.craftAssets.level(role, equipment))
         assertEquals(CraftCapability.BASIC, sold.craftAssets.level(role, CraftAssetKind.FACILITY))
-        assertEquals(2L, sold.nextStudioOperatingCosts().maintenance)
+        assertEquals(1L, sold.yearlyMaintenance())
         assertNull(sold.sellCraftAsset(role, equipment))
     }
 
@@ -174,8 +176,9 @@ class StudioOwnershipTest {
         val upgraded = requireNotNull(bought.investInCraft(FilmCraft.EDITING, CraftAssetKind.EQUIPMENT))
         assertEquals(CraftCapability.STANDARD, upgraded.craftAssets.level(FilmCraft.EDITING, CraftAssetKind.EQUIPMENT))
         assertNull(upgraded.craftAssets.level(FilmCraft.EDITING, CraftAssetKind.FACILITY))
-        assertEquals(2, upgraded.craftAssets.upkeep)
-        assertEquals(2L, upgraded.nextStudioOperatingCosts().maintenance)
+        assertEquals(0, bought.craftAssets.upkeep)
+        assertEquals(1, upgraded.craftAssets.upkeep)
+        assertEquals(1L, upgraded.yearlyMaintenance())
         assertNull(upgraded.resourceMarket(movie).quote(FilmCraft.EDITING, CraftInvestment.IN_HOUSE))
     }
 

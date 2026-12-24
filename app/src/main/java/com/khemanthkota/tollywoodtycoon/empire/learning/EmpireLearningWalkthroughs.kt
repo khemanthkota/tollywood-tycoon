@@ -55,8 +55,8 @@ private val walkthroughs = listOf(
         "Plan your release" to "Review screen supply and estimated occupancy. Select a date and premiere when the film is ready."
     )),
     Walkthrough("Manage theaters and facilities", 1, listOf(
-        "Assets" to "Compare acquisition cost, opening date and monthly operating expenses.",
-        "Available screens" to "Use open screens to support your premiere and account for facility upkeep."
+        "Assets" to "Compare cities. Bigger cities cost more and earn more, and a theater needs at least four years to earn back its price.",
+        "Available screens" to "Use open screens to support your premiere. Owned equipment and workspaces lower the cost of every film, and spare gear can be rented out."
     )),
     Walkthrough("Understand taxes and profit", 3, listOf(
         "Performance and finances" to "Box-office gross includes ticket sales. Only the studio share and rights revenue count toward film profit.",

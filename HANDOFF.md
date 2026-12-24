@@ -6,9 +6,9 @@ Last updated: 2026-12-23 by Claude
 
 ## Start here
 
-- Newest code: branch `fix/empire-audit` (PR #54). It already contains #48 to #53.
+- Newest code: branch `feature/empire-theaters-and-studio` (PR #55). It already contains #48 to #54.
 - Start new work from that branch, on a new branch. `main` and `fix/universal-hotspot-party` do not have this work yet.
-- Run `git fetch` first. If #54 has moved past the commit you expect, read its new commits before editing.
+- Run `git fetch` first. If #55 has moved past the commit you expect, read its new commits before editing.
 
 ## Open pull requests, in merge order
 
@@ -20,7 +20,8 @@ Last updated: 2026-12-23 by Claude
 | #51 | Rotation, guest rejoin, How to Play, this handoff | Passed |
 | #52 | Party auction: star ratings count, and the game can finish when a player has no movie | Passed |
 | #53 | The host phone saves an unfinished party, and Resume party brings everyone back | Passed |
-| #54 | Cinema Empire: late-career crew fees, side-by-side films, stuck broke studio, cancel confirmation | See the PR for the latest commit |
+| #54 | Cinema Empire: late-career crew fees, side-by-side films, stuck broke studio, cancel confirmation | Passed |
+| #55 | Cinema Empire: theater prices by city, owned studio lowers film costs, rental income | See the PR for the latest commit |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
@@ -49,6 +50,19 @@ Ten careers of ten years for each row.
 
 A careful player barely feels the difficulty setting. Issue #42 aims for 40 to 60% survival on Expert. The simulated player compares 30 plans before every film, more than most people will.
 
+Measured before #55. Theater, upkeep and crew prices have changed since.
+
+## Theaters and studio ownership (#55)
+
+- Owner's rules: theater prices differ by city, a theater costs at least four times what it can earn in a year, and owning or renting out a studio must pay.
+- `TheaterCity` sets price, earnings and a limit per city. A full house all year earns a quarter of the build price. Typical payback measured 6 to 10 years. Theaters from older saves have no city, keep their price and bills, and earn less than before.
+- `CraftAssets.crewSaving`: outside crews charge 35% less with basic gear and rooms, 75% less at the top level. `operationsSaving`: 15% to 40% off core running costs. Rented gear gives neither.
+- Craft upkeep is now yearly, not monthly: 29K CC basic, 261K CC full.
+- Renting out returns about 20% of the price in a year at most demand levels. Small items book for up to 12 months.
+- The same 400 films cost 196K CC on average with nothing owned, 164 with a basic studio and 124 with a full one.
+- Six careers of 25 years that put spare cash into the studio reached 72 to 94% of the full campus. The best before was 38%.
+- Theaters no longer replace films: careless players with theaters ended ten years on 136 to 1,054K CC, against 45,000K CC before.
+
 ## From real use
 
 - The owner played in a car with friends the week before 2026-12-23, on an older build. Turning the host phone closed the game, everyone had to rejoin, and the score was lost. #51 stops the closing. #53 keeps the party if the app closes for any other reason.
@@ -76,8 +90,6 @@ A careful player barely feels the difficulty setting. Issue #42 aims for 40 to 6
 
 ## Waiting for the owner's decision
 
-- Cinema Empire theaters earn far too much (`StudioTheater.dailyMargin`, `TheaterAcquisition`). A leased theater costs 40K CC, nets about 350K CC in its first year, and there is no limit on how many a studio can hold. Ten leases and careless films reached 40,000 to 45,000K CC in 10 years, against 135 to 1,600K CC without them.
-- Nobody can afford a complete studio from films. All 58 craft items at the top level cost 20,145K CC at opening prices and 435K CC a month in upkeep. Careful film makers clear about 1,000K CC a year. Across 18 careers of 25 years the most built was 38%, and owners often ran out of cash.
 - Mortgages on equipment charge no interest and have no due date (`AssetEconomy.mortgage`). Small effect.
 - Checked and not loopholes: streaming-only films, renting out craft items, buying cameras to rent, reselling stories.
 - Party Codewords has only Tollywood, Bollywood, Hollywood and Mix. The one-phone game has all six industries.
@@ -93,4 +105,4 @@ List the files you are editing here, with your name, and clear the line when you
 - Web and rules: `node --test multiplayer/*.test.cjs multiplayer/*.test.mjs trivia/*.test.mjs`
 - Trivia rounds: `node trivia/simulate.mjs 14000`
 - Full party in a browser: steps at the top of `scripts/party-browser-e2e.cjs`
-- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `fix/empire-audit`.
+- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `feature/empire-theaters-and-studio`.

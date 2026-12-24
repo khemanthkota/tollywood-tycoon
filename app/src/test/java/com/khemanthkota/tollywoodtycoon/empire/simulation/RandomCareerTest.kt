@@ -37,7 +37,7 @@ private class RandomCareer(val seed:Int,val diff:EconomicDifficulty,val style:In
   val ctl=DirectorCreativeControl.entries.random(r); val used=mutableSetOf(a,b)
   val sup=SupportingRole.entries.filter{p(30)&&supportingCharacter(it,genre,script,brief)!=null}.mapNotNull{role->cast.filter{it !in used&&g.canCastSupporting(role,it)}.let{pick(it){t->t.fee}}?.let{used.add(it);s.quoteSupportingCast(role,it)}}
   val lq=s.leadRemuneration(a);val aq=s.leadRemuneration(b)
-  var plan=FilmPlan("Film ${++n}",genre,a,d,0,hybrid,ctl,sup,p(20),leadPremiumLakh=lq.total-a.fee,otherLead=b,otherLeadPremiumLakh=aq.total-b.fee,itemizedBudget=true,indexTerms=true,pricing=Prices.basis(s.gameDay)).scoped(script,brief)
+  var plan=FilmPlan("Film ${++n}",genre,a,d,0,hybrid,ctl,sup,p(20),leadPremiumLakh=lq.total-a.fee,otherLead=b,otherLeadPremiumLakh=aq.total-b.fee,itemizedBudget=true,indexTerms=true,studioSaving=s.studioSaving,pricing=Prices.basis(s.gameDay)).scoped(script,brief)
   plan=plan.copy(budget=plan.minimumCost)
   val prod=Production(plan,false,s.career.seed,script=script,originalPremise=premise,originalBrief=brief); val z=s.productionReserves()
   val fund=productionFundsAvailable(z.cash,plan.chargeableBase,z.payroll,contingency=Response.entries.minOf{it.cost}); if(fund<0){rejected++;return false}
@@ -63,7 +63,7 @@ private class RandomCareer(val seed:Int,val diff:EconomicDifficulty,val style:In
   val ctl=DirectorCreativeControl.entries.random(r); val used=mutableSetOf(a,b)
   val sup=SupportingRole.entries.filter{p(30)&&supportingCharacter(it,genre,script,brief)!=null}.mapNotNull{role->cast.filter{it !in used&&g.canCastSupporting(role,it)}.let{pick(it){t->t.fee}}?.let{used.add(it);s.quoteSupportingCast(role,it)}}
   val lq=s.leadRemuneration(a);val aq=s.leadRemuneration(b)
-  var plan=FilmPlan("Film ${++n}",genre,a,d,0,hybrid,ctl,sup,p(20),leadPremiumLakh=lq.total-a.fee,otherLead=b,otherLeadPremiumLakh=aq.total-b.fee,itemizedBudget=true,indexTerms=true,pricing=Prices.basis(s.gameDay)).scoped(script,brief)
+  var plan=FilmPlan("Film ${++n}",genre,a,d,0,hybrid,ctl,sup,p(20),leadPremiumLakh=lq.total-a.fee,otherLead=b,otherLeadPremiumLakh=aq.total-b.fee,itemizedBudget=true,indexTerms=true,studioSaving=s.studioSaving,pricing=Prices.basis(s.gameDay)).scoped(script,brief)
   plan=plan.copy(budget=plan.minimumCost)
   val prod=Production(plan,false,s.career.seed,script=script,originalPremise=premise,originalBrief=brief); val z=s.productionReserves()
   val fund=productionFundsAvailable(z.cash,plan.chargeableBase,z.payroll,contingency=Response.entries.minOf{it.cost}); if(fund<0){rejected++;return null}
@@ -115,7 +115,7 @@ private class RandomCareer(val seed:Int,val diff:EconomicDifficulty,val style:In
   if(style!=1&&style!=3&&p(6))FilmCraft.entries.random(r).let{c->CraftAssetKind.entries.random(r).let{k->if(s.canInvestInCraft(c,k))s.investInCraft(c,k)?.let{set(it,"invest $c $k")};if(p(30))s.rentCraftAsset(c,k)?.let{set(it,"rent out $c")};if(p(10))s.sellCraftAsset(c,k)?.let{set(it,"sell $c")};if(p(20))s=s.copy(craftAssets=s.craftAssets.withAutoRental(c,k,true))}}
   if(style==2&&p(2))s.hireManager(Department.entries.random(r))?.let{set(it,"hire manager")}
   if(p(1))s.managers.randomOrNull(r)?.let{m->(if(p(50))s.trainManager(m.id) else s.dismissManager(m.id))?.let{set(it,"manager change")}}
-  if(free&&style==2&&p(1))TheaterAcquisition.entries.random(r).let{t->val c=s.marketCost(t.upfront,s.gameDay);if(sc>=c)set(s.copy(theaters=s.theaters+StudioTheater("T${s.gameDay}",t,s.gameDay+t.buildDays),career=s.career.copy(cash=s.career.cash-c)),"theater $t")}
+  if(free&&style==2&&p(1))TheaterAcquisition.entries.random(r).let{t->val city=TheaterCity.entries.random(r);s.openTheater("T${s.gameDay}",city,t,sc)?.let{set(it,"theater $t $city")}}
   if(p(2))s.talentRoster.prospect(s.rosterSeed,s.gameDay,s.career.completed)?.let{t->if(sc>=TalentRoster.SCOUT_COST)s.talentRoster.discover(t,s.rosterSeed,s.gameDay,sc,s.career.completed)?.let{set(s.copy(career=s.career.copy(cash=s.career.cash-TalentRoster.SCOUT_COST),talentRoster=it),"scout")}}
   if(p(1))s.generationalRoster().performers.randomOrNull(r)?.let{t->s.signMultiFilmAgreement(t,"c${s.gameDay}")?.let{set(it,"sign contract ${t.name}")}}
   if(p(1))s.storyLibrary.owned.randomOrNull(r)?.let{k->s.sellStory(k)?.let{set(it,"sell story")}}

@@ -17,12 +17,13 @@ class LongCareerOperationsTest {
 
     @Test fun theaterBackedStudioCanPayItsRecurringBillsAndLoansThroughOneHundredTwentyYears() {
         for (difficulty in EconomicDifficulty.entries) {
-            val theater = StudioTheater("cinema", TheaterAcquisition.PURCHASE, 0)
+            // Theaters are a slow income: a studio needs several, and enough capital to buy them, to live on them.
+            val theaters = (1..2).map { StudioTheater("cinema $it", TheaterAcquisition.PURCHASE, 0, TheaterCity.MUMBAI) }
             val manager = StudioManager("floor", Department.PRODUCTION, 75, 85, 10)
             val studio = newStudioSave(74, difficulty).copy(managers = listOf(manager),
                 craftAssets = CraftAssets().upgrade(FilmCraft.EDITING, CraftAssetKind.EQUIPMENT, CraftCapability.BASIC),
-                theaters = listOf(theater))
-            val cashAfterSetup = studio.career.cash - theater.acquisition.upfront -
+                theaters = theaters)
+            val cashAfterSetup = studio.career.cash + 3000 - theaters.sumOf { it.upfront } -
                 CraftAssetKind.EQUIPMENT.investment(FilmCraft.EDITING, CraftCapability.BASIC)
             var finance = FinanceLedger(cashAfterSetup).borrow("opening-loan", 120, 12, 50, difficulty)
             val openingCash = finance.cash
@@ -35,7 +36,7 @@ class LongCareerOperationsTest {
             for (day in 1..120 * 365) {
                 val month = BusinessCalendar.monthBoundary(day)
                 val occupancy = 60 + day % 31
-                val income = theater.dailyMargin(day, occupancy, false) - if (month) theater.acquisition.monthly else 0
+                val income = wholeUnits(theaters.sumOf { it.dailyTakings(day, occupancy) }, day) - if (month) theaters.sumOf { it.monthly } else 0
                 theaterIncome += income
                 val beforeBills = finance.cash + income
                 val business = BusinessCalendar.closeDay(day, beforeBills, accounts.record(income.toLong()),

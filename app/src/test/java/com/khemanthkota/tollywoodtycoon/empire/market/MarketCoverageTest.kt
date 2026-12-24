@@ -91,9 +91,8 @@ class MarketCoverageTest {
         }
         System.getenv("CE_VENUE")?.let { File(it).writeText(rows.joinToString("\n")) }
         val theater=StudioTheater("home",TheaterAcquisition.PURCHASE,0)
-        for(occ in 0..100) {
-            val gross=occ*12/100
-            check(theater.dailyMargin(0,occ,false)==gross*55/100+occ*2/100-2)
-        }
+        for(occ in 0..99) check(theater.dailyTakings(0,occ)<=theater.dailyTakings(0,occ+1))
+        // A full house all year still leaves at least four years to earn back the price.
+        check((theater.fullHouseTakings(0)*365L/1000-theater.monthly*12)*4<=theater.upfront)
     }
 }
