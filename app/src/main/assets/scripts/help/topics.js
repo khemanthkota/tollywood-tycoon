@@ -514,6 +514,20 @@ window.CinemaHelpTopics = {
   {
    "game": "empire",
    "group": "Photos and posters",
+   "q": "How do I save or share a poster?",
+   "a": "Tap Styles · Save · Share under any movie poster. Save puts the picture on your phone. Share sends it with an app you pick, such as WhatsApp.",
+   "k": "send download picture gallery whatsapp"
+  },
+  {
+   "game": "empire",
+   "group": "Photos and posters",
+   "q": "What poster styles are there?",
+   "a": "Side by side, Big hero, Big heroine, Face to face and Painted. The game suggests one that suits the story.",
+   "k": "layout design look lettering"
+  },
+  {
+   "game": "empire",
+   "group": "Photos and posters",
    "q": "Can I change a poster?",
    "a": "Yes. Tap Choose poster photos under the poster, while planning the movie or after release.",
    "k": "poster picture edit"

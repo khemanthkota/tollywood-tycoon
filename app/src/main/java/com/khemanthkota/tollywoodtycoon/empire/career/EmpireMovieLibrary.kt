@@ -49,6 +49,7 @@ internal fun EmpireMovieLibrary(
     onDistribution: (Int, DistributionAction) -> Unit,
     onPrice: (Int, Price) -> Unit,
     onLooks: (Int, Map<Talent, PhotoLook>) -> Unit,
+    onStyle: (Int, PosterStyle?) -> Unit,
     offers: @Composable (Int, FilmResult) -> Unit,
 ) {
     EmpireSection("Movie library", "Follow collections during a theatrical run. The commercial result uses return on film cost once the run closes. Production quality is tracked separately.")
@@ -122,7 +123,7 @@ internal fun EmpireMovieLibrary(
             DeadlineAnchor(deadline?.takeIf { it.filmIndex == index }, onDeadlineReached)
             val film = history[index]
             val openOffers = PostReleaseStreaming.openRound(film, gameDay) != null
-            MovieLibraryCard(film, finances[index], openOffers, difficulty, index == visibleFilms.getOrNull(displayPage * filmPageSize), { onLooks(index, it) }) { offersIndex = index }
+            MovieLibraryCard(film, finances[index], openOffers, difficulty, index == visibleFilms.getOrNull(displayPage * filmPageSize), { onLooks(index, it) }, { onStyle(index, it) }) { offersIndex = index }
             EmpireLiveDistributionCard(film, gameDay, availableCash,
                 onDistribution = { onDistribution(index, it) },
                 onPrice = { onPrice(index, it) })
@@ -165,11 +166,11 @@ private fun <T> LibraryMenu(label: String, items: List<T>, name: (T) -> String, 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasOffers: Boolean, difficulty: EconomicDifficulty, showOpeningChart: Boolean, onLooks: (Map<Talent, PhotoLook>) -> Unit, onOpenOffers: () -> Unit) {
+private fun MovieLibraryCard(film: FilmResult, finances: FilmProfitAndLoss, hasOffers: Boolean, difficulty: EconomicDifficulty, showOpeningChart: Boolean, onLooks: (Map<Talent, PhotoLook>) -> Unit, onStyle: (PosterStyle?) -> Unit, onOpenOffers: () -> Unit) {
     var showFinances by remember { mutableStateOf(false) }
     var showDecisions by remember { mutableStateOf(false) }
     EmpirePanel(Modifier.fillMaxWidth(), EmpireLilac) {
-            EmpirePremierePoster(film, onLooks)
+            EmpirePremierePoster(film, onLooks, onStyle)
             val release = film.actualReleaseDay.takeIf { it >= 0 }?.let(::empireCalendarDate) ?: "Release date unavailable"
             Text(listOfNotNull(film.genre?.name?.let(::performanceLabel), release).joinToString(" · "),
                 style = MaterialTheme.typography.labelLarge)
