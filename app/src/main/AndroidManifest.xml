@@ -67,6 +67,11 @@
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".MainActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Gives one finished movie poster to the app the player picks in Share. -->
+        <provider android:name=".empire.PosterFileProvider" android:authorities="${applicationId}.posters"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/poster_paths" />
+        </provider>
     </application>
 
 </manifest>

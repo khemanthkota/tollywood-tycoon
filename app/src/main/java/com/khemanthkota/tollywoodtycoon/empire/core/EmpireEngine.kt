@@ -24,6 +24,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val studioRebate: Int = 0,
     /** Album looks the player picked for the poster. Leads that are not listed get the best look for the genre. */
     val posterLooks: Map<Talent, PhotoLook> = emptyMap(),
+    val posterStyle: PosterStyle? = null,
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
@@ -70,7 +71,7 @@ data class Production(val plan: FilmPlan, val event: Boolean, val seed: Int, val
 data class FilmResult(val title: String, val quality: Int, val gross: Int,
     val rights: Int, val revenue: Int, val cost: Int, val delay: Int, val actualReleaseDay: Int = -1, val ottSold: Boolean = true, val ottRound: Int = -1, val ottNegotiationJson: String = "", val genre: Genre? = null, val productionDecisions: List<EventDecision> = emptyList(), val studioIdentity: StudioIdentity = StudioIdentity(), val supportingCast: List<SupportingCastMember> = emptyList(), val performance: FilmPerformance? = null, val exhibition: ExhibitionRun? = null, val credits: FilmCredits? = null,
     val posterGenre: StoryGenre? = null, val posterStory: StoryScript? = null, val posterPremise: String? = null,
-    val storyGenre: StoryGenre? = null, val posterLooks: Map<Talent, PhotoLook> = emptyMap()) {
+    val storyGenre: StoryGenre? = null, val posterLooks: Map<Talent, PhotoLook> = emptyMap(), val posterStyle: PosterStyle? = null) {
     val profit get() = revenue - cost
 }
 object EmpireEngine {
@@ -159,6 +160,7 @@ object EmpireEngine {
             posterPremise = production.originalPremise,
             storyGenre = p.hybrid?.primary,
             posterLooks = p.posterLooks,
+            posterStyle = p.posterStyle,
             performance = FilmPerformance(
                 approvedBudget = p.budget,
                 originalApprovedBudget = p.originalBudget,

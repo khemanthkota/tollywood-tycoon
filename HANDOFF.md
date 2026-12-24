@@ -2,13 +2,13 @@
 
 One page for whoever works next: Claude, ChatGPT or a person. Keep it short. Replace old entries instead of adding history. Details live in the linked files.
 
-Last updated: 2026-12-23 by Claude
+Last updated: 2026-12-24 by Claude
 
 ## Start here
 
-- Newest code: branch `feature/photo-albums` (PR #59). It already contains #48 to #58.
+- Newest code: branch `feature/poster-share` (PR #60). It already contains #48 to #59.
 - Start new work from that branch, on a new branch. `main` and `fix/universal-hotspot-party` do not have this work yet.
-- Run `git fetch` first. If #59 has moved past the commit you expect, read its new commits before editing.
+- Run `git fetch` first. If #60 has moved past the commit you expect, read its new commits before editing.
 
 ## Open pull requests, in merge order
 
@@ -25,7 +25,8 @@ Last updated: 2026-12-23 by Claude
 | #56 | Cinema Empire: spare-hour renting, bonus coins, Research Center, advanced equipment | Passed |
 | #57 | Cinema Empire: building price cycles, rental demand, wear and repairs | Passed |
 | #58 | Help button, quick starts and searchable answers for every game | Passed |
-| #59 | Photo albums per person, genre looks and larger movie posters | See the PR for the latest commit |
+| #59 | Photo albums per person, genre looks and larger movie posters | Passed |
+| #60 | Poster styles, Save and Share | See the PR for the latest commit |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
@@ -39,6 +40,9 @@ Only the owner merges, signs and uploads to Play. Do not force-push. Do not prom
 - Party resume: the server was killed during Trivia, Codewords and Auction. After reopening, the host, two guests and the TV returned to the same question, board, budgets and bids. `PartyResumeTest` covers the rules.
 
 - Cinema Empire: `RandomCareerTest` plays full careers with random and sensible choices. After the fixes, 72 careers of 25 years and 120 of 10 years had no lost money, stuck clock, stuck film or save that changed on reload. It does not cover the screens, the 3D studio, or buying and auctioning equipment.
+
+- Update from 1.2.2: 316 careers saved by the 1.2.2 code, 298 with a film in production, opened in the new code with no value lost and played on for a year. `OldCareerUpgradeTest` keeps one of them. This checks the save data, not an update installed over 1.2.2 on a phone.
+- #54 shows one failed hotspot run: `UniversalPartySocketTest` timed out on the test machine. The test then passed 25 of 25 repeats and on every later branch.
 
 ## Cinema Empire balance, measured but not changed
 
@@ -97,6 +101,14 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 - `posterLook` picks the photo: the player's choice, then the best look for the story genre, then Everyday, then the original picture. Films store `storyGenre` for this.
 - A poster uses the large layout only when a lead has a photo of the player's own. Otherwise it looks as before.
 
+## Poster styles and sharing (#60)
+
+- `EmpirePosterArt` draws a full poster in five styles. Sizes are shares of the poster's width, and the saved picture is the same drawing recorded at 1080 x 1620 on every phone.
+- `PosterPaint` is an offline paint filter. No picture service is used.
+- Save uses the system picture store on Android 10 and later and a file picker before that, so no new permission was added. Share uses `PosterFileProvider`, limited to one cache folder that holds only the newest poster.
+- Save and Share stay off until the painted version is finished.
+- Every full poster says it is a made-up movie. Keep that line, because players can use photos of real people.
+
 ## From real use
 
 - The owner played in a car with friends the week before 2026-12-23, on an older build. Turning the host phone closed the game, everyone had to rejoin, and the score was lost. #51 stops the closing. #53 keeps the party if the app closes for any other reason.
@@ -139,4 +151,4 @@ List the files you are editing here, with your name, and clear the line when you
 - Web and rules: `node --test multiplayer/*.test.cjs multiplayer/*.test.mjs trivia/*.test.mjs`
 - Trivia rounds: `node trivia/simulate.mjs 14000`
 - Full party in a browser: steps at the top of `scripts/party-browser-e2e.cjs`
-- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `feature/photo-albums`.
+- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `feature/poster-share`.

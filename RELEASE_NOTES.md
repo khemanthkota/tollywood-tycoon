@@ -1,8 +1,11 @@
 # Cinema Tycoon Bid 1.2.3 (15) - Closed Testing Alpha candidate
 
 <en-US>
-Trivia Break is rebuilt. Every round now has 10 different kinds of question: songs, characters, actors, biographies, directors, release dates, stories, dialogues, awards and behind the scenes.
-Wrong answers are harder to spot, movies no longer repeat in a round, and questions do not return until you have played the rest.
+Trivia is rebuilt: 10 kinds of question in every round, with fewer repeats.
+Parties: turning the phone no longer ends the game, and a stopped party can be resumed.
+Cinema Empire: add your own photos and make, save and share movie posters. Theater prices differ by city. Own, rent out, research and look after your studio to make films cheaper.
+Every game has a Help button.
+Please update in place and report anything missing from your saved studio.
 </en-US>
 
 # Cinema Tycoon Bid 1.2.2 (14) - Closed Testing Alpha candidate

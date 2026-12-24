@@ -158,7 +158,7 @@ class PlayerPhotoDeviceTest {
                 storyGenre = StoryGenre.FAMILY, credits = FilmCredits(Talent.NEWCOMER, Talent.SRAVYA_GUMMADI, Director.DEBUT)))
             compose.setContent {
                 CompositionLocalProvider(LocalPlayerPhotos provides photos) {
-                    MaterialTheme { EmpirePremierePoster(film.value) { film.value = film.value.copy(posterLooks = it) } }
+                    MaterialTheme { EmpirePremierePoster(film.value, onLooks = { film.value = film.value.copy(posterLooks = it) }) }
                 }
             }
             fun mostly(channel: (Int) -> Int): Boolean = runCatching {

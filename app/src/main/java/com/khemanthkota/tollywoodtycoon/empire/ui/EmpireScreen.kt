@@ -165,6 +165,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         showCraftStaff = true
     }
     var posterLooks by remember { mutableStateOf<Map<Talent, PhotoLook>>(emptyMap()) }
+    var posterStyle by remember { mutableStateOf<PosterStyle?>(null) }
+    fun changePosterStyle(index: Int, style: PosterStyle?) {
+        val updated = save.withPosterStyle(index, style) ?: return
+        if (store.write(updated, reason = "Poster style")) save = updated else error = "Save failed."
+    }
     fun changePosterLooks(index: Int, looks: Map<Talent, PhotoLook>) {
         val updated = save.withPosterLooks(index, looks) ?: return
         if (store.write(updated, reason = "Poster photos")) save = updated else error = "Save failed."
@@ -752,7 +757,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         val last = save.history.lastOrNull()
         if (last != null) {
             EmpirePanel {
-                EmpirePremierePoster(last, onLooks = { changePosterLooks(save.history.lastIndex, it) })
+                EmpirePremierePoster(last, onLooks = { changePosterLooks(save.history.lastIndex, it) },
+                    onStyle = { changePosterStyle(save.history.lastIndex, it) })
                 val liveRun = last.exhibition?.takeUnless { it.complete }
                 if (liveRun != null) {
                     liveRun.track?.let { track ->
@@ -1272,7 +1278,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val baseBudget = budget.toIntOrNull() ?: 0
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
                 supportingCast, chemistryTest, leadPremiumLakh = leadQuote.total - cast.fee, otherLead = leadActress,
-                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, studioSaving = save.studioSaving, studioRebate = save.studioRebate, posterLooks = posterLooks.filterKeys { it == cast || it == leadActress }, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script, originalBrief)
+                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, studioSaving = save.studioSaving, studioRebate = save.studioRebate, posterLooks = posterLooks.filterKeys { it == cast || it == leadActress }, posterStyle = posterStyle, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script, originalBrief)
             val sourcingBudget = productionFundsAvailable(productionCash, draft.chargeableBase, payrollReserve, contingency = contingency)
             val draftMarket = remember(save,draft,script,originalBrief,premise) {
                 save.resourceMarket(Production(draft, false, c.seed, script = script, originalPremise = premise, originalBrief = originalBrief))
@@ -1488,7 +1494,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             }
             HorizontalDivider()
             EmpireSection("Poster preview", "Add photos in different clothes to a lead's album. The poster picks the look that suits your story, or you can choose one yourself.")
-            EmpirePremierePoster(posterDraft(draft, save.studioIdentity, script, premise.takeIf { script == null }), onLooks = { posterLooks = it })
+            EmpirePremierePoster(posterDraft(draft, save.studioIdentity, script, premise.takeIf { script == null }), onLooks = { posterLooks = it }, onStyle = { posterStyle = it })
             if (searchCast) {
                 EmpireRosterPicker(
                     title = searchedRole?.label ?: "Lead talent",
@@ -1646,6 +1652,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     originalSelected = false
                     originalPremise = ""
                     originalScope = null
+                    posterLooks = emptyMap()
+                    posterStyle = null
                     supportingSelection = emptyMap()
                     secondaryGenres = emptyList()
                 } else error = "Save failed."
@@ -2148,6 +2156,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     }
                 },
                 onLooks = ::changePosterLooks,
+                onStyle = ::changePosterStyle,
                 onDistribution = { index, action ->
                     save.manageDistribution(index, action, studioSpendingCash)?.let { updated ->
                         val reason = if (action == DistributionAction.PROMOTE) "Theatrical promotion" else "Screen allocation"
