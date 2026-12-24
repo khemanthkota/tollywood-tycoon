@@ -36,7 +36,6 @@ internal fun StudioCraftStaffDialog(
     onSell: (FilmCraft, CraftAssetKind) -> Boolean,
     rentalOffer: (FilmCraft, CraftAssetKind) -> CraftRental?,
     onRent: (FilmCraft, CraftAssetKind) -> Boolean,
-    onAutoRental: (FilmCraft, CraftAssetKind, Boolean) -> Boolean,
     gameDay: Int,
     firstFilmReserve: Int,
     onLearnCrafts: () -> Unit,
@@ -85,7 +84,7 @@ internal fun StudioCraftStaffDialog(
                 if (craft == null) {
                 EmpireInfo("What the prices cover", "Each craft starts with a different kit and workspace. A writing workstation and small room need less capital than a cinema camera or set workshop. Recruitment is a one-time hiring cost. Wages are monthly. Upkeep is quoted for a year and collected in monthly parts.")
                 EmpireInfo("First movie tip", "Choose one job you will use often, like editing. Buy its tools only if you plan to use them again. You can hire other studios for the remaining jobs when you plan your movie.")
-                EmpireInfo("Rent or own?", "Outside quotes in Plan film crew cover the supplier's work for one film. Compare them with the shop price, upkeep and staff pay if you plan to use a craft often. Renting out your own gear pays you once and ties it up until the booking ends. A full year of bookings earns about a quarter of what the gear cost.")
+                EmpireInfo("Rent or own?", "Outside quotes in Plan film crew cover the supplier's work for one film. Compare them with the shop price, upkeep and staff pay if you plan to use a craft often. Everything you own earns rent by itself. Collect it on the Studio screen. You can also book gear out to another studio, which pays more at once but ties it up until the booking ends.")
 
                 EmpireInfo("Build your studio", "Everything you own makes films cheaper. Outside crews charge less and do better work when they use your equipment and rooms, and workspaces also cut core running costs. Your own specialists work for no film fee and gain the most from your gear. Start with the crafts you use often.")
 
@@ -135,13 +134,6 @@ internal fun StudioCraftStaffDialog(
                             )
                         }
                         if (level != null) {
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                androidx.compose.material3.Switch(
-                                    checked = assets.autoRentalEnabled(item, kind),
-                                    onCheckedChange = { saveError = !onAutoRental(item, kind, it) })
-                                Text("Auto-rent ${kind.label.lowercase()}")
-                            }
                             EmpireGameplayAction(
                                 "Sell ${kind.label.lowercase()} · ${CineCredits.lakh(price(assets.resale(item, kind)))}",
                                 "Gives you cash and removes this asset’s upkeep, crew discount and craft quality bonus. Your employees keep their jobs.",

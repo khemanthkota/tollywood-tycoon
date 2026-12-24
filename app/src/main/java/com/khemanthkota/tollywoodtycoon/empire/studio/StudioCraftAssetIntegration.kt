@@ -62,23 +62,6 @@ internal fun Save.rentCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
     )
 }
 
-/** Weekly automatic rental pass; each accepted offer uses the updated rival balances. */
-internal fun Save.autoRentCraftAssets(): Save {
-    if (gameDay <= 0 || gameDay % 7 != 0 || pending != null || slots.movies.isNotEmpty()) return this
-    var result = this
-    for (role in FilmCraft.entries) {
-        for (kind in CraftAssetKind.entries) {
-            if (result.craftAssets.level(role, kind) == null || !result.craftAssets.autoRentalEnabled(role, kind)) continue
-            val demand = kotlin.random.Random(career.seed xor gameDay xor (role.ordinal * 31 + kind.ordinal)).nextInt(100)
-            if (demand >= 40) continue
-            // Longer bookings would keep equipment away from the next film without the player choosing it.
-            if ((result.craftRentalOffer(role, kind)?.untilDay ?: continue) > gameDay + 30) continue
-            result = result.rentCraftAsset(role, kind) ?: result
-        }
-    }
-    return result
-}
-
 /** Sandboxes edit asset tiers directly, without charging or mutating a career balance. */
 internal fun CraftAssets.sandboxSetTier(role:FilmCraft,kind:CraftAssetKind,tier:CraftCapability?):CraftAssets {
     if(level(role,kind)==tier)return this

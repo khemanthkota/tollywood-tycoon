@@ -20,6 +20,8 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val indexTerms: Boolean = false,
     /** Percent off core running costs from the studio's own workspaces, locked at greenlight. */
     val studioSaving: Int = 0,
+    /** Percent off cast, director and running costs from advanced equipment, locked at greenlight. */
+    val studioRebate: Int = 0,
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
@@ -30,6 +32,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
         require(otherLeadPremiumLakh in -(otherListFee / 2)..otherListFee)
         require(!chemistryTest || screenTestPartner != null)
         require(studioSaving in 0..40)
+        require(studioRebate in 0..MAX_STUDIO_REBATE)
     }
 
     val leads get() = listOfNotNull(cast, otherLead)
@@ -48,7 +51,10 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
         (operationsQuote ?: 12) + 4 * ((hybrid?.scale?.target ?: 1) - 1) + (if (ensemble == null) supportingCast.size * 2 else 0) +
         2 * ((hybrid?.genres?.size ?: 1) - 1) + (if (genre == Genre.ACTION || genre == Genre.THRILLER) 3 else 0))
     val coreOperationsCost get() = listedOperationsCost - listedOperationsCost * studioSaving / 100
-    val minimumCost get() = remuneration + chemistryTestCost + coreOperationsCost + (ensemble?.fee ?: 0)
+    private val listedCost get() = remuneration + chemistryTestCost + coreOperationsCost + (ensemble?.fee ?: 0)
+    /** Money the studio's advanced equipment saves on this film. The fees above stay at their agreed amounts. */
+    val rebateAmount get() = (listedCost.toLong() * studioRebate / 100).toInt()
+    val minimumCost get() = listedCost - rebateAmount
     val chargeableBase get() = if (itemizedBudget) minimumCost else budget
 }
 enum class Response(val cost: Int, val quality: Int, val delay: Int) {

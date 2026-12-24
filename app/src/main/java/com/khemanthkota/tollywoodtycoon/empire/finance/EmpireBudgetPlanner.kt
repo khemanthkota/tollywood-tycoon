@@ -60,10 +60,12 @@ internal fun EmpireBudgetPlanner(
     var expanded by remember { mutableStateOf(false) }
     val difference = film.budget.toLong() - estimate.total
     val colors = MaterialTheme.colorScheme
+    val castListed = film.remuneration + film.chemistryTestCost + (film.ensemble?.fee ?: 0)
+    val castCost = (castListed - castListed * film.studioRebate / 100).coerceAtMost(estimate.base)
     val rows = listOf(
-        Triple("Cast, director and rehearsals", (film.remuneration + film.chemistryTestCost + (film.ensemble?.fee ?: 0)).coerceAtMost(estimate.base), colors.primary),
+        Triple("Cast, director and rehearsals", castCost, colors.primary),
         Triple(if (film.itemizedBudget) "Core operations" else "Other costs in original budget",
-            (estimate.base - film.remuneration - film.chemistryTestCost - (film.ensemble?.fee ?: 0)).coerceAtLeast(0), colors.secondary),
+            (estimate.base - castCost).coerceAtLeast(0), colors.secondary),
         Triple("Crew bookings", estimate.crew - releaseServices, colors.tertiary),
         Triple("Marketing and release", releaseServices, colors.tertiaryContainer),
         Triple("Production decisions", estimate.decisions, colors.error),

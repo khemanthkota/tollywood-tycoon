@@ -42,6 +42,7 @@ internal fun Production.costInvoice(crafts: Map<FilmCraft, CraftInvestment>, res
         plan.ensemble?.let { put("Ensemble and background work", it.fee) }
         put("Screen test", plan.chemistryTestCost)
         put("Core production operations", plan.coreOperationsCost)
+        if (plan.rebateAmount > 0) put("Saved by your advanced studio", -plan.rebateAmount)
         crafts.forEach { (role, source) ->
             val fee = payableCraftFee(role, source)
             if (fee > 0) {

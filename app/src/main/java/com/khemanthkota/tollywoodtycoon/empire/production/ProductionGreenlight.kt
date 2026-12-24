@@ -69,7 +69,7 @@ internal fun Save.rentalBlockedUntil(): Int? {
 internal val Save.studioSaving: Int get() = craftAssets.available(gameDay).operationsSaving
 
 internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: String?, endDay: Int, sourcing: CraftSourcingPlan? = null, originalBrief: OriginalStoryBrief? = null): Save? {
-    if (plan.studioSaving > studioSaving) return null
+    if (plan.studioSaving > studioSaving || plan.studioRebate > studioRebate) return null
     if (rentalBlockedUntil() != null || pending != null || plan.title.isBlank() || plan.leadActor == null || plan.leadActress == null) return null
     if (script != null) {
         if (script !in storyLibrary.owned || script.genre != plan.genre || premise != null ||
@@ -122,6 +122,7 @@ private const val LUCK_STEP = 0x61C88647
  * Without debts nothing else changes from here, so the player needs a way to recover or close the studio.
  */
 internal fun Save.cannotStartAnyFilm(): Boolean {
+    collectRent()?.let { return it.cannotStartAnyFilm() }
     if (pending != null || slots.movies.isNotEmpty() || streamingPayments.isNotEmpty() ||
         history.any { it.exhibition?.complete == false }) return false
     val roster = generationalRoster()
@@ -135,7 +136,7 @@ internal fun Save.cannotStartAnyFilm(): Boolean {
     val brief = OriginalStoryPlanner.generate(premise, Genre.DRAMA, StoryProductionScope.LEAN)
     val plan = FilmPlan(premise, Genre.DRAMA, actor.first, director, 0, creativeControl = control,
         leadPremiumLakh = actor.second - actor.first.fee, otherLead = actress.first, otherLeadPremiumLakh = actress.second - actress.first.fee,
-        itemizedBudget = true, indexTerms = marketEconomy, pricing = if (marketEconomy) Prices.basis(gameDay) else 0).scoped(null, brief)
+        itemizedBudget = true, indexTerms = marketEconomy, studioSaving = studioSaving, studioRebate = studioRebate, pricing = if (marketEconomy) Prices.basis(gameDay) else 0).scoped(null, brief)
     val reserves = productionReserves()
     val funds = productionFundsAvailable(reserves.cash, plan.chargeableBase, reserves.payroll, contingency = Response.entries.minOf { it.cost })
     if (funds < 0) return true

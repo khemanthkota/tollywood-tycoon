@@ -113,6 +113,9 @@ data class CraftAssets(
         return investmentBasis[role]?.get(kind) ?: kind.legacyInvestment(role, level)
     }
 
+    /** What the studio has paid for this craft's equipment and room. */
+    fun value(role: FilmCraft): Int = CraftAssetKind.entries.sumOf { invested(role, it) }
+
     fun upgrade(role: FilmCraft, kind: CraftAssetKind, next: CraftCapability): CraftAssets = copy(
         levels = levels + (role to (levels[role].orEmpty() + (kind to next))),
         investmentBasis = investmentBasis + (role to (investmentBasis[role].orEmpty() +

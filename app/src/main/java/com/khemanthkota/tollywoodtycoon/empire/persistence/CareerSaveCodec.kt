@@ -25,7 +25,7 @@ private fun decodeProduction(p: JSONObject): Production =
             leadPremiumLakh = p.optInt("leadPremiumLakh"),
             otherLead = Talent.entries.firstOrNull { it.name == p.optString("otherLead") },
             otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh"),
-            itemizedBudget = p.optBoolean("itemizedBudget"), pricing = p.optInt("priceBasis"), indexTerms = p.optBoolean("indexTerms"), studioSaving = p.optInt("studioSaving").coerceIn(0, 40), ensemble = p.optJSONObject("ensemble")?.readEnsemble(), operationsQuote = p.optInt("operationsQuote").takeIf { it>0 },
+            itemizedBudget = p.optBoolean("itemizedBudget"), pricing = p.optInt("priceBasis"), indexTerms = p.optBoolean("indexTerms"), studioSaving = p.optInt("studioSaving").coerceIn(0, 40), studioRebate = p.optInt("studioRebate").coerceIn(0, MAX_STUDIO_REBATE), ensemble = p.optJSONObject("ensemble")?.readEnsemble(), operationsQuote = p.optInt("operationsQuote").takeIf { it>0 },
             originalBudget = p.optInt("originalBudget", p.getInt("budget"))
         ),
         event = p.getBoolean("event"),
@@ -44,7 +44,7 @@ private fun decodeProduction(p: JSONObject): Production =
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
             .put("cast", p.plan.cast.name).put("director", p.plan.director.name).put("budget", p.plan.budget)
             .put("originalBudget", p.plan.originalBudget)
-            .put("creativeControl", p.plan.creativeControl.name).put("itemizedBudget", p.plan.itemizedBudget).put("priceBasis", p.plan.pricing).put("indexTerms", p.plan.indexTerms).put("studioSaving", p.plan.studioSaving).put("operationsQuote", p.plan.operationsQuote).put("ensemble", p.plan.ensemble?.encode())
+            .put("creativeControl", p.plan.creativeControl.name).put("itemizedBudget", p.plan.itemizedBudget).put("priceBasis", p.plan.pricing).put("indexTerms", p.plan.indexTerms).put("studioSaving", p.plan.studioSaving).put("studioRebate", p.plan.studioRebate).put("operationsQuote", p.plan.operationsQuote).put("ensemble", p.plan.ensemble?.encode())
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
             .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
             .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh)
@@ -123,7 +123,8 @@ internal object CareerSaveCodec {
             craftStaff = StudioCraftStaffPersistence.decode(j.optJSONObject("craftStaff")),
             marketEconomy = j.optBoolean("marketEconomy"), requiresOwnedCrew = j.optBoolean("requiresOwnedCrew"), craftAssets = CraftAssets.decode(j.optJSONObject("craftAssets")),
             rivalFilmCredits = RivalFilmCredit.decode(j.optJSONArray("rivalFilmCredits")),
-            rosterSeed = j.optInt("rosterSeed", career.seed))
+            rosterSeed = j.optInt("rosterSeed", career.seed),
+            rent = StudioRent.decode(j.optJSONObject("studioRent")), lab = ResearchLab.decode(j.optJSONObject("researchLab")))
         return CareerSnapshot(restored, journal)
     }
 
@@ -158,6 +159,7 @@ internal object CareerSaveCodec {
             .put("craftStaff", StudioCraftStaffPersistence.encode(s.craftStaff))
             .put("rivalFilmCredits", JSONArray().apply { s.rivalFilmCredits.forEach { put(it.encode()) } })
             .put("rosterSeed", s.rosterSeed)
+            .put("studioRent", s.rent.encode()).put("researchLab", s.lab.encode())
             .put("cashJournal", nextJournal.encode()).toString()
     }
 }

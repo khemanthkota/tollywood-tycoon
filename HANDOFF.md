@@ -6,9 +6,9 @@ Last updated: 2026-12-23 by Claude
 
 ## Start here
 
-- Newest code: branch `feature/empire-theaters-and-studio` (PR #55). It already contains #48 to #54.
+- Newest code: branch `feature/empire-rent-and-research` (PR #56). It already contains #48 to #55.
 - Start new work from that branch, on a new branch. `main` and `fix/universal-hotspot-party` do not have this work yet.
-- Run `git fetch` first. If #55 has moved past the commit you expect, read its new commits before editing.
+- Run `git fetch` first. If #56 has moved past the commit you expect, read its new commits before editing.
 
 ## Open pull requests, in merge order
 
@@ -21,7 +21,8 @@ Last updated: 2026-12-23 by Claude
 | #52 | Party auction: star ratings count, and the game can finish when a player has no movie | Passed |
 | #53 | The host phone saves an unfinished party, and Resume party brings everyone back | Passed |
 | #54 | Cinema Empire: late-career crew fees, side-by-side films, stuck broke studio, cancel confirmation | Passed |
-| #55 | Cinema Empire: theater prices by city, owned studio lowers film costs, rental income | See the PR for the latest commit |
+| #55 | Cinema Empire: theater prices by city, owned studio lowers film costs, rental income | Passed |
+| #56 | Cinema Empire: tap-to-collect rent, Research Center, advanced equipment | See the PR for the latest commit |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
@@ -62,6 +63,14 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 - The same 400 films cost 196K CC on average with nothing owned, 164 with a basic studio and 124 with a full one.
 - Six careers of 25 years that put spare cash into the studio reached 72 to 94% of the full campus. The best before was 38%.
 - Theaters no longer replace films: careless players with theaters ended ten years on 136 to 1,054K CC, against 45,000K CC before.
+
+## Rent and Research Center (#56)
+
+- Owner's rules: rent shows as coins over buildings and is collected with one tap, it piles up as days pass to encourage daily play, research unlocks advanced equipment for every building, and a complete studio makes films 70% cheaper.
+- `StudioRent.kt`: each building earns 15% of what its gear cost per year and stops at 90 game days. Each real hour away counts as 4 game days (`rentWhileAway`). This replaces automatic craft rentals. Fees from rented technology wait in the same pot. Theaters still pay by themselves.
+- `ResearchCenter.kt`: 21 projects, three per building, each needing better rooms. Every installed piece takes 3% off cast, director and running costs, plus 2% when everything is complete (65% at most). It is locked into `FilmPlan.studioRebate` at greenlight.
+- The same 400 films cost 196K CC with nothing owned and 57K CC with a complete studio, or 37K CC with specialists hired too.
+- Eleven of twelve simulated careers of 25 years finished every room, in year 12 to 20. Afterwards money comes fast: 37,000 to 91,000K CC by year 25. The twelfth hired everyone too early and stayed broke.
 
 ## From real use
 
@@ -105,4 +114,4 @@ List the files you are editing here, with your name, and clear the line when you
 - Web and rules: `node --test multiplayer/*.test.cjs multiplayer/*.test.mjs trivia/*.test.mjs`
 - Trivia rounds: `node trivia/simulate.mjs 14000`
 - Full party in a browser: steps at the top of `scripts/party-browser-e2e.cjs`
-- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `feature/empire-theaters-and-studio`.
+- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `feature/empire-rent-and-research`.

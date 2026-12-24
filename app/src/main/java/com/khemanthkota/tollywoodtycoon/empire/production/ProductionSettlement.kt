@@ -41,7 +41,8 @@ internal fun Save.premiereAt(p:Production,response:Response?,strategy:Rollout?):
             else if (talent == p.plan.cast) p.plan.primaryLeadFee else p.plan.otherLeadFee
         talent to (booked - agreement.fee).coerceAtLeast(0)
     }
-    val discount = leadDiscounts.values.sum()
+    // The advanced studio saving already took its share of these fees.
+    val discount = leadDiscounts.values.sum() * (100 - p.plan.studioRebate) / 100
     val prepaidRights = unattributedStoryRights(p.script)
     val projectedFilm = rawFilm.copy(
         cost = rawFilm.cost - discount,

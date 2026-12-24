@@ -164,6 +164,22 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         campusCraft = null
         showCraftStaff = true
     }
+    var showResearch by remember { mutableStateOf(false) }
+    fun collectStudioRent() {
+        val collected = save.collectRent() ?: return
+        val amount = collected.career.cash - save.career.cash
+        if (store.write(collected, reason = "Studio rent collected")) {
+            save = collected
+            android.widget.Toast.makeText(context, "Rent collected: +${CineCredits.lakh(amount)}", android.widget.Toast.LENGTH_SHORT).show()
+        } else error = "Save failed."
+    }
+    // Rent also grows while the game is closed. Count that time once, each time the player comes back.
+    LaunchedEffect(foreground) {
+        if (foreground && loaded.isSuccess) {
+            val returned = save.rentWhileAway(System.currentTimeMillis())
+            if (returned != save && store.write(returned, reason = "Time away")) save = returned
+        }
+    }
     var studioPrototypeScene by remember { mutableStateOf<StudioScene?>(null) }
     var studioLighting by rememberSaveable { mutableStateOf(CampusLighting.DAY) }
     fun openCampusCraft(craft: FilmCraft) {
@@ -274,10 +290,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (effectiveSpeed(save) != simulationSpeed) break
             val daily = save.settleStudioDay(save.gameDay + 1) ?: break
             val before = save
-            if (store.writeFinancialTransition(before, daily.save, daily.cashMovements)) {
-                save = daily.save
-                val rentalIncome = daily.cashMovements.filter { it.first == "Automatic asset rentals" }.sumOf { it.second }
-                if (rentalIncome > 0) android.widget.Toast.makeText(context, "Studio rental income: +${CineCredits.lakh(rentalIncome)}", android.widget.Toast.LENGTH_SHORT).show()
+            val settled = daily.save.rentSeen(System.currentTimeMillis())
+            if (store.writeFinancialTransition(before, settled, daily.cashMovements)) {
+                save = settled
                 val completedRuns = before.history.indices.mapNotNull { index ->
                     save.history[index].takeIf {
                         before.history[index].exhibition?.complete == false && it.exhibition?.complete == true
@@ -605,6 +620,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             var showCampusMap by rememberSaveable { mutableStateOf(false) }
             EmpireStudioHero(save, onProduction = { tab = "Produce" }, onExplore = { showCampusMap = !showCampusMap },
                 mapVisible = showCampusMap)
+            EmpireStudioYard(save, ::collectStudioRent, ::openCampusBuilding, onResearch = { clockSpeed = 0; showResearch = true })
+            if (showResearch) EmpireResearchCenterDialog(save, onChange = { updated, reason ->
+                if (updated != null && store.write(updated, reason = reason)) { save = updated; error = "" } else error = "Save failed."
+            }, onDismiss = { showResearch = false })
             if (showCampusMap) {
                 EmpireFilmCityCampus(save.studioIdentity.name, "Tap a district", onBuilding = ::openCampusBuilding,
                     assets = save.craftAssets,
@@ -614,7 +633,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     }.toSet(),
                     animateActivity = simulationSpeed > 0 && !deadlineReducedMotion,
                     onCraft = ::openCampusCraft, onEnterInterior = ::enterCampusInterior,
-                    selectedLighting = studioLighting, onLightingChange = { studioLighting = it })
+                    selectedLighting = studioLighting, onLightingChange = { studioLighting = it },
+                    rent = EmpireCampusBuilding.entries.associateWith(save.rent::ready), onCollectRent = ::collectStudioRent)
             }
             FilledTonalButton(onClick = { studioPrototypeScene = StudioScene.Backlot },
                 modifier = Modifier.fillMaxWidth().testTag("studio3d-open")) {
@@ -1252,7 +1272,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val baseBudget = budget.toIntOrNull() ?: 0
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
                 supportingCast, chemistryTest, leadPremiumLakh = leadQuote.total - cast.fee, otherLead = leadActress,
-                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, studioSaving = save.studioSaving, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script, originalBrief)
+                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, studioSaving = save.studioSaving, studioRebate = save.studioRebate, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script, originalBrief)
             val sourcingBudget = productionFundsAvailable(productionCash, draft.chargeableBase, payrollReserve, contingency = contingency)
             val draftMarket = remember(save,draft,script,originalBrief,premise) {
                 save.resourceMarket(Production(draft, false, c.seed, script = script, originalPremise = premise, originalBrief = originalBrief))
@@ -2197,11 +2217,6 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 firstFilmReserve = save.firstFilmReserve,
                 onLearnCrafts = { showCraftStaff = false; showCraftLessons = true },
                 rentalOffer = save::craftRentalOffer,
-                onAutoRental = { role, kind, enabled ->
-                    val updated = save.copy(craftAssets = save.craftAssets.withAutoRental(role, kind, enabled))
-                    if (!store.write(updated, reason = "Craft rental preference")) false
-                    else { save = updated; true }
-                },
                 onRent = { role, kind ->
                     val updated = save.rentCraftAsset(role, kind)
                     if (updated == null || !store.write(updated, reason = "${kind.label} rental · ${role.name}")) false
