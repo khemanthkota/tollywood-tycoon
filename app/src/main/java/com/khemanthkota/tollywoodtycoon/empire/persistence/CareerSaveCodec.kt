@@ -25,7 +25,7 @@ private fun decodeProduction(p: JSONObject): Production =
             leadPremiumLakh = p.optInt("leadPremiumLakh"),
             otherLead = Talent.entries.firstOrNull { it.name == p.optString("otherLead") },
             otherLeadPremiumLakh = p.optInt("otherLeadPremiumLakh"),
-            itemizedBudget = p.optBoolean("itemizedBudget"), pricing = p.optInt("priceBasis"), indexTerms = p.optBoolean("indexTerms"), studioSaving = p.optInt("studioSaving").coerceIn(0, 40), studioRebate = p.optInt("studioRebate").coerceIn(0, MAX_STUDIO_REBATE), ensemble = p.optJSONObject("ensemble")?.readEnsemble(), operationsQuote = p.optInt("operationsQuote").takeIf { it>0 },
+            itemizedBudget = p.optBoolean("itemizedBudget"), pricing = p.optInt("priceBasis"), indexTerms = p.optBoolean("indexTerms"), studioSaving = p.optInt("studioSaving").coerceIn(0, 40), studioRebate = p.optInt("studioRebate").coerceIn(0, MAX_STUDIO_REBATE), posterLooks = PosterLooksPersistence.decode(p.optJSONObject("posterLooks")), ensemble = p.optJSONObject("ensemble")?.readEnsemble(), operationsQuote = p.optInt("operationsQuote").takeIf { it>0 },
             originalBudget = p.optInt("originalBudget", p.getInt("budget"))
         ),
         event = p.getBoolean("event"),
@@ -44,7 +44,7 @@ private fun decodeProduction(p: JSONObject): Production =
 private fun encodeProduction(p: Production): JSONObject = JSONObject().put("title", p.plan.title).put("genre", p.plan.genre.name)
             .put("cast", p.plan.cast.name).put("director", p.plan.director.name).put("budget", p.plan.budget)
             .put("originalBudget", p.plan.originalBudget)
-            .put("creativeControl", p.plan.creativeControl.name).put("itemizedBudget", p.plan.itemizedBudget).put("priceBasis", p.plan.pricing).put("indexTerms", p.plan.indexTerms).put("studioSaving", p.plan.studioSaving).put("studioRebate", p.plan.studioRebate).put("operationsQuote", p.plan.operationsQuote).put("ensemble", p.plan.ensemble?.encode())
+            .put("creativeControl", p.plan.creativeControl.name).put("itemizedBudget", p.plan.itemizedBudget).put("priceBasis", p.plan.pricing).put("indexTerms", p.plan.indexTerms).put("studioSaving", p.plan.studioSaving).put("studioRebate", p.plan.studioRebate).put("posterLooks", PosterLooksPersistence.encode(p.plan.posterLooks)).put("operationsQuote", p.plan.operationsQuote).put("ensemble", p.plan.ensemble?.encode())
             .put("supportingCast", EnsembleCastingPersistence.encode(p.plan.supportingCast))
             .put("leadPremiumLakh", p.plan.leadPremiumLakh).put("chemistryTest", p.plan.chemistryTest)
             .put("otherLead", p.plan.otherLead?.name).put("otherLeadPremiumLakh", p.plan.otherLeadPremiumLakh)
@@ -96,7 +96,9 @@ internal object CareerSaveCodec {
                 credits = FilmCreditsPersistence.decode(f.optJSONObject("credits")),
                 posterGenre = StoryGenre.entries.firstOrNull { it.name == f.optString("posterGenre") },
                 posterStory = StoryScript.entries.firstOrNull { it.name == f.optString("posterStory") },
-                posterPremise = f.optString("posterPremise").takeIf(String::isNotBlank))
+                posterPremise = f.optString("posterPremise").takeIf(String::isNotBlank),
+                storyGenre = StoryGenre.entries.firstOrNull { it.name == f.optString("storyGenre") },
+                posterLooks = PosterLooksPersistence.decode(f.optJSONObject("posterLooks")))
         }
         val rivals = j.optJSONArray("rivals")?.let { arr ->
             (0 until arr.length()).map { i ->
@@ -143,7 +145,9 @@ internal object CareerSaveCodec {
                 .put("credits", FilmCreditsPersistence.encode(f.credits))
                 .put("posterGenre", f.posterGenre?.name)
                 .put("posterStory", f.posterStory?.name)
-                .put("posterPremise", f.posterPremise))
+                .put("posterPremise", f.posterPremise)
+                .put("storyGenre", f.storyGenre?.name)
+                .put("posterLooks", PosterLooksPersistence.encode(f.posterLooks)))
         }
         val rivals = JSONArray()
         c.rivals.forEach { s -> rivals.put(JSONObject().put("name", s.name).put("cash", s.cash).put("genre", s.preferredGenre.name).put("ambition", s.ambition)) }

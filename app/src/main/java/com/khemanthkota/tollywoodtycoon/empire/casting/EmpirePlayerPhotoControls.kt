@@ -3,7 +3,12 @@ package com.khemanthkota.tollywoodtycoon.empire
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -17,7 +22,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import com.khemanthkota.tollywoodtycoon.content.LocalContentPack
@@ -41,23 +52,41 @@ internal fun EmpirePlayerPhotoControls(profile: CelebrityProfile) {
     val photos = LocalPlayerPhotos.current ?: return
     val id = profile.presentationId()
     if (id.isEmpty()) return
+    var look by remember(id) { mutableStateOf(PhotoLook.EVERYDAY) }
     var showWarning by remember(id) { mutableStateOf(false) }
     var confirmRemoveAll by remember(id) { mutableStateOf(false) }
     LaunchedEffect(id) { photos.clearMessage() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) photos.choose(id, uri)
+        if (uri != null) photos.choose(id, uri, look)
     }
     fun openPicker() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
     Column {
+        Text("Photo album", style = MaterialTheme.typography.titleSmall)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PhotoLook.entries.forEach { option ->
+                val photo = rememberPlayerPhoto(id, option)
+                Column(Modifier.width(76.dp).clip(RoundedCornerShape(10.dp))
+                    .border(if (option == look) 2.dp else 1.dp, if (option == look) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                    .selectable(selected = option == look, enabled = !photos.busy, role = Role.RadioButton) { look = option; photos.clearMessage() }
+                    .testTag("photo-look-${option.name}"), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.fillMaxWidth().height(84.dp), contentAlignment = Alignment.Center) {
+                        if (photo != null) Image(photo, contentDescription = null, modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                        else Text("+", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(option.label, Modifier.padding(4.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 1)
+                }
+            }
+        }
+        Text("${look.label} · ${look.hint}", style = MaterialTheme.typography.bodySmall)
         OutlinedButton(
             enabled = !photos.busy,
             onClick = { if (photos.warningAccepted) openPicker() else showWarning = true },
             modifier = Modifier.testTag("player-photo-choose")
-        ) { Text(if (photos.has(id)) "Change my photo" else "Use my own photo") }
+        ) { Text(if (photos.has(id, look)) "Change my photo" else if (look == PhotoLook.EVERYDAY) "Use my own photo" else "Add ${look.label.lowercase()} photo") }
         Text("Stays on this phone. Use only pictures you have permission to use.", style = MaterialTheme.typography.bodySmall)
-        if (photos.has(id)) TextButton(enabled = !photos.busy, onClick = { photos.remove(id) },
-            modifier = Modifier.testTag("player-photo-reset")) { Text("Use the original picture") }
+        if (photos.has(id, look)) TextButton(enabled = !photos.busy, onClick = { photos.remove(id, look) },
+            modifier = Modifier.testTag("player-photo-reset")) { Text(if (look == PhotoLook.EVERYDAY) "Use the original picture" else "Remove this photo") }
         if (photos.count > 1) TextButton(enabled = !photos.busy, onClick = { confirmRemoveAll = true }) {
             Text("Remove all my photos (${photos.count})")
         }

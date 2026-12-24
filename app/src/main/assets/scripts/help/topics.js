@@ -492,10 +492,31 @@ window.CinemaHelpTopics = {
   },
   {
    "game": "empire",
-   "group": "Saving",
+   "group": "Photos and posters",
    "q": "Can I use my own pictures?",
-   "a": "Yes. Open a character and tap Use my own photo. The picture stays on this phone.",
-   "k": "photo image actor"
+   "a": "Yes. Open a person, pick a look in their photo album and add a photo. In Assets, open Relationships and tap a name. The pictures stay on this phone.",
+   "k": "photo image actor upload"
+  },
+  {
+   "game": "empire",
+   "group": "Photos and posters",
+   "q": "What are the looks in a photo album?",
+   "a": "Photos of the same person in different clothes, such as Traditional, Action or Romantic. Everyday is the picture shown on their profile.",
+   "k": "attire dress costume outfit album"
+  },
+  {
+   "game": "empire",
+   "group": "Photos and posters",
+   "q": "How does the poster choose a photo?",
+   "a": "It matches the story: Traditional for a family drama, Action for an adventure. If that look is missing, it uses the Everyday photo.",
+   "k": "poster picture automatic"
+  },
+  {
+   "game": "empire",
+   "group": "Photos and posters",
+   "q": "Can I change a poster?",
+   "a": "Yes. Tap Choose poster photos under the poster, while planning the movie or after release.",
+   "k": "poster picture edit"
   },
   {
    "game": "empire",
