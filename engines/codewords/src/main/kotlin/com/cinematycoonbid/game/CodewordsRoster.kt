@@ -1,5 +1,8 @@
 package com.cinematycoonbid.game
 
+import org.json.JSONArray
+import org.json.JSONObject
+
 /** Player names and team assignments separate from sockets and reconnect credentials. */
 class CodewordsRoster {
     private val names=linkedMapOf<String,String>()
@@ -21,4 +24,9 @@ class CodewordsRoster {
     }
     fun publicMembers(online:(String)->Boolean):List<CodewordsRules.PublicMember> =
         names.map{(id,name)->CodewordsRules.PublicMember(id,name,roles[id]?:"player",online(id))}
+    fun save():JSONArray=JSONArray().apply{names.forEach{(id,name)->put(JSONObject().put("id",id).put("name",name).put("role",roles[id]?:"player"))}}
+    fun restore(saved:JSONArray) {
+        reset()
+        for(i in 0 until saved.length())saved.getJSONObject(i).let{names[it.getString("id")]=it.getString("name");roles[it.getString("id")]=it.getString("role")}
+    }
 }

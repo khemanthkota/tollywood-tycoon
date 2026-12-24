@@ -114,7 +114,7 @@ class TriviaCodewordsLanProtocolTest {
     @Test
     fun triviaRejectsStaleSubmissionsAndKeepsExactlyOneScoreAfterRejoin() {
         val history = TriviaHistoryStore.InMemory()
-        val server = LocalPartyServer(history, TriviaTestAssets::open)
+        val server = LocalPartyServer(history, openAsset = TriviaTestAssets::open)
         val host = Connection()
         val player = Connection()
         val tv = Connection()

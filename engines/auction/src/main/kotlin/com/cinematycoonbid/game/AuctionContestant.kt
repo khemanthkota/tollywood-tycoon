@@ -23,7 +23,14 @@ class AuctionContestant(val id:String,val name:String) {
         .put("movie",if(submitted)JSONObject().put("submitted",true) else JSONObject.NULL)
     private fun score():JSONObject=AuctionRules.score(name,100-budget,movie)
 
+    fun save():JSONObject=JSONObject().put("id",id).put("name",name).put("budget",budget)
+        .put("contracts",JSONArray(contracts.toString())).put("movie",movie?:JSONObject.NULL)
+
     companion object {
+        fun restore(saved:JSONObject)=AuctionContestant(saved.getString("id"),saved.getString("name")).apply {
+            budget=saved.getInt("budget");movie=saved.optJSONObject("movie")
+            saved.getJSONArray("contracts").let{for(i in 0 until it.length())contracts.put(it.getJSONObject(i))}
+        }
         /** Without [final], every player must submit. With it, a player with no movie is ranked last with the loss they made. */
         fun rank(players:Collection<AuctionContestant>,final:Boolean=false):JSONArray {
             if(!final&&players.any{!it.submitted})error("Wait for all players")
