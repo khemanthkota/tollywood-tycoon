@@ -13,11 +13,23 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.khemanthkota.tollywoodtycoon.empire.EmpireCelebrityProfile
+import com.khemanthkota.tollywoodtycoon.empire.Director
+import com.khemanthkota.tollywoodtycoon.empire.EmpirePremierePoster
+import com.khemanthkota.tollywoodtycoon.empire.FilmCredits
+import com.khemanthkota.tollywoodtycoon.empire.FilmResult
+import com.khemanthkota.tollywoodtycoon.empire.Genre
+import com.khemanthkota.tollywoodtycoon.empire.PhotoLook
+import com.khemanthkota.tollywoodtycoon.empire.StoryGenre
 import com.khemanthkota.tollywoodtycoon.empire.Talent
+import com.khemanthkota.tollywoodtycoon.empire.saveGameplayScreenshot
 import com.khemanthkota.tollywoodtycoon.empire.profile
 import com.khemanthkota.tollywoodtycoon.empire.rememberCustomPortrait
 import kotlinx.coroutines.CoroutineScope
@@ -122,6 +134,47 @@ class PlayerPhotoDeviceTest {
             compose.onNodeWithTag("player-photo-reset").performScrollTo().performClick()
             compose.waitUntil(10_000) { !photos.busy && !shown }
             compose.onNodeWithText("Use my own photo").assertExists()
+        } finally { scope.cancel() }
+    }
+
+    @Test fun albumLooksAreSeparateAndThePosterPicksTheRightOne() {
+        val store = PlayerPhotoStore(isolated)
+        fun jpeg(name: String, color: Int) = PlayerPhotoStore.prepare(context.contentResolver, Uri.fromFile(picture(name, 600, 800, color)))
+        val action = PlayerPhotoStore.key(actor, PhotoLook.ACTION)
+        store.save(actor, jpeg("day.jpg", Color.GREEN))
+        store.save(action, jpeg("action.jpg", Color.RED))
+        store.save(PlayerPhotoStore.key(actor, PhotoLook.TRADITIONAL), jpeg("family.jpg", Color.BLUE))
+        assertEquals(3, store.ids().size)
+        val folder = File(directory, "cinema-player-photos-v1")
+        // A look must not open in another slot.
+        File(folder, "talent-NEWCOMER.ACTION.enc").copyTo(File(folder, "talent-NEWCOMER.FUN.enc"))
+        assertTrue(runCatching { store.load(PlayerPhotoStore.key(actor, PhotoLook.FUN)) }.isFailure)
+        store.remove(PlayerPhotoStore.key(actor, PhotoLook.FUN))
+
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        try {
+            val photos = PlayerPhotos(isolated, scope)
+            val film = mutableStateOf(FilmResult("Family home", 70, 300, 100, 250, 200, 0, genre = Genre.DRAMA,
+                storyGenre = StoryGenre.FAMILY, credits = FilmCredits(Talent.NEWCOMER, Talent.SRAVYA_GUMMADI, Director.DEBUT)))
+            compose.setContent {
+                CompositionLocalProvider(LocalPlayerPhotos provides photos) {
+                    MaterialTheme { EmpirePremierePoster(film.value) { film.value = film.value.copy(posterLooks = it) } }
+                }
+            }
+            fun mostly(channel: (Int) -> Int): Boolean = runCatching {
+                val image = compose.onNodeWithTag("poster-lead-portrait-0").captureToImage().asAndroidBitmap()
+                val pixel = image.getPixel(image.width / 2, image.height / 4)
+                listOf(Color.red(pixel), Color.green(pixel), Color.blue(pixel)).let { channel(pixel) == it.max() && it.max() > 90 }
+            }.getOrDefault(false)
+            compose.waitUntil(10_000) { mostly(Color::blue) }
+            saveGameplayScreenshot("poster-traditional")
+            compose.onNodeWithTag("poster-choose-photos").performClick()
+            compose.onNodeWithTag("poster-look-NEWCOMER-ACTION").performScrollTo().performClick()
+            compose.onNodeWithText("Done").performClick()
+            compose.runOnIdle { assertEquals(PhotoLook.ACTION, film.value.posterLooks[Talent.NEWCOMER]) }
+            compose.waitUntil(10_000) { mostly(Color::red) }
+            compose.runOnIdle { film.value = film.value.copy(storyGenre = StoryGenre.ADVENTURE, posterLooks = emptyMap()) }
+            compose.waitUntil(10_000) { mostly(Color::red) }
         } finally { scope.cancel() }
     }
 }

@@ -12,26 +12,28 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.util.AtomicFile
+import com.khemanthkota.tollywoodtycoon.empire.PhotoLook
 import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * Pictures a player chose for Cinema Empire characters. One encrypted file per character in private storage that Android
- * never backs up. Nothing here is uploaded, shared over LAN or written to a career save.
+ * Pictures a player chose for Cinema Empire characters. One encrypted file per album look in private storage that Android
+ * never backs up. A key is a character id for the everyday photo, or the id, a # and the look for the other looks. Nothing here is uploaded, shared over LAN or written to a career save.
  */
 internal class PlayerPhotoStore(context: Context) {
     private val root = File(context.noBackupFilesDir, "cinema-player-photos-v1")
 
-    private fun file(id: String): AtomicFile {
-        require(id in ContentPackTargets.rosterIds) { "Unknown profile" }
-        return AtomicFile(File(root, id.replace(':', '-') + SUFFIX))
+    private fun fileName(key: String) = key.replace(':', '-').replace('#', '.') + SUFFIX
+    private fun file(key: String): AtomicFile {
+        require(key in keys) { "Unknown profile" }
+        return AtomicFile(File(root, fileName(key)))
     }
     // The character is part of the encrypted content, so a file moved to another name is rejected.
     private fun prefix(id: String) = "cinema-player-photo-v1:$id\n".toByteArray(Charsets.UTF_8)
 
     fun ids(): Set<String> = synchronized(lock) {
         val names = root.list().orEmpty().toSet()
-        ContentPackTargets.rosterIds.filterTo(mutableSetOf()) { it.replace(':', '-') + SUFFIX in names }
+        if (names.isEmpty()) emptySet() else keys.filterTo(mutableSetOf()) { fileName(it) in names }
     }
 
     fun load(id: String): ByteArray? = synchronized(lock) {
@@ -66,8 +68,13 @@ internal class PlayerPhotoStore(context: Context) {
     fun clear() = synchronized(lock) { check(root.deleteRecursively()) { "Could not remove photos" } }
 
     companion object {
-        const val MAX_SIDE = 512
-        private const val MAX_BYTES = 400 * 1024
+        /** Large enough to stay sharp across half a poster. */
+        const val MAX_SIDE = 720
+        private const val MAX_BYTES = 700 * 1024
+        fun key(id: String, look: PhotoLook): String = if (look == PhotoLook.EVERYDAY) id else "$id#${look.name}"
+        private val keys: Set<String> by lazy {
+            ContentPackTargets.rosterIds.flatMapTo(mutableSetOf()) { id -> PhotoLook.entries.map { key(id, it) } }
+        }
         private const val SUFFIX = ".enc"
         private val lock = Any()
 
