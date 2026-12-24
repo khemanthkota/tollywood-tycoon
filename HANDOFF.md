@@ -100,7 +100,7 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 
 ## Poster styles and sharing (#60)
 
-- `EmpirePosterArt` draws a full poster in five styles. Sizes are shares of the poster's width, and the saved picture is a capture of what is on screen.
+- `EmpirePosterArt` draws a full poster in five styles. Sizes are shares of the poster's width, and the saved picture is the same drawing recorded at 1080 x 1620 on every phone.
 - `PosterPaint` is an offline paint filter. No picture service is used.
 - Save uses the system picture store on Android 10 and later and a file picker before that, so no new permission was added. Share uses `PosterFileProvider`, limited to one cache folder that holds only the newest poster.
 - Every full poster says it is a made-up movie. Keep that line, because players can use photos of real people.

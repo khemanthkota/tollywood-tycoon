@@ -10,9 +10,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -73,8 +75,12 @@ internal fun EmpireFullPosterDialog(film: FilmResult, onStyle: ((PosterStyle?) -
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     EmpirePosterArt(film, style, Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(2f / 3f).drawWithContent {
-                        layer.record { this@drawWithContent.drawContent() }
-                        drawLayer(layer)
+                        drawContent()
+                        // Recorded again at a fixed size, so a small phone still saves a sharp poster.
+                        val enlarge = PosterSharing.WIDTH / size.width
+                        layer.record(IntSize(PosterSharing.WIDTH, PosterSharing.HEIGHT)) {
+                            scale(enlarge, enlarge, Offset.Zero) { this@drawWithContent.drawContent() }
+                        }
                     })
                     Text("If the poster shows your own photos, the app you share with receives them as part of the picture. Share it only if the people in it agree.",
                         style = MaterialTheme.typography.bodySmall)

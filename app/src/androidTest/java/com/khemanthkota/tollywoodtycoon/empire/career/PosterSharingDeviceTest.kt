@@ -45,8 +45,8 @@ class PosterSharingDeviceTest {
         val uri = Uri.withAppendedPath(pictures, id.toString())
         try {
             val saved = context.contentResolver.openInputStream(uri)!!.use(BitmapFactory::decodeStream)
-            assertTrue(saved.width >= 300)
-            assertEquals(1.5f, saved.height.toFloat() / saved.width, .02f)
+            assertEquals(1080, saved.width)
+            assertEquals(1620, saved.height)
             // A real picture, not a blank one.
             val colors = (0 until 20).flatMap { x -> (0 until 20).map { y -> saved.getPixel(x * saved.width / 20, y * saved.height / 20) } }.toSet()
             assertTrue("${colors.size} colors", colors.size > 100)

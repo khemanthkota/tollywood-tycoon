@@ -20,6 +20,8 @@ class PosterFileProvider : FileProvider(R.xml.poster_paths)
 internal object PosterSharing {
     private const val FOLDER = "shared-posters"
     const val TYPE = "image/jpeg"
+    const val WIDTH = 1080
+    const val HEIGHT = 1620
     /** Newer phones can save to Pictures without any permission. Older ones ask the player where to save. */
     val savesDirectly: Boolean get() = Build.VERSION.SDK_INT >= 29
 
