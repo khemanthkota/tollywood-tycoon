@@ -705,13 +705,15 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 )
             }
         }
+        val cannotStartAnyFilm = remember(save) { save.cannotStartAnyFilm() }
         if (StudioEvents.distressed(c.cash, save.accounts.arrears + save.overdue.toLong()) ||
-            c.cash < 0 || fundingRecovery) {
+            c.cash < 0 || fundingRecovery || cannotStartAnyFilm) {
             EmpirePanel {
                 Text("Financial recovery", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                 Text("Save your studio before closing it. Your films and career history remain intact while you recover.")
                 Text("Cash ${CineCredits.lakh(c.cash)} · Overdue bills ${CineCredits.lakh(save.accounts.arrears + save.overdue.toLong())}")
                 Text("Production funding gap ${CineCredits.lakh(save.productionFundingGap())}")
+                if (cannotStartAnyFilm) Text("The studio cannot fund even its cheapest film. Sell something, reduce monthly costs, or close the studio and start again.")
                 Button(onClick = { tab = "Assets" }) { Text("Sell or mortgage assets") }
                 OutlinedButton(onClick = { tab = "Studio"; openCraftStaff() }) { Text("Review staffing and operating costs") }
                 OutlinedButton(onClick = { showFinances = true }) { Text("Review debts and upcoming bills") }
@@ -1209,10 +1211,17 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 }
 
             }
-            if (stage == 0) TextButton(onClick = {
-                val updated = save.copy(pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
-                if (store.write(updated)) { save = updated; pending = null } else error = "Save failed."
-            }) { Text("Cancel uncommitted production") }
+            var confirmCancel by remember(p.seed, stage) { mutableStateOf(false) }
+            if (stage == 0) TextButton(onClick = { clockSpeed = 0; confirmCancel = true }) { Text("Cancel uncommitted production") }
+            if (stage == 0 && confirmCancel) AlertDialog(onDismissRequest = { confirmCancel = false },
+                title = { Text("Cancel ${p.plan.title}?") },
+                text = { Text("The film, its cast and crew bookings and any signed streaming deal are removed. This cannot be undone. Story rights you bought stay yours.") },
+                confirmButton = { TextButton(onClick = {
+                    confirmCancel = false
+                    val updated = save.copy(pending = null, stage = 0, response = null, crafts = emptyMap(), releaseDay = null, ottDeal = null, ottOffers = emptyList())
+                    if (store.write(updated)) { save = updated; pending = null } else error = "Save failed."
+                }) { Text("Cancel film") } },
+                dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text("Keep film") } })
         } else {
             val ownedScripts = save.storyLibrary.owned
             val script = selectedScript?.takeIf { it in ownedScripts && it.genre == genre }

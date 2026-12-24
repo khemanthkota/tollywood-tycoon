@@ -88,8 +88,11 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
         return null
     }
     val hires = plan.hybrid?.genres?.flatMap { it.needs }?.associateWith { 1 }.orEmpty()
-    val movie = EmpireEngine.start(career, plan, AssetEconomy(owned, mapOf("player" to career.cash)),
-        startDay = gameDay, endDay = endDay, hiredCapabilities = hires, script = script, originalPremise = premise, originalBrief = originalBrief)
+    // The career seed changes only at a release. Films made side by side need their own, or they share every surprise.
+    val movie = generateSequence(career) { it.copy(seed = it.seed + LUCK_STEP) }.map { luck ->
+        EmpireEngine.start(luck, plan, AssetEconomy(owned, mapOf("player" to career.cash)),
+            startDay = gameDay, endDay = endDay, hiredCapabilities = hires, script = script, originalPremise = premise, originalBrief = originalBrief)
+    }.first { film -> slots.movies.none { it.production.seed == film.seed } }
     val approved = if (requiresOwnedCrew) {
         val market = resourceMarket(movie)
         val budget = productionFundsAvailable(reserves.cash, plan.chargeableBase, reserves.payroll, contingency = crisis)
@@ -106,6 +109,36 @@ internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: Stri
         stage = 0, response = null, crafts = approved.assignments, releaseDay = null,
         stageReadyDay = gameDay + movie.duration(0),
         ottDeal = null, ottOffers = emptyList()).reserveStageCrew()
+}
+
+private const val LUCK_STEP = 0x61C88647
+
+/**
+ * True when the studio is idle, no money is on its way, and even the cheapest film cannot be funded.
+ * Without debts nothing else changes from here, so the player needs a way to recover or close the studio.
+ */
+internal fun Save.cannotStartAnyFilm(): Boolean {
+    if (pending != null || slots.movies.isNotEmpty() || streamingPayments.isNotEmpty() ||
+        history.any { it.exhibition?.complete == false }) return false
+    val roster = generationalRoster()
+    val cast = roster.performers.filter { talentRoster.isAvailable(it, career.completed) }
+    fun cheapest(role: LeadRole) = cast.filter { it.role == role }.map { it to leadRemuneration(it).total }.minByOrNull { it.second }
+    val actor = cheapest(LeadRole.ACTOR) ?: return true
+    val actress = cheapest(LeadRole.ACTRESS) ?: return true
+    val control = DirectorCreativeControl.SHARED
+    val director = roster.directors.filter { it.requiredFilms <= career.completed }.minByOrNull(control::directorFee) ?: return true
+    val premise = "A small film"
+    val brief = OriginalStoryPlanner.generate(premise, Genre.DRAMA, StoryProductionScope.LEAN)
+    val plan = FilmPlan(premise, Genre.DRAMA, actor.first, director, 0, creativeControl = control,
+        leadPremiumLakh = actor.second - actor.first.fee, otherLead = actress.first, otherLeadPremiumLakh = actress.second - actress.first.fee,
+        itemizedBudget = true, indexTerms = marketEconomy, pricing = if (marketEconomy) Prices.basis(gameDay) else 0).scoped(null, brief)
+    val reserves = productionReserves()
+    val funds = productionFundsAvailable(reserves.cash, plan.chargeableBase, reserves.payroll, contingency = Response.entries.minOf { it.cost })
+    if (funds < 0) return true
+    if (!requiresOwnedCrew) return false
+    val market = resourceMarket(Production(plan, false, career.seed, originalPremise = premise, originalBrief = brief))
+    val crew = CraftSourcingPlan(emptyMap()).autoPlan(CraftStage.PRE_PRODUCTION, funds, Int.MAX_VALUE, market)
+    return FilmCraft.entries.any { it !in crew.assignments }
 }
 
 internal fun GenerationalRoster.canCastSupporting(role: SupportingRole, talent: Talent): Boolean =

@@ -9,7 +9,8 @@ object CraftQuotePersistence {
 
     fun decode(json: JSONObject?): Map<FilmCraft, Int> =
         if (json == null) emptyMap() else FilmCraft.entries.mapNotNull { role ->
-            json.optInt(role.name, -1).takeIf { it in 0..50 }?.let { role to it }
+            // Prices rise about 4% a year, so late-career fees pass any fixed ceiling. Only reject impossible values.
+            json.optInt(role.name, -1).takeIf { it >= 0 }?.let { role to it }
         }.toMap()
 
     fun encodeSuppliers(suppliers: Map<FilmCraft, String>): JSONObject = JSONObject().apply {
