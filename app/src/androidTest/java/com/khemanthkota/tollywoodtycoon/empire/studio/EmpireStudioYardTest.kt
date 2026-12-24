@@ -58,7 +58,9 @@ class EmpireStudioYardTest {
                 }
             }
         }
-        compose.onNodeWithTag("care-HALF").performScrollTo().performClick()
+        // The care plans sit in a sideways row, so bring that row onto the screen first.
+        compose.onNodeWithTag("repair-all").performScrollTo()
+        compose.onNodeWithTag("care-HALF").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(CarePlan.HALF, save.value.care.plan) }
         compose.onNodeWithTag("repair-CAMERA").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(100, save.value.care.condition(EmpireCampusBuilding.CAMERA)) }
