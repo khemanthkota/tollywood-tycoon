@@ -32,7 +32,8 @@ class PosterSharingDeviceTest {
             compose.onNodeWithTag("poster-style-${style.name}").performScrollTo().performClick()
             compose.onNodeWithTag("poster-art-${style.name}").performScrollTo().assertIsDisplayed()
             compose.runOnIdle { assertEquals(style, shown.value.posterStyle) }
-            if (style == PosterStyle.PAINTED) Thread.sleep(2500) // painting runs in the background
+            // Save stays off until the painting is finished.
+            compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("poster-save") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
             compose.waitForIdle()
             saveGameplayScreenshot("full-poster-${style.name.lowercase()}")
         }

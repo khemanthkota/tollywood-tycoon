@@ -53,12 +53,12 @@ private fun rememberPosterPicture(profile: CelebrityProfile, film: FilmResult): 
     return rememberPosterPhoto(profile, film) ?: rememberCustomPortrait(profile) ?: builtIn
 }
 
-/** Shows the plain photo until the painted version is ready. */
+/** The picture to show, and whether it is final. The plain photo is shown until the painted version is ready. */
 @Composable
-private fun rememberPainted(source: ImageBitmap?, painted: Boolean): ImageBitmap? {
-    if (source == null || !painted) return source
-    val result by produceState(source, source) {
-        value = withContext(Dispatchers.Default) {
+private fun rememberPainted(source: ImageBitmap?, painted: Boolean): Pair<ImageBitmap?, Boolean> {
+    if (source == null || !painted) return source to true
+    val result by produceState<Pair<ImageBitmap, ImageBitmap>?>(null, source) {
+        value = source to withContext(Dispatchers.Default) {
             runCatching {
                 val original = source.asAndroidBitmap()
                 val scale = 480f / minOf(original.width, original.height)
@@ -70,7 +70,8 @@ private fun rememberPainted(source: ImageBitmap?, painted: Boolean): ImageBitmap
             }.getOrDefault(source)
         }
     }
-    return result
+    val done = result?.takeIf { it.first === source }
+    return (done?.second ?: source) to (done != null)
 }
 
 @Composable
@@ -81,9 +82,12 @@ private fun Portrait(image: ImageBitmap?, modifier: Modifier) {
 
 /** A complete poster. Everything scales with its size, so a saved picture matches what the player sees. */
 @Composable
-internal fun EmpirePosterArt(film: FilmResult, style: PosterStyle, modifier: Modifier = Modifier) {
+internal fun EmpirePosterArt(film: FilmResult, style: PosterStyle, modifier: Modifier = Modifier, onReady: (Boolean) -> Unit = {}) {
     val leads = film.posterLeads
-    val pictures = leads.map { rememberPainted(rememberPosterPicture(it, film), style == PosterStyle.PAINTED) }
+    val loaded = leads.map { rememberPainted(rememberPosterPicture(it, film), style == PosterStyle.PAINTED) }
+    val pictures = loaded.map { it.first }
+    val ready = loaded.all { it.second }
+    LaunchedEffect(style, ready) { onReady(ready) }
     BoxWithConstraints(modifier.clipToBounds().background(PosterInk).testTag("poster-art-${style.name}")) {
         val wide = maxWidth
         val tall = maxHeight

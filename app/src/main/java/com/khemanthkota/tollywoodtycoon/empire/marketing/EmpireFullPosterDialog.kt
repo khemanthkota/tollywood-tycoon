@@ -38,6 +38,8 @@ internal fun EmpireFullPosterDialog(film: FilmResult, onStyle: ((PosterStyle?) -
     var message by remember { mutableStateOf("") }
     var waiting by remember { mutableStateOf<Bitmap?>(null) }
     val style = trying ?: film.posterStyle ?: film.lookGenre.suitableStyle()
+    // A painted poster takes a moment. Saving waits for it, so the picture is never half finished.
+    var ready by remember(style) { mutableStateOf(false) }
 
     fun work(failed: String, block: suspend (Bitmap) -> String) {
         if (busy) return
@@ -81,13 +83,13 @@ internal fun EmpireFullPosterDialog(film: FilmResult, onStyle: ((PosterStyle?) -
                         layer.record(IntSize(PosterSharing.WIDTH, PosterSharing.HEIGHT)) {
                             scale(enlarge, enlarge, Offset.Zero) { this@drawWithContent.drawContent() }
                         }
-                    })
+                    }, onReady = { ready = it })
                     Text("If the poster shows your own photos, the app you share with receives them as part of the picture. Share it only if the people in it agree.",
                         style = MaterialTheme.typography.bodySmall)
                 }
                 if (message.isNotEmpty()) Text(message, modifier = Modifier.testTag("poster-message"), style = MaterialTheme.typography.bodyMedium)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(enabled = !busy, modifier = Modifier.weight(1f).testTag("poster-save"), onClick = {
+                    OutlinedButton(enabled = ready && !busy, modifier = Modifier.weight(1f).testTag("poster-save"), onClick = {
                         work("The poster could not be saved.") { bitmap ->
                             if (PosterSharing.savesDirectly) {
                                 withContext(Dispatchers.IO) { PosterSharing.saveToPictures(context, bitmap, film.title) }
@@ -95,7 +97,7 @@ internal fun EmpireFullPosterDialog(film: FilmResult, onStyle: ((PosterStyle?) -
                             } else { waiting = bitmap; place.launch(posterFileName(film.title)); "" }
                         }
                     }) { Text("Save") }
-                    Button(enabled = !busy, modifier = Modifier.weight(1f).testTag("poster-share"), onClick = {
+                    Button(enabled = ready && !busy, modifier = Modifier.weight(1f).testTag("poster-share"), onClick = {
                         work("The poster could not be shared.") { bitmap ->
                             val intent = withContext(Dispatchers.IO) { PosterSharing.shareIntent(context, bitmap, film.title) }
                             context.startActivity(intent)

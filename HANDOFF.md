@@ -2,7 +2,7 @@
 
 One page for whoever works next: Claude, ChatGPT or a person. Keep it short. Replace old entries instead of adding history. Details live in the linked files.
 
-Last updated: 2026-12-23 by Claude
+Last updated: 2026-12-24 by Claude
 
 ## Start here
 
@@ -40,6 +40,9 @@ Only the owner merges, signs and uploads to Play. Do not force-push. Do not prom
 - Party resume: the server was killed during Trivia, Codewords and Auction. After reopening, the host, two guests and the TV returned to the same question, board, budgets and bids. `PartyResumeTest` covers the rules.
 
 - Cinema Empire: `RandomCareerTest` plays full careers with random and sensible choices. After the fixes, 72 careers of 25 years and 120 of 10 years had no lost money, stuck clock, stuck film or save that changed on reload. It does not cover the screens, the 3D studio, or buying and auctioning equipment.
+
+- Update from 1.2.2: 316 careers saved by the 1.2.2 code, 298 with a film in production, opened in the new code with no value lost and played on for a year. `OldCareerUpgradeTest` keeps one of them. This checks the save data, not an update installed over 1.2.2 on a phone.
+- #54 shows one failed hotspot run: `UniversalPartySocketTest` timed out on the test machine. The test then passed 25 of 25 repeats and on every later branch.
 
 ## Cinema Empire balance, measured but not changed
 
@@ -103,6 +106,7 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 - `EmpirePosterArt` draws a full poster in five styles. Sizes are shares of the poster's width, and the saved picture is the same drawing recorded at 1080 x 1620 on every phone.
 - `PosterPaint` is an offline paint filter. No picture service is used.
 - Save uses the system picture store on Android 10 and later and a file picker before that, so no new permission was added. Share uses `PosterFileProvider`, limited to one cache folder that holds only the newest poster.
+- Save and Share stay off until the painted version is finished.
 - Every full poster says it is a made-up movie. Keep that line, because players can use photos of real people.
 
 ## From real use
