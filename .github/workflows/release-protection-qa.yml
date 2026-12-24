@@ -2,7 +2,7 @@ name: Protected release QA
 on:
   workflow_dispatch:
   push:
-    branches: [fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings, feature/party-resume, fix/empire-audit, feature/empire-theaters-and-studio, feature/empire-rent-and-research, feature/empire-market-and-care, feature/help-guide, feature/photo-albums, feature/poster-share]
+    branches: [fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings, feature/party-resume, fix/empire-audit, feature/empire-theaters-and-studio, feature/empire-rent-and-research, feature/empire-market-and-care, feature/help-guide, feature/photo-albums, feature/poster-share, fix/release-crash-1.2.4]
     paths:
       - 'app/build.gradle.kts'
       - 'app/src/**'
@@ -11,6 +11,7 @@ on:
       - 'build.gradle.kts'
       - 'gradle/libs.versions.toml'
       - 'tools/check_release_protection.py'
+      - 'tools/release_smoke_test.sh'
       - 'tools/gradle-ci-retry.sh'
       - 'tools/test-gradle-ci-retry.sh'
       - '.github/workflows/release-protection-qa.yml'
@@ -28,7 +29,21 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - run: bash tools/test-gradle-ci-retry.sh
-      - name: Build optimized unsigned release and compile device encryption test
+      - name: Build unsigned release and compile device encryption test
         run: bash tools/gradle-ci-retry.sh :app:assembleRelease :app:assembleDebugAndroidTest --stacktrace
-      - name: Verify mapping and runtime assets (no release or mapping uploaded)
+      - name: Verify release contents (nothing uploaded)
         run: python3 tools/check_release_protection.py
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the release build on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tools/release_smoke_test.sh app/build/outputs/apk/release/app-release-unsigned.apk

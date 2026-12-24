@@ -4,8 +4,8 @@ plugins {
 }
 
 val playVersionCode = providers.gradleProperty("playVersionCode").orNull?.let { value ->
-    requireNotNull(value.toIntOrNull()?.takeIf { it in 15..2_100_000_000 }) {
-        "playVersionCode must be an integer between 15 and 2100000000."
+    requireNotNull(value.toIntOrNull()?.takeIf { it in 16..2_100_000_000 }) {
+        "playVersionCode must be an integer between 16 and 2100000000."
     }
 }
 val sideBySideDebug = providers.gradleProperty("sideBySideDebug").map(String::toBoolean).getOrElse(false)
@@ -42,8 +42,8 @@ android {
         minSdk = 24
         // Keep LAN parties working on Android 17 while meeting Play's API 36 update requirement.
         targetSdk = 36
-        versionCode = playVersionCode ?: 15
-        versionName = "1.2.3"
+        versionCode = playVersionCode ?: 16
+        versionName = "1.2.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -58,10 +58,10 @@ android {
             }
         }
         release {
+            // Keep off. Partial R8 (packageScope) split Kotlin's package-private classes and 1.2.3 crashed on phones with
+            // IllegalAccessError. Turn on again only when tools/release_smoke_test.sh passes on the optimized build.
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**",
-                    "com.cinematycoonbid.game.**", "com.khemanthkota.tollywoodtycoon.**")
+                enable = false
             }
         }
     }

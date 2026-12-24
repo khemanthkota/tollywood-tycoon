@@ -2,7 +2,7 @@
 
 ## Release builds
 
-Application-owned Kotlin packages are included in release R8 optimization. Keep rules preserve annotated WebView bridge methods, the Cast options provider and enum names used as persistent identities. The release QA workflow verifies that app-owned classes are renamed and that required assets and bridge strings are present. It does not upload the release APK or its mapping. Debug builds remain unobfuscated. A passing static check is not proof of runtime compatibility: exercise the release on Android, hotspot, TV and existing careers before publishing.
+R8 optimization is off from 1.2.4. In 1.2.3 it was limited to some packages with the experimental `packageScope` setting, and the release crashed on a real phone with `IllegalAccessError: Class kotlin.text.e extended by class lp2 is inaccessible`. App class names are therefore readable in the APK. The release QA workflow checks required assets and bridge strings, then installs the release build on an emulator and opens each game. Do not turn optimization on again unless that step passes. Also exercise the release on a phone, hotspot, TV and existing careers before publishing.
 
 ## Imported content packs
 
@@ -21,7 +21,7 @@ Building, film-set and camera files use separate atomic encrypted copies in the 
 
 ## Release asset boundary gate
 
-Optimized APK verification now rejects authoring source files, source maps, imported encrypted stores, authoring/staging paths and unexpected bundled GLBs under assets/. This prevents accidental production distribution of development inputs, not extraction of required browser assets. The three bundled studio models and required HTML/JS remain available. Do not rely on local encryption for secrecy of executable assets; private repository ownership is still a separate decision.
+Release APK verification rejects authoring source files, source maps, imported encrypted stores, authoring/staging paths and unexpected bundled GLBs under assets/. This prevents accidental production distribution of development inputs, not extraction of required browser assets. The three bundled studio models and required HTML/JS remain available. Do not rely on local encryption for secrecy of executable assets; private repository ownership is still a separate decision.
 
 See the [folder architecture audit](FOLDER_ARCHITECTURE.md) for module and content import boundaries.
 
