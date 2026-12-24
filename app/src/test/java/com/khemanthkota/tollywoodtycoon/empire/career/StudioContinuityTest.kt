@@ -87,10 +87,13 @@ class StudioContinuityTest {
         }
         val venues=(1..2).map { StudioTheater("T$it",TheaterAcquisition.PURCHASE,0) }
         val owner=studio.copy(theaters=venues)
-        val expected=(results.values.sumOf { it.home }/100000).toInt()-2+venues.last().dailyMargin(1,70,true)
-        check(owner.theaterMargin(films,1,70,true)==expected)
-        check(owner.theaterMargin(films.reversed(),1,70,true)==expected)
-        check(studio.theaterMargin(films,1,70,true)==0)
+        val home=(results.values.sumOf { it.home }/100).toInt()
+        // One hall plays the studio's film and takes at least its usual share, but never more than a full house.
+        val usual=venues.first().dailyTakings(1,40)
+        val expected=wholeUnits(home.coerceIn(usual,venues.first().fullHouseTakings(1))+usual,1)
+        check(owner.theaterMargin(films,1,40)==expected)
+        check(owner.theaterMargin(films.reversed(),1,40)==expected)
+        check(studio.theaterMargin(films,1,40)==0)
     }
 
     @Test fun financialDistressAndRecovery() {

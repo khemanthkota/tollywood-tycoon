@@ -65,7 +65,11 @@ internal fun Save.rentalBlockedUntil(): Int? {
     return (technology + craft).maxOrNull()
 }
 
+/** Percent off a new film's core running costs from workspaces that are not rented out. */
+internal val Save.studioSaving: Int get() = craftAssets.available(gameDay).operationsSaving
+
 internal fun Save.greenlight(plan: FilmPlan, script: StoryScript?, premise: String?, endDay: Int, sourcing: CraftSourcingPlan? = null, originalBrief: OriginalStoryBrief? = null): Save? {
+    if (plan.studioSaving > studioSaving) return null
     if (rentalBlockedUntil() != null || pending != null || plan.title.isBlank() || plan.leadActor == null || plan.leadActress == null) return null
     if (script != null) {
         if (script !in storyLibrary.owned || script.genre != plan.genre || premise != null ||

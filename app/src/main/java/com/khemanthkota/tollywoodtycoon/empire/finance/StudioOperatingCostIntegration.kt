@@ -11,7 +11,7 @@ internal fun Save.monthlyOperatingCosts(day: Int): StudioOperatingCosts {
 
 internal fun Save.monthlyTheaterBills(day: Int): Long =
     if (BusinessCalendar.monthBoundary(day)) {
-        theaters.filter { it.operating(day) }.sumOf { marketCost(it.acquisition.monthly,day).toLong() }
+        theaters.filter { it.operating(day) }.sumOf { marketCost(it.monthly,day).toLong() }
     } else 0L
 
 internal fun Save.nextStudioOperatingCosts(): StudioOperatingCosts =

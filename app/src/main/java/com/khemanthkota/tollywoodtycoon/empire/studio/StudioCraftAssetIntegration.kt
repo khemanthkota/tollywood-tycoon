@@ -41,10 +41,14 @@ internal fun Save.craftRentalOffer(role: FilmCraft, kind: CraftAssetKind): Craft
     if (craftAssets.level(role, kind) == null) return null
     // Stable weekly demand: reopening the rental desk cannot reroll the price.
     val demand = kotlin.random.Random(career.seed xor (gameDay / 7) xor role.ordinal * 31 xor kind.ordinal).nextInt(75, 126)
-    val fee = (marketCost(craftAssets.resale(role, kind),gameDay).toLong() * demand / 600).coerceAtLeast(1).toInt()
+    // A whole year of bookings returns about a quarter of what the asset cost. Small items book for longer, not for more.
+    val monthly = marketCost(craftAssets.resale(role, kind),gameDay).toLong() * demand / 2400.0
+    // Careers with shared crews cannot start a film during a booking, so theirs stay at one month.
+    val months = if (!requiresOwnedCrew) 1 else kotlin.math.ceil(1 / monthly.coerceAtLeast(1.0 / 12)).toInt().coerceIn(1, 12)
+    val fee = kotlin.math.round(monthly * months).toInt().coerceAtLeast(1)
     val rival = career.rivals.filter { it.cash.toLong() >= fee + 100L }
         .maxByOrNull { it.cash } ?: return null
-    return CraftRental(rival.name, gameDay + 30, fee)
+    return CraftRental(rival.name, gameDay + 30 * months, fee)
 }
 
 internal fun Save.rentCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
@@ -67,6 +71,8 @@ internal fun Save.autoRentCraftAssets(): Save {
             if (result.craftAssets.level(role, kind) == null || !result.craftAssets.autoRentalEnabled(role, kind)) continue
             val demand = kotlin.random.Random(career.seed xor gameDay xor (role.ordinal * 31 + kind.ordinal)).nextInt(100)
             if (demand >= 40) continue
+            // Longer bookings would keep equipment away from the next film without the player choosing it.
+            if ((result.craftRentalOffer(role, kind)?.untilDay ?: continue) > gameDay + 30) continue
             result = result.rentCraftAsset(role, kind) ?: result
         }
     }

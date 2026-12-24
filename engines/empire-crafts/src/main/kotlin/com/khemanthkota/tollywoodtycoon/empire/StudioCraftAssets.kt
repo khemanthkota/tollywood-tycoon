@@ -6,8 +6,8 @@ enum class CraftCapability(val label: String) {
     BASIC("Basic"), STANDARD("Standard"), PROFESSIONAL("Professional"), PREMIUM("Premium"), WORLD_CLASS("World-class")
 }
 
-enum class CraftAssetKind(val label: String, private val legacyPriceFactor: Int, private val upkeepFactor: Int) {
-    EQUIPMENT("Equipment", 3, 1), FACILITY("Facility", 5, 2);
+enum class CraftAssetKind(val label: String, private val legacyPriceFactor: Int, private val firstUpkeep: Int, private val firstSaving: Int) {
+    EQUIPMENT("Equipment", 3, 0, 20), FACILITY("Facility", 5, 1, 15);
 
     fun investment(role: FilmCraft, level: CraftCapability): Int {
         val entry = role.assetPricing
@@ -24,7 +24,10 @@ enum class CraftAssetKind(val label: String, private val legacyPriceFactor: Int,
         return (role.weight + 4) * legacyPriceFactor * tier * (tier + 1) / 2
     }
 
-    fun upkeep(level: CraftCapability) = upkeepFactor * (level.ordinal + 1)
+    /** Yearly cost of keeping this asset working. */
+    fun upkeep(level: CraftCapability) = firstUpkeep + level.ordinal
+    /** Percent off an outside crew's fee: the first purchase saves most, and each upgrade adds 5. */
+    fun crewSaving(level: CraftCapability) = firstSaving + 5 * level.ordinal
 }
 
 private data class CraftAssetPricing(
@@ -86,6 +89,9 @@ data class CraftAssets(
         kinds.values.any { day < it.untilDay }
     }.keys
 
+    /** What the studio can use for its own films: a craft with anything rented out is left out. */
+    fun available(day: Int): CraftAssets = busyRoles(day).let { if (it.isEmpty()) this else copy(levels = levels - it) }
+
     fun rent(role: FilmCraft, kind: CraftAssetKind, rental: CraftRental): CraftAssets =
         copy(rentals = rentals + (role to (rentals[role].orEmpty() + (kind to rental))))
 
@@ -94,6 +100,13 @@ data class CraftAssets(
     fun level(role: FilmCraft, kind: CraftAssetKind): CraftCapability? = levels[role]?.get(kind)
 
     fun bonus(role: FilmCraft): Int = levels[role].orEmpty().values.sumOf { it.ordinal + 1 }
+
+    /** Percent off an outside crew's fee when it works with the studio's own equipment and rooms. */
+    fun crewSaving(role: FilmCraft): Int = levels[role].orEmpty().entries.sumOf { (kind, level) -> kind.crewSaving(level) }
+
+    /** Percent off a film's core running costs. Grows with the workspaces the studio owns, up to 40. */
+    val operationsSaving: Int get() =
+        levels.values.sumOf { assets -> assets[CraftAssetKind.FACILITY]?.let { 60 + 25 * it.ordinal } ?: 0 } / (4 * FilmCraft.entries.size)
 
     private fun invested(role: FilmCraft, kind: CraftAssetKind): Int {
         val level = level(role, kind) ?: return 0

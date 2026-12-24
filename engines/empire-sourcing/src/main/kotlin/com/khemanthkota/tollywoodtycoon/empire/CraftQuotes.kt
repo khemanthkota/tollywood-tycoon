@@ -48,7 +48,19 @@ data class CraftQuoteMarket(
             complexityPremium).coerceAtLeast(2)
     }
 
+    /** Owned equipment and rooms are unavailable while rented out or in use on another film. */
+    fun ownershipSaving(role: FilmCraft): Int = if (role in parkedBookings) 0 else craftAssets.crewSaving(role)
+
     fun quote(role: FilmCraft, source: CraftInvestment): CraftQuote? {
+        val listed = listedQuote(role, source) ?: return null
+        val percent = ownershipSaving(role)
+        if (percent == 0 || (source != CraftInvestment.FREELANCE && source != CraftInvestment.OUTSOURCED)) return listed
+        // Many fees are only 1K or 2K CC. The part that does not divide evenly falls on a few jobs each week.
+        val share = Random((day / 7) xor (role.ordinal * 0x1F35)).nextInt(100)
+        return listed.copy(fee = listed.fee - ((listed.fee.toLong() * percent + share) / 100).toInt().coerceAtMost(listed.fee))
+    }
+
+    private fun listedQuote(role: FilmCraft, source: CraftInvestment): CraftQuote? {
         if (source == CraftInvestment.IN_HOUSE) {
             return if (role in parkedBookings || (requiresOwnedCrew && role !in specialists)) null else CraftQuote(0, "Studio crew")
         }
@@ -67,6 +79,7 @@ data class CraftQuoteMarket(
     fun qualitySignal(role: FilmCraft, source: CraftInvestment): Int =
         quoteQuality(role, source) + when (source) {
             CraftInvestment.IN_HOUSE -> (specialists[role]?.qualityBonus ?: 0) + craftAssets.bonus(role)
+            CraftInvestment.FREELANCE, CraftInvestment.OUTSOURCED -> if (role in parkedBookings) 0 else craftAssets.bonus(role) / 2
             else -> 0
         }
 

@@ -51,7 +51,7 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
             }
         }
     }
-    val theaterNet = theaterMargin(films, day, occupancy, ownFilm)
+    val theaterNet = theaterMargin(films, day, occupancy)
     val theaterReceipts = theaterNet.coerceAtLeast(0)
     val theaterBills = monthlyTheaterBills(day) + (-theaterNet.toLong()).coerceAtLeast(0)
     val releasedAssets = closeStudioFacilities(owned, day).assets

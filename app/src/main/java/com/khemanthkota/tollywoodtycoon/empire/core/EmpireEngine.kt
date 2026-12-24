@@ -18,6 +18,8 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val operationsQuote:Int?=null,
     val ensemble: EnsembleQuote? = null,
     val indexTerms: Boolean = false,
+    /** Percent off core running costs from the studio's own workspaces, locked at greenlight. */
+    val studioSaving: Int = 0,
 ) {
     init {
         require(supportingCast.map { it.role }.distinct().size == supportingCast.size) { "Select one performer per role." }
@@ -27,6 +29,7 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
         val otherListFee = otherLead?.fee ?: 0
         require(otherLeadPremiumLakh in -(otherListFee / 2)..otherListFee)
         require(!chemistryTest || screenTestPartner != null)
+        require(studioSaving in 0..40)
     }
 
     val leads get() = listOfNotNull(cast, otherLead)
@@ -41,9 +44,10 @@ data class FilmPlan(val title: String, val genre: Genre, val cast: Talent,
     val directorFee get() = lock(creativeControl.directorFee(director))
     val chemistryTestCost get() = if (chemistryTest) lock(CHEMISTRY_TEST_COST) else 0
     val remuneration get() = primaryLeadFee + otherLeadFee + supportingFees + directorFee
-    val coreOperationsCost get() = if (!itemizedBudget) 60 else if(pricing==0 && operationsQuote==null) when(originalBudget){in 0..74->8;in 75..199->20;in 200..999->60;else->120} else lock(
+    private val listedOperationsCost get() = if (!itemizedBudget) 60 else if(pricing==0 && operationsQuote==null) when(originalBudget){in 0..74->8;in 75..199->20;in 200..999->60;else->120} else lock(
         (operationsQuote ?: 12) + 4 * ((hybrid?.scale?.target ?: 1) - 1) + (if (ensemble == null) supportingCast.size * 2 else 0) +
         2 * ((hybrid?.genres?.size ?: 1) - 1) + (if (genre == Genre.ACTION || genre == Genre.THRILLER) 3 else 0))
+    val coreOperationsCost get() = listedOperationsCost - listedOperationsCost * studioSaving / 100
     val minimumCost get() = remuneration + chemistryTestCost + coreOperationsCost + (ensemble?.fee ?: 0)
     val chargeableBase get() = if (itemizedBudget) minimumCost else budget
 }
@@ -95,8 +99,13 @@ object EmpireEngine {
         val choice = if (production.event) response else null
         val assessment = EmpireProductionCrafts.assess(crafts, production.craftFees)
         val equipmentBonus = crafts.entries.sumOf { (craft, source) ->
-            if (source == CraftInvestment.IN_HOUSE) craft.weight * craftAssets.bonus(craft) else 0
-        } / FilmCraft.entries.sumOf { it.weight }
+            when (source) {
+                CraftInvestment.IN_HOUSE -> craft.weight * craftAssets.bonus(craft) * 2
+                // Hired crews also use the studio's equipment, but know it less well than its own staff.
+                CraftInvestment.FREELANCE, CraftInvestment.OUTSOURCED -> craft.weight * craftAssets.bonus(craft)
+                else -> 0
+            }
+        } / 2 / FilmCraft.entries.sumOf { it.weight }
         val costs = production.costInvoice(crafts, choice)
         val cost = p.chargeableBase + p.lock(choice?.cost ?: 0) + production.crewCost(crafts) + production.eventLedger.totalCost
         require(cost <= career.cash)

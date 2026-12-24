@@ -8,7 +8,7 @@ on:
         description: Unused Play version code (blank uses the project default)
         required: false
   push:
-    branches: [feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings, feature/party-resume, fix/empire-audit]
+    branches: [feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings, feature/party-resume, fix/empire-audit, feature/empire-theaters-and-studio]
 permissions:
   contents: read
 jobs:
