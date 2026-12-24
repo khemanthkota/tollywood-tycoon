@@ -35,8 +35,8 @@ internal fun StudioCraftStaffDialog(
     onInvest: (FilmCraft, CraftAssetKind) -> Boolean,
     onSell: (FilmCraft, CraftAssetKind) -> Boolean,
     rentalOffer: (FilmCraft, CraftAssetKind) -> CraftRental?,
-    onRent: (FilmCraft, CraftAssetKind) -> Boolean,
     onAutoRental: (FilmCraft, CraftAssetKind, Boolean) -> Boolean,
+    onRent: (FilmCraft, CraftAssetKind) -> Boolean,
     gameDay: Int,
     firstFilmReserve: Int,
     onLearnCrafts: () -> Unit,
@@ -85,7 +85,7 @@ internal fun StudioCraftStaffDialog(
                 if (craft == null) {
                 EmpireInfo("What the prices cover", "Each craft starts with a different kit and workspace. A writing workstation and small room need less capital than a cinema camera or set workshop. Recruitment is a one-time hiring cost. Wages are monthly. Upkeep is quoted for a year and collected in monthly parts.")
                 EmpireInfo("First movie tip", "Choose one job you will use often, like editing. Buy its tools only if you plan to use them again. You can hire other studios for the remaining jobs when you plan your movie.")
-                EmpireInfo("Rent or own?", "Outside quotes in Plan film crew cover the supplier's work for one film. Compare them with the shop price, upkeep and staff pay if you plan to use a craft often. Renting out your own gear pays you once and ties it up until the booking ends. A full year of bookings earns about a quarter of what the gear cost.")
+                EmpireInfo("Rent or own?", "Outside quotes in Plan film crew cover the supplier's work for one film. Compare them with the shop price, upkeep and staff pay if you plan to use a craft often. With auto-rent on, other studios book your gear in its spare hours, even while you make a film. The fee is paid to you right away, and your own films can still use the gear. You can also book it out yourself without waiting for an automatic booking, but then it is tied up until the booking ends. Everything you own also earns bonus coins to collect on the Studio screen.")
 
                 EmpireInfo("Build your studio", "Everything you own makes films cheaper. Outside crews charge less and do better work when they use your equipment and rooms, and workspaces also cut core running costs. Your own specialists work for no film fee and gain the most from your gear. Start with the crafts you use often.")
 

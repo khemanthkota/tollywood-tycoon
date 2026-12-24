@@ -56,7 +56,7 @@ private val walkthroughs = listOf(
     )),
     Walkthrough("Manage theaters and facilities", 1, listOf(
         "Assets" to "Compare cities. Bigger cities cost more and earn more, and a theater needs at least four years to earn back its price.",
-        "Available screens" to "Use open screens to support your premiere. Owned equipment and workspaces lower the cost of every film, and spare gear can be rented out."
+        "Available screens" to "Use open screens to support your premiere. Owned equipment and workspaces lower the cost of every film. They can be rented out and earn bonus coins on the Studio screen."
     )),
     Walkthrough("Understand taxes and profit", 3, listOf(
         "Performance and finances" to "Box-office gross includes ticket sales. Only the studio share and rights revenue count toward film profit.",

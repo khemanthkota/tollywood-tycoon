@@ -50,17 +50,6 @@ import com.khemanthkota.tollywoodtycoon.content.LocalModelPresentation
 import com.khemanthkota.tollywoodtycoon.content.ModelSlot
 import com.khemanthkota.tollywoodtycoon.content.StaticModelPreview
 
-internal enum class EmpireCampusBuilding(val label: String, val title: String, val x: Float, val y: Float, val crafts: Set<FilmCraft>) {
-    SOUNDSTAGE("Soundstage", "Soundstage & set workshop", .25f, .20f, setOf(FilmCraft.ART_DIRECTION, FilmCraft.ACTING, FilmCraft.STUNTS, FilmCraft.CHOREOGRAPHY, FilmCraft.SET_CONSTRUCTION, FilmCraft.PROPS, FilmCraft.PRACTICAL_EFFECTS)),
-    CAMERA("Camera", "Camera & lighting", .75f, .20f, setOf(FilmCraft.CINEMATOGRAPHY, FilmCraft.CAMERA_OPERATIONS, FilmCraft.LIGHTING)),
-    SOUND("Sound", "Sound & music studio", .17f, .48f, setOf(FilmCraft.PRODUCTION_SOUND, FilmCraft.MUSIC, FilmCraft.SOUND_DESIGN, FilmCraft.DUBBING, FilmCraft.SINGING)),
-    OFFICE("Office", "Director & production office", .50f, .48f, setOf(FilmCraft.WRITING, FilmCraft.DIRECTION, FilmCraft.CASTING, FilmCraft.PRODUCTION_MANAGEMENT, FilmCraft.LOCATION, FilmCraft.TRANSPORTATION)),
-    COSTUME("Costume", "Costume & makeup", .83f, .48f, setOf(FilmCraft.COSTUME, FilmCraft.MAKEUP, FilmCraft.HAIR_STYLING)),
-    EDITING("Editing", "Editing & VFX", .25f, .76f, setOf(FilmCraft.EDITING, FilmCraft.VISUAL_EFFECTS, FilmCraft.COLOR_GRADING)),
-    RELEASE("Release", "Publicity & distribution", .75f, .76f, setOf(FilmCraft.PUBLICITY, FilmCraft.DISTRIBUTION));
-}
-
-
 internal val FilmCraft.campusLabel: String
     get() = CraftStaffRole.entries.firstOrNull { it.craft == this }?.label
         ?: name.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }
@@ -1351,7 +1340,8 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     placementFeedback: String = "",
     onCraft: (FilmCraft) -> Unit = {},
     onEnterInterior: ((FilmCraft) -> Unit)? = null,
-    selectedLighting: CampusLighting? = null, onLightingChange: (CampusLighting) -> Unit = {}) {
+    selectedLighting: CampusLighting? = null, onLightingChange: (CampusLighting) -> Unit = {},
+    rent: Map<EmpireCampusBuilding, Long> = emptyMap(), onCollectRent: () -> Unit = {}) {
     val shape = RoundedCornerShape(16.dp)
     val gold = Color(0xFFFFCF68)
     val graphics = rememberCampusGraphics()
@@ -1457,6 +1447,12 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
                     drawCircle(Color(0xFFF9E582),radius=8.dp.toPx(),center=p,style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
                     drawCircle(Color(0xFFF9E582),radius=3.dp.toPx(),center=p)
                 }
+            }
+            rent.filterValues { it > 0 }.forEach { (building, amount) ->
+                val p = camera.project(CampusPoint((building.x-.5f)*16f, 2.4f, (building.y-.5f)*18f))
+                if (p.x in 0f..maxWidth.value && p.y in 0f..maxHeight.value) RentBubble(amount, building.label,
+                    Modifier.offset(x = (p.x.dp - 36.dp).coerceIn(0.dp, (maxWidth - 76.dp).coerceAtLeast(0.dp)),
+                        y = (p.y.dp - 14.dp).coerceIn(0.dp, (maxHeight - 30.dp).coerceAtLeast(0.dp))).testTag("map-rent-${building.name}"), onCollectRent)
             }
             if (!facilities) {
                 val chipWidth = minOf(76.dp, maxWidth * .23f)

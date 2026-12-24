@@ -164,6 +164,15 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         campusCraft = null
         showCraftStaff = true
     }
+    var showResearch by remember { mutableStateOf(false) }
+    fun collectStudioRent() {
+        val collected = save.collectRent() ?: return
+        val amount = collected.career.cash - save.career.cash
+        if (store.write(collected, reason = "Bonus rent collected")) {
+            save = collected
+            android.widget.Toast.makeText(context, "Bonus rent: +${CineCredits.lakh(amount)}", android.widget.Toast.LENGTH_SHORT).show()
+        } else error = "Save failed."
+    }
     var studioPrototypeScene by remember { mutableStateOf<StudioScene?>(null) }
     var studioLighting by rememberSaveable { mutableStateOf(CampusLighting.DAY) }
     fun openCampusCraft(craft: FilmCraft) {
@@ -605,6 +614,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             var showCampusMap by rememberSaveable { mutableStateOf(false) }
             EmpireStudioHero(save, onProduction = { tab = "Produce" }, onExplore = { showCampusMap = !showCampusMap },
                 mapVisible = showCampusMap)
+            EmpireStudioYard(save, ::collectStudioRent, ::openCampusBuilding, onResearch = { clockSpeed = 0; showResearch = true })
+            if (showResearch) EmpireResearchCenterDialog(save, onChange = { updated, reason ->
+                if (updated != null && store.write(updated, reason = reason)) { save = updated; error = "" } else error = "Save failed."
+            }, onDismiss = { showResearch = false })
             if (showCampusMap) {
                 EmpireFilmCityCampus(save.studioIdentity.name, "Tap a district", onBuilding = ::openCampusBuilding,
                     assets = save.craftAssets,
@@ -614,7 +627,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                     }.toSet(),
                     animateActivity = simulationSpeed > 0 && !deadlineReducedMotion,
                     onCraft = ::openCampusCraft, onEnterInterior = ::enterCampusInterior,
-                    selectedLighting = studioLighting, onLightingChange = { studioLighting = it })
+                    selectedLighting = studioLighting, onLightingChange = { studioLighting = it },
+                    rent = EmpireCampusBuilding.entries.associateWith(save.rent::ready), onCollectRent = ::collectStudioRent)
             }
             FilledTonalButton(onClick = { studioPrototypeScene = StudioScene.Backlot },
                 modifier = Modifier.fillMaxWidth().testTag("studio3d-open")) {
@@ -1252,7 +1266,7 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             val baseBudget = budget.toIntOrNull() ?: 0
             val draft = FilmPlan(title.trim(), genre, cast, director, baseBudget.coerceAtLeast(0), hybrid, creativeControl,
                 supportingCast, chemistryTest, leadPremiumLakh = leadQuote.total - cast.fee, otherLead = leadActress,
-                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, studioSaving = save.studioSaving, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script, originalBrief)
+                otherLeadPremiumLakh = actressQuote.total - leadActress.fee, itemizedBudget = true, indexTerms = save.marketEconomy, studioSaving = save.studioSaving, studioRebate = save.studioRebate, pricing = if(save.marketEconomy) Prices.basis(save.gameDay) else 0).scoped(script, originalBrief)
             val sourcingBudget = productionFundsAvailable(productionCash, draft.chargeableBase, payrollReserve, contingency = contingency)
             val draftMarket = remember(save,draft,script,originalBrief,premise) {
                 save.resourceMarket(Production(draft, false, c.seed, script = script, originalPremise = premise, originalBrief = originalBrief))

@@ -37,7 +37,7 @@ private class RandomCareer(val seed:Int,val diff:EconomicDifficulty,val style:In
   val ctl=DirectorCreativeControl.entries.random(r); val used=mutableSetOf(a,b)
   val sup=SupportingRole.entries.filter{p(30)&&supportingCharacter(it,genre,script,brief)!=null}.mapNotNull{role->cast.filter{it !in used&&g.canCastSupporting(role,it)}.let{pick(it){t->t.fee}}?.let{used.add(it);s.quoteSupportingCast(role,it)}}
   val lq=s.leadRemuneration(a);val aq=s.leadRemuneration(b)
-  var plan=FilmPlan("Film ${++n}",genre,a,d,0,hybrid,ctl,sup,p(20),leadPremiumLakh=lq.total-a.fee,otherLead=b,otherLeadPremiumLakh=aq.total-b.fee,itemizedBudget=true,indexTerms=true,studioSaving=s.studioSaving,pricing=Prices.basis(s.gameDay)).scoped(script,brief)
+  var plan=FilmPlan("Film ${++n}",genre,a,d,0,hybrid,ctl,sup,p(20),leadPremiumLakh=lq.total-a.fee,otherLead=b,otherLeadPremiumLakh=aq.total-b.fee,itemizedBudget=true,indexTerms=true,studioSaving=s.studioSaving,studioRebate=s.studioRebate,pricing=Prices.basis(s.gameDay)).scoped(script,brief)
   plan=plan.copy(budget=plan.minimumCost)
   val prod=Production(plan,false,s.career.seed,script=script,originalPremise=premise,originalBrief=brief); val z=s.productionReserves()
   val fund=productionFundsAvailable(z.cash,plan.chargeableBase,z.payroll,contingency=Response.entries.minOf{it.cost}); if(fund<0){rejected++;return false}
@@ -63,7 +63,7 @@ private class RandomCareer(val seed:Int,val diff:EconomicDifficulty,val style:In
   val ctl=DirectorCreativeControl.entries.random(r); val used=mutableSetOf(a,b)
   val sup=SupportingRole.entries.filter{p(30)&&supportingCharacter(it,genre,script,brief)!=null}.mapNotNull{role->cast.filter{it !in used&&g.canCastSupporting(role,it)}.let{pick(it){t->t.fee}}?.let{used.add(it);s.quoteSupportingCast(role,it)}}
   val lq=s.leadRemuneration(a);val aq=s.leadRemuneration(b)
-  var plan=FilmPlan("Film ${++n}",genre,a,d,0,hybrid,ctl,sup,p(20),leadPremiumLakh=lq.total-a.fee,otherLead=b,otherLeadPremiumLakh=aq.total-b.fee,itemizedBudget=true,indexTerms=true,studioSaving=s.studioSaving,pricing=Prices.basis(s.gameDay)).scoped(script,brief)
+  var plan=FilmPlan("Film ${++n}",genre,a,d,0,hybrid,ctl,sup,p(20),leadPremiumLakh=lq.total-a.fee,otherLead=b,otherLeadPremiumLakh=aq.total-b.fee,itemizedBudget=true,indexTerms=true,studioSaving=s.studioSaving,studioRebate=s.studioRebate,pricing=Prices.basis(s.gameDay)).scoped(script,brief)
   plan=plan.copy(budget=plan.minimumCost)
   val prod=Production(plan,false,s.career.seed,script=script,originalPremise=premise,originalBrief=brief); val z=s.productionReserves()
   val fund=productionFundsAvailable(z.cash,plan.chargeableBase,z.payroll,contingency=Response.entries.minOf{it.cost}); if(fund<0){rejected++;return null}
@@ -113,6 +113,8 @@ private class RandomCareer(val seed:Int,val diff:EconomicDifficulty,val style:In
    set(x.save,"premiere ${x.film.title} q${x.film.quality} profit ${x.film.profit}",x.cashMovements);films++;lastProgress=s.gameDay } }
  fun idle(){ val free=s.pending==null&&s.slots.movies.isEmpty(); val sc=spend()
   if(style!=1&&style!=3&&p(6))FilmCraft.entries.random(r).let{c->CraftAssetKind.entries.random(r).let{k->if(s.canInvestInCraft(c,k))s.investInCraft(c,k)?.let{set(it,"invest $c $k")};if(p(30))s.rentCraftAsset(c,k)?.let{set(it,"rent out $c")};if(p(10))s.sellCraftAsset(c,k)?.let{set(it,"sell $c")};if(p(20))s=s.copy(craftAssets=s.craftAssets.withAutoRental(c,k,true))}}
+  if(p(5))s.collectRent()?.let{set(it,"collect rent")}
+  if(s.gameDay>900&&p(if(style==1)1 else 4)){s.buildResearchCenter()?.let{set(it,"research center")};LabProject.entries.random(r).let{k->s.startResearch(k)?.let{set(it,"research $k")};s.installAdvanced(k)?.let{set(it,"install $k")}}}
   if(style==2&&p(2))s.hireManager(Department.entries.random(r))?.let{set(it,"hire manager")}
   if(p(1))s.managers.randomOrNull(r)?.let{m->(if(p(50))s.trainManager(m.id) else s.dismissManager(m.id))?.let{set(it,"manager change")}}
   if(free&&style==2&&p(1))TheaterAcquisition.entries.random(r).let{t->val city=TheaterCity.entries.random(r);s.openTheater("T${s.gameDay}",city,t,sc)?.let{set(it,"theater $t $city")}}
