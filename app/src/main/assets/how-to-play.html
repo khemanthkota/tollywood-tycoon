@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>How to Play · Cinema Tycoon Bid</title><link rel="stylesheet" href="styles/auction/tutorial.css"><script src="scripts/cine-credits.js"></script></head><body><main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>How to Play · Cinema Tycoon Bid</title><link rel="stylesheet" href="styles/auction/tutorial.css"><script src="scripts/cine-credits.js"></script><link rel="stylesheet" href="styles/help/help.css"></head><body><main>
 <header><a href="index.html" data-help-back>← Back</a><span class="eyebrow">Works offline</span></header>
-<h1>🎬 How to Play</h1><p>Tap a game to see its steps.</p>
+<h1>🎬 How to Play</h1><p>Tap a game to see its steps, or search for a button, building or team.</p><input type="search" id="guideSearch" class="help-search" placeholder="Ask about a button, building, team…" aria-label="Search help" autocomplete="off"><div id="guideResults" hidden></div>
 <div class="guides">
 <details data-guide="auction"><summary>🔨 Cinema Auction</summary><p>2 to 20 players share one phone. The highest total profit wins.</p><ol>
 <li>Enter the player names and pick a film industry.</li>
@@ -10,7 +10,7 @@
 <li>Tap <b>Finish auction</b> and build your movies. Production must be at least 30% of what your cast cost.</li>
 <li>Reveal the winner.</li></ol>
 <p class="hint">You start with 10,000K CC. You see 9,000K CC left to bid because 1,000K CC is set aside for your first movie. Stars you win but do not use still cost you.</p>
-<button type="button" id="openPractice">Try a practice auction</button></details>
+<button type="button" id="openPractice">Try a practice auction</button><div data-answers="auction"></div></details>
 <details data-guide="empire"><summary>🏙 Cinema Empire</summary><p>Run your own studio. One player, saved on this phone.</p><ol>
 <li>Open <b>Produce</b>. Write your own premise or buy a script.</li>
 <li>Choose a genre, a director, a lead actor and a lead actress.</li>
@@ -28,10 +28,10 @@
 <p><b>Taking care of buildings:</b> buildings wear out as game days pass. Full care keeps them good for years. If you pay less, or leave bills unpaid, they wear out faster, save you less and can close until you repair them.</p>
 <p><b>Good time to buy:</b> building prices rise and fall over the years. Buy in a slow year to save money. Gear rents for more before festivals and when rivals make films that need it.</p>
 <p><b>Theaters:</b> prices and earnings depend on the city. A theater needs at least four years to earn back its price, so make films first.</p>
-<p><b>Your own pictures:</b> open a character and tap <b>Use my own photo</b>. The picture stays on this phone.</p></details>
+<p><b>Your own pictures:</b> open a character and tap <b>Use my own photo</b>. The picture stays on this phone.</p><div data-answers="empire"></div></details>
 <details data-guide="trivia"><summary>🧠 Trivia Break</summary><p>10 questions, one from each of 10 categories.</p><ol>
 <li>Choose a difficulty and a film industry.</li><li>Pick one of four answers. You see the correct answer straight away.</li><li>Each correct answer is worth 1 point. Try to beat your best score.</li></ol>
-<p><b>In a party:</b> everyone answers on their own phone before the timer ends. A correct answer earns 100 points, and speed does not matter. The next question starts 8 seconds after the answer is shown, or sooner if the host taps Next question.</p></details>
+<p><b>In a party:</b> everyone answers on their own phone before the timer ends. A correct answer earns 100 points, and speed does not matter. The next question starts 8 seconds after the answer is shown, or sooner if the host taps Next question.</p><div data-answers="trivia"></div></details>
 <details data-guide="codewords"><summary>🔤 Cinema Codewords</summary><p>Red and Blue race to find their own words on a board of 25.</p><ol>
 <li>Each team picks a captain. Only captains look at the secret colors.</li>
 <li>The captain says one word and a number, such as “Epic, 2”. It means two cards match that clue.</li>
@@ -39,14 +39,14 @@
 <li>A correct card lets you keep going. A neutral card or the other team’s card ends your turn.</li>
 <li>Find all your cards to win. Red has 9 and goes first. Blue has 8.</li>
 <li>Tapping the black card loses the game at once.</li></ol>
-<p class="hint">On one phone, hide the screen before the captain opens the secret key. In a party you need at least 4 players for two full teams, because captains cannot guess. With fewer, the host can tap the cards a team calls out.</p></details>
+<p class="hint">On one phone, hide the screen before the captain opens the secret key. In a party you need at least 4 players for two full teams, because captains cannot guess. With fewer, the host can tap the cards a team calls out.</p><div data-answers="codewords"></div></details>
 <details data-guide="party"><summary>📱 Party on home Wi-Fi</summary><p>Cinema Auction, Trivia and Codewords. Up to 20 players, each on their own phone. Only the host needs the app.</p><ol>
 <li>Connect every phone to the same Wi-Fi. Guest Wi-Fi often blocks phones from each other.</li>
 <li>On the host phone open <b>Wi-Fi, Hotspot &amp; TV Party</b>, choose <b>Home Wi-Fi / TV</b> and tap <b>Host party</b>.</li>
 <li>Friends scan the QR code and enter their names.</li>
 <li>The host chooses a game. Everyone moves into it together.</li>
 <li>Use <b>Play</b> for your own turn, <b>Host</b> for the controls and <b>Menu</b> to switch games.</li></ol>
-<p class="hint">In the party auction, each bid adds 100K CC. Better stars and a cast that suits the director earn more. Everything you win costs you, even stars you leave out. If you overspend and cannot afford a movie, you rank last with that loss.</p></details>
+<p class="hint">In the party auction, each bid adds 100K CC. Better stars and a cast that suits the director earn more. Everything you win costs you, even stars you leave out. If you overspend and cannot afford a movie, you rank last with that loss.</p><div data-answers="party"></div></details>
 <details data-guide="roadtrip"><summary>🚗 Road trip, no internet</summary><p>One phone’s hotspot connects everyone. No TV or internet service is needed. Passengers only, please. The driver should not play.</p><ol>
 <li>Turn on the mobile hotspot on a passenger’s phone.</li>
 <li>On the host phone choose <b>Phone hotspot / Road trip</b> and tap <b>Host party</b>. The host can be the hotspot phone or a phone connected to it.</li>
@@ -67,4 +67,4 @@
 <li><b>The game closed on the host phone:</b> open the party page again and tap <b>Resume party</b>. Scores, budgets and the board come back, and timers wait for you. Friends reconnect by themselves if their page is still open. If the hotspot was turned off, they scan the QR again and use the same name.</li></ul></details>
 </div>
 <div id="practice" hidden><h2 tabindex="-1" id="practiceTitle">Practice auction</h2><p>Your real game and saved progress won’t change.</p><div class="steps" id="progress"></div><section class="panel" id="lesson" aria-live="polite"></section><div class="nav"><button id="back">← Back</button><button id="next" class="primary">Next →</button></div><div class="nav"><button id="restart">↻ Restart</button><button type="button" id="closePractice">Close practice</button></div></div>
-</main><script src="scripts/auction/tutorial.js"></script><script src="scripts/how-to-play.js"></script></body></html>
+</main><script src="scripts/auction/tutorial.js"></script><script src="scripts/help/topics.js"></script><script src="scripts/help/help.js"></script><script src="scripts/how-to-play.js"></script></body></html>

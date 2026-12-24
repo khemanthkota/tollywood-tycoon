@@ -528,6 +528,13 @@ class MainActivity : ComponentActivity() {
             if (webView.canGoBack()) webView.goBack() else finish()
             return
         }
+        // Back closes the help sheet first, before asking about leaving the game.
+        webView.evaluateJavascript("Boolean(window.CinemaHelp && window.CinemaHelp.close())") { closed ->
+            if (closed != "true" && !isFinishing && !isDestroyed) askToLeaveGame()
+        }
+    }
+
+    private fun askToLeaveGame() {
         webView.evaluateJavascript("Boolean(window.CinemaGameLifecycle && window.CinemaGameLifecycle.isAuctionActive())") { active ->
             if (active == "true") {
                 webView.evaluateJavascript("window.CinemaGameLifecycle.pauseAuction()", null)

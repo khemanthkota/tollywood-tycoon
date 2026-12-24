@@ -68,6 +68,8 @@ internal fun StudioCraftStaffDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 building?.let { PackArtworkPreview("building:" + it.name, it.title) }
+                val help = rememberHelpBook()
+                building?.let { place -> help?.answer("building-" + place.name)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) } }
                 craft?.let { EmpireFacilityModelPreview(it,assets.level(it,CraftAssetKind.FACILITY),
                     assets.level(it,CraftAssetKind.EQUIPMENT), it in activeCrafts) }
                 EmpirePanel(accent = EmpireMint) {

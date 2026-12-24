@@ -9,6 +9,7 @@ class PartyAssetRoutesTest {
         assertEquals("party-modes.html",PartyAssetRoutes.filename("/party-modes.html"))
         assertEquals("scripts/party-hub.js",PartyAssetRoutes.filename("/party-hub.js"))
         assertEquals("scripts/party-hub.js",PartyAssetRoutes.filename("/scripts/party-hub.js"))
+        for (help in listOf("scripts/help/topics.js", "scripts/help/help.js", "styles/help/help.css")) assertEquals(help, PartyAssetRoutes.filename("/$help"))
         assertEquals("image/webp",PartyAssetRoutes.mime(PartyAssetRoutes.filename("/images/shared/trivia.webp")))
     }
     @Test fun privateDataAndArbitraryPathsAreNotAllowed() {

@@ -21,6 +21,7 @@ internal fun EmpireBeginnerHelp(
     AlertDialog(onDismissRequest = onClose, title = { Text("$tab help") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                EmpireHelpAnswers {
                 EmpirePanel(accent = EmpireMint) {
                     Text("Try this next", color = EmpireMint, style = MaterialTheme.typography.titleSmall)
                     Text(beginnerNextAction(tab, save, speed, pausedDeadline))
@@ -60,6 +61,7 @@ internal fun EmpireBeginnerHelp(
                 definitions.forEach { (term, explanation) ->
                     Text(term, style = MaterialTheme.typography.titleSmall)
                     Text(explanation)
+                }
                 }
             }
         },

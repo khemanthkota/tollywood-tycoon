@@ -1,0 +1,17 @@
+.help-button{position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:60;width:44px;height:44px;min-width:0;min-height:0;padding:0;margin:0;border-radius:50%;border:1px solid #f4c778;background:#2b2038;color:#f4c778;font:800 20px system-ui,sans-serif;box-shadow:0 4px 14px #0008;cursor:pointer}
+/* Leave room for the settings gear in the auction header. */
+#auctionOnboarding .help-button,body.live-auction .help-button{right:58px;top:calc(12px + env(safe-area-inset-top));width:42px;height:42px}
+#gameToolbar .help-button.help-inline{position:static;flex:none;width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;font-size:18px;box-shadow:none}
+.help-sheet{box-sizing:border-box;width:min(94vw,560px);max-height:88vh;padding:16px;overflow:auto;border:1px solid #66506f;border-radius:18px;background:#241a30;color:#fff7e9;font:16px/1.45 system-ui,sans-serif;text-align:left}
+.help-sheet::backdrop{background:#0009}
+.help-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.help-sheet h2{margin:0;font-size:22px;color:#f4c778}.help-sheet h3{margin:18px 0 6px;font-size:14px;color:#f4c778}
+.help-sheet button,.help-welcome button{width:auto;min-height:44px;margin:0;padding:8px 14px;border:1px solid #a78456;border-radius:12px;background:#30283a;color:#fff7e9;font:700 15px system-ui,sans-serif;cursor:pointer}
+.help-sheet input,.help-search{box-sizing:border-box;width:100%;min-height:46px;margin:12px 0 4px;padding:10px 12px;border:1px solid #a78456;border-radius:12px;background:#171120;color:#fff7e9;font:16px system-ui,sans-serif}
+.help-sheet p{margin:8px 0;color:#eee3f0}.help-sheet ol{margin:0;padding-left:22px}.help-sheet li{margin:6px 0}
+.help-answer{margin:6px 0;padding:0 12px;border:1px solid #57445f;border-radius:12px;background:#1b1426}
+.help-answer summary{padding:11px 0;font-weight:650;cursor:pointer}.help-answer p{margin:0 0 12px;color:#eee3f0;line-height:1.45}.help-answer small{color:#f4c778;font-weight:400}
+.help-games{display:flex;flex-wrap:wrap;gap:8px}.help-note{padding:8px 12px;border-radius:10px;background:#493726}
+.help-welcome{box-sizing:border-box;max-width:640px;margin:12px auto;padding:14px 16px;border:1px solid #f4c778;border-radius:16px;background:#2b2038;color:#fff7e9;font:16px/1.4 system-ui,sans-serif;text-align:left}
+.help-welcome p{margin:4px 0 12px;color:#eee3f0}.help-welcome #helpWelcomeYes{background:#f4c778;color:#241a24}
+.guides[hidden]{display:none}
