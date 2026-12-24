@@ -25,7 +25,7 @@ class OldCareerUpgradeTest {
     /** Newer versions may add values, but every old one must still be there. */
     private fun sameValues(old: Any?, new: Any?, at: String) {
         when {
-            old is JSONObject && new is JSONObject -> old.keySet().forEach { sameValues(old.get(it), new.opt(it), "$at.$it") }
+            old is JSONObject && new is JSONObject -> old.keys().asSequence().forEach { sameValues(old.get(it), new.opt(it), "$at.$it") }
             old is JSONArray && new is JSONArray -> {
                 assertEquals(at, old.length(), new.length())
                 (0 until old.length()).forEach { sameValues(old.get(it), new.get(it), "$at[$it]") }
