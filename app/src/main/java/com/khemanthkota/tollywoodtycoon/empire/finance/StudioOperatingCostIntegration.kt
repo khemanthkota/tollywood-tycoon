@@ -4,7 +4,7 @@ internal fun Save.monthlyOperatingCosts(day: Int): StudioOperatingCosts {
     if (!BusinessCalendar.monthBoundary(day)) return StudioOperatingCosts()
     val internalCrew = CraftInvestment.IN_HOUSE in crafts.values ||
         slots.movies.any { CraftInvestment.IN_HOUSE in it.crafts.values }
-    val real = studioOperatingCosts(day, owned, craftAssets.upkeep, craftAssets.levels.isNotEmpty(),
+    val real = studioOperatingCosts(day, owned, craftAssets.upkeep * care.plan.upkeepPercent / 100, craftAssets.levels.isNotEmpty(),
         internalCrew, craftStaff.specialists.isNotEmpty(), managers.isNotEmpty())
     return StudioOperatingCosts(marketCost(real.maintenance.toInt(),day).toLong(),marketCost(real.utilities.toInt(),day).toLong(),marketCost(real.insurance.toInt(),day).toLong())
 }

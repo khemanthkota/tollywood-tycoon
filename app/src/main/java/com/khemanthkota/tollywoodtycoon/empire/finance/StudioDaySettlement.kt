@@ -120,5 +120,5 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
         "Previous bills paid" to -business.arrearsPaid,
         "Loan repayment" to (monthly.cash.toLong() - business.cash),
     )
-    return StudioDaySettlement(OttValuation.reprice(updated.accrueRent(1).finishResearch(day)), cashMovements)
+    return StudioDaySettlement(OttValuation.reprice(updated.accrueRent(1).wearBuildings().finishResearch(day)), cashMovements)
 }

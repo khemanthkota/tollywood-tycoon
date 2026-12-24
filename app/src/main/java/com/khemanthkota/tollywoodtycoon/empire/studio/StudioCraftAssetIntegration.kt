@@ -10,7 +10,7 @@ private fun Save.affordableCraftUpgrade(role: FilmCraft, kind: CraftAssetKind): 
     if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay)?.spareTime == false) return null
     val next = CraftCapability.entries.getOrNull((craftAssets.level(role, kind)?.ordinal ?: -1) + 1) ?: return null
     val upgraded = craftAssets.upgrade(role, kind, next)
-    val cost = marketCost(kind.investment(role, next),gameDay)
+    val cost = buildingPrice(kind.investment(role, next))
     val reserves = copy(craftAssets = upgraded).productionReserves()
     val requiredCash = reserves.operating + reserves.payroll + reserves.loans + firstFilmReserve
     if (career.cash.toLong() - cost < requiredCash) return null
@@ -23,25 +23,28 @@ internal fun Save.canInvestInCraft(role: FilmCraft, kind: CraftAssetKind): Boole
 internal fun Save.investInCraft(role: FilmCraft, kind: CraftAssetKind): Save? {
     val (upgraded, cost) = affordableCraftUpgrade(role, kind) ?: return null
     return copy(craftAssets = upgraded, career = career.copy(cash = career.cash - cost))
+        .blendWear(role.campusBuilding, buildingValue(role.campusBuilding))
 }
 
 internal fun Save.sellCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
     if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay)?.spareTime == false) return null
     if (craftAssets.level(role, kind) == null) return null
-    val proceeds = marketCost(craftAssets.resale(role, kind),gameDay)
+    val proceeds = craftResaleValue(role, kind)
     if (career.cash > Int.MAX_VALUE - proceeds) return null
     return copy(
         craftAssets = craftAssets.remove(role, kind),
         career = career.copy(cash = career.cash + proceeds),
-    )
+    ).let { if (it.buildingValue(role.campusBuilding) == 0) it.copy(care = it.care.copy(wear = it.care.wear - role.campusBuilding)) else it }
 }
 
 internal fun Save.craftRentalOffer(role: FilmCraft, kind: CraftAssetKind, spareTime: Boolean = false): CraftRental? {
     val filming = pending != null || slots.movies.isNotEmpty()
     if ((filming && !spareTime) || craftAssets.rental(role, kind, gameDay) != null) return null
     if (craftAssets.level(role, kind) == null) return null
-    // Stable weekly demand: reopening the rental desk cannot reroll the price.
-    val demand = kotlin.random.Random(career.seed xor (gameDay / 7) xor role.ordinal * 31 xor kind.ordinal).nextInt(75, 126)
+    val performance = care.performance(role.campusBuilding)
+    if (performance == 0) return null
+    // Demand holds for a week: reopening the rental desk cannot reroll the price.
+    val demand = rentalDemand(role) * performance / 100.0
     // A whole year of bookings returns about a quarter of what the asset cost. Small items book for longer, not for more.
     val monthly = marketCost(craftAssets.resale(role, kind),gameDay).toLong() * demand / 2400.0
     // Careers with shared crews cannot start a film during a booking, so theirs stay at one month.
@@ -71,7 +74,7 @@ internal fun Save.autoRentCraftAssets(): Save {
         for (kind in CraftAssetKind.entries) {
             if (result.craftAssets.level(role, kind) == null || !result.craftAssets.autoRentalEnabled(role, kind)) continue
             val demand = kotlin.random.Random(career.seed xor gameDay xor (role.ordinal * 31 + kind.ordinal)).nextInt(100)
-            if (demand >= 40) continue
+            if (demand >= 40 * result.rentalDemand(role) / 100) continue
             result = result.rentCraftAsset(role, kind, spareTime = true) ?: result
         }
     }

@@ -34,7 +34,7 @@ class EmpireStudioYardTest {
         compose.setContent {
             MaterialTheme {
                 Column(Modifier.widthIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                    EmpireStudioYard(save.value, onCollect = { save.value.collectRent()?.let { save.value = it } }, onBuilding = { opened = it }, onResearch = {})
+                    EmpireStudioYard(save.value, onCollect = { save.value.collectRent()?.let { save.value = it } }, onBuilding = { opened = it }, onResearch = {}, onCare = { _, _ -> })
                 }
             }
         }
@@ -46,6 +46,25 @@ class EmpireStudioYardTest {
         compose.runOnIdle { assertEquals(before.career.cash + before.rent.total, save.value.career.cash.toLong()) }
         compose.onNodeWithTag("rent-SOUNDSTAGE").assertDoesNotExist()
         compose.onNodeWithTag("rent-collect-all").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test fun wornBuildingsShowTheirConditionAndCanBeRepaired() {
+        val worn = EmpireCampusBuilding.entries.associateWith { 45_000 }
+        val save = mutableStateOf(owner().let { it.copy(care = StudioCare(CarePlan.FULL, worn)) })
+        compose.setContent {
+            MaterialTheme {
+                Column(Modifier.widthIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    EmpireStudioYard(save.value, onCollect = {}, onBuilding = {}, onResearch = {}, onCare = { next, _ -> assertNotNull(next); next?.let { save.value = it } })
+                }
+            }
+        }
+        compose.onNodeWithTag("care-HALF").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(CarePlan.HALF, save.value.care.plan) }
+        compose.onNodeWithTag("repair-CAMERA").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(100, save.value.care.condition(EmpireCampusBuilding.CAMERA)) }
+        saveGameplayScreenshot("building-care")
+        compose.onNodeWithTag("repair-all").performScrollTo().performClick()
+        compose.runOnIdle { assertTrue(save.value.care.wear.isEmpty()) }
     }
 
     @Test fun researchCenterBuildsThenStartsAProject() {

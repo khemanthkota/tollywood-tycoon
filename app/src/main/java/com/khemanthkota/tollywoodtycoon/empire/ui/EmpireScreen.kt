@@ -614,7 +614,8 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             var showCampusMap by rememberSaveable { mutableStateOf(false) }
             EmpireStudioHero(save, onProduction = { tab = "Produce" }, onExplore = { showCampusMap = !showCampusMap },
                 mapVisible = showCampusMap)
-            EmpireStudioYard(save, ::collectStudioRent, ::openCampusBuilding, onResearch = { clockSpeed = 0; showResearch = true })
+            EmpireStudioYard(save, ::collectStudioRent, ::openCampusBuilding, onResearch = { clockSpeed = 0; showResearch = true },
+                onCare = { updated, reason -> if (updated != null && store.write(updated, reason = reason)) { save = updated; error = "" } else error = "Save failed." })
             if (showResearch) EmpireResearchCenterDialog(save, onChange = { updated, reason ->
                 if (updated != null && store.write(updated, reason = reason)) { save = updated; error = "" } else error = "Save failed."
             }, onDismiss = { showResearch = false })
@@ -1835,8 +1836,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         Text("Prices and earnings depend on the city. ${theaterCity.label} has room for ${theaterCity.limit} of your theaters. You have $cityCount there. A theater takes at least four full years to earn back its price, so treat it as a slow, steady income.",
             style = MaterialTheme.typography.bodySmall)
+        if (save.marketEconomy) Text(save.buildingMarketNews(), style = MaterialTheme.typography.bodySmall)
         TheaterAcquisition.entries.forEach { mode ->
-            val price = save.marketCost(theaterCity.upfront(mode), save.gameDay)
+            val price = save.theaterPrice(theaterCity, mode)
             OutlinedButton(enabled = !productionBooked && cityCount < theaterCity.limit && studioSpendingCash >= price, onClick = {
                 val updated = save.openTheater("Cinema ${java.util.UUID.randomUUID().toString().take(8)}", theaterCity, mode, studioSpendingCash.toLong())
                 if (updated != null && store.write(updated)) { save = updated; error = "" } else error = "Save failed."
@@ -2194,7 +2196,9 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
         }
         }
         if (showCraftStaff) {
-            StudioCraftStaffDialog(price = { save.marketCost(it, save.gameDay) }, staff = save.craftStaff, availableCash = save.craftSpendingCash(reserves), save.managers.sumOf { it.salary }, save.craftAssets,
+            StudioCraftStaffDialog(price = { save.marketCost(it, save.gameDay) }, buyPrice = save::buildingPrice, resaleValue = save::craftResaleValue,
+                condition = { if (save.marketEconomy) save.care.condition(it) else 100 }, upkeep = save.yearlyUpkeep(),
+                marketNews = if (save.marketEconomy) save.buildingMarketNews() else "", demandNews = save::rentalDemandNews, workingAssets = save.workingAssets, staff = save.craftStaff, availableCash = save.craftSpendingCash(reserves), save.managers.sumOf { it.salary }, save.craftAssets,
                 canChange = pending == null && save.slots.movies.isEmpty(),
                 canInvest = save::canInvestInCraft,
                 onInvest = { role, kind ->

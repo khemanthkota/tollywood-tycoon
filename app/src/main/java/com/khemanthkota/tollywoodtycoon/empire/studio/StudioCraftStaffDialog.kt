@@ -26,6 +26,13 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun StudioCraftStaffDialog(
     price: (Int) -> Int,
+    buyPrice: (Int) -> Int,
+    resaleValue: (FilmCraft, CraftAssetKind) -> Int,
+    condition: (EmpireCampusBuilding) -> Int,
+    upkeep: Int,
+    marketNews: String,
+    demandNews: (FilmCraft) -> String,
+    workingAssets: CraftAssets,
     staff: CraftStaff,
     availableCash: Long,
     managerSalaries: Int,
@@ -68,11 +75,12 @@ internal fun StudioCraftStaffDialog(
                     Text("${CineCredits.lakh(availableCash)}", style = MaterialTheme.typography.headlineMedium, color = EmpireMint)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         EmpireMetric("Monthly wages", "${CineCredits.lakh(staff.salaries)}", EmpireLilac, Modifier.weight(1f))
-                        EmpireMetric("Yearly upkeep", "${CineCredits.lakh(price(assets.upkeep))}", EmpireCoral, Modifier.weight(1f))
+                        EmpireMetric("Yearly upkeep", "${CineCredits.lakh(upkeep)}", EmpireCoral, Modifier.weight(1f))
                     }
                     Text("${staff.specialists.size} permanent · ${staff.contractEnds.count { it.value > gameDay }} temporary specialists", style = MaterialTheme.typography.bodySmall)
                     Text("Total base staff and manager wages · ${CineCredits.lakh(staff.salaries + managerSalaries)} / month", style = MaterialTheme.typography.bodySmall)
-                    if (assets.levels.isNotEmpty()) Text("Your workspaces cut each film's core running costs by ${assets.available(gameDay).operationsSaving}%.", style = MaterialTheme.typography.bodySmall)
+                    if (assets.levels.isNotEmpty()) Text("Your workspaces cut each film's core running costs by ${workingAssets.operationsSaving}%.", style = MaterialTheme.typography.bodySmall)
+                    if (marketNews.isNotEmpty()) Text(marketNews, style = MaterialTheme.typography.bodySmall)
                     if (firstFilmReserve > 0) {
                         Text("First film reserve · ${CineCredits.lakh(firstFilmReserve)}", style = MaterialTheme.typography.labelSmall)
                     }
@@ -109,12 +117,17 @@ internal fun StudioCraftStaffDialog(
                     Text("${if (employed) "Permanent staff" else if (contracted) "Contracted staff" else if (role == null) "External crew" else "No in-house specialist"} · $ownedKinds/${CraftAssetKind.entries.size} asset types owned",
                         color = if (employed || contracted) EmpireMint else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall)
-                    if (assets.available(gameDay).crewSaving(item) > 0) Text("Outside crews charge ${assets.crewSaving(item)}% less for this craft.",
+                    if (workingAssets.crewSaving(item) > 0) Text("Outside crews charge ${workingAssets.crewSaving(item)}% less for this craft.",
                         color = EmpireMint, style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { expandedRole = if (expandedRole == item) null else item }) {
                         Text(if (expandedRole == item) "Hide equipment & staff" else "Manage equipment & staff")
                     }
                     if (expandedRole == item) {
+                    if (ownedKinds > 0) {
+                        Text(demandNews(item), style = MaterialTheme.typography.bodySmall)
+                        Text("Building condition: ${condition(item.campusBuilding)}%", style = MaterialTheme.typography.bodySmall,
+                            color = if (condition(item.campusBuilding) < GOOD_CONDITION) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     CraftAssetKind.entries.forEach { kind ->
                         val level = assets.level(item, kind)
                         val next = CraftCapability.entries.getOrNull((level?.ordinal ?: -1) + 1)
@@ -143,14 +156,14 @@ internal fun StudioCraftStaffDialog(
                                 Text("Auto-rent ${kind.label.lowercase()}")
                             }
                             EmpireGameplayAction(
-                                "Sell ${kind.label.lowercase()} · ${CineCredits.lakh(price(assets.resale(item, kind)))}",
+                                "Sell ${kind.label.lowercase()} · ${CineCredits.lakh(resaleValue(item, kind))}",
                                 "Gives you cash and removes this asset’s upkeep, crew discount and craft quality bonus. Your employees keep their jobs.",
                                 enabled = canChange && booking == null,
                                 onClick = { sale = item to kind },
                             )
                         }
                         if (next != null) {
-                            val cost = price(kind.investment(item, next))
+                            val cost = buyPrice(kind.investment(item, next))
                             val extraUpkeep = kind.upkeep(next) - (level?.let(kind::upkeep) ?: 0)
                             EmpireGameplayAction(
                                 "${if (level == null) "Buy" else "Upgrade to"} ${next.label} ${kind.label.lowercase()} · ${CineCredits.lakh(cost)}",
@@ -211,7 +224,7 @@ internal fun StudioCraftStaffDialog(
         if (level != null) AlertDialog(
             onDismissRequest = { sale = null },
             title = { Text("Sell ${kind.label.lowercase()}?") },
-            text = { Text("The studio receives ${CineCredits.lakh(price(assets.resale(role, kind)))} and loses this asset's craft bonus and crew discount.") },
+            text = { Text("The studio receives ${CineCredits.lakh(resaleValue(role, kind))} and loses this asset's craft bonus and crew discount.") },
             confirmButton = { TextButton(onClick = { sale = null; saveError = !onSell(role, kind) }) { Text("Sell asset") } },
             dismissButton = { TextButton(onClick = { sale = null }) { Text("Cancel") } },
         )

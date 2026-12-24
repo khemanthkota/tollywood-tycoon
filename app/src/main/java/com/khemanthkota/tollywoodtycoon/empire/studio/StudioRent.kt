@@ -29,8 +29,7 @@ internal data class StudioRent(val buildings: Map<EmpireCampusBuilding, Long> = 
 
 /** One day's bonus for a building in thousandths of 1K CC. Gear keeps earning it while rented out or used on a film. */
 internal fun Save.dailyRent(building: EmpireCampusBuilding): Long {
-    val value = building.crafts.sumOf { craftAssets.value(it) } + lab.installed.filter { it.building == building }.sumOf { it.installPrice }
-    return marketCost(value, gameDay).toLong() * RENT_PERCENT * 10 / 365
+    return marketCost(buildingValue(building), gameDay).toLong() * RENT_PERCENT * 10 * care.performance(building) / 36_500
 }
 
 internal fun Save.accrueRent(days: Int): Save {

@@ -6,9 +6,9 @@ Last updated: 2026-12-23 by Claude
 
 ## Start here
 
-- Newest code: branch `feature/empire-rent-and-research` (PR #56). It already contains #48 to #55.
+- Newest code: branch `feature/empire-market-and-care` (PR #57). It already contains #48 to #56.
 - Start new work from that branch, on a new branch. `main` and `fix/universal-hotspot-party` do not have this work yet.
-- Run `git fetch` first. If #56 has moved past the commit you expect, read its new commits before editing.
+- Run `git fetch` first. If #57 has moved past the commit you expect, read its new commits before editing.
 
 ## Open pull requests, in merge order
 
@@ -22,7 +22,8 @@ Last updated: 2026-12-23 by Claude
 | #53 | The host phone saves an unfinished party, and Resume party brings everyone back | Passed |
 | #54 | Cinema Empire: late-career crew fees, side-by-side films, stuck broke studio, cancel confirmation | Passed |
 | #55 | Cinema Empire: theater prices by city, owned studio lowers film costs, rental income | Passed |
-| #56 | Cinema Empire: spare-hour renting, bonus coins, Research Center, advanced equipment | See the PR for the latest commit |
+| #56 | Cinema Empire: spare-hour renting, bonus coins, Research Center, advanced equipment | Passed |
+| #57 | Cinema Empire: building price cycles, rental demand, wear and repairs | See the PR for the latest commit |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
@@ -73,6 +74,14 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 - The same 400 films cost 196K CC with nothing owned and 57K CC with a complete studio, or 37K CC with specialists hired too.
 - Eleven of twelve simulated careers of 25 years finished every room, in year 10 to 19, and ended on 66,000 to 113,000K CC. The twelfth hired everyone too early and stayed broke.
 
+## Building market, demand and care (#57)
+
+- `StudioMarket.kt`: building prices swing from 85 to 115% of normal over four to six years, on top of 4% inflation. Theater list prices are the slow-year price, so the four-year rule always holds. In a normal year theaters cost 18% more than in #55.
+- Rental demand (60 to 140% of normal) follows coming releases, rivals' favourite genres and a little weekly luck. It averages about 100%.
+- `StudioCare.kt`: buildings wear 3% a year with full care, 10% with half care, 20% with no care or unpaid bills. Under 80% they save and earn less. Under 30% they close until repaired. Full care is the cheapest over time.
+- Wear and market swings apply only to careers with `marketEconomy`. Theaters do not wear out: their monthly bill covers it.
+- Balance stayed as in #56: 10 of 12 simulated careers finished every room in year 10 to 18, and an idle studio with everything rented earned 14 to 23% a year. The other two hired everyone too early.
+
 ## From real use
 
 - The owner played in a car with friends the week before 2026-12-23, on an older build. Turning the host phone closed the game, everyone had to rejoin, and the score was lost. #51 stops the closing. #53 keeps the party if the app closes for any other reason.
@@ -115,4 +124,4 @@ List the files you are editing here, with your name, and clear the line when you
 - Web and rules: `node --test multiplayer/*.test.cjs multiplayer/*.test.mjs trivia/*.test.mjs`
 - Trivia rounds: `node trivia/simulate.mjs 14000`
 - Full party in a browser: steps at the top of `scripts/party-browser-e2e.cjs`
-- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `feature/empire-rent-and-research`.
+- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `feature/empire-market-and-care`.

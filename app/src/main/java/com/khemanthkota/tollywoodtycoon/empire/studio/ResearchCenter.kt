@@ -109,14 +109,15 @@ internal fun Save.installAdvanced(project: LabProject): Save? {
     val price = marketCost(project.installPrice, gameDay)
     if (project !in lab.unlocked || project in lab.installed || labCash() < price) return null
     return copy(lab = lab.copy(installed = lab.installed + project), career = career.copy(cash = career.cash - price))
+        .blendWear(project.building, buildingValue(project.building))
 }
 
 /** Percent off a new film's cast, director and running costs. Equipment rests while its rooms are sold or rented out. */
 internal val Save.studioRebate: Int get() {
-    val usable = craftAssets.available(gameDay)
-    val working = lab.installed.count(usable::roomsReady)
-    val complete = working == LabProject.entries.size && FilmCraft.entries.all { craft ->
+    val usable = workingAssets
+    val working = lab.installed.filter(usable::roomsReady)
+    val complete = working.size == LabProject.entries.size && EmpireCampusBuilding.entries.all { care.performance(it) == 100 } && FilmCraft.entries.all { craft ->
         CraftAssetKind.entries.all { usable.level(craft, it) == CraftCapability.WORLD_CLASS }
     }
-    return (working * ADVANCED_SAVING + if (complete) DREAM_STUDIO_SAVING else 0).coerceAtMost(MAX_STUDIO_REBATE)
+    return (working.sumOf { ADVANCED_SAVING * care.performance(it.building) } / 100 + if (complete) DREAM_STUDIO_SAVING else 0).coerceAtMost(MAX_STUDIO_REBATE)
 }
