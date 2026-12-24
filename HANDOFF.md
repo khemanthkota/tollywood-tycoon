@@ -6,9 +6,9 @@ Last updated: 2026-12-23 by Claude
 
 ## Start here
 
-- Newest code: branch `feature/party-resume` (PR #53). It already contains #48 to #52.
+- Newest code: branch `fix/empire-audit` (PR #54). It already contains #48 to #53.
 - Start new work from that branch, on a new branch. `main` and `fix/universal-hotspot-party` do not have this work yet.
-- Run `git fetch` first. If #53 has moved past the commit you expect, read its new commits before editing.
+- Run `git fetch` first. If #54 has moved past the commit you expect, read its new commits before editing.
 
 ## Open pull requests, in merge order
 
@@ -19,7 +19,8 @@ Last updated: 2026-12-23 by Claude
 | #50 | Party restart, save recovery, privacy wording | Passed |
 | #51 | Rotation, guest rejoin, How to Play, this handoff | Passed |
 | #52 | Party auction: star ratings count, and the game can finish when a player has no movie | Passed |
-| #53 | The host phone saves an unfinished party, and Resume party brings everyone back | See the PR for the latest commit |
+| #53 | The host phone saves an unfinished party, and Resume party brings everyone back | Passed |
+| #54 | Cinema Empire: late-career crew fees, side-by-side films, stuck broke studio, cancel confirmation | See the PR for the latest commit |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
@@ -31,6 +32,22 @@ Only the owner merges, signs and uploads to Play. Do not force-push. Do not prom
 - Android 15 emulator: 90 tests passed on `81eae7de`, including turning the host phone.
 
 - Party resume: the server was killed during Trivia, Codewords and Auction. After reopening, the host, two guests and the TV returned to the same question, board, budgets and bids. `PartyResumeTest` covers the rules.
+
+- Cinema Empire: `RandomCareerTest` plays full careers with random and sensible choices. After the fixes, 72 careers of 25 years and 120 of 10 years had no lost money, stuck clock, stuck film or save that changed on reload. It does not cover the screens, the 3D studio, or buying and auctioning equipment.
+
+## Cinema Empire balance, measured but not changed
+
+Ten careers of ten years for each row.
+
+| Player | Difficulty | Closed at least once | Films in profit | Median cash |
+|---|---|---|---|---|
+| Follows the on-screen forecast | Easiest | 0 | 93% | 12,050K CC |
+| Follows the on-screen forecast | Standard | 0 | 94% | 12,458K CC |
+| Follows the on-screen forecast | Expert | 0 | 89% | 9,816K CC |
+| Careless and cheap | Easiest | 1 | 33% | 275K CC |
+| Careless and cheap | Expert | 9 | 27% | 797K CC |
+
+A careful player barely feels the difficulty setting. Issue #42 aims for 40 to 60% survival on Expert. The simulated player compares 30 plans before every film, more than most people will.
 
 ## From real use
 
@@ -53,11 +70,16 @@ Only the owner merges, signs and uploads to Play. Do not force-push. Do not prom
 - Picking a photo by hand on a real phone.
 - That version code 15 is unused in Play.
 - 2,928 trivia questions have no source. The owner chose to keep them playable.
-- Issue #42, long-career Cinema Empire economy simulation. No run was found.
+- Issue #42 is only partly answered by the balance table above.
+- Career files reach about 0.4 to 0.9 MB after 25 years and are rewritten every game day. Watch for stutter at 10x speed on older phones.
 - Film City black surfaces reported earlier.
 
 ## Waiting for the owner's decision
 
+- Cinema Empire theaters earn far too much (`StudioTheater.dailyMargin`, `TheaterAcquisition`). A leased theater costs 40K CC, nets about 350K CC in its first year, and there is no limit on how many a studio can hold. Ten leases and careless films reached 40,000 to 45,000K CC in 10 years, against 135 to 1,600K CC without them.
+- Nobody can afford a complete studio from films. All 58 craft items at the top level cost 20,145K CC at opening prices and 435K CC a month in upkeep. Careful film makers clear about 1,000K CC a year. Across 18 careers of 25 years the most built was 38%, and owners often ran out of cash.
+- Mortgages on equipment charge no interest and have no due date (`AssetEconomy.mortgage`). Small effect.
+- Checked and not loopholes: streaming-only films, renting out craft items, buying cameras to rent, reselling stories.
 - Party Codewords has only Tollywood, Bollywood, Hollywood and Mix. The one-phone game has all six industries.
 
 ## In use now
@@ -71,4 +93,4 @@ List the files you are editing here, with your name, and clear the line when you
 - Web and rules: `node --test multiplayer/*.test.cjs multiplayer/*.test.mjs trivia/*.test.mjs`
 - Trivia rounds: `node trivia/simulate.mjs 14000`
 - Full party in a browser: steps at the top of `scripts/party-browser-e2e.cjs`
-- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `feature/party-resume`.
+- Android: push, then read the workflow results. A new branch must be added to the branch list in the four workflows that already name `fix/empire-audit`.
