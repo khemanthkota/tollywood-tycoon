@@ -1,0 +1,151 @@
+package com.cinematycoonbid.game
+
+import java.io.File
+import java.lang.reflect.Proxy
+import java.nio.file.Files
+import org.java_websocket.WebSocket
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+/** The host app is lost in the middle of a game. A new server must continue from the saved party. */
+class PartyResumeTest {
+    private class Connection {
+        var open = true
+        val messages = mutableListOf<JSONObject>()
+        val socket = Proxy.newProxyInstance(WebSocket::class.java.classLoader, arrayOf(WebSocket::class.java)) { value, call, args ->
+            when (call.name) {
+                "isOpen" -> open
+                "hashCode" -> System.identityHashCode(value)
+                "equals" -> value === args?.get(0)
+                "send" -> messages.add(JSONObject(args[0].toString()))
+                else -> null
+            }
+        } as WebSocket
+        fun send(server: LocalPartyServer, type: String, vararg fields: Pair<String, Any>): Connection {
+            server.handlePartyMessage(socket, JSONObject().put("type", type).apply { fields.forEach { (k, v) -> put(k, v) } })
+            return this
+        }
+        fun latest(type: String) = messages.last { it.optString("type") == type }
+        fun auction() = latest("state").getJSONObject("state")
+    }
+    private val folder: File = Files.createTempDirectory("party").toFile()
+    private fun server() = LocalPartyServer(partySave = PartySaveStore.OnDisk(folder), openAsset = TriviaTestAssets::open)
+    private lateinit var code: String
+    private lateinit var organizer: String
+
+    private fun host(server: LocalPartyServer): Connection {
+        val hub = Connection().send(server, "party_create", "hostName" to "Host")
+        code = hub.latest("party_created").getString("code"); organizer = hub.latest("party_created").getString("token")
+        return hub
+    }
+    private fun guest(server: LocalPartyServer, name: String, token: String = "") =
+        Connection().send(server, "party_join", "code" to code, "name" to name, "token" to token)
+    private fun Connection.seat() = latest("party_joined").getString("token")
+    /** The first server is dropped without a clean shutdown, as when Android ends the app. */
+    private fun reopen(first: LocalPartyServer): LocalPartyServer {
+        assertEquals(code, first.savedParty()!!.getString("code"))
+        val next = server()
+        assertEquals(organizer, next.resumeParty())
+        return next
+    }
+
+    @Test fun auctionKeepsBudgetsContractsBidsAndSeats() {
+        val first = server(); val hub = host(first)
+        val maya = guest(first, "Maya").seat(); val ravi = guest(first, "Ravi").seat()
+        hub.send(first, "party_switch", "game" to "bid", "token" to organizer)
+        val desk = Connection().send(first, "create", "partyToken" to organizer, "partyRound" to 1, "mode" to "auto")
+        fun player(server: LocalPartyServer, token: String) = Connection().send(server, "join", "code" to code, "partyRound" to 1, "partyMemberToken" to token)
+        val hostSeat = hub.latest("party_created").getJSONObject("hostPlayer").getString("token")
+        player(first, hostSeat); val m = player(first, maya); player(first, ravi)
+        desk.send(first, "start").send(first, "lot", "kind" to "actor", "name" to "Lead", "rating" to 97, "traits" to "action")
+        m.send(first, "bid", "amount" to 1); desk.send(first, "close")
+        desk.send(first, "lot", "kind" to "director", "name" to "Boss"); m.send(first, "bid", "amount" to 1)
+
+        val next = reopen(first)
+        try {
+            assertFalse(next.savedParty().toString().contains(organizer))
+            val back = player(next, maya)
+            val state = back.auction()
+            assertEquals("Boss", state.getJSONObject("lot").getString("name"))
+            assertEquals("Maya", state.getJSONObject("high").getString("name"))
+            assertFalse(state.getBoolean("hostConnected"))
+            val me = (0 until 3).map { state.getJSONArray("players").getJSONObject(it) }.first { it.getString("name") == "Maya" }
+            assertEquals(99, me.getInt("budget"))
+            assertEquals("Lead", me.getJSONArray("contracts").getJSONObject(0).getString("name"))
+            assertThrows(IllegalStateException::class.java) { player(next, ravi).send(next, "bid", "amount" to 2) } // waits for the host
+            val newDesk = Connection().send(next, "create", "partyToken" to organizer, "partyRound" to 1)
+            assertTrue(newDesk.auction().getLong("remainingMillis") >= 9_000)
+            newDesk.send(next, "close")
+            assertThrows(IllegalStateException::class.java) { newDesk.send(next, "lot", "kind" to "actor", "name" to "Lead") } // still sold
+        } finally { next.stop() }
+    }
+
+    @Test fun triviaKeepsScoresAndStopsTheClockUntilTheHostIsBack() {
+        val first = server(); val hub = host(first); val maya = guest(first, "Maya").seat()
+        hub.send(first, "party_switch", "game" to "trivia", "token" to organizer)
+        val desk = Connection().send(first, "trivia_create", "partyToken" to organizer, "partyRound" to 1, "industry" to "tollywood", "difficulty" to "hard")
+        fun player(server: LocalPartyServer, token: String) = Connection().send(server, "trivia_join", "code" to code, "partyRound" to 1, "partyMemberToken" to token)
+        val m = player(first, maya); desk.send(first, "trivia_next")
+        val question = desk.latest("trivia_state").getString("question")
+        m.send(first, "trivia_answer", "answer" to 0, "index" to 0); desk.send(first, "trivia_reveal")
+        val correct = desk.latest("trivia_state").getInt("correct"); val points = if (correct == 0) 100 else 0
+        desk.send(first, "trivia_next")
+        val second = desk.latest("trivia_state").getString("question"); assertNotEquals(question, second)
+
+        val next = reopen(first)
+        try {
+            assertThrows(IllegalStateException::class.java) { player(next, maya) } // the host page is not back yet
+            val newDesk = Connection().send(next, "trivia_create", "partyToken" to organizer, "partyRound" to 1)
+            val state = newDesk.latest("trivia_state")
+            assertEquals(second, state.getString("question")); assertEquals(1, state.getInt("index"))
+            assertEquals(points, state.getJSONArray("players").getJSONObject(0).getInt("score"))
+            assertTrue(state.getLong("remainingMs") >= 14_000)
+            val back = player(next, maya).send(next, "trivia_answer", "answer" to correct, "index" to 1)
+            assertEquals(1, back.latest("trivia_state").getJSONArray("players").length())
+        } finally { next.stop() }
+    }
+
+    @Test fun codewordsKeepsTheBoardTeamsAndSecrets() {
+        val first = server(); val hub = host(first); val maya = guest(first, "Maya").seat(); val ravi = guest(first, "Ravi").seat()
+        hub.send(first, "party_switch", "game" to "codewords", "token" to organizer)
+        val desk = Connection().send(first, "code_create", "partyToken" to organizer, "partyRound" to 1, "names" to JSONArray((1..25).map { "Word $it" }))
+        fun player(server: LocalPartyServer, token: String) = Connection().send(server, "code_join", "code" to code, "partyRound" to 1, "partyMemberToken" to token)
+        val captain = player(first, maya); player(first, ravi)
+        captain.send(first, "code_clue", "clue" to "Epic", "count" to 2)
+        desk.send(first, "code_guess", "index" to 3)
+        val before = captain.latest("code_state")
+
+        val next = reopen(first)
+        try {
+            val newDesk = Connection().send(next, "code_create", "partyToken" to organizer, "partyRound" to 1)
+            val after = player(next, maya).latest("code_state")
+            listOf("cards", "turn", "clue", "winner", "revealSeq").forEach { assertEquals(it, before.get(it).toString(), after.get(it).toString()) }
+            val open = newDesk.latest("code_state").getJSONArray("cards")
+            assertEquals(1, (0 until 25).count { !open.getJSONObject(it).isNull("color") }) // the host still sees no secrets
+        } finally { next.stop() }
+    }
+
+    @Test fun aGuestWithANewAddressTakesBackOnlyAnEmptySeat() {
+        val first = server(); host(first); val maya = guest(first, "Maya")
+        assertThrows(IllegalArgumentException::class.java) { guest(first, "maya") } // Maya is connected
+        assertThrows(IllegalArgumentException::class.java) { guest(first, "Host") } // the organizer's seat is never given away
+        maya.open = false; first.handlePartyDisconnect(maya.socket)
+        assertEquals(maya.seat(), guest(first, "maya").seat())
+    }
+
+    @Test fun endedOldAndDamagedPartiesAreNotOffered() {
+        val first = server(); val hub = host(first)
+        hub.send(first, "party_end", "token" to organizer)
+        assertNull(first.savedParty()); assertNull(server().savedParty())
+        host(first); assertNotNull(first.savedParty())
+        val file = File(folder, "party.json"); val saved = JSONObject(file.readText())
+        file.writeText(saved.put("savedAt", System.currentTimeMillis() - 13 * 60 * 60 * 1000L).toString())
+        assertNull(server().savedParty()); assertFalse(file.exists())
+        file.writeText("{\"version\":1,"); assertNull(server().savedParty())
+        file.writeText(JSONObject().put("version", 1).put("savedAt", System.currentTimeMillis()).put("party", JSONObject()).toString())
+        assertThrows(IllegalStateException::class.java) { server().resumeParty() }
+        assertFalse(file.exists())
+    }
+}

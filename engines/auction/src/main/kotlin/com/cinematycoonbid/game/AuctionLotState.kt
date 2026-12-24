@@ -46,4 +46,14 @@ class AuctionLotState {
         if(outcome=="Unsold")usedLots.remove(closed.getString("kind")+"|"+closed.getString("name"))
         clearLot()
     }
+    fun save(now:Long):JSONObject=JSONObject().put("lot",lot?:JSONObject.NULL).put("highId",highId?:JSONObject.NULL).put("highAmount",highAmount)
+        .put("remaining",remaining(now)?:0L).put("timed",deadline>0).put("history",JSONArray(history.toString())).put("used",JSONArray(usedLots.toList()))
+    /** The clock restarts from [now] with at least ten seconds, so returning players can still bid. */
+    fun restore(saved:JSONObject,now:Long) {
+        reset()
+        lot=saved.optJSONObject("lot");highId=if(saved.isNull("highId"))null else saved.getString("highId");highAmount=saved.getInt("highAmount")
+        deadline=if(saved.getBoolean("timed"))now+saved.getLong("remaining").coerceAtLeast(10_000) else 0
+        saved.getJSONArray("history").let{for(i in 0 until it.length())history.put(it.get(i))}
+        saved.getJSONArray("used").let{for(i in 0 until it.length())usedLots.add(it.getString(i))}
+    }
 }

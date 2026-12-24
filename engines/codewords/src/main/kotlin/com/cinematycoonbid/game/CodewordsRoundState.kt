@@ -41,4 +41,13 @@ class CodewordsRoundState {
     fun snapshot(code:String,secret:Boolean,members:List<CodewordsRules.PublicMember>):JSONObject =
         CodewordsRules.snapshot(code,cards,secret,turn,winner,note,revealSeq,revealKind,revealIndex,
             clue,clueCount,clueTeam,autoAssign,members)
+    /** Contains the secret colors. Only for the host phone's private storage. */
+    fun save():JSONObject=JSONObject().put("cards",JSONArray(cards.toString())).put("autoAssign",autoAssign).put("turn",turn).put("winner",winner)
+        .put("note",note).put("clue",clue).put("clueCount",clueCount).put("clueTeam",clueTeam)
+        .put("revealSeq",revealSeq).put("revealKind",revealKind).put("revealIndex",revealIndex)
+    fun restore(saved:JSONObject) {
+        cards=saved.getJSONArray("cards");autoAssign=saved.getBoolean("autoAssign");turn=saved.getString("turn");winner=saved.getString("winner")
+        note=saved.getString("note");clue=saved.getString("clue");clueCount=saved.getInt("clueCount");clueTeam=saved.getString("clueTeam")
+        revealSeq=saved.getInt("revealSeq");revealKind=saved.getString("revealKind");revealIndex=saved.getInt("revealIndex")
+    }
 }

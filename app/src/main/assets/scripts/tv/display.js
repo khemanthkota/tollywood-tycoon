@@ -73,6 +73,7 @@ function renderConnected(m,code,entering,readOnly){
 function matchingState(m,mode){
  return m&&(mode==='party'?m.type==='party_state'&&Array.isArray(m.members):mode==='bid'?m.type==='state'&&!!m.state:mode==='code'?m.type==='code_state':m.type==='trivia_state');
 }
+let joinedParty='';
 // HTTP polling is a public, read-only fallback for televisions that block WebSockets.
 function startCompatibility(mode,code){
  clearTimeout(retryTimer);
@@ -90,10 +91,13 @@ function startCompatibility(mode,code){
  function failed(){
   if(stopped||socket!==connection)return;
   failures++;
-  if(failures>=4){leaveConnection('Host cannot be reached. Check the phone is awake, Wi-Fi and the TV link.');return;}
+  // A party this TV was already showing can be resumed on the host phone, so wait about 30 minutes for it.
+  const waiting=joinedParty===code&&mode==='party';
+  if(failures>=(waiting?600:4)){leaveConnection('Host cannot be reached. Check the phone is awake, Wi-Fi and the TV link.');return;}
   $('connectionStatus').textContent='Compatibility connection interrupted. Retrying…';
   $('status').textContent='Compatibility connection interrupted. Retrying…';
-  timer=setTimeout(poll,1000);
+  if(waiting&&failures>=4)$('connectionStatus').textContent=$('status').textContent='Game paused. Waiting for the host phone…';
+  timer=setTimeout(poll,waiting&&failures>=4?3000:1000);
  }
  function poll(){
   if(stopped||socket!==connection)return;
@@ -110,7 +114,7 @@ function startCompatibility(mode,code){
     if(request.status!==200){finishFailure();return;}
     let m;try{m=JSON.parse(request.responseText)}catch(error){finishFailure();return;}
     if(!matchingState(m,mode)){finishFailure();return;}
-    finished=true;failures=0;renderConnected(m,code,!accepted,true);accepted=true;
+    finished=true;failures=0;renderConnected(m,code,!accepted,true);accepted=true;if(mode==='party')joinedParty=code;
     timer=setTimeout(poll,750);
    };
    request.send();
@@ -167,6 +171,7 @@ function connect(isRetry=false) {
       const entering=!accepted;
       accepted=true;retry=0;clearTimeout(retryTimer);
       renderConnected(m,code,entering,false);
+      if(mode==='party')joinedParty=code;
     }
   };
 }

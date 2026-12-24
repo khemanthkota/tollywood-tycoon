@@ -172,10 +172,13 @@ class MainActivity : ComponentActivity() {
             LgTvLauncher.launch(address, "http://$host:8080/tv.html?mode=$mode&code=$code")
         } catch (_: Exception) { "Unable to launch TV. Use the browser link." }
         @JavascriptInterface fun start(): String = try {
-            val server = localParty ?: LocalPartyServer(this@MainActivity).also { localParty = it }
-            val ip = server.start()
+            val ip = party().start()
             if(ip.isBlank()) "ERROR: Connect the host to Wi-Fi or a hotspot first" else ip
         } catch (e: Exception) { "ERROR: " + (e.message ?: "Cannot start local server") }
+        private fun party() = localParty ?: LocalPartyServer(this@MainActivity).also { localParty = it }
+        @JavascriptInterface fun savedParty(): String = try { party().savedParty()?.toString() ?: "" } catch (_: Exception) { "" }
+        @JavascriptInterface fun resumeParty(): String = try { party().resumeParty() } catch (e: Exception) { "ERROR: " + (e.message ?: "Cannot resume the party") }
+        @JavascriptInterface fun discardSavedParty() { try { party().discardSavedParty() } catch (_: Exception) { } }
         @JavascriptInterface fun address(): String = localParty?.address() ?: ""
         @JavascriptInterface fun discoverTvs(): String {
             val errors = org.json.JSONArray()
@@ -538,7 +541,7 @@ class MainActivity : ComponentActivity() {
                     .show()
             } else if (webView.url?.contains("/android_asset/index.html") == false) {
                 AlertDialog.Builder(this)
-                    .setTitle(R.string.leave_game_title)
+                    .setTitle(if (partyScreenAwake) R.string.leave_party_title else R.string.leave_game_title)
                     .setMessage(if (partyScreenAwake) R.string.leave_party_message else R.string.leave_game_message)
                     .setNegativeButton(R.string.stay_in_game, null)
                     .setPositiveButton(R.string.leave_game) { _, _ -> finish() }

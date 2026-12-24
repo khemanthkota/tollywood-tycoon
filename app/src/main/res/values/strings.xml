@@ -11,7 +11,8 @@
     <string name="leave_auction">Leave Auction</string>
     <string name="leave_game_title">Leave game?</string>
     <string name="leave_game_message">Return to game selection? Any unsaved progress in this screen may be lost.</string>
-    <string name="leave_party_message">You are hosting. Leaving ends the party for all players and the TV.</string>
+    <string name="leave_party_message">The game pauses for everyone and is saved on this phone. To continue, open Wi-Fi, Hotspot &amp; TV Party and tap Resume party.</string>
+    <string name="leave_party_title">Pause this party?</string>
     <string name="stay_in_game">Stay</string>
     <string name="leave_game">Leave</string>
 </resources>
