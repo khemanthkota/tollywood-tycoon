@@ -62,19 +62,20 @@ internal fun EmpireFullPosterDialog(film: FilmResult, onStyle: ((PosterStyle?) -
                     Text("Movie poster", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = onDismiss) { Text("Close") }
                 }
+                // Above the poster, so the styles stay in reach on a small screen.
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (onStyle != null) FilterChip(selected = film.posterStyle == null, onClick = { onStyle(null) },
+                        label = { Text("Automatic") }, modifier = Modifier.testTag("poster-style-AUTO"))
+                    PosterStyle.entries.filter { it != PosterStyle.HEROINE || film.posterLeads.size > 1 }.forEach { option ->
+                        FilterChip(selected = if (onStyle == null) style == option else film.posterStyle == option, onClick = { if (onStyle == null) trying = option else onStyle(option) },
+                            label = { Text(option.label) }, modifier = Modifier.testTag("poster-style-${option.name}"))
+                    }
+                }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     EmpirePosterArt(film, style, Modifier.widthIn(max = 420.dp).fillMaxWidth().aspectRatio(2f / 3f).drawWithContent {
                         layer.record { this@drawWithContent.drawContent() }
                         drawLayer(layer)
                     })
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (onStyle != null) FilterChip(selected = film.posterStyle == null, onClick = { onStyle(null) },
-                            label = { Text("Automatic") }, modifier = Modifier.testTag("poster-style-AUTO"))
-                        PosterStyle.entries.filter { it != PosterStyle.HEROINE || film.posterLeads.size > 1 }.forEach { option ->
-                            FilterChip(selected = if (onStyle == null) style == option else film.posterStyle == option, onClick = { if (onStyle == null) trying = option else onStyle(option) },
-                                label = { Text(option.label) }, modifier = Modifier.testTag("poster-style-${option.name}"))
-                        }
-                    }
                     Text("If the poster shows your own photos, the app you share with receives them as part of the picture. Share it only if the people in it agree.",
                         style = MaterialTheme.typography.bodySmall)
                 }
