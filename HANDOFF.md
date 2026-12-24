@@ -77,7 +77,7 @@ A careful player barely feels the difficulty setting. Issue #42 aims for 40 to 6
 ## Waiting for the owner's decision
 
 - Cinema Empire theaters earn far too much (`StudioTheater.dailyMargin`, `TheaterAcquisition`). A leased theater costs 40K CC, nets about 350K CC in its first year, and there is no limit on how many a studio can hold. Ten leases and careless films reached 40,000 to 45,000K CC in 10 years, against 135 to 1,600K CC without them.
-- Nobody can afford a complete studio from films. All 58 craft items at the top level cost 20,145K CC at opening prices and 435K CC a month in upkeep. Careful film makers clear about 1,000K CC a year. Across 24 careers of 25 years the most built was 38%, and owners often ran out of cash.
+- Nobody can afford a complete studio from films. All 58 craft items at the top level cost 20,145K CC at opening prices and 435K CC a month in upkeep. Careful film makers clear about 1,000K CC a year. Across 18 careers of 25 years the most built was 38%, and owners often ran out of cash.
 - Mortgages on equipment charge no interest and have no due date (`AssetEconomy.mortgage`). Small effect.
 - Checked and not loopholes: streaming-only films, renting out craft items, buying cameras to rent, reselling stories.
 - Party Codewords has only Tollywood, Bollywood, Hollywood and Mix. The one-phone game has all six industries.
