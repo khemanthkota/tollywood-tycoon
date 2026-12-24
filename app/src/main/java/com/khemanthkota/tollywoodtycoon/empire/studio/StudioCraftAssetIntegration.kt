@@ -7,7 +7,7 @@ internal fun Save.craftSpendingCash(reserves: ProductionReserves = productionRes
     (reserves.cash.toLong() - reserves.payroll - firstFilmReserve).coerceAtLeast(0)
 
 private fun Save.affordableCraftUpgrade(role: FilmCraft, kind: CraftAssetKind): Pair<CraftAssets, Int>? {
-    if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay) != null) return null
+    if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay)?.spareTime == false) return null
     val next = CraftCapability.entries.getOrNull((craftAssets.level(role, kind)?.ordinal ?: -1) + 1) ?: return null
     val upgraded = craftAssets.upgrade(role, kind, next)
     val cost = marketCost(kind.investment(role, next),gameDay)
@@ -26,7 +26,7 @@ internal fun Save.investInCraft(role: FilmCraft, kind: CraftAssetKind): Save? {
 }
 
 internal fun Save.sellCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
-    if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay) != null) return null
+    if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay)?.spareTime == false) return null
     if (craftAssets.level(role, kind) == null) return null
     val proceeds = marketCost(craftAssets.resale(role, kind),gameDay)
     if (career.cash > Int.MAX_VALUE - proceeds) return null
@@ -36,8 +36,9 @@ internal fun Save.sellCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
     )
 }
 
-internal fun Save.craftRentalOffer(role: FilmCraft, kind: CraftAssetKind): CraftRental? {
-    if (pending != null || slots.movies.isNotEmpty() || craftAssets.rental(role, kind, gameDay) != null) return null
+internal fun Save.craftRentalOffer(role: FilmCraft, kind: CraftAssetKind, spareTime: Boolean = false): CraftRental? {
+    val filming = pending != null || slots.movies.isNotEmpty()
+    if ((filming && !spareTime) || craftAssets.rental(role, kind, gameDay) != null) return null
     if (craftAssets.level(role, kind) == null) return null
     // Stable weekly demand: reopening the rental desk cannot reroll the price.
     val demand = kotlin.random.Random(career.seed xor (gameDay / 7) xor role.ordinal * 31 xor kind.ordinal).nextInt(75, 126)
@@ -48,11 +49,11 @@ internal fun Save.craftRentalOffer(role: FilmCraft, kind: CraftAssetKind): Craft
     val fee = kotlin.math.round(monthly * months).toInt().coerceAtLeast(1)
     val rival = career.rivals.filter { it.cash.toLong() >= fee + 100L }
         .maxByOrNull { it.cash } ?: return null
-    return CraftRental(rival.name, gameDay + 30 * months, fee)
+    return CraftRental(rival.name, gameDay + 30 * months, fee, spareTime)
 }
 
-internal fun Save.rentCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
-    val offer = craftRentalOffer(role, kind) ?: return null
+internal fun Save.rentCraftAsset(role: FilmCraft, kind: CraftAssetKind, spareTime: Boolean = false): Save? {
+    val offer = craftRentalOffer(role, kind, spareTime) ?: return null
     if (career.cash > Int.MAX_VALUE - offer.fee) return null
     return copy(
         craftAssets = craftAssets.rent(role, kind, offer),
@@ -60,6 +61,21 @@ internal fun Save.rentCraftAsset(role: FilmCraft, kind: CraftAssetKind): Save? {
             rivals = career.rivals.map { if (it.name == offer.renter) it.copy(cash = it.cash - offer.fee) else it }),
         accounts = accounts.record(offer.fee.toLong()),
     )
+}
+
+/** Weekly automatic rental pass, also while a film is being made, because it only fills spare hours. Each accepted offer uses the updated rival balances. */
+internal fun Save.autoRentCraftAssets(): Save {
+    if (gameDay <= 0 || gameDay % 7 != 0) return this
+    var result = this
+    for (role in FilmCraft.entries) {
+        for (kind in CraftAssetKind.entries) {
+            if (result.craftAssets.level(role, kind) == null || !result.craftAssets.autoRentalEnabled(role, kind)) continue
+            val demand = kotlin.random.Random(career.seed xor gameDay xor (role.ordinal * 31 + kind.ordinal)).nextInt(100)
+            if (demand >= 40) continue
+            result = result.rentCraftAsset(role, kind, spareTime = true) ?: result
+        }
+    }
+    return result
 }
 
 /** Sandboxes edit asset tiers directly, without charging or mutating a career balance. */

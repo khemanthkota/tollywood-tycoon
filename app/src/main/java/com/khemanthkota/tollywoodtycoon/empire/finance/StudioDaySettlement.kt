@@ -71,17 +71,19 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
     } else rentalBase
     val assets = rentalResult.assets
     val technologyCash = rentalResult.balances.getValue("player")
-    // Fees from rented technology wait with the rest of the rent until the player collects them.
-    val rentalReceipts = technologyCash - career.cash
-    val fundedRivals = career.rivals.map { it.copy(cash = rentalResult.balances[it.name] ?: it.cash) }
+    val craftRentalState = copy(gameDay = day, career = career.copy(cash = technologyCash,
+        rivals = career.rivals.map { it.copy(cash = rentalResult.balances[it.name] ?: it.cash) }))
+        .autoRentCraftAssets()
+    val rentalReceipts = craftRentalState.career.cash.toLong() - career.cash
+    val fundedRivals = craftRentalState.career.rivals
     val operatingCosts = monthlyOperatingCosts(day)
     val bonusCash = Math.toIntExact(earnedBonuses.filter { it.dueDay <= day }.sumOf { it.amount.toLong() })
     val queuedBonuses = earnedBonuses.filter { it.dueDay > day }
     val streamingCash = Math.addExact(settlement.received, bonusCash)
     val business = BusinessCalendar.closeDay(
         day = day,
-        cash = Math.toIntExact(career.cash.toLong() + streamingCash + filmReceipts + theaterReceipts - gifts),
-        accounts = accounts.record(theaterReceipts.toLong() + filmReceipts + earnedBonuses.sumOf { it.amount.toLong() }),
+        cash = Math.toIntExact(career.cash.toLong() + streamingCash + filmReceipts + theaterReceipts + rentalReceipts - gifts),
+        accounts = accounts.record(theaterReceipts.toLong() + rentalReceipts + filmReceipts + earnedBonuses.sumOf { it.amount.toLong() }),
         salaries = marketCost(managers.sumOf { it.salary } + craftStaff.salaries,day),
         reserved = reserved,
         operatingExpense = operatingCosts.total + theaterBills,
@@ -101,7 +103,7 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
     }
     val updated = copy(
         history = films, relationships = relations, owned = assets, gameDay = day,
-        rent = rent.copy(bookings = Math.addExact(rent.bookings, rentalReceipts)),
+        craftAssets = craftRentalState.craftAssets,
         streamingPayments = settlement.remaining + queuedBonuses, accounts = business.accounts,
         loans = monthly.loans, overdue = monthly.overdue, rivalFilmCredits = rivalFilmCredits + rivalReleases,
         career = career.copy(cash = monthly.cash, credibility = credibility, genreHits = genreHits, rivals = rivals),
@@ -110,6 +112,7 @@ internal fun Save.settleStudioDay(day: Int): StudioDaySettlement? {
         "Streaming payments collected" to streamingCash.toLong(),
         "Theatrical receipts" to filmReceipts.toLong(),
         "Theater operations" to theaterReceipts.toLong(),
+        "Automatic asset rentals" to rentalReceipts,
         "Talent gifts" to -gifts.toLong(),
         "Salaries and benefits paid" to -business.payrollPaid,
         "Annual tax paid" to -business.taxPaid,

@@ -69,7 +69,8 @@ private val FilmCraft.assetPricing: CraftAssetPricing
         FilmCraft.TRANSPORTATION -> CraftAssetPricing(34, "Studio transport van and loading kit", 42, "Vehicle staging garage")
     }
 
-data class CraftRental(val renter: String, val untilDay: Int, val fee: Int)
+/** [spareTime] bookings are automatic. They only use hours the studio does not need, so its own films keep the gear. */
+data class CraftRental(val renter: String, val untilDay: Int, val fee: Int, val spareTime: Boolean = false)
 
 data class CraftAssets(
     val levels: Map<FilmCraft, Map<CraftAssetKind, CraftCapability>> = emptyMap(),
@@ -86,7 +87,7 @@ data class CraftAssets(
         rentals[role]?.get(kind)?.takeIf { day < it.untilDay }
 
     fun busyRoles(day: Int): Set<FilmCraft> = rentals.filterValues { kinds ->
-        kinds.values.any { day < it.untilDay }
+        kinds.values.any { day < it.untilDay && !it.spareTime }
     }.keys
 
     /** What the studio can use for its own films: a craft with anything rented out is left out. */
@@ -146,7 +147,7 @@ data class CraftAssets(
             rentals.forEach { (role, kinds) ->
                 put(role.name, JSONObject().apply {
                     kinds.forEach { (kind, booking) ->
-                        put(kind.name, JSONObject().put("renter", booking.renter).put("until", booking.untilDay).put("fee", booking.fee))
+                        put(kind.name, JSONObject().put("renter", booking.renter).put("until", booking.untilDay).put("fee", booking.fee).put("spareTime", booking.spareTime))
                     }
                 })
             }
@@ -171,7 +172,7 @@ data class CraftAssets(
             val row = json?.optJSONObject("rentals")?.optJSONObject(role.name) ?: return@mapNotNull null
             role to CraftAssetKind.entries.mapNotNull { kind ->
                 val saved = row.optJSONObject(kind.name) ?: return@mapNotNull null
-                kind to CraftRental(saved.optString("renter"), saved.optInt("until"), saved.optInt("fee"))
+                kind to CraftRental(saved.optString("renter"), saved.optInt("until"), saved.optInt("fee"), saved.optBoolean("spareTime"))
             }.toMap()
         }.toMap(), FilmCraft.entries.mapNotNull { role ->
             val row = json?.optJSONObject("investmentBasis")?.optJSONObject(role.name) ?: return@mapNotNull null

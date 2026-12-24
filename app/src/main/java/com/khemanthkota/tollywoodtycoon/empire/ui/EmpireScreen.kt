@@ -168,17 +168,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
     fun collectStudioRent() {
         val collected = save.collectRent() ?: return
         val amount = collected.career.cash - save.career.cash
-        if (store.write(collected, reason = "Studio rent collected")) {
+        if (store.write(collected, reason = "Bonus rent collected")) {
             save = collected
-            android.widget.Toast.makeText(context, "Rent collected: +${CineCredits.lakh(amount)}", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, "Bonus rent: +${CineCredits.lakh(amount)}", android.widget.Toast.LENGTH_SHORT).show()
         } else error = "Save failed."
-    }
-    // Rent also grows while the game is closed. Count that time once, each time the player comes back.
-    LaunchedEffect(foreground) {
-        if (foreground && loaded.isSuccess) {
-            val returned = save.rentWhileAway(System.currentTimeMillis())
-            if (returned != save && store.write(returned, reason = "Time away")) save = returned
-        }
     }
     var studioPrototypeScene by remember { mutableStateOf<StudioScene?>(null) }
     var studioLighting by rememberSaveable { mutableStateOf(CampusLighting.DAY) }
@@ -290,9 +283,10 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
             if (effectiveSpeed(save) != simulationSpeed) break
             val daily = save.settleStudioDay(save.gameDay + 1) ?: break
             val before = save
-            val settled = daily.save.rentSeen(System.currentTimeMillis())
-            if (store.writeFinancialTransition(before, settled, daily.cashMovements)) {
-                save = settled
+            if (store.writeFinancialTransition(before, daily.save, daily.cashMovements)) {
+                save = daily.save
+                val rentalIncome = daily.cashMovements.filter { it.first == "Automatic asset rentals" }.sumOf { it.second }
+                if (rentalIncome > 0) android.widget.Toast.makeText(context, "Studio rental income: +${CineCredits.lakh(rentalIncome)}", android.widget.Toast.LENGTH_SHORT).show()
                 val completedRuns = before.history.indices.mapNotNull { index ->
                     save.history[index].takeIf {
                         before.history[index].exhibition?.complete == false && it.exhibition?.complete == true
@@ -2217,6 +2211,11 @@ internal fun EmpireCareerGame(onBack: () -> Unit, modifier: Modifier, slot: Stri
                 firstFilmReserve = save.firstFilmReserve,
                 onLearnCrafts = { showCraftStaff = false; showCraftLessons = true },
                 rentalOffer = save::craftRentalOffer,
+                onAutoRental = { role, kind, enabled ->
+                    val updated = save.copy(craftAssets = save.craftAssets.withAutoRental(role, kind, enabled))
+                    if (!store.write(updated, reason = "Craft rental preference")) false
+                    else { save = updated; true }
+                },
                 onRent = { role, kind ->
                     val updated = save.rentCraftAsset(role, kind)
                     if (updated == null || !store.write(updated, reason = "${kind.label} rental · ${role.name}")) false

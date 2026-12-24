@@ -52,19 +52,19 @@ private fun Coin(modifier: Modifier = Modifier) = Canvas(modifier) {
 
 /** A coin bubble that floats over a building while rent is waiting. Tapping any one collects from all of them. */
 @Composable
-internal fun RentBubble(amount: Int, full: Boolean, label: String, modifier: Modifier = Modifier, onCollect: () -> Unit) {
+internal fun RentBubble(amount: Long, label: String, modifier: Modifier = Modifier, onCollect: () -> Unit) {
     val still = LocalEmpireReducedMotion.current
     val lift = if (still) null else rememberInfiniteTransition(label = "Rent").animateFloat(0f, 1f,
         infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "Rent bubble")
     Row(modifier.graphicsLayer { translationY = -(lift?.value ?: 0f) * 4.dp.toPx() }
         .clip(RoundedCornerShape(10.dp)).background(RentGreen)
-        .border(1.dp, if (full) CoinGold else Color.White.copy(alpha = .6f), RoundedCornerShape(10.dp))
+        .border(1.dp, CoinGold, RoundedCornerShape(10.dp))
         .clickable(onClickLabel = "Collect all rent", onClick = onCollect)
-        .semantics { contentDescription = "$label rent ${CineCredits.lakh(amount)}${if (full) ", full" else ""}" }
+        .semantics { contentDescription = "$label rent ${CineCredits.lakh(amount)}" }
         .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Coin(Modifier.size(18.dp))
-        Text(if (full) "${CineCredits.lakh(amount)} · Full" else CineCredits.lakh(amount), color = Color.White,
+        Text(CineCredits.lakh(amount), color = Color.White,
             fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
@@ -88,7 +88,7 @@ private fun YardTile(title: String, note: String, @DrawableRes picture: Int, dim
 internal fun EmpireStudioYard(save: Save, onCollect: () -> Unit, onBuilding: (EmpireCampusBuilding) -> Unit, onResearch: () -> Unit) {
     val total = save.rent.total
     EmpirePanel(Modifier.fillMaxWidth(), accent = CoinGold) {
-        EmpireSection("Studio rent", "Your rooms and equipment earn rent every game day, and while the game is closed. Rent stops growing after $RENT_DAYS_HELD game days, so come back and collect it. A day away from the game fills it up.")
+        EmpireSection("Bonus rent", "Every room and piece of equipment you own earns a bonus each game day, on top of renting it out to other studios. It keeps adding up until you collect it. Tap any coin to collect from every building.")
         EmpireCampusBuilding.entries.map { it }.plus(null).chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { building ->
@@ -109,18 +109,17 @@ internal fun EmpireStudioYard(save: Save, onCollect: () -> Unit, onBuilding: (Em
                         val ready = save.rent.ready(building)
                         YardTile(building.label, if (owned == 0) "Nothing owned" else "$owned/${building.crafts.size} crafts owned", building.picture,
                             owned == 0, "yard-${building.name}", { onBuilding(building) }, Modifier.weight(1f)) {
-                            if (ready > 0) RentBubble(ready, (save.rent.buildings[building] ?: 0L) >= save.rentLimit(building), building.label,
+                            if (ready > 0) RentBubble(ready, building.label,
                                 Modifier.align(Alignment.TopCenter).padding(top = 8.dp).testTag("rent-${building.name}"), onCollect)
                         }
                     }
                 }
             }
         }
-        if (save.rent.bookings > 0) Text("Includes ${CineCredits.lakh(save.rent.bookings)} from rented technology.", style = MaterialTheme.typography.bodySmall)
         Button(onClick = onCollect, enabled = total > 0, modifier = Modifier.fillMaxWidth().testTag("rent-collect-all"),
             shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = RentGreen, contentColor = Color.White)) {
             Coin(Modifier.size(22.dp))
-            Text(if (total > 0) "Collect all · ${CineCredits.lakh(total)}" else "No rent to collect yet",
+            Text(if (total > 0) "Collect all · ${CineCredits.lakh(total)}" else "No bonus rent yet",
                 modifier = Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
         }
     }
@@ -133,7 +132,7 @@ internal fun EmpireResearchCenterDialog(save: Save, onChange: (Save?, String) ->
     val lab = save.lab
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Research Center") }, confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Unlock advanced equipment for every building. Each piece takes $ADVANCED_SAVING% off the cast, director and running costs of your films, and earns rent too. With every room at the top level and everything installed, a film costs about 70% less.")
+            Text("Unlock advanced equipment for every building. Each piece takes $ADVANCED_SAVING% off the cast, director and running costs of your films, and earns bonus rent too. With every room at the top level and everything installed, a film costs about 70% less.")
             EmpireMetric("Saved on cast, director and running costs", "${save.studioRebate}%", EmpireMint)
             LinearProgressIndicator(progress = { save.studioRebate.toFloat() / MAX_STUDIO_REBATE }, modifier = Modifier.fillMaxWidth(), color = EmpireMint)
             Text("Cash you can spend · ${CineCredits.lakh(cash)}", style = MaterialTheme.typography.bodySmall)

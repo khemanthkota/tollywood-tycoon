@@ -23,8 +23,6 @@ class StudioRentTest {
 
     @Test fun rentWaitsForTheTapAndIsPaidOnce() {
         var studio = owner()
-        val day = checkNotNull(studio.settleStudioDay(1))
-        assertTrue(day.cashMovements.none { it.first.contains("rental", true) })
         studio = studio.accrueRent(30)
         val before = studio.career.cash
         val waiting = studio.rent.total
@@ -35,37 +33,47 @@ class StudioRentTest {
         assertNull(collected.collectRent())
     }
 
-    @Test fun rentGrowsWithTimeThenStopsAtItsLimit() {
+    @Test fun bonusRentFollowsTheGameClockAndNeverStops() {
         val studio = owner()
-        val early = studio.accrueRent(10).rent.total
-        val later = studio.accrueRent(60).rent.total
-        val full = studio.accrueRent(RENT_DAYS_HELD)
-        assertTrue(later > early * 4)
-        assertEquals(full.rent, full.accrueRent(500).rent)
-        for (building in EmpireCampusBuilding.entries) assertEquals(full.rentLimit(building), full.rent.buildings[building])
-        assertTrue(CraftAssets().let { studio.copy(craftAssets = it).accrueRent(90).rent.buildings.isEmpty() })
+        val month = studio.accrueRent(30).rent
+        for (building in EmpireCampusBuilding.entries) {
+            assertEquals(month.buildings.getValue(building) * 100, studio.accrueRent(3000).rent.buildings.getValue(building))
+        }
+        var played = studio
+        repeat(30) { played = checkNotNull(played.settleStudioDay(played.gameDay + 1)).save }
+        assertEquals(month.total.toDouble(), played.rent.total.toDouble(), 5.0)
+        assertTrue(newMarketStudio(42).accrueRent(3000).rent.buildings.isEmpty())
+    }
+
+    @Test fun automaticRentingPaysCashOnTopOfTheBonusAndLeavesGearForFilms() {
+        var studio = owner()
+        var fees = 0L
+        repeat(60) {
+            val day = checkNotNull(studio.settleStudioDay(studio.gameDay + 1))
+            fees += day.cashMovements.filter { it.first == "Automatic asset rentals" }.sumOf { it.second }
+            studio = day.save
+        }
+        assertTrue(fees > 0)
+        assertTrue(studio.rent.total > 0)
+        assertTrue(studio.craftAssets.rentals.isNotEmpty())
+        assertEquals(owner().studioSaving, studio.studioSaving)
+        assertNull(studio.rentalBlockedUntil())
+        // Turned off for every item, nothing is rented and only the bonus is left.
+        var assets = owner().craftAssets
+        for (craft in FilmCraft.entries) for (kind in CraftAssetKind.entries) assets = assets.withAutoRental(craft, kind, false)
+        var off = owner().copy(craftAssets = assets)
+        repeat(60) { off = checkNotNull(off.settleStudioDay(off.gameDay + 1)).save }
+        assertTrue(off.craftAssets.rentals.isEmpty())
+        assertEquals(studio.rent, off.rent)
+        // Automatic bookings keep their kind after a reload.
+        assertEquals(studio.craftAssets, CareerSaveCodec.decode(CareerSaveCodec.encode(studio, CashJournal())).save.craftAssets)
     }
 
     @Test fun aYearOfRentIsWellBelowAQuarterOfThePrice() {
         val studio = owner(CraftCapability.WORLD_CLASS)
         val price = FilmCraft.entries.sumOf { studio.craftAssets.value(it) }
         val year = EmpireCampusBuilding.entries.sumOf { studio.dailyRent(it) } * 365 / 1000
-        assertEquals(price * .15, year.toDouble(), price * .002)
-    }
-
-    @Test fun timeAwayCountsOnceAndAClockSetBackEarnsNothing() {
-        val hour = 3_600_000L
-        val start = owner().rentWhileAway(1_000 * hour)
-        assertEquals(0L, start.rent.total)
-        val back = start.rentWhileAway(1_010 * hour)
-        assertEquals(owner().accrueRent(40).rent.buildings, back.rent.buildings)
-        assertEquals(back, back.rentWhileAway(1_010 * hour))
-        assertEquals(back.rent.buildings, back.rentWhileAway(5 * hour).rent.buildings)
-        val year = start.rentWhileAway(9_999 * hour)
-        assertEquals(owner().accrueRent(RENT_DAYS_HELD).rent.buildings, year.rent.buildings)
-        // A studio that owns nothing is not touched by opening the game.
-        val empty = newMarketStudio(1)
-        assertEquals(empty, empty.rentWhileAway(500 * hour))
+        assertEquals(price * RENT_PERCENT / 100.0, year.toDouble(), price * .002)
     }
 
     @Test fun researchUnlocksThenInstallsInOrder() {
@@ -109,10 +117,12 @@ class StudioRentTest {
 
     @Test fun rentAndResearchSurviveASave() {
         val studio = complete().accrueRent(12).let {
-            it.copy(rent = it.rent.copy(bookings = 7, seenAt = 123456789L), lab = it.lab.copy(installed = setOf(LabProject.MOVING_SETS), current = LabProject.LED_STAGE, readyDay = 99)) }
+            it.copy(lab = it.lab.copy(installed = setOf(LabProject.MOVING_SETS), current = LabProject.LED_STAGE, readyDay = 99)) }
         val reopened = CareerSaveCodec.decode(CareerSaveCodec.encode(studio, CashJournal())).save
         assertEquals(studio.rent, reopened.rent)
         assertEquals(studio.lab, reopened.lab)
+        val testBuild = org.json.JSONObject(CareerSaveCodec.encode(studio, CashJournal())).apply { getJSONObject("studioRent").put("bookings", 7) }
+        assertEquals(studio.rent.total + 7, CareerSaveCodec.decode(testBuild.toString()).save.rent.total)
         val old = org.json.JSONObject(CareerSaveCodec.encode(studio, CashJournal())).apply { remove("studioRent"); remove("researchLab") }
         val restored = CareerSaveCodec.decode(old.toString()).save
         assertEquals(StudioRent(), restored.rent)

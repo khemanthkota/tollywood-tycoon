@@ -61,7 +61,7 @@ internal fun Save.productionReserves(): ProductionReserves {
 internal fun Save.rentalBlockedUntil(): Int? {
     val technology = owned.filter { it.owner == "player" && it.renter != null && it.bookedUntil > gameDay }.map { it.bookedUntil }
     // Itemized crew planning already excludes rented craft roles via resourceMarket.
-    val craft = if (requiresOwnedCrew) emptyList() else craftAssets.rentals.values.flatMap { it.values }.filter { it.untilDay > gameDay }.map { it.untilDay }
+    val craft = if (requiresOwnedCrew) emptyList() else craftAssets.rentals.values.flatMap { it.values }.filter { it.untilDay > gameDay && !it.spareTime }.map { it.untilDay }
     return (technology + craft).maxOrNull()
 }
 

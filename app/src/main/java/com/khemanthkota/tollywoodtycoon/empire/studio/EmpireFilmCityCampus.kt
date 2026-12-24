@@ -1341,7 +1341,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
     onCraft: (FilmCraft) -> Unit = {},
     onEnterInterior: ((FilmCraft) -> Unit)? = null,
     selectedLighting: CampusLighting? = null, onLightingChange: (CampusLighting) -> Unit = {},
-    rent: Map<EmpireCampusBuilding, Int> = emptyMap(), onCollectRent: () -> Unit = {}) {
+    rent: Map<EmpireCampusBuilding, Long> = emptyMap(), onCollectRent: () -> Unit = {}) {
     val shape = RoundedCornerShape(16.dp)
     val gold = Color(0xFFFFCF68)
     val graphics = rememberCampusGraphics()
@@ -1450,7 +1450,7 @@ internal fun EmpireFilmCityCampus(title: String, subtitle: String, modifier: Mod
             }
             rent.filterValues { it > 0 }.forEach { (building, amount) ->
                 val p = camera.project(CampusPoint((building.x-.5f)*16f, 2.4f, (building.y-.5f)*18f))
-                if (p.x in 0f..maxWidth.value && p.y in 0f..maxHeight.value) RentBubble(amount, false, building.label,
+                if (p.x in 0f..maxWidth.value && p.y in 0f..maxHeight.value) RentBubble(amount, building.label,
                     Modifier.offset(x = (p.x.dp - 36.dp).coerceIn(0.dp, (maxWidth - 76.dp).coerceAtLeast(0.dp)),
                         y = (p.y.dp - 14.dp).coerceIn(0.dp, (maxHeight - 30.dp).coerceAtLeast(0.dp))).testTag("map-rent-${building.name}"), onCollectRent)
             }
