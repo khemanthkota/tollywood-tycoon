@@ -27,6 +27,7 @@ Last updated: 2026-12-24 by Claude
 | #58 | Help button, quick starts and searchable answers for every game | Passed |
 | #59 | Photo albums per person, genre looks and larger movie posters | Passed |
 | #60 | Poster styles, Save and Share | See the PR for the latest commit |
+| #61 | Release crash fix, 1.2.4 (16) | All four workflows passed on `1cab6cb` |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
@@ -64,7 +65,7 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 
 - The owner's phone logged 11 crashes on 2026-12-24, all `IllegalAccessError: Class kotlin.text.e extended by class lp2 is inaccessible`. Cause: R8 with `packageScope`. An older build crashed on 2026-12-13 with a `VerifyError` in `EmpireScreenKt`, also in an R8 build.
 - Fix: R8 is off, version 1.2.4 (16). Do not restore the 1.2.2 `packageScope` setting.
-- Every earlier device test ran the debug build. `tools/release_smoke_test.sh` now opens the release build in the protected-release workflow. It has not run yet.
+- Every earlier device test ran the debug build. `tools/release_smoke_test.sh` now opens the release build in the protected-release workflow. On `1cab6cb` it opened the menu, Cinema Empire and five web pages with no crash. Not yet tried on a real phone.
 
 ## Theaters and studio ownership (#55)
 

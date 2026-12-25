@@ -1,3 +1,7 @@
+## Release crash fix 1.2.4 (unmerged)
+- 1.2.3 (15) crashed on the owner's phone with `IllegalAccessError` caused by R8 `packageScope`. R8 is off in 1.2.4 (16). Branch `fix/release-crash-1.2.4`, PR #61, stacked on #60.
+- On `1cab6cb`: 97 of 97 Android 15 emulator tests passed (debug build). The release build opened the menu, Cinema Empire and five web pages without a crash. Hotspot QA and the release candidate build passed. Pending: signed bundle on a real phone, and an existing career. No merge or publication.
+
 ## Party restart, save recovery and privacy wording (unmerged)
 - The party server uses a new WebSocket server for each start, so a busy port or a stopped party no longer blocks later attempts until the app restarts; its timer ends with the party. A failed Cinema Empire save restores the last good career in memory instead of blocking later saves. The privacy page now explains the location and nearby-device permissions used for wireless display search. Branch `fix/party-save-privacy`, stacked on `feature/player-photos`. See the pull request for test results. No merge or publication.
 
