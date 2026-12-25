@@ -21,10 +21,10 @@
  var copy=button('Copy TV link',function(){var r=room();if(r)if(bridge.copyTvAddress)bridge.copyTvAddress(r.mode,r.code,r.url.split('/')[2].split(':')[0]);else bridge.copyTvLink(r.mode,r.code);});
  var mirror=button(bridge.openPublicTv?'Public TV screen / Smart View':'Screen sharing',function(){var r=room();if(!r)return;if(bridge.openPublicTv){bridge.openPublicTv(r.mode,r.code);stopPublic.hidden=!bridge.stopPublicTv;}else bridge.openSystemCastSettings();});
  var wireless=button('Find Smart View / Wi-Fi Direct',function(){var r=room();if(r&&bridge.findWirelessDisplays)bridge.findWirelessDisplays(r.mode,r.code);});
- var stopPublic=button('Stop public screen protection',function(){if(bridge.stopPublicTv)bridge.stopPublicTv();});
+ var stopPublic=button('Close public TV screen',function(){if(bridge.stopPublicTv)bridge.stopPublicTv();});
  wireless.hidden=!bridge.findWirelessDisplays;stopPublic.hidden=!bridge.stopPublicTv;
- function syncProtection(){if(bridge.isPublicTvProtected)stopPublic.hidden=!bridge.isPublicTvProtected();}
- syncProtection();if(bridge.isPublicTvProtected&&typeof setInterval==='function')setInterval(syncProtection,1000);
+ function syncPublicTv(){if(bridge.isPublicTvOpen)stopPublic.hidden=!bridge.isPublicTvOpen();}
+ syncPublicTv();if(bridge.isPublicTvOpen&&typeof setInterval==='function')setInterval(syncPublicTv,1000);
  var diagnostic=document.createElement('div');
  var check=button('Check connection',function(){
   var r=room();if(!r)return;

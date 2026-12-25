@@ -34,17 +34,27 @@ let win='';for(let i=0;i<40&&!win;i++){win=await h.evaluate(()=>{if(/Winner/.tes
 // AUCTION
 await sw('bid');await S(1500);h=await fr(host,'frame');const bp=[await fr(host,'playerFrame'),await fr(gs[0],'frame'),await fr(gs[1],'frame')];for(const f of bp)await wait(f,()=>!document.querySelector('#room').classList.contains('hide'),'bid join');
 await wait(h,()=>!document.querySelector('#startGame').disabled,'start');await S(500);await h.evaluate(()=>document.querySelector('#startGame').click());await S(500);
+// Same rules as the one-phone auction: a surprise star, three calls on the phones and the TV, and a pass before any bid.
+const T=(f,id)=>f.evaluate(id=>document.getElementById(id).textContent,id);
+await h.evaluate(()=>nextStar.click());await wait(h,()=>document.querySelector('#room').dataset.lot==='live','surprise star');
+const star=await T(h,'partyCelebrity');for(const f of [...bp,tv])await wait(f,n=>(document.querySelector('#partyCelebrity')||document.querySelector('#celebrity')).textContent===n,'same star everywhere',star);
+assert.equal(await T(h,'close'),'Pass — no sale');assert.match(await T(tv,'clockWords'),/Going once/);assert.equal(await T(tv,'revealed'),'REVEALED 1 / 27');
+assert.equal(await tv.evaluate(()=>!!document.querySelector('.floor-cover.spotlight')),true,'TV spotlight');
+await h.evaluate(()=>pause.click());await wait(tv,()=>/Paused/.test(clockWords.textContent),'paused on TV');assert.equal(await bp[1].evaluate(()=>bid.disabled),true);await h.evaluate(()=>pause.click());await wait(bp[1],()=>!bid.disabled,'resumed');
+await h.evaluate(()=>document.querySelector('#close').click());await wait(h,()=>document.querySelector('#room').dataset.lot==='waiting','passed');assert.match(await T(tv,'films'),/went unsold/);console.log('AUCTION surprise, pause and pass work');
+// The organizer who also plays reveals the next star from the Play view.
+await wait(host,()=>!hostQuick.hidden&&/Next surprise/.test(hostQuick.textContent),'quick button');await host.evaluate(()=>hostQuick.click());await wait(h,()=>document.querySelector('#room').dataset.lot==='live','quick reveal');await h.evaluate(()=>document.querySelector('#close').click());await wait(h,()=>!document.querySelector('#reveal').disabled,'second pass');
 for(const kind of ['director','actor','actress'])for(let w=0;w<3;w++){if(kind==='actress'&&w===2)continue; // Sita misses out and cannot make a movie
  await h.evaluate((k,n)=>{kind.value=k;celebrity.value=n;document.querySelector('#reveal').click()},kind,{director:['S. S. Rajamouli','Teja','Maruthi'],actor:['Prabhas','Ashok Galla','Nani'],actress:['Anushka Shetty','Sakshi Vaidya','Eesha Rebba']}[kind][w]);await wait(bp[w],()=>!document.querySelector('#bid').disabled,'bid '+kind+w);await bp[w].evaluate(()=>document.querySelector('#bid').click());await wait(h,()=>/Highest/.test(document.querySelector('#high').textContent),'high');
  await h.evaluate(()=>document.querySelector('#close').click());await wait(h,()=>!document.querySelector('#reveal').disabled,'closed')}
 await h.evaluate(()=>document.querySelector('#movies').click());for(const f of bp.slice(0,2)){await wait(f,()=>document.querySelectorAll('.movieCheck').length==3,'form');await f.evaluate(()=>{document.querySelectorAll('.movieCheck').forEach(c=>c.checked=true);movieTitle.value='Film';document.querySelector('#submit').click()})}await S(600);
 await wait(bp[2],()=>/did not win an actress/.test(document.querySelector('#movieProblem').textContent),'reason shown to the player without a movie');
 await h.evaluate(()=>document.querySelector('#results').click());await S(600);
-assert.match(await h.$eval('#history',e=>e.innerText),/^Hemanth[\s\S]*Ravi[\s\S]*Sita · No movie/);
+assert.match(await h.$eval('#history',e=>e.innerText),/^#1 Hemanth[\s\S]*#2 Ravi[\s\S]*Sita · No movie/);assert.equal(await T(h,'winnerName'),'Hemanth');assert.match(await T(tv,'celebrity'),/Hemanth wins/);
 console.log('AUCTION',await h.$eval('#history',e=>e.innerText.replace(/\n+/g,' | ')));
 // leave and rejoin lobby
 await sw('lobby');await S(800);console.log('history',await host.$eval('#results',e=>e.textContent));
 await host.reload();await wait(host,()=>/Party connected/.test(document.querySelector('#status').textContent),'host reload');await wait(host,c=>partyCode.textContent===c,'party kept after host reload',code);console.log('host reload keeps party');
 await host.evaluate(()=>document.querySelector('#end').click());await S(600);console.log('guest after end:',await gs[0].$eval('#status',e=>e.textContent));
 assert.ok(errs.some(e=>/No movie yet from Sita/.test(e)),'host is asked before closing without a movie');
-const bad=errs.filter(e=>!/dialog End|No movie yet from Sita/.test(e));assert.deepEqual(bad,[]);console.log('PASS');await br.close()})().catch(e=>{console.log('FAIL',e);console.log(errs);process.exit(1)})
+const bad=errs.filter(e=>!/dialog End|No movie yet from Sita|Finish the auction now/.test(e));assert.deepEqual(bad,[]);console.log('PASS');await br.close()})().catch(e=>{console.log('FAIL',e);console.log(errs);process.exit(1)})

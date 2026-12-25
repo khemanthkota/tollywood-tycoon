@@ -1,5 +1,5 @@
 (()=>{'use strict';const feedback=(element,kind)=>{if(window.CinemaFeedback)window.CinemaFeedback.show(element,kind)};let cinemaLastSeq=null;function cinemaReveal(s){if(typeof s.revealSeq!=='number')return;if(cinemaLastSeq===null){cinemaLastSeq=s.revealSeq;return}if(s.revealSeq<=cinemaLastSeq)return;cinemaLastSeq=s.revealSeq;const kind=s.revealKind||'neutral';feedback($('stage'),s.winner?'victory':kind==='correct'?'correct':'incorrect');if(window.CinemaFeedback&&window.CinemaFeedback.reducedMotion())return;const labels={correct:'✨ CORRECT! ✨',opponent:'⚡ OPPOSITE TEAM! ⚡',neutral:'🌫️ NEUTRAL CARD',black:'💀 BLACK CARD! GAME OVER'};document.querySelectorAll('.cinema-reveal').forEach(e=>e.remove());const el=document.createElement('div');el.className='cinema-reveal '+kind;const title=document.createElement('div');title.className='cinema-title';title.textContent=labels[kind]||'CARD REVEALED';el.appendChild(title);document.body.appendChild(el);setTimeout(()=>el.remove(),kind==='black'?2800:2200)};const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);let socket,retry=0,retryTimer;const tvSend=m=>{if(socket&&socket.readyState===1)socket.send(JSON.stringify(m))};$('tvStart').onclick=()=>tvSend({type:'start'});$('tvReveal').onclick=()=>tvSend({type:'lot',kind:$('tvKind').value,name:$('tvName').value.trim()});$('tvClose').onclick=()=>tvSend({type:'close'});$('tvMovies').onclick=()=>tvSend({type:'movies'});$('changeRoom').onclick=()=>leaveConnection('Connect to a room on your Wi-Fi.');const pict={'Baahubali':'⚔️','RRR':'🔥','Pushpa':'🌲','Eega':'🐝','Kalki':'🚀','Salaar':'🗡️','Devara':'🌊','Jersey':'🏏','Sholay':'🔫','Dangal':'🤼','Krrish':'🦸','Queen':'👑','Titanic':'🚢','Avatar':'🌌','Batman':'🦇','Joker':'🃏','Iron Man':'🤖','Avengers':'🛡️','Spider-Man':'🕷️','Jurassic Park':'🦖','Harry Potter':'🪄','Hogwarts':'🏰','Star Wars':'🌠','Frozen':'❄️','Toy Story':'🧸','The Matrix':'💊','John Wick':'🐕','Barbie':'🎀','Interstellar':'🪐'};function leaveConnection(text) {
-  document.body.classList.remove('tv-waiting');
+  document.body.classList.remove('tv-waiting');document.body.classList.remove('tv-floor');
   clearTimeout(retryTimer);
   const previous=socket;
   socket=null;
@@ -30,8 +30,17 @@ function renderLobbyJoin(code,partyMode){
   qr.src=(partyMode?'/party-join-qr.svg?code=':'/auction-join-qr.svg?code=')+encodeURIComponent(code)+qrHost();
  }
 }
-let partyRoundSeen=null;
+let partyRoundSeen=null,partyStatus={};
+const statusText={away:'away',offline:'disconnected',left:'left'};
+/** Who is still here, in every game. Names appear only when someone is missing. */
+function renderPresence(members){
+ partyStatus={};members.forEach(function(p){partyStatus[p.id]=statusText[p.status]||'';});
+ const missing=members.filter(function(p){return !!statusText[p.status];}).sort(function(a,b){return (a.status==='away')-(b.status==='away');}),el=$('presence');
+ el.classList.toggle('hidden',!members.length);el.classList.toggle('missing',missing.length>0);
+ el.textContent=missing.length?'⚠ '+missing.slice(0,3).map(function(p){return p.name+' '+statusText[p.status];}).join(' · ')+(missing.length>3?' +'+(missing.length-3):''):'● Everyone is here';
+}
 function renderParty(m,code,entering,readOnly){
+ renderPresence(m.members);
  $('partyGames').classList.toggle('hidden',m.game!=='lobby');
  if(partyRoundSeen!==m.round){
   partyRoundSeen=m.round;cinemaLastSeq=null;previousLot=previousHigh=lastCall=previousTriviaFeedback='';previousHistory=-1;
@@ -42,7 +51,7 @@ function renderParty(m,code,entering,readOnly){
   $('setup').classList.add('hidden');$('display').classList.remove('hidden');$('roomLabel').textContent='PARTY '+code;
   ['bidView','triviaView','board','codeClue','voicePanel','tvControls'].forEach(function(id){$(id).classList.add('hidden');});
   $('stage').textContent=m.game==='lobby'?'CHOOSE A GAME ON THE ORGANIZER PHONE':'PREPARING GAME';
-  $('meta').textContent=m.members.length+' PLAYERS';$('note').textContent=m.members.map(function(p){return p.name;}).join(' · ');
+  $('meta').textContent=m.members.length+' PLAYERS';$('note').textContent=m.members.map(function(p){return (statusText[p.status]?'○ ':'● ')+p.name+(statusText[p.status]?' ('+statusText[p.status]+')':'');}).join('   ');
  }
  $('connectionStatus').textContent=params.get('preview')==='1'?'Public preview · connect with Smart View to mirror':'Party connected · organizer controls on phone';
  $('tvLobby').classList.toggle('hidden',!!m.display);
@@ -51,12 +60,13 @@ function renderParty(m,code,entering,readOnly){
   renderLobbyJoin(code,true);
  }
  document.body.classList.toggle('tv-waiting',!$('tvLobby').classList.contains('hidden'));
+ document.body.classList.toggle('tv-floor',!$('bidView').classList.contains('hidden')&&$('bidView').dataset.phase!=='lobby');
  $('tvControls').classList.add('hidden');
 }
 function renderConnected(m,code,entering,readOnly){
  readOnly=readOnly||publicOnly();
  if(m.type==='party_state'){renderParty(m,code,entering,readOnly);return;}
- if($('mode').value!=='party')$('partyGames').classList.add('hidden');
+ if($('mode').value!=='party'){$('partyGames').classList.add('hidden');$('presence').classList.add('hidden');}
 
  $('setup').classList.add('hidden');
  $('display').classList.remove('hidden');
@@ -67,6 +77,7 @@ function renderConnected(m,code,entering,readOnly){
  else if(m.type==='trivia_state')renderTrivia(m);
  else renderBid(m.state);
  document.body.classList.toggle('tv-waiting',!$('tvLobby').classList.contains('hidden'));
+ document.body.classList.toggle('tv-floor',!$('bidView').classList.contains('hidden')&&$('bidView').dataset.phase!=='lobby');
  if(readOnly)$('tvControls').classList.add('hidden');
  if(entering)$('stage').focus({preventScroll:true});
 }
@@ -192,22 +203,27 @@ if(c.open&&c.color){
  d.append(label);
 }
 $('board').appendChild(d)})}let previousLot='',previousHigh='',previousHistory=-1,previousPhase='',voiceEnabled=false,lastCall='',portraitRequest=0;const photoCache=new Map();
-let bidDeadline=null,bidLot='',bidHostPresent=true;
-function updatePortrait(name,kind){
- const el=$('portrait'),request=++portraitRequest,icon=kind==='director'?'🎬':'🎭';
- el.replaceChildren();el.textContent=icon;
+let bidDeadline=null,bidLot='',bidHostPresent=true,bidCallMillis=0,bidPausedLeft=null;
+const roleNames={director:'Director',actor:'Actor',actress:'Actress'};
+function starName(name){return String(name).replace(/ · Contract [2-6]$/,'');}
+function starInitials(name){return starName(name).split(/[ .]+/).filter(Boolean).slice(0,2).map(function(x){return x[0];}).join('').toUpperCase();}
+/** Shows the star's initials until a photo arrives. Photos need internet. */
+function fillPhoto(el,name,wiki,stillShown){
+ const fallback=document.createElement('span');fallback.textContent=starInitials(name);
+ el.replaceChildren(fallback);
  if(!name)return;
- findPortrait(name).then(url=>{
-  if(request!==portraitRequest||!url)return;
+ findPortrait(wiki||starName(name)).then(url=>{
+  if(!stillShown()||!url)return;
   const img=document.createElement('img');
-  img.alt=name;img.style.cssText='width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:16px';
-  img.onerror=()=>{if(request===portraitRequest){el.replaceChildren();el.textContent=icon}};
+  img.alt=starName(name);
+  img.onerror=()=>{if(stillShown())el.replaceChildren(fallback)};
   img.src=url;el.replaceChildren(img);
  });
 }
+function updatePortrait(name,wiki){const request=++portraitRequest;fillPhoto($('portrait'),name,wiki,()=>request===portraitRequest);}
 function findPortrait(name){
  if(photoCache.has(name))return Promise.resolve(photoCache.get(name));
- const api='https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=pageimages&piprop=thumbnail&pithumbsize=420&redirects=1&origin=*&titles='+encodeURIComponent(name);
+ const api='https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=pageimages&pilicense=free&piprop=thumbnail&pithumbsize=500&redirects=1&origin=*&titles='+encodeURIComponent(name);
  return fetch(api).then(res=>{if(!res.ok)throw Error('Photo unavailable');return res.json()}).then(data=>{
   const pages=data.query&&data.query.pages,thumbnail=pages&&pages[0]&&pages[0].thumbnail,url=thumbnail&&thumbnail.source||null;
   photoCache.set(name,url);return url;
@@ -232,52 +248,108 @@ $('voiceToggle').onclick=()=>{
  else if(canSpeak)speechSynthesis.cancel();
 };
 if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.hidden&&canSpeak)speechSynthesis.cancel()});
-function showWinner(lot,outcome){
- announce('Sold! '+lot+' to '+outcome.replace('·','for'));
- const shown=document.querySelector('.winnerFlash');if(shown)shown.remove();
- const overlay=document.createElement('div');
- overlay.className='winnerFlash';
- overlay.setAttribute('aria-hidden','true');
- overlay.textContent='🏆 SOLD';
- const detail=document.createElement('small');
- detail.textContent=lot+' → '+outcome;
- overlay.appendChild(detail);
- document.body.appendChild(overlay);
- setTimeout(()=>overlay.remove(),(window.CinemaFeedback?window.CinemaFeedback.reducedMotion():window.matchMedia('(prefers-reduced-motion: reduce)').matches)?1100:2200);
+/** A full-screen moment: the spotlight on a new star, or the hammer coming down. */
+function showCover(kind,millis,parts){
+ const shown=document.querySelector('.floor-cover');if(shown)shown.remove();
+ const cover=document.createElement('div');cover.className='floor-cover '+kind;cover.setAttribute('aria-hidden','true');
+ const box=document.createElement('div');box.className='floor-cover-box';
+ parts.forEach(part=>{const el=document.createElement('div');el.className=part[0];el.textContent=part[1];box.appendChild(el);});
+ cover.appendChild(box);document.body.appendChild(cover);
+ const calm=window.CinemaFeedback?window.CinemaFeedback.reducedMotion():window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ setTimeout(()=>cover.remove(),calm?1100:millis);
+ return box;
+}
+function showReveal(lot){
+ const box=showCover('spotlight',3200,[['cover-photo',''],['cover-role',roleNames[lot.kind]||''],['cover-name',starName(lot.name)]]);
+ const photo=box.firstChild;if(photo)fillPhoto(photo,lot.name,lot.wiki,()=>!!photo.parentNode);
+}
+function showSale(sale){
+ const unsold=sale.outcome==='Unsold';
+ announce(unsold?sale.lot+' is unsold.':'Sold! '+sale.lot+' to '+sale.outcome.replace('·','for'));
+ showCover(unsold?'unsold':'sold',2800,[['cover-hammer','🔨'],['cover-result',unsold?'UNSOLD':'SOLD!'],['cover-detail',sale.lot+(unsold?' · No winning bids':' → '+sale.outcome)]]);
+}
+function tile(name,main,small,leading,missing){
+ const d=document.createElement('div');d.className='player'+(leading?' leading':'')+(missing?' missing':'');
+ [['b',name],['strong',main],['small',small]].forEach(part=>{const el=document.createElement(part[0]);el.textContent=part[1];d.appendChild(el);});
+ $('players').appendChild(d);
 }
 function renderBid(s){
  const lobby=s.phase==='lobby';$('tvLobby').classList.toggle('hidden',!lobby);$('lobbyPlayers').textContent=s.players.length+' players joined';if(lobby&&$('mode').value!=='party')renderLobbyJoin(s.code,false);$('tvControls').classList.toggle('hidden',(!s.tvControlEnabled||s.hostConnected===false));$('tvControlStatus').textContent=s.tvControlEnabled?'Host enabled TV controls':'TV controls require host permission';$('tvStart').classList.toggle('hidden',!lobby);$('tvStart').disabled=!s.players.length;$('tvAuctionControls').classList.toggle('hidden',s.phase!=='auction');$('tvReveal').disabled=!!s.lot;$('tvClose').disabled=!s.lot;$('tvMovies').disabled=!!s.lot;
- $('codeClue').classList.add('hidden');$('triviaView').classList.add('hidden');$('board').classList.add('hidden');$('bidView').classList.remove('hidden');$('bidView').dataset.phase=s.phase;
- $('stage').textContent=s.phase==='lobby'?'🎬 PLAYER LOBBY':s.phase==='auction'?'🔨 LIVE AUCTION':s.phase==='movies'?'🎬 MOVIE MAKING':'🏆 RESULTS';
+ $('codeClue').classList.add('hidden');$('triviaView').classList.add('hidden');$('board').classList.add('hidden');$('bidView').classList.remove('hidden');
+ const results=s.phase==='results'&&s.results&&s.results.length?s.results:null,last=s.history.length?s.history[s.history.length-1]:null;
+ const sale=!s.lot&&s.phase==='auction'&&last&&last.outcome!=='Unsold'?last:null,star=s.lot||(sale?{name:sale.lot,kind:sale.kind,wiki:sale.wiki}:null);
+ const buyer=sale?s.players.filter(p=>p.id===sale.winner)[0]:null;
+ $('bidView').dataset.phase=s.phase;$('bidView').dataset.lot=s.lot?'live':sale?'sold':'waiting';
+ $('stage').textContent=lobby?'🎬 PLAYER LOBBY':s.phase==='auction'?'🔨 LIVE AUCTION':s.phase==='movies'?'🎬 MOVIE MAKING':'🏆 RESULTS';
  $('meta').textContent=s.players.length+' PLAYERS';
- $('category').textContent=s.lot?s.lot.kind.toUpperCase():'NEXT LOT';
- $('celebrity').textContent=s.phase==='results'&&s.results&&s.results.length?'🏆 '+s.results[0].name+' wins!':s.lot?s.lot.name:'Waiting for host…';
- if((s.lot?s.lot.name:'')!==previousLot)updatePortrait(s.lot?s.lot.name:'',s.lot?s.lot.kind:'');
- $('bid').textContent=s.phase==='results'&&s.results&&s.results.length?CineCredits.format(s.results[0].profit)+' profit':s.high?CineCredits.format(s.high.amount)+' · '+s.high.name:'Awaiting first bid';
+
+ // The star on stage.
+ const best=results?results[0]:null,winners=results?results.filter(p=>!p.noMovie&&!best.noMovie&&Math.abs(p.profit-best.profit)<.005):[];
+ $('category').textContent=results?(winners.length>1?'Joint winners':winners.length?'Winner':'No winner'):star?roleNames[star.kind]||star.kind:s.phase==='movies'?'Movie studios':'';
+ $('celebrity').textContent=results?(winners.length?'🏆 '+winners.map(p=>p.name).join(' & ')+(winners.length>1?' win!':' wins!'):'Nobody finished a movie'):star?star.name:s.phase==='movies'?'Make your movies on your phones':'Who’s stepping into the spotlight?';
+ $('celebrity').classList.toggle('long',$('celebrity').textContent.length>20);
+ $('films').textContent=results?(winners.length===1?best.title:''):s.lot&&s.lot.films?'Known films: '+s.lot.films:star?'':s.phase==='movies'?'Pick a director, an actor and an actress you won.':last&&last.outcome==='Unsold'?last.lot+' went unsold.':'';
+ $('revealed').textContent=s.phase==='auction'&&s.poolTotal?'REVEALED '+Math.min(s.revealed,s.poolTotal)+' / '+s.poolTotal:'';
+ const portraitKey=star?star.name:s.phase;
+ if($('portrait').dataset.star!==portraitKey){$('portrait').dataset.star=portraitKey;if(star)updatePortrait(star.name,star.wiki);else{portraitRequest++;$('portrait').replaceChildren();$('portrait').textContent=results?'🏆':s.phase==='movies'?'🎬':'✦ ? ✦';}}
+
+ // Money.
+ $('bidLabel').textContent=results?'Total profit':sale?'Winning price':'Current highest bid';
+ $('bid').textContent=results?(winners.length?CineCredits.format(best.profit):'—'):sale?CineCredits.format(sale.price||0):s.high?CineCredits.format(s.high.amount):'—';
+ $('bidLeader').textContent=results?'':sale?'Winner: '+(buyer?buyer.name:''):s.high?'Leading: '+s.high.name:'No bids yet';
+ $('nextLabel').textContent=results?'Collections':sale?'Remaining budget':'Next bid';
+ $('nextBid').textContent=results?(winners.length?CineCredits.format(best.collections):'—'):sale?CineCredits.format(buyer?buyer.budget:0):CineCredits.format((s.high?s.high.amount:0)+1);
+ $('nextDetail').textContent=results?'':sale?'SOLD':s.high?'or more':'Opening offer';
  const high=s.high?s.high.name+':'+s.high.amount:'';
- if(high&&high!==previousHigh){if(previousHigh)announce('New bid, '+CineCredits.format(s.high.amount)+' by '+s.high.name);$('bid').classList.remove('pulse');void $('bid').offsetWidth;$('bid').classList.add('pulse')}
+ if(high&&high!==previousHigh){announce('New bid, '+CineCredits.format(s.high.amount)+' by '+s.high.name);$('bid').classList.remove('pulse');void $('bid').offsetWidth;$('bid').classList.add('pulse');lastCall='';}
  previousHigh=high;
- bidHostPresent=s.hostConnected!==false;
- bidLot=s.lot?s.lot.name:'';
- bidDeadline=s.remaining==null?null:performance.now()+(s.remainingMillis==null?s.remaining*1000:s.remainingMillis);
+
+ // Studios.
+ $('players').replaceChildren();
+ $('players').dataset.size=s.players.length>12?'many':s.players.length>8?'more':s.players.length>4?'some':'few';
+ if(results)results.forEach((p,i)=>tile((p.noMovie?'':'#'+(i+1)+' ')+p.name,p.noMovie?'No movie':(p.profit>0?'+':'')+CineCredits.format(p.profit),p.noMovie?'Lost '+CineCredits.format(p.totalCost):p.title+' · ROI '+p.roi+'%',winners.indexOf(p)>=0));
+ else s.players.forEach(p=>{
+  const leads=!!s.high&&s.high.id===p.id,count=p.contracts.length;
+  tile(p.name,s.phase==='movies'?(p.movie?'✓ Movie ready':'Choosing cast'):leads?'♛ LEADING':count+(count===1?' star':' stars'),partyStatus[p.id]||CineCredits.format(p.budget)+' left',s.phase==='movies'?!!p.movie:leads,!!partyStatus[p.id]);
+ });
+ $('note').textContent=s.phase==='auction'&&last?'Latest: '+last.lot+' → '+last.outcome:'';
+
+ // Clock.
+ bidHostPresent=s.hostConnected!==false;bidLot=s.lot?s.lot.name:'';bidCallMillis=(s.callSeconds||0)*1000;
+ const left=s.remaining==null?null:s.remainingMillis==null?s.remaining*1000:s.remainingMillis;
+ bidPausedLeft=s.paused?left:null;bidDeadline=left===null?null:performance.now()+left;
+
+ const lotKey=s.lot?(s.lot.id||s.lot.name):'';
+ if(lotKey&&lotKey!==previousLot){announce('Now presenting '+s.lot.name+'. Bidding is open.');lastCall='';if(previousHistory>=0)showReveal(s.lot);}
+ if(!lotKey)lastCall='';
+ if(previousHistory>=0&&s.history.length>previousHistory&&last&&!lotKey)showSale(last);
+ previousHistory=s.history.length;previousLot=lotKey;previousPhase=s.phase;
  tickBidClock();
- $('players').replaceChildren();s.players.forEach(p=>{const d=document.createElement('div');d.className='player';d.textContent=p.name+' · '+CineCredits.format(p.budget);$('players').appendChild(d)});
- $('note').textContent=s.phase==='results'&&s.results&&s.results.length?s.results.map((p,i)=>(i+1)+'. '+p.name+' · '+p.title+' · ROI '+p.roi+'%').join('   |   '):s.history.length?'Latest: '+s.history[s.history.length-1].lot+' → '+s.history[s.history.length-1].outcome:'';
- const lot=s.lot?s.lot.name:'';if(lot&&lot!==previousLot){announce('Now presenting '+lot+'. Bidding is open.');lastCall=''}if(!lot)lastCall='';
- if(previousHistory>=0&&s.history.length>previousHistory){const last=s.history[s.history.length-1];if(last&&last.outcome&&last.outcome!=='Unsold')showWinner(last.lot,last.outcome)}
- previousHistory=s.history.length;previousLot=lot;previousPhase=s.phase;
 }
+const callNames=['Going once','Going twice','Third and final call'];
 function tickBidClock(){
  if($('bidView').classList.contains('hidden'))return;
- const remaining=bidDeadline===null?null:Math.max(0,Math.ceil((bidDeadline-performance.now())/1000));
- const text=!bidHostPresent?'Waiting for host to reconnect':!bidLot?'':
-   remaining===null?'Manual auction · host closes the lot':'⏱ '+remaining+' seconds remaining';
- if($('clock').textContent!==text)$('clock').textContent=text;
- $('clock').classList.toggle('clockUrgent',bidHostPresent&&remaining>0&&remaining<=5);
- if(bidHostPresent&&bidLot&&remaining>0&&remaining<=3){
-   const call=remaining===3?'Going once':remaining===2?'Going twice':'Final call';
-   if(call!==lastCall){lastCall=call;announce(call+' for '+bidLot);}
+ let seconds='',words='',urgent=false;
+ if(!bidHostPresent)words='Waiting for host to reconnect';
+ else if(bidLot&&bidDeadline===null)words='Bidding open · host closes';
+ else if(bidLot){
+  const millis=bidPausedLeft===null?Math.max(0,bidDeadline-performance.now()):bidPausedLeft;
+  let left=Math.ceil(millis/1000);words='Bidding open';
+  if(bidCallMillis){
+   const stage=Math.min(2,Math.max(0,3-Math.ceil(millis/bidCallMillis)));
+   left=Math.min(bidCallMillis/1000,Math.ceil((millis-(2-stage)*bidCallMillis)/1000));words=callNames[stage];urgent=stage===2;
+   if(stage>0&&bidPausedLeft===null&&lastCall!==words){lastCall=words;announce(words+' for '+bidLot);}
+  }else{
+   urgent=left<=5;
+   const call=left===3?'Going once':left===2?'Going twice':left===1?'Final call':'';
+   if(call&&call!==lastCall){lastCall=call;announce(call+' for '+bidLot);}
+  }
+  seconds=left+'s';if(bidPausedLeft!==null)words+=' · Paused';
  }
+ if($('clockSeconds').textContent!==seconds)$('clockSeconds').textContent=seconds;
+ if($('clockWords').textContent!==words)$('clockWords').textContent=words;
+ $('clock').classList.toggle('hidden',!seconds&&!words);
+ $('clock').classList.toggle('clockUrgent',urgent);
 }
 setInterval(tickBidClock,250);
 if(params.has('code'))$('room').value=params.get('code');if(params.has('mode'))$('mode').value=params.get('mode');$('join').onclick=()=>connect();$('compatJoin').onclick=function(){const mode=$('mode').value,code=$('room').value.trim();if(window.CinemaCastTransport){connect();return;}if(!/^\d{6}$/.test(code)){$('status').textContent='Enter a six-digit room code.';return;}cinemaLastSeq=null;previousLot=previousHigh=lastCall=previousTriviaFeedback='';previousHistory=-1;startCompatibility(mode,code);};$('room').addEventListener('keydown',e=>{if(e.key==='Enter')connect()});window.CinemaTvReady=true;if(publicOnly())$('changeRoom').classList.add('hidden');if(!window.CinemaCastTransport&&(publicOnly()||$('mode').value==='party')&&/^\d{6}$/.test($('room').value))setTimeout(function(){connect();},0);})();

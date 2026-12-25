@@ -10,6 +10,8 @@ class CodewordsRoundState {
     var turn="red"; private set
     var winner=""; private set
     private var note=""
+    /** Someone has played on this board and nobody has won yet. */
+    val inProgress get()=cards.length()>0&&winner.isEmpty()&&(revealSeq>0||clue.isNotEmpty()||turn!="red")
     private var clue=""
     private var clueCount=0
     private var clueTeam=""

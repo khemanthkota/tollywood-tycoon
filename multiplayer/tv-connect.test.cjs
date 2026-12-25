@@ -31,7 +31,7 @@ function panelFor(response,wireless=false,hotspot=false,vpn=undefined) {
     networkDiagnostics(){return JSON.stringify({running:true,addresses:['192.168.1.20','192.168.1.10']});},
     copyTvAddress(...args){calls.push(['alternate',...args]);}
   };
-  if(wireless){bridge.findWirelessDisplays=(...args)=>calls.push(["wireless",...args]);bridge.openPublicTv=(...args)=>calls.push(["public",...args]);bridge.stopPublicTv=()=>calls.push(["stop-public"]);bridge.isPublicTvProtected=()=>false;}
+  if(wireless){bridge.findWirelessDisplays=(...args)=>calls.push(["wireless",...args]);bridge.openPublicTv=(...args)=>calls.push(["public",...args]);bridge.stopPublicTv=()=>calls.push(["stop-public"]);bridge.isPublicTvOpen=()=>false;}
   if(vpn!==undefined)bridge.isVpnOn=()=>vpn;
   vm.runInNewContext(script,{window:{CinemaLocalParty:bridge},document:{getElementById:()=>link,createElement:element,createTextNode:text=>text},MutationObserver:class{observe(){}},setTimeout:fn=>fn()});
   const panel=link.children[0],actions=panel.children[1];

@@ -31,23 +31,17 @@ internal object PublicTvLink {
 
 /** Separate, bridge-free public display. No private game UI is loaded into this WebView. */
 internal class PublicTvOutput(private val activity: Activity) {
-    private var dialog: Dialog? = null
+    @Volatile private var dialog: Dialog? = null
     private var preview: WebView? = null
-    private var presentation: Presentation? = null
-    private var protectedByUs = false
-    @Volatile private var active = false
-    fun isActive(): Boolean = active
+    @Volatile private var presentation: Presentation? = null
+    /** The phone is never locked against screenshots: the owner chose that for a friendly game. */
+    fun isOpen(): Boolean = dialog != null || presentation != null
     private val displays = activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
 
     fun open(mode: String, code: String, address: String) {
         val phoneUrl = PublicTvLink.url(mode, code, address, true) ?: return
         val outputUrl = PublicTvLink.url(mode, code, address, false) ?: return
         closePreview(); closePresentation()
-        if (!active) {
-            protectedByUs = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0
-            activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            active = true
-        }
         val d = Dialog(activity, android.R.style.Theme_Material_NoActionBar)
         dialog = d
         val root = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
@@ -127,17 +121,8 @@ internal class PublicTvOutput(private val activity: Activity) {
         preview?.destroy(); preview = null
     }
     private fun closePresentation() { val old = presentation; presentation = null; old?.dismiss() }
-    fun stopWithConfirmation() {
-        if (!active) return
-        AlertDialog.Builder(activity).setTitle("Stop public TV output?")
-            .setMessage("Disconnect Smart View / system mirroring first. Returning to private screens while mirroring may expose them. Screen protection applies to this organizer window only.")
-            .setPositiveButton("Mirroring disconnected") { _, _ -> release() }
-            .setNegativeButton("Keep protection", null).show()
-    }
     fun release() {
         closePreview(); closePresentation()
-        if (protectedByUs) activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        protectedByUs = false; active = false
     }
 
     companion object {
