@@ -785,8 +785,23 @@ window.CinemaHelpTopics = {
    "game": "party",
    "group": "Auction in a party",
    "q": "How do I bid on my own phone?",
-   "a": "Tap Place next bid. Each bid adds 100K CC. Only the winning bid is paid.",
+   "a": "Tap the orange Bid button. Choose +200K or +500K first for a bigger raise. After three calls with no new bid, the highest bidder wins and pays.",
    "k": "auction offer"
+  },
+  {
+   "game": "party",
+   "group": "Auction in a party",
+   "q": "How does the host run the auction?",
+   "a": "Tap Next surprise to reveal a star. The three calls start by themselves. The host can pause, pass a star before any bid, or award the highest bid early. A host who also plays has the same button on the Play view.",
+   "k": "organizer reveal next pause pass calls",
+   "control": "auctionMode"
+  },
+  {
+   "game": "party",
+   "group": "Auction in a party",
+   "q": "What happens to unsold stars?",
+   "a": "They come back once. After every star has been shown, the host’s button changes to Second chance.",
+   "k": "passed unsold second chance"
   },
   {
    "game": "party",

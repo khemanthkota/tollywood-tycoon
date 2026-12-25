@@ -3,7 +3,7 @@
  const $=id=>document.getElementById(id), native=window.CinemaLocalParty;
  const names={lobby:'Party lobby',bid:'Cinema Auction',trivia:'Trivia Break',codewords:'Cinema Codewords'};
  const pages={bid:'multiplayer.html',trivia:'trivia-lan.html',codewords:'codewords-lan.html'};
- let ws,session=null,snapshot=null,frameKey='',retryTimer,request=null,retries=0,frameReady=false,hostIp='',chosenIp='',addressKey='',frameAttempt=0,frameTimer,activeKey='',playerKey='',playerAttempt=0,playerTimer,playerReady=false,hostError='',playerError='',reviveFrames=false,view='host',menuOpen=false;
+ let ws,session=null,snapshot=null,frameKey='',retryTimer,request=null,retries=0,frameReady=false,hostIp='',chosenIp='',addressKey='',frameAttempt=0,frameTimer,activeKey='',playerKey='',playerAttempt=0,playerTimer,playerReady=false,hostError='',playerError='',reviveFrames=false,view='host',menuOpen=false,hostAction=null;
  const params=new URLSearchParams(location.search);
  const status=text=>$('status').textContent=text;
  const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m));};
@@ -85,11 +85,13 @@
    $('room').hidden=!session||(active&&!menuOpen);
    $('frame').hidden=!active||menuOpen||playing||!frameKey;
    $('playerFrame').hidden=!active||menuOpen||!playing||!playerKey;
+   // The organizer who also plays can reveal the next star without leaving the Play view.
+   $('hostQuick').hidden=!playing||menuOpen||!hostAction;if(hostAction)$('hostQuick').textContent='Host: '+hostAction.label;
    const failure=playing?playerError:hostError;
    $('gameFailure').hidden=!active||menuOpen||!failure;$('gameFailureText').textContent=failure;
  }
  function clearFrame(){
-   clearTimeout(frameTimer);clearTimeout(playerTimer);frameKey='';playerKey='';activeKey='';frameReady=false;playerReady=false;hostError='';playerError='';view='host';menuOpen=false;
+   clearTimeout(frameTimer);clearTimeout(playerTimer);frameKey='';playerKey='';activeKey='';hostAction=null;frameReady=false;playerReady=false;hostError='';playerError='';view='host';menuOpen=false;
    for(const id of ['frame','playerFrame']){$(id).hidden=true;$(id).removeAttribute('src');}
    renderLayout();
  }
@@ -98,7 +100,7 @@
    const member=player?session.hostPlayer:session;
    if(!member)return;
    const organizer=!player&&session.host;
-   $(player?'playerFrame':'frame').contentWindow.postMessage({type:'cinema_party_init',host:organizer,token:member.token,name:member.name,code:session.code,round:snapshot.round,attempt:player?playerAttempt:frameAttempt,address:player?'127.0.0.1':session.address,settings:organizer?{mode:$('auctionMode').value,seconds:$('roundSeconds').value,difficulty:$('triviaDifficulty').value,triviaIndustry:$('triviaIndustry').value,codeIndustry:$('codeIndustry').value,assignment:$('codeAssignment').value}:null},location.protocol==='file:'?'*':location.origin);
+   $(player?'playerFrame':'frame').contentWindow.postMessage({type:'cinema_party_init',host:organizer,token:member.token,name:member.name,code:session.code,round:snapshot.round,attempt:player?playerAttempt:frameAttempt,address:player?'127.0.0.1':session.address,settings:organizer?{mode:$('auctionMode').value,auctionIndustry:$('auctionIndustry').value,seconds:$('roundSeconds').value,callSeconds:$('callSeconds').value,difficulty:$('triviaDifficulty').value,triviaIndustry:$('triviaIndustry').value,codeIndustry:$('codeIndustry').value,assignment:$('codeAssignment').value}:null},location.protocol==='file:'?'*':location.origin);
  }
  function showFrameFailure(message,player=false){
    clearTimeout(player?playerTimer:frameTimer);
@@ -109,7 +111,7 @@
  function openFrame(player=false){
    clearTimeout(player?playerTimer:frameTimer);
    if(player){playerReady=false;playerAttempt++;playerError='';}
-   else{frameReady=false;frameAttempt++;hostError='';}
+   else{frameReady=false;frameAttempt++;hostError='';hostAction=null;}
    const expected=player?playerAttempt:frameAttempt;
    $(player?'playerFrame':'frame').src=pages[snapshot.game]+'?party=1&round='+snapshot.round+'&attempt='+expected;
    const timer=setTimeout(()=>{if((player?playerAttempt:frameAttempt)===expected&&!(player?playerReady:frameReady))showFrameFailure('Game did not load. Retry without leaving the party.',player);},10000);
@@ -121,6 +123,7 @@
    if((!player&&e.source!==$('frame').contentWindow)||!e.data||!snapshot||!(player?playerKey:frameKey))return;
    if(location.protocol!=='file:'&&e.origin!==location.origin)return;
    if(e.data.round!==snapshot.round||e.data.attempt!==(player?playerAttempt:frameAttempt))return;
+   if(e.data.type==='cinema_host_action'){if(!player&&session&&session.host){hostAction=e.data.label?{id:String(e.data.id),label:String(e.data.label).slice(0,60)}:null;renderLayout();}return;}
    if(e.data.type==='cinema_party_failed'){showFrameFailure(e.data.message,player);return;}
    if(e.data.type!=='cinema_party_ready')return;
    clearTimeout(player?playerTimer:frameTimer);if(player)playerReady=true;else frameReady=true;initFrame(player);
@@ -190,6 +193,7 @@
  $('partyMenu').onclick=()=>{menuOpen=!menuOpen;renderLayout();};
  $('playView').onclick=()=>{if(session?.hostPlayer&&playerKey){view='play';menuOpen=false;renderLayout();}};
  $('hostView').onclick=()=>{if(session?.host){view='host';menuOpen=false;renderLayout();}};
+ $('hostQuick').onclick=()=>{if(hostAction&&frameReady&&snapshot)$('frame').contentWindow.postMessage({type:'cinema_host_do',id:hostAction.id,round:snapshot.round,attempt:frameAttempt},location.protocol==='file:'?'*':location.origin);};
  $('retryGame').onclick=()=>{if(session&&snapshot&&frameKey)openFrame(!!(session.hostPlayer&&view==='play'&&playerKey));};
  $('restart').onclick=()=>{if(snapshot)switchGame(snapshot.game,true);};
  $('exit').onclick=()=>{if(confirm('Leave this party on this device?')){forget();status('Left party.');}};

@@ -2,11 +2,11 @@
 
 One page for whoever works next: Claude, ChatGPT or a person. Keep it short. Replace old entries instead of adding history. Details live in the linked files.
 
-Last updated: 2026-12-24 by Claude
+Last updated: 2026-12-25 by Claude
 
 ## Start here
 
-- Newest code: branch `fix/tv-connection` (PR #62). It is `fix/release-crash-1.2.4` plus TV connection fixes. That branch is `feature/poster-share` (PR #60, which contains #48 to #59) plus the release crash fix.
+- Newest code: branch `fix/party-auction-matches-app`, which is `fix/tv-connection` plus the party auction rebuild. `fix/tv-connection` (PR #62) is `fix/release-crash-1.2.4` plus TV connection fixes. That branch is `feature/poster-share` (PR #60, which contains #48 to #59) plus the release crash fix.
 - Start new work from that branch, on a new branch. `main` and `fix/universal-hotspot-party` do not have this work yet.
 - Run `git fetch` first. If #60 has moved past the commit you expect, read its new commits before editing.
 
@@ -29,6 +29,7 @@ Last updated: 2026-12-24 by Claude
 | #60 | Poster styles, Save and Share | See the PR for the latest commit |
 | #61 | Release crash fix, 1.2.4 (16) | All four workflows passed on `1cab6cb` |
 | #62 | TV connection: clear Cast search, VPN warning, Smart View, device support | See the PR for the latest commit |
+| Next | Party auction on phones and TV follows the one-phone auction | See the PR for the latest commit |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
@@ -74,6 +75,19 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 - The hosted Cast page ignored party mode, so a party stayed on "Waiting for organizer". `tools/build_cast_receiver.py` now builds that page from the app's own TV screen. Run it again when `tv.html` or its files change, and put the result in `docs` on the `cast-hosting` branch.
 - GitHub Pages serves that branch. Making the repository private on a free plan takes the Cast page offline.
 - `scripts/cast-receiver-e2e.cjs` shows a real party on the built page. No real TV has been tested.
+
+## Party auction follows the one-phone auction
+
+- On 2026-12-25 the owner played a party with friends and saw that the host and TV auction was a different game from the app. Now it has the same surprise stars, pool size, three calls, pass, one second chance, pause, reveal, SOLD stage and artwork.
+- The `calls` clock in `AuctionLotState` is one deadline covering three calls. Every bid restarts it. The first call starts 4 seconds after the reveal, without a Start Bidding tap. `manual` and the old `auto` clock still work.
+- The pool is not stored. `auctionPool()` in `scripts/auction/lan.js` rebuilds it from the industry and player count, and the auction history says which stars are gone. Keep its order the same for the same input.
+- `scripts/auction/films.js` holds known films and photo titles for both auctions.
+- A host who also plays gets the next organizer button on the Play view (`hostQuick`).
+- `scripts/organizer-dashboard.js` was removed. The page now follows the phase by itself.
+- The hosted Cast page must be rebuilt from this branch with `tools/build_cast_receiver.py`, or Cast TVs keep the old auction screen.
+- Still different from the one-phone game: one movie per player, the full 10,000K CC can be bid (no 1,000K CC set aside), no custom bid amounts, no opening price for second chances and no correcting a sale.
+- Checked with the real server in Chrome, including a full 18-star auction and a 20-player TV. Not built as an APK, and not tried on real phones or a real TV. Photos were not checked because the test machine had no Wikipedia access.
+- `multiplayer/tv-lobby-layout.cjs` fails at 500x900. It failed before this work too.
 
 ## Theaters and studio ownership (#55)
 

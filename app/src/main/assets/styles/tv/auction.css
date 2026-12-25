@@ -1,0 +1,93 @@
+/* The party auction on a TV. Same art, colours and parts as the auction in the app.
+   Sizes use vw, vh and margins only: older TV browsers have no clamp(), aspect-ratio or flex gap. */
+#bidView{width:100%;max-width:none;margin:0 auto}
+#bidView[data-phase="lobby"]{display:none}
+#bidView .floor-marquee{display:table;margin:0 auto 1.2vh;padding:.8vh 3vw;font-size:4.4vh;font-weight:900;line-height:1.1;letter-spacing:.05em;color:#ffe79b;border:3px solid #ffc95d;border-radius:14px;background:radial-gradient(circle at 50% 0,#a74536,#47162f 70%);text-shadow:0 2px #7c3218,0 3px 5px #16051b;outline:2px dotted #fff09a;outline-offset:-7px}
+#bidView #clock{display:flex;align-items:center;justify-content:center;margin:0 0 1.2vh;padding:.4vh 2vw;text-align:center;text-transform:uppercase;color:#fff4df;border:3px solid #f6c25c;border-radius:16px;background:linear-gradient(#b42b30,#6f162d);font-size:3.6vh;font-weight:800;line-height:1.2}
+#bidView #clock.clockUrgent{animation:none;background:linear-gradient(#ff5a37,#a5121f)}
+#clockSeconds{text-transform:none;margin-right:1.2vw;font-size:6vh;line-height:1.1;color:#fff3bb;text-shadow:0 2px #78211b}
+#clockSeconds:empty{display:none}
+#bidView .floor-row{display:flex;align-items:stretch;margin:0 0 1.2vh}
+#bidView .bidhero,#bidView[data-phase="results"] .bidhero{position:relative;display:flex;flex:1 1 62%;align-items:stretch;width:auto;max-width:none;min-width:0;min-height:42vh;height:42vh;margin:0;padding:0;overflow:hidden;text-align:left;border:3px solid #f8c769;border-radius:20px;background:linear-gradient(90deg,#39147533,#291145e0 62%),url("../../images/auction/stage.webp") center/cover;box-shadow:0 8px 30px #0008}
+#bidView .bidhero:before{display:none}
+#bidView #portrait,#bidView[data-phase="results"] #portrait{display:flex;flex:0 0 42%;align-items:center;justify-content:center;width:auto;max-width:none;height:auto;margin:0;overflow:hidden;border:0;border-radius:0;box-shadow:none;background:radial-gradient(ellipse at 45% 35%,#b97fba55,#341c5599 74%);font-size:13vh;font-weight:900;color:#ffe6b4;text-shadow:0 3px 8px #000}
+#bidView #portrait:after,#bidView #portrait:before{display:none}
+#portrait img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+#bidView .floor-copy{display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;padding:2vh 2vw}
+#bidView #celebrity{margin:0 0 1.2vh;font-size:7vh;line-height:1.05;color:#fff4df;text-shadow:0 3px 8px #000;overflow-wrap:anywhere;word-wrap:break-word}
+#bidView #celebrity.long{font-size:4.8vh}
+#bidView #category{margin:0 0 1.4vh;padding:.5vh 1.4vw;font-size:2.8vh;font-weight:800;letter-spacing:0;text-transform:none;border-radius:30px;background:linear-gradient(#ffeab4,#dcaa58);color:#3c1b38}
+#bidView #films{margin:0 0 1.4vh;font-size:2.7vh;line-height:1.3;color:#ffe0b3;text-shadow:0 1px 4px #000}
+#bidView #revealed{padding:.4vh 1vw;font-size:2.3vh;font-weight:900;letter-spacing:.04em;color:#3c2135;background:#fff0cc;border:2px dotted #b16b3f}
+#bidView #category:empty,#bidView #films:empty,#bidView #revealed:empty{display:none}
+#soldRibbon{display:none;position:absolute;left:3%;bottom:4%;padding:.6vh 2vw;font-size:5vh;font-weight:900;color:#ffe79b;border:3px solid #ffd46b;border-radius:14px;background:linear-gradient(#c34523,#7d171b);transform:rotate(-3deg)}
+#bidView[data-lot="sold"] #soldRibbon{display:block}
+#bidView[data-lot="sold"] .bidhero,#bidView[data-phase="results"] .bidhero{background:linear-gradient(90deg,#3b183122,#41172de0 62%),url("../../images/auction/award.webp") center/cover}
+.floor-money{display:flex;flex:0 0 34%;flex-direction:column;margin-left:1vw}
+.floor-money>div{display:flex;flex:1 1 50%;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:1vh;text-align:center;border:3px solid #ffc765;border-radius:18px;background:linear-gradient(145deg,#751e83,#3a114f)}
+.floor-money>div+div{margin-top:1.2vh;background:linear-gradient(145deg,#136d82,#0b3449)}
+.floor-money small{font-size:2.4vh;font-weight:800;color:#fff4df}
+.floor-money strong{margin:.3vh 0;font-size:6.6vh;font-weight:900;line-height:1.1;color:#fff0bb}
+.floor-money span{max-width:100%;padding:.3vh 1.2vw;font-size:2.5vh;font-weight:800;border-radius:12px;background:#ffcb65;color:#492334;overflow-wrap:anywhere}
+.floor-money span:empty{display:none}
+#bidView[data-phase="movies"] .floor-money{display:none}
+
+#bidView #players{display:flex;flex-wrap:wrap;justify-content:center;gap:0;margin:0 -.4vw}
+#bidView #players .player{box-sizing:border-box;width:24%;min-width:0;margin:.4vh .4vw;padding:.9vh .6vw;text-align:center;border:3px solid #f4c568;border-radius:16px;background:linear-gradient(135deg,#9d3ed4,#4a166f);overflow-wrap:anywhere}
+#bidView #players .player:nth-child(4n+2){background:linear-gradient(145deg,#118090,#184e65)}
+#bidView #players .player:nth-child(4n+3){background:linear-gradient(145deg,#166bb5,#102f69)}
+#bidView #players .player:nth-child(4n+4){background:linear-gradient(145deg,#be3678,#5d164e)}
+#bidView #players .player.leading{background:linear-gradient(145deg,#087c53,#16462f);border-color:#ffe580}
+#players .player b{display:block;font-size:2.7vh;line-height:1.2;color:#fff}
+#players .player strong{display:block;font-size:3.6vh;line-height:1.2;color:#fff2c6}
+#players .player.leading strong{color:#ffe26f}
+#players .player small{display:inline-block;margin-top:.4vh;padding:.2vh 1vw;font-size:2.2vh;font-weight:700;border-radius:12px;background:#fff6dc;color:#30213f}
+#players[data-size="some"] .player b,#players[data-size="more"] .player b,#players[data-size="many"] .player b{font-size:2.2vh}
+#players[data-size="some"] .player strong,#players[data-size="more"] .player strong{font-size:2.5vh}
+#players[data-size="some"] .player small,#players[data-size="more"] .player small,#players[data-size="many"] .player small{font-size:1.9vh}
+#bidView #players[data-size="some"] .player,#bidView #players[data-size="more"] .player,#bidView #players[data-size="many"] .player{padding:.4vh .4vw;border-width:2px}
+#bidView #players[data-size="more"] .player{width:15.7%}
+#bidView #players[data-size="many"] .player{width:9.1%;padding:.3vh .2vw}
+#players[data-size="many"] .player strong{font-size:1.9vh}
+#bidView #players[data-size="many"] .player b{overflow:hidden;font-size:2vh;white-space:nowrap;text-overflow:ellipsis}
+#players[data-size="many"] .player small{padding:.1vh .4vw;font-size:1.7vh;white-space:nowrap}
+
+/* During an auction the marquee names the screen, and small settings move below the floor. */
+.tv-floor #display{display:flex;flex-direction:column}
+.tv-floor #display>.header{order:0;padding:.6vh 1.5vw;font-size:2.4vh}
+.tv-floor #stage{display:none}
+.tv-floor #bidView{order:1;margin-top:1vh}
+.tv-floor #note{order:2;margin:.6vh auto;font-size:2.2vh}
+.tv-floor #display>*{order:3}
+.tv-floor #display>.header{order:0}.tv-floor #display>#bidView{order:1}.tv-floor #display>#note{order:2}
+body.tv-floor{background:linear-gradient(180deg,#171f5b88,#36113bee 55%,#1d0f2d),#281640 url("../../images/auction/city.webp") center top/cover no-repeat!important}
+
+.floor-cover{position:fixed;z-index:80;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;text-align:center;background:#0b0714ee;animation:tvFloorFade .3s both}
+.floor-cover.spotlight{background:radial-gradient(ellipse at 50% 40%,#5b3a63 0,#1a0f24 45%,#07040d 100%)}
+.cover-photo{display:flex;align-items:center;justify-content:center;width:42vh;height:52vh;margin:0 auto 2vh;overflow:hidden;font-size:16vh;font-weight:900;color:#ffe6b4;border:6px solid #d7ad65;border-radius:26px;background:linear-gradient(145deg,#432447,#160e20);box-shadow:0 0 90px #ffcf7580;animation:tvFloorRise .9s both}
+.cover-photo img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.cover-role{font-size:3.6vh;font-weight:800;letter-spacing:.25em;text-transform:uppercase;color:#ffd27a}
+.cover-name{font-size:9vh;font-weight:900;line-height:1.1;color:#fff4d8;animation:tvFloorRise .9s .35s both}
+.sold .floor-cover-box,.unsold .floor-cover-box{width:80vh;max-width:94vw;padding:4vh 2vw;border:5px solid #ffd76b;border-radius:30px;box-shadow:0 0 80px #f4af4999;background:linear-gradient(180deg,#5d200c20,#461e33dd),url("../../images/auction/award.webp") center top/cover}
+.cover-hammer{font-size:16vh;line-height:1.15;transform-origin:80% 80%;animation:tvFloorStrike .7s ease-in both}
+.cover-result{display:inline-block;padding:1vh 4vh;font-size:11vh;font-weight:900;line-height:1.1;color:#ffde81;border:5px solid #ffd365;border-radius:22px;background:linear-gradient(#c34523,#7d171b)}
+.cover-detail{margin-top:2vh;padding:1.4vh;font-size:4vh;font-weight:800;color:#fff3cb;border-radius:14px;background:#180e2ccc}
+.unsold .floor-cover-box{background:linear-gradient(#3b2a49,#211332)}
+.unsold .cover-result{color:#ffb36c;background:#3a2340}
+@keyframes tvFloorFade{from{opacity:0}to{opacity:1}}
+@keyframes tvFloorRise{from{opacity:0;transform:translateY(3vh) scale(.94)}to{opacity:1;transform:none}}
+@keyframes tvFloorStrike{0%{transform:rotate(38deg)}55%{transform:rotate(-14deg)}75%{transform:rotate(5deg)}100%{transform:none}}
+:root[data-cinema-reduced-motion] .floor-cover,:root[data-cinema-reduced-motion] .floor-cover *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.floor-cover,.floor-cover *{animation:none!important}}
+
+/* A phone or tablet held upright, or a small window. */
+@media(max-aspect-ratio:1/1){
+ #bidView .floor-row{display:block}
+ #bidView .bidhero,#bidView[data-phase="results"] .bidhero{height:30vh;min-height:0}
+ #bidView #celebrity{font-size:7vw}
+ .floor-money{flex-direction:row;margin:1vh 0 0}
+ .floor-money>div+div{margin:0 0 0 1vw}
+ .floor-money strong{font-size:6vw}
+ #bidView #players .player,#bidView #players[data-size="more"] .player{width:47%}
+ #bidView #players[data-size="many"] .player{width:31%}
+}
