@@ -1,0 +1,283 @@
+/* Common controls from the Cinema Tycoon Bid palette. Each game keeps its play board and backdrop. */
+:root{--cinema-gold:#f4c778;--cinema-ink:#130d1c;--cinema-panel:#241a30;--cinema-line:#66506f;--cinema-text:#fff7e9}
+body{color-scheme:dark}
+h1{font-family:Georgia,serif;color:var(--cinema-gold)}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cinema-gold);outline-offset:3px}
+button,select,input,dialog{font-family:system-ui,sans-serif}
+dialog{background:var(--cinema-panel);color:var(--cinema-text);border:1px solid var(--cinema-line);border-radius:16px}
+a[href="index.html"]{color:var(--cinema-gold)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.cinema-feedback-settings{margin:.65rem 0}
+.cinema-feedback-settings summary{cursor:pointer;font-weight:650}
+.cinema-feedback-settings label{display:flex;align-items:center;gap:.5rem;margin:.35rem 0}
+[data-cinema-feedback]{--feedback-edge:#a5e9bd;box-shadow:inset .2rem 0 var(--feedback-edge)}
+[data-cinema-feedback="incorrect"]{--feedback-edge:#ff9fa4}
+[data-cinema-feedback="victory"]{--feedback-edge:#f4c778}
+.cinema-feedback-motion{animation:cinema-feedback-edge .65s ease-out}
+@keyframes cinema-feedback-edge{from{box-shadow:inset .5rem 0 var(--feedback-edge)}to{box-shadow:inset .2rem 0 var(--feedback-edge)}}
+@media(prefers-reduced-motion:reduce){.cinema-feedback-motion{animation:none}}
+
+[data-cinema-feedback="bid"],[data-cinema-feedback="reveal"]{--feedback-edge:#ffd080}
+:root[data-cinema-reduced-motion] :is(#auctionCelebration,#auctionCelebration *,#celebrityReveal,#celebrityReveal *,#victoryFx,#victoryFx *,#winnerRevealGate *,#winnerCountdown,.winnerFlash,.pulse,.clockUrgent,.cinema-reveal,.cinema-reveal *,.cinema-feedback-motion){animation:none!important;transition:none!important}
+
+/* Cinematic gameplay refresh: presentation only, preserve all role and visibility rules. */
+#auctionTimerPanel{background:linear-gradient(135deg,#182a43,#302339 60%,#493124);padding:12px}
+#timerSeconds{font-size:clamp(24px,6vw,38px);font-variant-numeric:tabular-nums;color:#ffe1a0;line-height:1.1}
+#timerCall{font-size:clamp(13px,3.5vw,18px)}
+#quickBidders .chip{min-height:48px;border-radius:10px}
+#closeAuction{min-height:48px;background:#f4c778;color:#211522;border-color:#ffe2a1}
+#room #lot{font-size:clamp(22px,5vw,36px);font-weight:800;color:#ffe2a1;overflow-wrap:anywhere}
+#room #high{padding:10px;border:1px solid #b99560;border-radius:10px;background:#2f2339;color:#ffe2a1;font-weight:750}
+#room #clock,#countdown{font-variant-numeric:tabular-nums;font-size:clamp(24px,6vw,42px);font-weight:800;color:#ffd080}
+#room #bid{width:100%;min-height:52px;background:#f4c778;color:#211522;font-size:18px}
+#play .tag{background:#172335;border-color:#64738c}
+#play .board{padding:6px;border:1px solid #92704e;border-radius:12px;background:#262238}
+#play .tile:not(.red):not(.blue):not(.neutral):not(.assassin){background:linear-gradient(145deg,#fff1d2,#d9c19b);border-color:#bda17c}
+#play .tile{border-radius:7px}
+#play .actions #end,#game #end{border-color:#ffd080}
+#game .tv-header{background:linear-gradient(110deg,#19283f,#302438);border-color:#9f7955}
+#play #number,#play #score,#play #activeDifficulty{padding:5px 7px;border-radius:7px;background:#33283e}
+#play .answer{border-radius:12px;min-height:52px}
+#play #question,#game #question{font-size:clamp(20px,5vw,30px);line-height:1.3}
+#play .answer.good{background:#204231;border-color:#88cea3}
+#play .answer.bad{background:#572635;border-color:#f69caa}
+#play .trivia-actions #next{background:#f4c778;color:#211522;border-radius:12px}
+#game #hostControls #next{background:#f4c778;color:#211522;min-height:48px}
+#display .header{flex-wrap:wrap}
+#display .bidhero{background:linear-gradient(135deg,#152941,#2d233c 65%,#493323)}
+#display .triviaoption{border-radius:12px}
+#display .amount,#display #clock,#display #triviaClock{font-variant-numeric:tabular-nums}
+@media(max-width:520px){
+ #auctionTimerPanel .toolbar{gap:6px}
+ #auctionTimerPanel button{font-size:13px;padding:7px 9px;min-height:44px}
+ #play .trivia-actions{gap:8px;margin-top:12px}
+ #play .options{gap:8px;margin:12px 0}
+ #play .answer{padding:10px 12px}
+ #play .board{padding:3px}
+ #game .tv-header{padding:8px}
+}
+
+/* Party screens: stronger hierarchy without changing which controls are shown. */
+.party-game{position:relative;padding:16px 16px 16px 62px!important;background:linear-gradient(120deg,#20334b,#30243a)!important;border-color:#8b705b!important;min-height:88px}
+.party-game::before{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:28px}
+.party-game[href="multiplayer.html"]::before{content:"🔨"}
+.party-game[href="trivia-lan.html"]::before{content:"🎬"}
+.party-game[href="codewords-lan.html"]::before{content:"▦";color:#ffd080}
+.party-game strong{font-size:19px;margin-bottom:3px}
+#setup .big-action{background:linear-gradient(135deg,#ffe0a0,#e3ad61);border:1px solid #ffe3ab}
+#game .answers{grid-template-columns:repeat(2,minmax(0,1fr))}
+#game .answers button{margin:0;padding:12px;overflow-wrap:anywhere;text-align:left;line-height:1.3;border-radius:12px}
+#game .answers button.chosen{outline:2px solid #ffd080;outline-offset:-4px}
+#game .answers button.correct,#game .answers button.wrong{opacity:1}
+#game #hostControls{display:flex;flex-wrap:wrap;gap:8px}
+#game #hostControls.hidden{display:none!important}
+#game #hostControls button{flex:1 1 130px;margin:0}
+#game .score{border:1px solid #876b90;font-variant-numeric:tabular-nums}
+#game #visualClue{border:1px solid #aa895e}
+#game #clueDisplay{display:block;text-align:center;font-size:clamp(18px,4vw,30px);overflow-wrap:anywhere;color:#ffe1a0}
+#game #joinInfo summary{cursor:pointer;color:#ffd080}
+#display .triviaoptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#display .triviaoption{overflow-wrap:anywhere;line-height:1.25}
+#display .triviaoption.correct{border-color:#a2efb7}
+#display .bidhero .portrait{border-radius:14px}
+@media(max-width:420px){
+ #game .answers{grid-template-columns:1fr}
+ #game .panel{padding:12px}
+ #game #hostControls button{min-height:48px}
+}
+@media (min-width:800px) and (max-height:800px){
+ #display .bidhero{margin:1vh auto;padding:2vh 2vw}
+ #display .bidhero .portrait{height:clamp(90px,22vh,220px);width:clamp(85px,18vh,185px)}
+ #display .bidhero h2{font-size:clamp(30px,5vw,72px)}
+ #display .triviahero{margin:2vh auto}
+ #display .triviaoptions{margin:2vh auto;gap:10px}
+ #display .board .tile{aspect-ratio:auto;min-height:clamp(48px,10vh,90px)}
+}
+:root[data-cinema-reduced-motion] .bidhero::before{animation:none!important}
+
+/* Shared app lighting presets. Semantic team and answer colors stay unchanged. */
+:root[data-cinema-theme="MIDNIGHT"] body{background:radial-gradient(ellipse at top,#203d61,#101827 65%,#0c111c)!important}
+:root[data-cinema-theme="MIDNIGHT"] body::before{background:radial-gradient(ellipse at 15% 10%,#365b8155,transparent 50%)}
+:root[data-cinema-theme="MIDNIGHT"] :is(header,.card,.panel,.onboard-panel,.bidhero,.tv-header,.party-game){background:linear-gradient(135deg,#203952,#172336)!important;border-color:#607b9a!important}
+:root[data-cinema-theme="GOLDEN"] body{background:radial-gradient(ellipse at top,#674324,#281e20 65%,#171217)!important}
+:root[data-cinema-theme="GOLDEN"] body::before{background:radial-gradient(ellipse at 80% 10%,#a8753955,transparent 50%)}
+:root[data-cinema-theme="GOLDEN"] :is(header,.card,.panel,.onboard-panel,.bidhero,.tv-header,.party-game){background:linear-gradient(135deg,#503721,#292132)!important;border-color:#a38157!important}
+
+:root{
+ --art-soundstage:url("../images/shared/soundstage.webp");
+ --art-theater:url("../images/shared/theater.webp");
+ --art-editing:url("../images/shared/editing.webp");
+}
+
+/* Original offline gameplay photography. Data URIs keep artwork available on the
+   Android WebView and LAN/TV clients using the existing shared stylesheet route.
+   The dimming layers preserve contrast and do not encode player/secret state. */
+body{
+  --cinema-art:var(--art-soundstage);
+  --cinema-shade:linear-gradient(180deg,#090d1680,#11131cd9 80%);
+}
+body:has(#play #question),body:has(#game #answers),body:has(#triviaView:not(.hidden)){--cinema-art:var(--art-theater)}
+body:has(#play #board),body:has(#game #board),body:has(#display #board:not(.hidden)){--cinema-art:var(--art-editing)}
+:root[data-cinema-theme="MIDNIGHT"] body{--cinema-shade:linear-gradient(140deg,#102a4290,#1117259e)}
+:root[data-cinema-theme="GOLDEN"] body{--cinema-shade:linear-gradient(140deg,#30201c65,#5a2b1590)}
+:root body,:root[data-cinema-theme] body{
+  min-height:100vh;
+  background-color:#10131b!important;
+  background-image:var(--cinema-shade),var(--cinema-art)!important;
+  background-position:center!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  background-attachment:fixed!important;
+}
+/* Calm surfaces above the stage keep the controls the main focal point. */
+#play.card,#play.panel,#game>.panel,#room>.card{
+  background:linear-gradient(155deg,#202638ed,#161b29f5);
+  border-color:#8b7664;
+  box-shadow:0 12px 32px #0006,inset 0 1px #fff1d211;
+}
+#play #question,#game #question{color:#fff6e9;text-shadow:0 2px 3px #0007}
+#play .answer:not(.good):not(.bad),#game .answers button:not(.correct):not(.wrong):not(.chosen){
+  background:linear-gradient(145deg,#343d51,#242735);
+  color:#fff8ec;
+  border:1px solid #8c8291;
+}
+#play .board,#game .board,#display .board{
+  background:linear-gradient(145deg,#40342b,#251e24);
+  border-color:#a98456;
+  box-shadow:0 10px 25px #0007,inset 0 1px #ffe2a333;
+}
+/* Never change the colors, text or visibility of revealed/team-specific tiles. */
+#play .tile:not(.red):not(.blue):not(.neutral):not(.assassin),
+#game .tile:not(.red):not(.blue):not(.neutral):not(.assassin),
+#display .tile:not(.red):not(.blue):not(.neutral):not(.assassin){
+  background:linear-gradient(145deg,#fff3dc,#ddc39e);
+  color:#251b22;
+  border-color:#b69570;
+}
+#auctionPage .auction-heading{padding:8px 4px 12px;border-bottom:1px solid #b18c5b55}
+#auctionPage .auction-stage{box-shadow:0 14px 32px #0006,inset 0 1px #fff1d211}
+#display .triviahero{padding:clamp(12px,2vw,28px);border:1px solid #aa845655;border-radius:20px;background:#10131bc9}
+@media(max-width:600px){
+  :root body,:root[data-cinema-theme] body{
+    background-size:cover,auto 65vh!important;
+    background-position:center,center top!important;
+  }
+  #play.card,#play.panel,#game>.panel,#room>.card{border-radius:12px}
+  #play .answer,#game .answers button{min-height:48px}
+}
+
+:root{
+--film-city-quiz-art:url("../images/shared/trivia.webp");
+--film-city-code-art:url("../images/shared/codewords.webp");
+}
+
+/* Film City approved quiz and word puzzle artwork; no game rules or role data.
+   The default theme uses colorful stage lighting. Other lighting presets keep
+   their backgrounds; correct/incorrect and team card colors are always semantic. */
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) body:has(#play #question),
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) body:has(#game #answers),
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) body:has(#triviaView:not(.hidden)){
+  --cinema-art:var(--film-city-quiz-art);
+  --cinema-shade:linear-gradient(180deg,#27104b44,#222054cc 58%,#421650);
+  background-size:cover,auto 45vh!important;
+  background-position:center,center top!important;
+}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) body:has(#play #board),
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) body:has(#game #board),
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) body:has(#display #board:not(.hidden)){
+  --cinema-art:var(--film-city-code-art);
+  --cinema-shade:linear-gradient(180deg,#10264a44,#111f4bd9 55%,#20133c);
+  background-size:cover,auto 45vh!important;
+  background-position:center,center top!important;
+}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) body:has(#play #question) header{
+ background:linear-gradient(120deg,#3d146c,#102d75);border-color:#ffcd63;
+}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) body:has(#play #question) :is(#setup,#play,#finish),
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) body:has(#game #answers) :is(#setup,#game>.panel){
+ background:linear-gradient(150deg,#3b1b77ed,#211449f5);border:2px solid #e9b654;
+}
+body:has(#play #question) #setup::before{
+ content:"";display:block;height:clamp(95px,23vw,160px);margin:-5px -5px 12px;
+ background:var(--film-city-quiz-art) center/cover;border-radius:11px;border:1px solid #eebc66;
+}
+body:has(#play #board) #setup::before{
+ content:"";display:block;height:clamp(88px,22vw,140px);margin:0 0 12px;
+ background:var(--film-city-code-art) center/cover;border-radius:10px;border:1px solid #eebc66;
+}
+#industryTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0 14px}
+#industryTiles[hidden]{display:none!important}
+#industryTiles button{
+ min-width:0;min-height:52px;margin:0;padding:6px 3px;border:2px solid #e4b862;border-radius:11px;
+ background:linear-gradient(145deg,#159baa,#145267);color:#fff;font-weight:750;font-size:clamp(11px,3.8vw,15px);
+}
+#industryTiles button:nth-child(even){background:linear-gradient(145deg,#8731c6,#4a1e80)}
+#industryTiles button:last-child{grid-column:1/-1;min-height:44px}
+#industryTiles button[aria-pressed="true"]{outline:3px solid #ffe685;outline-offset:-4px;box-shadow:0 0 0 2px #fff0ad}
+#industryTiles button[aria-pressed="true"]::before{content:"✓ ";color:#fff6b3}
+#play #question,#game #question,#display #triviaQuestion{
+ padding:clamp(12px,3vw,25px);margin:10px 0;text-align:center;border:2px solid #f0bd57;border-radius:18px;
+ background:linear-gradient(145deg,#6920a7,#3a176c);color:#fff5e9;font-weight:850;overflow-wrap:anywhere;
+}
+#play #number,#play #score,#play #activeDifficulty{background:#452479;color:#fff3cb;border:1px solid #bf9558;border-radius:10px;font-weight:750}
+#play #answers{counter-reset:answer-index}
+#play .answer{
+ counter-increment:answer-index;display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;
+ border:2px solid #e9bf66!important;font-weight:750;box-shadow:0 3px 0 #110d2a66;
+}
+#play .answer::before{
+ content:counter(answer-index,upper-alpha);display:grid;place-items:center;flex:none;width:30px;height:30px;border:1px solid #f4c66a;
+ border-radius:9px;background:#40247b;color:#fff3ca;font-weight:900
+}
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) #play .answer:not(.good):not(.bad),
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) #game .answers button:not(.correct):not(.wrong):not(.chosen),
+:root:not([data-cinema-theme="MIDNIGHT"]):not([data-cinema-theme="GOLDEN"]) #display .triviaoption:not(.correct){
+ background:linear-gradient(160deg,#098fa2,#06546b);color:#fff;
+}
+#play .answer.good{background:#176e3f!important;border-color:#a8e3aa!important}
+#play .answer.bad{background:#9d293d!important;border-color:#f7a2ad!important}
+#play #feedback{padding:12px;border:2px solid #a7d7ad;border-radius:14px;background:#18462fff}
+#play #feedback[data-cinema-feedback="incorrect"]{background:#67263b;border-color:#f7a2ad}
+#play #feedback p{font-weight:650;line-height:1.45}
+#play #feedback a{color:#ffe6a7}
+#play #next,#game #hostControls #next{
+ min-height:52px;background:linear-gradient(#fbb73d,#d75c09)!important;color:#fff!important;
+ border:2px solid #ffda80!important;font-weight:850;font-size:17px;text-shadow:0 1px #5b270e;
+}
+body:has(#play #question) #setup #start{
+ width:100%;background:linear-gradient(#149fac,#056074);color:#fff;border:2px solid #f6c966;min-height:52px;
+}
+body:has(#play #board) #new,#game #sendClue{background:linear-gradient(#39a749,#137735)!important;color:white!important;border:2px solid #e6be61!important;min-height:48px;font-weight:800}
+body:has(#play #board) #new{width:100%}
+#play:has(#board){background:linear-gradient(155deg,#193c7bea,#181b46f5);border:2px solid #e7b861}
+#play:has(#keyNotice:not(.hide)){background:linear-gradient(155deg,#63252a,#3a1628);border-color:#ffc35b}
+#play #keyNotice{background:#5a2328;border-color:#ffbf61;color:#fff4e5;margin:8px 0;padding:9px}
+#play #keyNotice p{color:#fce3da}
+#play .redtext,#game #redScore{background:#b52f3d;color:white;border:1px solid #f29ba4}
+#play .bluetext,#game #blueScore{background:#2364b5;color:white;border:1px solid #91c7f6}
+#play:has(#board) #turn,#game:has(#board) #turn{color:#ffde8c;font-weight:900}
+#play:has(#board) #message,#game #clueDisplay{padding:8px;border:1px solid #e8ba6a;border-radius:10px;background:#fff0cc;color:#3b2440;text-align:center;font-weight:800;overflow-wrap:anywhere}
+#play #board,#game #board,#display #board{border:2px solid #c89b53;border-radius:12px;background:linear-gradient(145deg,#222b60,#341e47);padding:5px;gap:5px}
+#play #board .tile,#game #board .tile,#display #board .tile{box-shadow:0 2px 0 #0a0b20aa;font-weight:850;border-radius:8px}
+#play #board .tile:not(.red):not(.blue):not(.neutral):not(.assassin),
+#game #board .tile:not(.red):not(.blue):not(.neutral):not(.assassin),
+#display #board .tile:not(.red):not(.blue):not(.neutral):not(.assassin){background:linear-gradient(#fff5d9,#e8ca98);color:#36243b;border-color:#b99961}
+#play #board .tile:disabled,#game #board .tile:disabled{opacity:.85}
+#play #end,#game #end{
+ width:100%;min-height:48px;margin:8px 0;background:linear-gradient(#d83e38,#9c2024);color:white;
+ border:2px solid #f3cb74;font-weight:850;
+}
+#play #end:disabled,#game #end:disabled{opacity:.45}
+#play:has(#board) .actions{gap:5px;margin-top:8px}
+#play:has(#board) .actions #end{flex:1 1 100%;order:-1;margin:0}
+#play:has(#board) .actions #captain{flex:1 1 100%;order:0}
+#play:has(#board) .actions #restart,#play:has(#board) .actions #changeSetup{flex:1 1 40%}
+@media(max-width:480px){
+ #play:has(#board){padding:7px}
+ #play #board,#game #board{gap:3px;padding:3px}
+ #play #board .tile,#game #board .tile{min-height:54px;aspect-ratio:auto;padding:3px 2px;overflow-wrap:anywhere}
+ #play #board .tile{font-size:clamp(9px,2.7vw,13px)}
+ #play .tag{font-size:12px;white-space:normal;padding:5px}
+ #play #question,#game #question{font-size:clamp(18px,5vw,25px)}
+}

@@ -1,16 +1,19 @@
-<!doctype html><html><head><meta charset="utf-8"><script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script><style>body{margin:0;background:#181322;color:white;font:28px system-ui;display:grid;place-items:center;height:100vh}iframe{border:0;width:100vw;height:100vh}main{text-align:center}</style></head><body><main><h1>Cinema Tycoon Bid</h1><p>Waiting for organizer</p></main><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cinema Tycoon Bid</title><script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script><style>body{margin:0;background:#181322;color:white;font:28px system-ui;display:grid;place-items:center;height:100vh}iframe{border:0;width:100vw;height:100vh}main{text-align:center}</style></head><body><main><h1>Cinema Tycoon Bid</h1><p>Waiting for organizer</p></main><script>
+// Read-only: the phone sends the public TV state, and the frame shows the same TV screen the app serves on Wi-Fi.
 const context=cast.framework.CastReceiverContext.getInstance(), ns='urn:x-cast:com.cinematycoonbid.game';
+const modes=['bid','code','trivia','party'], types=['state','code_state','trivia_state','party_state','room_ended','error'];
 let frame,ready=false,latest,owner;
 function forward(){if(ready&&latest&&frame)frame.contentWindow.postMessage(latest,location.origin);}
-window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===frame?.contentWindow&&e.data?.kind==='cinema-ready'){ready=true;forward();}});
+window.addEventListener('message',e=>{if(e.origin===location.origin&&frame&&e.source===frame.contentWindow&&e.data&&e.data.kind==='cinema-ready'){ready=true;forward();}});
 context.addCustomMessageListener(ns,event=>{
  const d=event.data;
- if(!d||!['bid','code','trivia'].includes(d.mode)||!/^\d{6}$/.test(d.code)||!['state','code_state','trivia_state','room_ended','error'].includes(d.state?.type))return;
+ if(!d||!modes.includes(d.mode)||!/^\d{6}$/.test(d.code)||!d.state||!types.includes(d.state.type))return;
  if(owner&&owner!==event.senderId)return;
  owner=event.senderId;latest={kind:'cinema-state',mode:d.mode,code:d.code,state:d.state};
  if(!frame){frame=document.createElement('iframe');frame.title='Cinema game display';frame.src='tv.html';document.body.replaceChildren(frame);}
  forward();
 });
 context.addEventListener(cast.framework.system.EventType.SENDER_DISCONNECTED,e=>{if(e.senderId===owner)owner=null;});
-context.start();
+// The game sends no media, so without this the TV closes the page after a few minutes.
+context.start({disableIdleTimeout:true});
 </script></body></html>

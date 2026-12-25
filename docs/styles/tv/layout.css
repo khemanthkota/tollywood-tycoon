@@ -1,0 +1,36 @@
+
+/* TV-first layout: cinematic 16:9 composition, not a stretched mobile page */
+body{background:radial-gradient(ellipse at 50% -20%,#633b4c 0%,#211a2b 48%,#090d16 100%);min-height:100vh}
+#display{max-width:1800px;margin:0 auto}
+#display>.header{position:sticky;top:0;z-index:5;background:#100e18eF;backdrop-filter:blur(12px);border-bottom:2px solid #bd8657;padding:14px 24px;font-size:clamp(18px,1.5vw,28px)}
+#stage{font-weight:900;letter-spacing:.04em;text-shadow:0 3px 18px #f0b45b44;margin:1.5vh 0}
+body.tv-waiting main,body.tv-waiting #display{width:96%;max-width:none}
+/* Make the join QR the main focus of the waiting screen, including browsers without CSS grid or clamp(). */
+#tvLobby{display:flex;align-items:center;justify-content:space-between;max-width:100%;margin:2vh auto;padding:2.5vh 3vw;border:1px solid #8f6b64;border-radius:20px;background:linear-gradient(120deg,#251c30,#151c2b);box-shadow:0 16px 50px #0005;text-align:left;min-height:57vh}
+#tvLobbyCopy{flex:1;min-width:0;padding-right:3vw;text-align:left}
+#tvLobby h2{font-size:4.5vh;line-height:1.15;margin:0 0 1vh;color:#ffd18a}
+#lobbyRoomCode{font-size:8vh;font-weight:900;line-height:1.12;letter-spacing:.06em;color:#fff1c7;margin:1vh 0 2vh;font-variant-numeric:tabular-nums}
+#partyGames{font-size:2.6vh;font-weight:700;line-height:1.25;margin:1vh 0;color:#ffd18a}
+#lobbyPlayers,#qrHint{font-size:2.8vh;line-height:1.35;margin:1vh 0;color:#fff3e1}
+#tvJoinUrl{font-size:2vh;line-height:1.35;margin:1.5vh 0 0;color:#e6cda9;word-wrap:break-word;overflow-wrap:anywhere}
+#tvQR{display:block;flex:0 0 auto;width:52vh;max-width:48%;height:auto;background:#fff;padding:1.2vh;border-radius:14px;image-rendering:crisp-edges;image-rendering:pixelated}
+#tvQR[hidden]{display:none}
+@media(max-aspect-ratio:1/1){#tvLobby{flex-direction:column;justify-content:center;text-align:center;padding:1.5vh 4vw;min-height:0}#tvLobbyCopy{padding:0;text-align:center;width:100%}#tvLobby h2{font-size:5vw}#lobbyRoomCode{font-size:10vw;margin:.5vh 0 1vh}#lobbyPlayers,#qrHint,#partyGames{font-size:4vw;margin:.5vh 0}#tvJoinUrl{font-size:3vw;margin:.5vh 0 0}#tvQR{width:58vw;max-width:42vh;margin:1vh auto 0;padding:1.5vw}}
+#voicePanel{margin:1vh auto}
+#voiceToggle{font-size:clamp(14px,1.1vw,20px)}
+#bidView{max-width:1500px;margin:auto}
+.bidhero{display:grid;grid-template-columns:minmax(170px,25%) 1fr;grid-template-areas:"category category" "portrait celebrity" "portrait amount" "portrait clock";align-items:center;column-gap:clamp(20px,4vw,64px);text-align:left;padding:3vh clamp(24px,4vw,70px);min-height:42vh}
+#category{grid-area:category;text-align:center;font-size:clamp(18px,1.7vw,28px);letter-spacing:.12em}
+#portrait{grid-area:portrait;width:100%;height:clamp(220px,34vh,420px);max-width:360px;margin:0;justify-self:center;border-radius:22px;font-size:clamp(80px,9vw,150px)}
+#celebrity{grid-area:celebrity;font-size:clamp(38px,5vw,88px);line-height:1.05}
+#bid{grid-area:amount;font-size:clamp(34px,4.3vw,72px)}
+#clock{grid-area:clock;font-size:clamp(18px,1.8vw,30px);margin-top:8px}
+#players{margin:1.5vh auto;gap:12px}
+#players .player{font-size:clamp(15px,1.25vw,22px);padding:12px 20px}
+#note{font-size:clamp(13px,1vw,18px);max-width:1400px;margin:1vh auto}
+#tvControls{max-width:1200px;margin:2vh auto;padding:18px;border:1px solid #806078;border-radius:18px;background:#171927}
+#tvAuctionControls{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+#tvAuctionControls input{min-width:260px}
+#board{max-width:1500px;margin:2vh auto}
+@media(max-width:760px){#display>.header{padding:8px;font-size:14px}.bidhero{grid-template-columns:1fr;grid-template-areas:"category" "portrait" "celebrity" "amount" "clock";text-align:center;padding:18px;min-height:0}#portrait{width:145px;height:170px;margin:auto}#celebrity{font-size:34px}}
+@media(min-width:1100px) and (min-height:650px){#display{padding:0 1.5vw}}
