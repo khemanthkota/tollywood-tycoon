@@ -1,3 +1,10 @@
+# Cinema Tycoon Bid 1.2.4 (16) - Closed Testing Alpha candidate
+
+<en-US>
+Fixes version 1.2.3 closing by itself when you opened a game.
+Please update in place and report anything missing from your saved studio.
+</en-US>
+
 # Cinema Tycoon Bid 1.2.3 (15) - Closed Testing Alpha candidate
 
 <en-US>
