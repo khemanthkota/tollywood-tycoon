@@ -86,7 +86,8 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 - `scripts/organizer-dashboard.js` was removed. The page now follows the phase by itself.
 - The hosted Cast page must be rebuilt from this branch with `tools/build_cast_receiver.py`, or Cast TVs keep the old auction screen.
 - Still different from the one-phone game: one movie per player, the full 10,000K CC can be bid (no 1,000K CC set aside), no custom bid amounts, no opening price for second chances and no correcting a sale.
-- Checked with the real server in Chrome, including a full 18-star auction and a 20-player TV. Not built as an APK, and not tried on real phones or a real TV. Photos were not checked because the test machine had no Wikipedia access.
+- Checked with the real server in Chrome, including a full 18-star auction and a 20-player TV. Not tried on real phones or a real TV. Photos were not checked because the test machine had no Wikipedia access.
+- A new branch must be added twice in `cinema-empire-device-tests.yml`: the trigger list and the `-gpu` list. Without the second, the emulator goes offline in the 3D studio test.
 - `multiplayer/tv-lobby-layout.cjs` fails at 500x900. It failed before this work too.
 
 ## Theaters and studio ownership (#55)
