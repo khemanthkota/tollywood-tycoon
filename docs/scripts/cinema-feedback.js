@@ -7,7 +7,7 @@
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     for (const key of Object.keys(preferences)) {
-      if (typeof saved?.[key] === 'boolean') preferences[key] = saved[key];
+      if (saved && typeof saved[key] === 'boolean') preferences[key] = saved[key];
     }
   } catch (_) {}
 
@@ -15,7 +15,7 @@
   const reducedMotion = () => !preferences.motion || systemMotion.matches;
   const syncMotion = () => document.documentElement.toggleAttribute('data-cinema-reduced-motion', reducedMotion());
   syncMotion();
-  systemMotion.addEventListener?.('change', syncMotion);
+  if (systemMotion.addEventListener) systemMotion.addEventListener('change', syncMotion);
 
   const captions = {sound: 'Feedback sounds', haptics: 'Haptic feedback', motion: 'Motion effects'};
   const slot = document.querySelector('[data-feedback-settings]');
@@ -49,7 +49,7 @@
     try {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return;
-      audio ||= new Context();
+      if (!audio) audio = new Context();
       audio.resume().catch(() => {});
       const start = audio.currentTime;
       notes.forEach((frequency, index) => {
@@ -72,7 +72,7 @@
   const notes = {correct: [440, 587], incorrect: [370, 294], victory: [392, 494, 587], bid: [494, 660], reveal: [330, 440]};
   const feedbackTimers = new WeakMap();
   function show(element, kind) {
-    if (!element || !Object.hasOwn(notes, kind) || document.hidden) return;
+    if (!element || !Object.prototype.hasOwnProperty.call(notes, kind) || document.hidden) return;
     clearTimeout(feedbackTimers.get(element));
     element.dataset.cinemaFeedback = kind;
     element.classList.toggle('cinema-feedback-motion', !reducedMotion());
@@ -81,7 +81,7 @@
       element.classList.remove('cinema-feedback-motion');
     }, 650));
     play(notes[kind]);
-    if (preferences.haptics) navigator.vibrate?.(kind === 'victory' ? 35 : 12);
+    if (preferences.haptics && navigator.vibrate) navigator.vibrate(kind === 'victory' ? 35 : 12);
   }
 
   window.CinemaFeedback = Object.freeze({show, reducedMotion});
