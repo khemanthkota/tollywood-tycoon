@@ -150,6 +150,7 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 
 ## Decided by the owner
 
+- 2026-12-25: no screenshot blocking anywhere (`FLAG_SECURE` was removed from `PublicTvOutput`). It is a friendly game. A phone mirrored to a TV can show private answers, so the host should keep the public TV screen open while mirroring.
 - Star ratings count in the party auction, using the one-phone formula. Overspending is the player's own lesson: no refunds, no help, and they rank last if they cannot make a movie.
 - `AuctionRules.boxOffice` must stay equal to `evaluate()` in `scripts/auction/standalone.js`. `AuctionRulesTest` checks fixed figures.
 - `multiplayer/server.js` is the old prototype server and keeps the old scoring. The app does not use it.
