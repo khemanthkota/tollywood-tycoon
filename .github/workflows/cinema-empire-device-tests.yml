@@ -1,7 +1,7 @@
 name: Cinema Empire device tests
 on:
   push:
-    branches: [issue-41-empire-finances, release/closed-testing-1.2.2, feature/filament-studio-prototype, fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings, feature/party-resume, fix/empire-audit, feature/empire-theaters-and-studio, feature/empire-rent-and-research, feature/empire-market-and-care, feature/help-guide, feature/photo-albums, feature/poster-share, fix/release-crash-1.2.4, fix/tv-connection]
+    branches: [issue-41-empire-finances, release/closed-testing-1.2.2, feature/filament-studio-prototype, fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings, feature/party-resume, fix/empire-audit, feature/empire-theaters-and-studio, feature/empire-rent-and-research, feature/empire-market-and-care, feature/help-guide, feature/photo-albums, feature/poster-share, fix/release-crash-1.2.4, fix/tv-connection, fix/party-auction-matches-app]
     paths:
       - 'app/src/**'
       - 'engines/**'

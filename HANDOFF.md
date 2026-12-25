@@ -29,7 +29,7 @@ Last updated: 2026-12-25 by Claude
 | #60 | Poster styles, Save and Share | See the PR for the latest commit |
 | #61 | Release crash fix, 1.2.4 (16) | All four workflows passed on `1cab6cb` |
 | #62 | TV connection: clear Cast search, VPN warning, Smart View, device support | See the PR for the latest commit |
-| Next | Party auction on phones and TV follows the one-phone auction | See the PR for the latest commit |
+| #64 | Party auction on phones and TV follows the one-phone auction | See the PR for the latest commit |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
