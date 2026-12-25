@@ -91,3 +91,10 @@ body.tv-floor{background:linear-gradient(180deg,#171f5b88,#36113bee 55%,#1d0f2d)
  #bidView #players .player,#bidView #players[data-size="more"] .player{width:47%}
  #bidView #players[data-size="many"] .player{width:31%}
 }
+
+/* Who is still in the party. */
+#presence{color:#a9efc1}
+#presence.missing{color:#fff1f1;background:#8a2432}
+#bidView #players .player.missing{opacity:.6;border-style:dashed}
+#bidView #players .player.missing small{background:#ffd3d3;color:#6d1220}
+body.tv-waiting #note{font-size:2.6vh}

@@ -359,12 +359,13 @@ class LocalPartyServer internal constructor(
             catch(e:Exception) { send(conn,JSONObject().put("type","error").put("message",e.message?:"Invalid request")) }
         }
         override fun onError(conn:WebSocket?, ex:Exception) { if (started.count > 0) failure.compareAndSet(null, ex); started.countDown() }
-        override fun onStart() { connectionLostTimeout=30; started.countDown() }
+        override fun onStart() { connectionLostTimeout=15; started.countDown() }
     }
     private var socket: PartySocket? = null
     internal fun handlePartyDisconnect(conn: WebSocket): Unit = synchronized(this) {
-            universalSockets.remove(conn);memberSockets.remove(conn)
-            if(partyTvSockets.remove(conn)) broadcastParty()
+            universalSockets.remove(conn);hiddenSockets.remove(conn)
+            val seat = memberSockets.remove(conn) != null || organizerSockets.remove(conn)
+            if(partyTvSockets.remove(conn) || seat) broadcastParty()
             if (conn == triviaHost) {
                 if(triviaRoom == universalParty?.code) { broadcastParty(); return@synchronized }
                 val ended = JSONObject().put("type", "room_ended").put("message", "The host closed the Trivia room.")
@@ -403,6 +404,23 @@ class LocalPartyServer internal constructor(
     private var universalParty: UniversalPartySession? = null
     private val universalSockets = linkedSetOf<WebSocket>()
     private val memberSockets = linkedMapOf<WebSocket, String>()
+    private val organizerSockets = linkedSetOf<WebSocket>()
+    /** Pages in the background: the phone is connected, but its player is looking at something else. */
+    private val hiddenSockets = linkedSetOf<WebSocket>()
+    private val leftMembers = linkedSetOf<String>()
+    private fun presence(party: UniversalPartySession, id: String): String {
+        val sockets = memberSockets.filterValues { it == id }.keys +
+            if (party.organizerPlayer(party.organizerToken)?.id == id) organizerSockets else emptySet()
+        val open = sockets.filter { it.isOpen }
+        return when {
+            open.any { it !in hiddenSockets } -> "here"
+            open.isNotEmpty() -> "away"
+            id in leftMembers -> "left"
+            else -> "offline"
+        }
+    }
+    private fun clearPresence() { organizerSockets.clear(); hiddenSockets.clear(); leftMembers.clear() }
+    private fun dropLeftMembers(party: UniversalPartySession) { leftMembers.forEach(party::leave); leftMembers.clear() }
     private var partyRound = 0L
     private val partyTvSockets = linkedSetOf<WebSocket>()
     private var partyHttpSeen = 0L
@@ -432,7 +450,7 @@ class LocalPartyServer internal constructor(
     private fun endParty(party: UniversalPartySession) {
         resetPartyGame(party)
         universalSockets.forEach { send(it,JSONObject().put("type","room_ended").put("message","Party ended")) }
-        universalSockets.clear(); memberSockets.clear(); partyTvSockets.clear();partyHttpSeen=0; universalParty = null
+        universalSockets.clear(); memberSockets.clear(); clearPresence(); partyTvSockets.clear();partyHttpSeen=0; universalParty = null
         partySave.clear()
     }
 
@@ -536,12 +554,22 @@ class LocalPartyServer internal constructor(
             UniversalPartySession.Game.TRIVIA -> if(triviaRoom == party.code && triviaHost != null) triviaState() else null
             else -> null
         }
-        return JSONObject().put("type", "party_state").put("code", state.code)
+        val started = display != null && when(state.game) {
+            UniversalPartySession.Game.BID -> phase == "auction" || phase == "movies"
+            UniversalPartySession.Game.CODEWORDS -> codeRound.inProgress
+            else -> triviaRound.index >= 0 && !triviaRound.finished
+        }
+        val finished = display != null && when(state.game) {
+            UniversalPartySession.Game.BID -> phase == "results"
+            UniversalPartySession.Game.CODEWORDS -> codeRound.winner.isNotEmpty()
+            else -> triviaRound.finished
+        }
+        return JSONObject().put("type", "party_state").put("inProgress", started).put("finished", finished).put("code", state.code)
             .put("round",partyRound).put("tvControl",false).put("tvConnected",partyTvSockets.any { it.isOpen } || System.currentTimeMillis()-partyHttpSeen<5000).put("ready",display != null).put("display",display ?: JSONObject.NULL)
             .put("results",partyResults)
             .put("game", state.game.name.lowercase()).put("revision", state.revision)
             .put("members", JSONArray().apply {
-                state.members.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) }
+                state.members.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("status", presence(party, it.id))) }
             })
     }
     private fun organizerResponse(party: UniversalPartySession): JSONObject {
@@ -566,13 +594,13 @@ class LocalPartyServer internal constructor(
                 partyRound = 0
                 partyHttpSeen=0;partyTvSockets.clear()
                 while(partyResults.length()>0) partyResults.remove(0)
-                universalSockets.add(c)
+                universalSockets.add(c);organizerSockets.add(c)
                 send(c, organizerResponse(party))
             }
             "party_resume" -> {
                 val party = universalParty ?: error("Party not found")
                 require(m.optString("token") == party.organizerToken) { "Invalid organizer credential" }
-                universalSockets.add(c)
+                universalSockets.add(c);organizerSockets.add(c)
                 send(c, organizerResponse(party))
             }
             "party_end" -> {
@@ -585,9 +613,20 @@ class LocalPartyServer internal constructor(
                 val member = party.join(m.optString("code"), m.optString("name"), m.optString("token")) { id ->
                     memberSockets.any { (socket, member) -> member == id && socket.isOpen }
                 }
-                memberSockets[c] = member.id
+                memberSockets[c] = member.id;leftMembers.remove(member.id)
                 universalSockets.add(c)
                 send(c, JSONObject().put("type", "party_joined").put("id", member.id).put("name",member.name).put("token", member.token))
+            }
+            "party_presence" -> {
+                if (c !in memberSockets && c !in organizerSockets) return true
+                if (!(if (m.optBoolean("away")) hiddenSockets.add(c) else hiddenSockets.remove(c))) return true
+            }
+            "party_leave" -> {
+                val party = universalParty ?: return true
+                val id = memberSockets.remove(c) ?: return true
+                universalSockets.remove(c);hiddenSockets.remove(c);leftMembers.add(id)
+                // A round in progress still needs the seat. It goes when the next game starts.
+                if (party.snapshot().game == UniversalPartySession.Game.LOBBY) dropLeftMembers(party)
             }
             "party_watch" -> {
                 val party = universalParty ?: error("Party not found")
@@ -610,7 +649,7 @@ class LocalPartyServer internal constructor(
                     (next != UniversalPartySession.Game.CODEWORDS || codeHost == null || codeRoom == party.code) &&
                     (next != UniversalPartySession.Game.TRIVIA || triviaHost == null || triviaRoom == party.code)) { "A standalone room is already active" }
                 if (next != party.snapshot().game || m.optBoolean("restart")) {
-                    resetPartyGame(party); partyRound++
+                    resetPartyGame(party); dropLeftMembers(party); partyRound++
                     party.switchGame(party.organizerToken,next)
                 }
                 universalSockets.add(c)
@@ -663,7 +702,7 @@ class LocalPartyServer internal constructor(
         reset()
         codeReset()
         triviaReset()
-        universalSockets.clear();memberSockets.clear();partyTvSockets.clear();partyHttpSeen=0
+        universalSockets.clear();memberSockets.clear();clearPresence();partyTvSockets.clear();partyHttpSeen=0
         universalParty = null
         while(partyResults.length()>0) partyResults.remove(0)
     }

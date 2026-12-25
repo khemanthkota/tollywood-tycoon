@@ -4,3 +4,24 @@
 #gameToolbar{display:flex;align-items:center;gap:6px;background:#222a39;border:1px solid #596273;border-radius:10px;padding:5px;flex:none}#gameTitle{flex:1;min-width:0;font-size:14px;color:#ffd080;overflow-wrap:anywhere}#gameToolbar button{min-height:42px;padding:6px 10px;border-radius:8px;font-size:13px;white-space:nowrap}#gameToolbar button[aria-pressed=true]{background:#c4a7ff;outline:2px solid #fff}#hostPlayerEnabled{width:auto;min-height:0;vertical-align:middle;margin-right:6px}#playerFrame{width:100%;border:0;background:#10131b}#partyMain[data-active=true]{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:none;padding:6px;overflow:hidden;gap:5px}#partyMain[data-active=true] #partyHeading{display:none}#partyMain[data-active=true] #room{flex:1;min-height:0;overflow:auto;margin:0}#partyMain[data-active=true] #frame,#partyMain[data-active=true] #playerFrame{flex:1;height:0;min-height:0;display:block}#partyMain[data-active=true] #status{font-size:12px;flex:none;margin:0}#partyMain[data-active=true] #gameFailure{flex:none;margin:0}#partyMain[data-active=true] #gameFailure button{min-height:42px}#partyMain[data-active=true] #gameToolbar button:focus-visible{outline:2px solid #fff}@media(max-width:380px){#gameToolbar button{padding:6px 8px;font-size:12px}#gameTitle{font-size:12px}}
 #hostQuick{flex:none;width:100%;min-height:50px;font-size:17px;font-weight:900;color:#fff6d7;border:2px solid #ffd782;background:linear-gradient(#ffad36,#f26b14 52%,#b62e10);text-shadow:0 1px #722b13}
 #partyMain[data-active=true] #cinemaHelpWelcome{display:none}
+#people{display:flex;flex:none;gap:6px;margin:4px 0;overflow-x:auto;scrollbar-width:none}
+#people span{flex:none;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap;border:1px solid #596273;border-radius:20px;background:#222a39}
+#people span:before{content:"● ";color:#5fd98d}
+#people .count{border-color:#ffd080;color:#ffd080}#people .count:before{content:""}
+#people .away:before{color:#ffc14d}
+#people .offline{color:#ffd9d9;border-color:#e66d6d;background:#4b2330}#people .offline:before{content:"○ ";color:#ff8c8c}
+#people .left{color:#aab2c0}#people .left:before{content:"○ ";color:#aab2c0}
+#partyMain[data-active=true] #status[data-quiet=true]{display:none}
+#gameToolbar #switchGame{margin-right:auto;color:#fff6d7;border:2px solid #ffd782;background:linear-gradient(#ffad36,#f26b14 52%,#b62e10)}
+#gameToolbar[data-host=true] #gameTitle{display:none}
+#nextGame{flex:none;width:100%;min-height:52px;font-size:16px;font-weight:900;color:#3c1b38;border:2px solid #fff1c0;background:linear-gradient(#ffeab4,#dcaa58)}
+#switchSheet{position:fixed;z-index:70;top:0;right:0;bottom:0;left:0;display:flex;align-items:flex-end;justify-content:center;background:#080510cc}
+#switchSheet>div{width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:16px;border:2px solid #e8ae43;border-radius:20px 20px 0 0;background:linear-gradient(155deg,#482377,#29133a)}
+#switchSheet h2{margin:0}#switchNote{margin:4px 0 12px}
+#switchGames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#switchGames button{min-height:104px;padding:8px 4px;font-size:14px;color:#fff6d7;border:2px solid #f4c568;border-radius:14px;background:linear-gradient(135deg,#9d3ed4,#4a166f)}
+#switchGames button:nth-child(2){background:linear-gradient(145deg,#118090,#184e65)}#switchGames button:nth-child(3){background:linear-gradient(145deg,#166bb5,#102f69)}
+#switchGames button[aria-pressed=true]{border:3px solid #fff}
+#switchGames button[aria-pressed=true]:after{content:"Playing now";display:block;font-size:11px;color:#ffe26f}
+#switchGames span{display:block;font-size:34px}
+#switchSheet .actions button{flex:1 1 45%;color:#fff0d0;border:1px solid #dca453;background:#3b1b4d}

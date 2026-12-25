@@ -141,4 +141,39 @@ class UniversalPartyProtocolTest {
         assertFalse(public.toString().contains(playerToken))
         assertFalse(public.toString().contains(organizer))
     }
+
+    @Test fun everyoneSeesWhoIsHereAwayDisconnectedOrGone() {
+        val server = LocalPartyServer(openAsset = TriviaTestAssets::open)
+        val hub = Connection(); val maya = Connection(); val ravi = Connection(); val tv = Connection()
+        hub.send(server, "party_create", "hostName" to "Hemanth")
+        val code = hub.latest("party_created").getString("code"); val organizer = hub.latest("party_created").getString("token")
+        maya.send(server, "party_join", "code" to code, "name" to "Maya"); ravi.send(server, "party_join", "code" to code, "name" to "Ravi")
+        tv.send(server, "party_watch", "code" to code)
+        fun people() = tv.latest("party_state").getJSONArray("members").let { list -> (0 until list.length()).associate { list.getJSONObject(it).getString("name") to list.getJSONObject(it).getString("status") } }
+        assertEquals(mapOf("Hemanth" to "here", "Maya" to "here", "Ravi" to "here"), people())
+        maya.send(server, "party_presence", "away" to true); assertEquals("away", people()["Maya"])
+        maya.send(server, "party_presence", "away" to false); assertEquals("here", people()["Maya"])
+        tv.send(server, "party_presence", "away" to true); assertEquals("here", people()["Maya"]) // a TV has no seat
+        server.handlePartyDisconnect(maya.socket); assertEquals("offline", people()["Maya"])
+        val back = Connection(); back.send(server, "party_join", "code" to code, "name" to "Maya", "token" to maya.latest("party_joined").getString("token"))
+        assertEquals("here", people()["Maya"])
+        hub.send(server, "party_switch", "game" to "bid", "token" to organizer)
+        ravi.send(server, "party_leave"); assertEquals("left", people()["Ravi"]) // the running game keeps the seat
+        hub.send(server, "party_switch", "game" to "trivia", "token" to organizer)
+        assertEquals(setOf("Hemanth", "Maya"), people().keys)
+        server.handlePartyDisconnect(hub.socket); assertEquals("offline", people()["Hemanth"])
+    }
+    @Test fun aRoundCountsAsInProgressOnlyAfterItStarts() {
+        val server = LocalPartyServer(openAsset = TriviaTestAssets::open)
+        val hub = Connection(); val maya = Connection(); hub.send(server, "party_create")
+        val code = hub.latest("party_created").getString("code"); val organizer = hub.latest("party_created").getString("token")
+        maya.send(server, "party_join", "code" to code, "name" to "Maya"); val token = maya.latest("party_joined").getString("token")
+        hub.send(server, "party_switch", "game" to "bid", "token" to organizer)
+        val desk = Connection(); val player = Connection()
+        desk.send(server, "create", "partyToken" to organizer, "partyRound" to 1); player.send(server, "join", "code" to code, "partyRound" to 1, "partyMemberToken" to token)
+        fun flags() = hub.latest("party_state").let { it.getBoolean("inProgress") to it.getBoolean("finished") }
+        assertEquals(false to false, flags())
+        desk.send(server, "start"); assertEquals(true to false, flags())
+        desk.send(server, "movies"); desk.send(server, "results", "final" to true); assertEquals(false to true, flags())
+    }
 }

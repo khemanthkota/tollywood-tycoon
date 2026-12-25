@@ -30,8 +30,17 @@ function renderLobbyJoin(code,partyMode){
   qr.src=(partyMode?'/party-join-qr.svg?code=':'/auction-join-qr.svg?code=')+encodeURIComponent(code)+qrHost();
  }
 }
-let partyRoundSeen=null;
+let partyRoundSeen=null,partyStatus={};
+const statusText={away:'away',offline:'disconnected',left:'left'};
+/** Who is still here, in every game. Names appear only when someone is missing. */
+function renderPresence(members){
+ partyStatus={};members.forEach(function(p){partyStatus[p.id]=statusText[p.status]||'';});
+ const missing=members.filter(function(p){return !!statusText[p.status];}).sort(function(a,b){return (a.status==='away')-(b.status==='away');}),el=$('presence');
+ el.classList.toggle('hidden',!members.length);el.classList.toggle('missing',missing.length>0);
+ el.textContent=missing.length?'⚠ '+missing.slice(0,3).map(function(p){return p.name+' '+statusText[p.status];}).join(' · ')+(missing.length>3?' +'+(missing.length-3):''):'● Everyone is here';
+}
 function renderParty(m,code,entering,readOnly){
+ renderPresence(m.members);
  $('partyGames').classList.toggle('hidden',m.game!=='lobby');
  if(partyRoundSeen!==m.round){
   partyRoundSeen=m.round;cinemaLastSeq=null;previousLot=previousHigh=lastCall=previousTriviaFeedback='';previousHistory=-1;
@@ -42,7 +51,7 @@ function renderParty(m,code,entering,readOnly){
   $('setup').classList.add('hidden');$('display').classList.remove('hidden');$('roomLabel').textContent='PARTY '+code;
   ['bidView','triviaView','board','codeClue','voicePanel','tvControls'].forEach(function(id){$(id).classList.add('hidden');});
   $('stage').textContent=m.game==='lobby'?'CHOOSE A GAME ON THE ORGANIZER PHONE':'PREPARING GAME';
-  $('meta').textContent=m.members.length+' PLAYERS';$('note').textContent=m.members.map(function(p){return p.name;}).join(' · ');
+  $('meta').textContent=m.members.length+' PLAYERS';$('note').textContent=m.members.map(function(p){return (statusText[p.status]?'○ ':'● ')+p.name+(statusText[p.status]?' ('+statusText[p.status]+')':'');}).join('   ');
  }
  $('connectionStatus').textContent=params.get('preview')==='1'?'Public preview · connect with Smart View to mirror':'Party connected · organizer controls on phone';
  $('tvLobby').classList.toggle('hidden',!!m.display);
@@ -57,7 +66,7 @@ function renderParty(m,code,entering,readOnly){
 function renderConnected(m,code,entering,readOnly){
  readOnly=readOnly||publicOnly();
  if(m.type==='party_state'){renderParty(m,code,entering,readOnly);return;}
- if($('mode').value!=='party')$('partyGames').classList.add('hidden');
+ if($('mode').value!=='party'){$('partyGames').classList.add('hidden');$('presence').classList.add('hidden');}
 
  $('setup').classList.add('hidden');
  $('display').classList.remove('hidden');
@@ -259,8 +268,8 @@ function showSale(sale){
  announce(unsold?sale.lot+' is unsold.':'Sold! '+sale.lot+' to '+sale.outcome.replace('·','for'));
  showCover(unsold?'unsold':'sold',2800,[['cover-hammer','🔨'],['cover-result',unsold?'UNSOLD':'SOLD!'],['cover-detail',sale.lot+(unsold?' · No winning bids':' → '+sale.outcome)]]);
 }
-function tile(name,main,small,leading){
- const d=document.createElement('div');d.className='player'+(leading?' leading':'');
+function tile(name,main,small,leading,missing){
+ const d=document.createElement('div');d.className='player'+(leading?' leading':'')+(missing?' missing':'');
  [['b',name],['strong',main],['small',small]].forEach(part=>{const el=document.createElement(part[0]);el.textContent=part[1];d.appendChild(el);});
  $('players').appendChild(d);
 }
@@ -301,7 +310,7 @@ function renderBid(s){
  if(results)results.forEach((p,i)=>tile((p.noMovie?'':'#'+(i+1)+' ')+p.name,p.noMovie?'No movie':(p.profit>0?'+':'')+CineCredits.format(p.profit),p.noMovie?'Lost '+CineCredits.format(p.totalCost):p.title+' · ROI '+p.roi+'%',winners.indexOf(p)>=0));
  else s.players.forEach(p=>{
   const leads=!!s.high&&s.high.id===p.id,count=p.contracts.length;
-  tile(p.name,s.phase==='movies'?(p.movie?'✓ Movie ready':'Choosing cast'):leads?'♛ LEADING':count+(count===1?' star':' stars'),CineCredits.format(p.budget)+' left',s.phase==='movies'?!!p.movie:leads);
+  tile(p.name,s.phase==='movies'?(p.movie?'✓ Movie ready':'Choosing cast'):leads?'♛ LEADING':count+(count===1?' star':' stars'),partyStatus[p.id]||CineCredits.format(p.budget)+' left',s.phase==='movies'?!!p.movie:leads,!!partyStatus[p.id]);
  });
  $('note').textContent=s.phase==='auction'&&last?'Latest: '+last.lot+' → '+last.outcome:'';
 

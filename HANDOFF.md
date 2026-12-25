@@ -90,6 +90,13 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 - A new branch must be added twice in `cinema-empire-device-tests.yml`: the trigger list and the `-gpu` list. Without the second, the emulator goes offline in the 3D studio test.
 - `multiplayer/tv-lobby-layout.cjs` fails at 500x900. It failed before this work too.
 
+## Who is here, and switching games
+
+- Asked for by the owner on 2026-12-25. The party state now gives each member a `status`: here, away (page in the background), offline or left. Phones show it under the toolbar and TVs in the header and on the auction tiles.
+- A closed page shows at once. A phone that dies without closing its connection showed as disconnected after 28 seconds in a test (`connectionLostTimeout` 15).
+- A player who leaves keeps the seat until the next game starts, because the running game still needs it.
+- The host's Games button and the Round over bar open one sheet (`switchSheet`). `inProgress` in the party state decides if a warning is needed.
+
 ## Theaters and studio ownership (#55)
 
 - Owner's rules: theater prices differ by city, a theater costs at least four times what it can earn in a year, and owning or renting out a studio must pay.
