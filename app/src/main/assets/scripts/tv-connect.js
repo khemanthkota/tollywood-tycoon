@@ -59,8 +59,12 @@
  ];
  methods.forEach(function(method){var p=document.createElement('p'), b=document.createElement('strong');b.textContent=method[0]+': ';p.append(b,document.createTextNode(method[1]));help.appendChild(p);});
  panel.append(heading,actions,status,results,diagnostic,hint,help);link.after(panel);
+ var vpn=document.createElement('p');vpn.setAttribute('role','status');vpn.hidden=true;vpn.textContent='A VPN is on. It can stop friends and TVs from connecting. Turn it off in your phone settings, then tap Refresh network.';
+ link.after(vpn);
+ function syncVpn(){vpn.hidden=!(room()&&bridge.isVpnOn&&bridge.isVpnOn());}
+ if(bridge.isVpnOn&&typeof setInterval==='function')setInterval(syncVpn,3000);
  var currentRoom='';
- function refresh(){var r=room(), key=r?r.url:'';panel.hidden=!r;if(key!==currentRoom){currentRoom=key;results.textContent='';status.textContent='';diagnostic.textContent='';if(r&&r.mode==='party'&&link.dataset.noAutoDiscover!=='true')discover();}}
+ function refresh(){syncVpn();var r=room(), key=r?r.url:'';panel.hidden=!r;if(key!==currentRoom){currentRoom=key;results.textContent='';status.textContent='';diagnostic.textContent='';if(r&&r.mode==='party'&&link.dataset.noAutoDiscover!=='true')discover();}}
  new MutationObserver(refresh).observe(link,{childList:true,characterData:true,subtree:true});refresh();
  function discover(){
   var requested=room();if(!requested)return;

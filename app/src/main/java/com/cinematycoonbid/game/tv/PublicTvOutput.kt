@@ -144,9 +144,12 @@ internal class PublicTvOutput(private val activity: Activity) {
         fun openSystemPicker(activity: Activity) {
             AlertDialog.Builder(activity).setTitle("Connect using Smart View")
                 .setMessage("On Samsung: swipe down twice, tap Smart View, select your TV and accept the TV prompt. On other Android phones: open Cast or Screen sharing in Quick Settings. The system owns wireless-display pairing; this app cannot silently connect a TV.")
-                .setPositiveButton("Open system Cast settings") { _, _ ->
-                    try { activity.startActivity(Intent(Settings.ACTION_CAST_SETTINGS)) }
-                    catch (_: Exception) { Toast.makeText(activity, "Use Smart View or Cast in Quick Settings.", Toast.LENGTH_LONG).show() }
+                .setPositiveButton("Find TVs") { _, _ ->
+                    // Samsung keeps its TV list behind its own action; other phones use the Android one.
+                    val opened = listOf("com.samsung.wfd.LAUNCH_WFD_PICKER_DLG", Settings.ACTION_CAST_SETTINGS).any { action ->
+                        runCatching { activity.startActivity(Intent(action)) }.isSuccess
+                    }
+                    if (!opened) Toast.makeText(activity, "Use Smart View or Cast in Quick Settings.", Toast.LENGTH_LONG).show()
                 }.setNegativeButton("Use Quick Settings", null).show()
         }
     }
