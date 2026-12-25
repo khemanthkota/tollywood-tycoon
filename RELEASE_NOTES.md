@@ -2,6 +2,7 @@
 
 <en-US>
 Fixes version 1.2.3 closing by itself when you opened a game.
+Connecting a TV now explains what to do when no TV is found, and warns you if a VPN is in the way.
 Please update in place and report anything missing from your saved studio.
 </en-US>
 

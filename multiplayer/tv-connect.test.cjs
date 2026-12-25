@@ -16,7 +16,7 @@ test('TV pairing rejects malformed rooms and host addresses', () => {
 const fs = require('node:fs');
 const vm = require('node:vm');
 const script = fs.readFileSync(require.resolve('../app/src/main/assets/scripts/tv-connect.js'),'utf8');
-function panelFor(response,wireless=false,hotspot=false) {
+function panelFor(response,wireless=false,hotspot=false,vpn=undefined) {
   const calls=[];
   function element(tag) {
     return {tag,children:[],style:{},hidden:false,textContent:'',append(...children){this.children.push(...children);},appendChild(child){this.children.push(child);},setAttribute(){},after(child){this.children.push(child);}};
@@ -32,9 +32,10 @@ function panelFor(response,wireless=false,hotspot=false) {
     copyTvAddress(...args){calls.push(['alternate',...args]);}
   };
   if(wireless){bridge.findWirelessDisplays=(...args)=>calls.push(["wireless",...args]);bridge.openPublicTv=(...args)=>calls.push(["public",...args]);bridge.stopPublicTv=()=>calls.push(["stop-public"]);bridge.isPublicTvProtected=()=>false;}
+  if(vpn!==undefined)bridge.isVpnOn=()=>vpn;
   vm.runInNewContext(script,{window:{CinemaLocalParty:bridge},document:{getElementById:()=>link,createElement:element,createTextNode:text=>text},MutationObserver:class{observe(){}},setTimeout:fn=>fn()});
   const panel=link.children[0],actions=panel.children[1];
-  return {calls,actions,status:panel.children[2],results:panel.children[3],diagnostic:panel.children[4]};
+  return {vpn:link.children[1],calls,actions,status:panel.children[2],results:panel.children[3],diagnostic:panel.children[4]};
 }
 test('No-discovery result keeps Cast, copy and screen-sharing actions available', () => {
   const page=panelFor({devices:[],warnings:['Local TV scan unavailable']});
@@ -70,3 +71,9 @@ test('Smart View discovery and public mirroring pass only the public game code',
 });
 
 test('hotspot party does not scan for TVs until requested',()=>{const page=panelFor({devices:[]},false,true);assert.deepEqual(page.calls,[]);page.actions.children[0].onclick();assert.deepEqual(page.calls,[['scan']]);});
+
+test('A VPN warning appears only while a VPN is on', () => {
+  assert.equal(panelFor({devices:[]},false,false,true).vpn.hidden,false);
+  assert.equal(panelFor({devices:[]},false,false,false).vpn.hidden,true);
+  assert.equal(panelFor({devices:[]}).vpn.hidden,true);
+});

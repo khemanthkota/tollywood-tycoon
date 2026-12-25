@@ -121,45 +121,11 @@ class MainActivity : ComponentActivity() {
                         castManager?.addSessionManagerListener(castListener, com.google.android.gms.cast.framework.CastSession::class.java)
                     }
                     castManager?.currentCastSession?.takeIf { it.isConnected }?.let { startCastRelay(it) }
-                    val selector = androidx.mediarouter.media.MediaRouteSelector.Builder()
-                        .addControlCategory(com.google.android.gms.cast.CastMediaControlIntent.categoryForCast(getString(R.string.cinema_cast_receiver_id)))
-                        .build()
-                    // Keep discovery active while the dialog is visible; never snapshot the list before scanning.
                     castPicker?.dismiss()
-                    val router = androidx.mediarouter.media.MediaRouter.getInstance(this@MainActivity)
-                    val routes = mutableListOf<androidx.mediarouter.media.MediaRouter.RouteInfo>()
-                    val adapter = android.widget.ArrayAdapter<String>(this@MainActivity, android.R.layout.simple_list_item_1)
-                    val dialog = AlertDialog.Builder(this@MainActivity)
-                        .setTitle("Searching for Google Cast devices…")
-                        .setAdapter(adapter) { _, index ->
-                            routes.getOrNull(index)?.let { router.selectRoute(it) }
-                        }
-                        .setNegativeButton("Close", null).create()
-                    fun refreshRoutes() {
-                        routes.clear()
-                        routes.addAll(router.routes.filter { it.matchesSelector(selector) && it.isEnabled && !it.isDefault })
-                        adapter.clear()
-                        adapter.addAll(routes.map { it.name.toString() })
-                        dialog.setTitle(if (routes.isEmpty()) "Searching for Cast devices… (try TV link if none appear)" else "Connect to Google Cast")
-                    }
-                    val callback = object : androidx.mediarouter.media.MediaRouter.Callback() {
-                        override fun onRouteAdded(router: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) { refreshRoutes() }
-                        override fun onRouteRemoved(router: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) { refreshRoutes() }
-                        override fun onRouteChanged(router: androidx.mediarouter.media.MediaRouter, route: androidx.mediarouter.media.MediaRouter.RouteInfo) { refreshRoutes() }
-                    }
-                    dialog.setOnDismissListener {
-                        router.removeCallback(callback)
-                        if (castPicker === dialog) castPicker = null
-                    }
-                    castPicker = dialog
-                    dialog.show()
-                    try {
-                        router.addCallback(selector, callback, androidx.mediarouter.media.MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
-                        refreshRoutes()
-                    } catch (e: Exception) {
-                        dialog.dismiss()
-                        throw e
-                    }
+                    castPicker = CastPicker.show(this@MainActivity, getString(R.string.cinema_cast_receiver_id),
+                        smartView = { localParty?.address()?.let { publicTvOutput.open(mode, code, it); PublicTvOutput.openSystemPicker(this@MainActivity) } },
+                        copyLink = { copyTvLink(mode, code) },
+                        closed = { if (castPicker === it) castPicker = null })
                 } catch (_: Exception) {
                     AlertDialog.Builder(this@MainActivity).setMessage("Google Cast unavailable on this device. Use the TV browser option.").setPositiveButton("OK", null).show()
                 }
@@ -207,6 +173,7 @@ class MainActivity : ComponentActivity() {
                 runCatching { if (lock?.isHeld == true) lock.release() }
             }
         }
+        @JavascriptInterface fun isVpnOn(): Boolean = VpnCheck.isOn(this@MainActivity)
         @JavascriptInterface fun networkDiagnostics(): String =
             localParty?.diagnostics()?.toString() ?: JSONObject().put("addresses", org.json.JSONArray()).put("running", false).toString()
         @JavascriptInterface fun setPartyActive(active: Boolean) {

@@ -6,7 +6,7 @@ Last updated: 2026-12-24 by Claude
 
 ## Start here
 
-- Newest code: branch `fix/release-crash-1.2.4`. It is `feature/poster-share` (PR #60, which contains #48 to #59) plus the release crash fix.
+- Newest code: branch `fix/tv-connection` (PR #62). It is `fix/release-crash-1.2.4` plus TV connection fixes. That branch is `feature/poster-share` (PR #60, which contains #48 to #59) plus the release crash fix.
 - Start new work from that branch, on a new branch. `main` and `fix/universal-hotspot-party` do not have this work yet.
 - Run `git fetch` first. If #60 has moved past the commit you expect, read its new commits before editing.
 
@@ -28,6 +28,7 @@ Last updated: 2026-12-24 by Claude
 | #59 | Photo albums per person, genre looks and larger movie posters | Passed |
 | #60 | Poster styles, Save and Share | See the PR for the latest commit |
 | #61 | Release crash fix, 1.2.4 (16) | All four workflows passed on `1cab6cb` |
+| #62 | TV connection: clear Cast search, VPN warning, Smart View, device support | See the PR for the latest commit |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
@@ -66,6 +67,13 @@ Measured before #55. Theater, upkeep and crew prices have changed since.
 - The owner's phone logged 11 crashes on 2026-12-24, all `IllegalAccessError: Class kotlin.text.e extended by class lp2 is inaccessible`. Cause: R8 with `packageScope`. An older build crashed on 2026-12-13 with a `VerifyError` in `EmpireScreenKt`, also in an R8 build.
 - Fix: R8 is off, version 1.2.4 (16). Do not restore the 1.2.2 `packageScope` setting.
 - Every earlier device test ran the debug build. `tools/release_smoke_test.sh` now opens the release build in the protected-release workflow. On `1cab6cb` it opened the menu, Cinema Empire and five web pages with no crash. Not yet tried on a real phone.
+
+## TV connection (#62)
+
+- On 2026-12-24 the owner's Cast search stayed empty on a real phone, first with a VPN on and then with it off. The cause is not confirmed. Likely: receiver `437F56ED` is not published in the Google Cast console, or the TV has no Google Cast.
+- The hosted Cast page ignored party mode, so a party stayed on "Waiting for organizer". `tools/build_cast_receiver.py` now builds that page from the app's own TV screen. Run it again when `tv.html` or its files change, and put the result in `docs` on the `cast-hosting` branch.
+- GitHub Pages serves that branch. Making the repository private on a free plan takes the Cast page offline.
+- `scripts/cast-receiver-e2e.cjs` shows a real party on the built page. No real TV has been tested.
 
 ## Theaters and studio ownership (#55)
 
