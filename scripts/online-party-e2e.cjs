@@ -29,12 +29,14 @@ const frame=async(page,id)=>{for(let i=0;i<60;i++){const h=await page.$('#'+id),
  // Trivia
  await choose('trivia');let desk=await frame(host,'frame'),all=await players();for(const f of all)await wait(f,()=>/Connected/.test(document.querySelector('#status').textContent),'trivia');
  for(let q=0;q<10;q++){
-  await desk.evaluate(()=>document.querySelector('#next').click());for(const f of all)await wait(f,q=>document.querySelector('#progress').textContent.startsWith('Question '+(q+1)),'question '+(q+1),q);
+  // The host never leaves the Play view: the next button is there, on top of the game.
+  await wait(host,q=>!hostQuick.hidden&&hostQuick.offsetParent&&/Start round|Next question/.test(hostQuick.textContent),'start button for the playing host');if(!q){assert.match(await all[0].$eval('#question',e=>e.textContent),/Start round/);assert.match(await all[1].$eval('#question',e=>e.textContent),/Waiting for the host/);await shot(host,'trivia-host-start');}
+  await host.evaluate(()=>hostQuick.click());for(const f of all)await wait(f,q=>document.querySelector('#progress').textContent.startsWith('Question '+(q+1)),'question '+(q+1),q);
   if(q===1){await shot(guests[0],'trivia-guest');await shot(tv,'trivia-tv');}
   if(q===3){await guests[0].reload();all[1]=await frame(guests[0],'frame');await wait(all[1],()=>/Question 4/.test(document.querySelector('#progress').textContent),'back in the same question');}
   if(q===5){const [cdp]=[await guests[1].createCDPSession()];await cdp.send('Network.enable');await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:900,downloadThroughput:15000,uploadThroughput:8000});}
   for(const f of all)await f.evaluate(()=>{const b=document.querySelectorAll('#answers button')[0];b.click();b.click();});await wait(desk,()=>/3 answered/.test(document.querySelector('#progress').textContent),'answers');
-  await desk.evaluate(()=>document.querySelector('#reveal').click());await wait(desk,()=>!document.querySelector('#next').disabled,'reveal');
+  await wait(host,()=>!hostQuick.hidden&&/Reveal/.test(hostQuick.textContent),'reveal button');await host.evaluate(()=>hostQuick.click());await wait(desk,()=>!document.querySelector('#next').disabled,'reveal');
  }
  await desk.evaluate(()=>document.querySelector('#next').click());await wait(desk,()=>/complete/.test(document.querySelector('#progress').textContent),'final scores');const scores=await desk.$eval('#scores',e=>e.innerText.replace(/\n/g,' | '));console.log('Trivia:',scores);
  assert.equal(await host.evaluate(()=>JSON.parse(localStorage.getItem('cinema-online-played')).length),10,'played questions are remembered');

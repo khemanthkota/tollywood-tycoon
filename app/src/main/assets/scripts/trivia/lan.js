@@ -122,6 +122,15 @@
     }
   }
 
+  /** The one button the organizer needs next. The party page also shows it while the organizer is on the Play view. */
+  function shareHostAction() {
+    if (!partyContext?.host) return;
+    const s = state, asking = s && s.index >= 0 && !s.revealed;
+    // While a question is open, the button waits until everyone has answered, so nobody is cut off by a stray tap.
+    const id = !s || !connected() || s.finished ? '' : !asking ? 'next' : s.players.length && s.players.every(player => player.answered) ? 'reveal' : '';
+    parent.postMessage({type:'cinema_host_action',round:partyContext.round,attempt:partyContext.attempt,id,label:id&&!$(id).disabled?$(id).textContent:''},location.protocol==='file:'?'*':location.origin);
+  }
+
   function render() {
     const s = state;
     $('room').textContent = s.code;
@@ -130,7 +139,7 @@
       `Question ${s.index+1} of ${s.total} · ${answered} answered`;
     $('visualClue').classList.toggle('hidden', !s.visual || s.finished);
     $('visualClue').textContent = s.visual || '';
-    $('question').textContent = s.finished ? 'Final leaderboard' : s.question || 'Waiting for the host';
+    $('question').textContent = s.finished ? 'Final leaderboard' : s.question || (host || partyContext?.hostPlaying ? 'Tap “Start round” when everyone is here' : 'Waiting for the host to start');
     $('hostControls').classList.toggle('hidden', !host);
     $('next').textContent = s.index < 0 ? 'Start round' : s.index+1 === s.total ? 'See final scores' : 'Next question';
     $('next').disabled = !connected() || s.finished || (s.index >= 0 && !s.revealed);
@@ -175,6 +184,7 @@
       scores.append(entry);
     });
     updateClock();
+    shareHostAction();
   }
 
   $('host').onclick = () => {
@@ -205,6 +215,7 @@ if(new URLSearchParams(location.search).get('party')==='1'&&parent!==window){
    const frameParams=new URLSearchParams(location.search);
    const frameRound=Number(frameParams.get('round')),frameAttempt=Number(frameParams.get('attempt'));
    window.addEventListener('message',event=>{
+     if(event.source===parent&&event.data?.type==='cinema_host_do'&&partyContext?.host&&event.data.round===frameRound&&event.data.attempt===frameAttempt&&(location.protocol==='file:'||event.origin===location.origin)){const id=event.data.id;if(['next','reveal'].includes(id)&&!$(id).disabled)$(id).click();return;}
      if(event.source!==parent||initialized||!event.data||event.data.type!=='cinema_party_init'||event.data.round!==frameRound||event.data.attempt!==frameAttempt)return;
      if(location.protocol!=='file:'&&event.origin!==location.origin)return;
      initialized=true;partyContext=event.data;
