@@ -61,6 +61,7 @@ function connect(first,retry=false) {
       if(ip.startsWith('ERROR:'))throw Error(ip.slice(6));
       $('server').value='ws://127.0.0.1:3000/ws';
     }
+    if(partyContext?.socketUrl)$('server').value=partyContext.socketUrl;
     const raw=$('server').value.trim();
     if(!/^wss?:\/\//i.test(raw)){
       $('advanced').open=true;
@@ -72,12 +73,12 @@ function connect(first,retry=false) {
     if(url.pathname==='/')url.pathname='/ws';
     $('server').value=url.toString();
 
-    const previous=ws,socket=new WebSocket(url.toString());
+    const previous=ws,socket=partyContext?.socketUrl?CinemaPartySocket.open(url.toString()):new WebSocket(url.toString());
     ws=socket;
     previous?.close();
     let accepted=false;
     socket.onopen=()=>{if(ws===socket)send(first)};
-    socket.onerror=()=>{if(ws===socket)message('Connection failed. Check the server and Wi-Fi.')};
+    socket.onerror=()=>{if(ws===socket)message(partyContext?.socketUrl?'Connection failed. Check your internet.':'Connection failed. Check the server and Wi-Fi.')};
     socket.onclose=()=>{
       if(ws!==socket)return;
       if(partyContext&&!resume&&retries<4){message('Reconnecting to game…');reconnectTimer=setTimeout(()=>connect(first,true),Math.min(4000,500*2**retries++));return;}

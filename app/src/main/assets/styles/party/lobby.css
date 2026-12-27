@@ -25,3 +25,6 @@
 #switchGames button[aria-pressed=true]:after{content:"Playing now";display:block;font-size:11px;color:#ffe26f}
 #switchGames span{display:block;font-size:34px}
 #switchSheet .actions button{flex:1 1 45%;color:#fff0d0;border:1px solid #dca453;background:#3b1b4d}
+#start h2{margin:14px 0 6px}#start>div:first-child h2,#joinTitle{margin-top:6px}
+#memberList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+#memberList button{font-size:14px;color:#ffd9d9;border:1px solid #e66d6d;background:#4b2330;overflow-wrap:anywhere}

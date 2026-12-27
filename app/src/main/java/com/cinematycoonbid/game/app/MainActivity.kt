@@ -197,6 +197,27 @@ class MainActivity : ComponentActivity() {
                 android.widget.Toast.makeText(this@MainActivity, "Player link copied", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
+        /** The online party server this build uses. Empty until the owner has set one up. */
+        @JavascriptInterface fun onlineOrigin(): String = getString(R.string.online_party_origin)
+        @JavascriptInterface fun isTestBuild(): Boolean =
+            applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        private fun isInvite(link: String) = link.matches(Regex("https?://[A-Za-z0-9.:-]{1,200}/[0-9]{6}"))
+        @JavascriptInterface fun copyInvite(link: String) {
+            if (!isInvite(link)) return
+            runOnUiThread {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Cinema Party player link", link))
+                android.widget.Toast.makeText(this@MainActivity, "Link copied", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        @JavascriptInterface fun shareInvite(link: String) {
+            if (!isInvite(link)) return
+            runOnUiThread {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, "Join my Cinema Tycoon party: $link")
+                try { startActivity(Intent.createChooser(send, "Invite friends")) } catch (_: Exception) { copyInvite(link) }
+            }
+        }
         @JavascriptInterface fun copyTvLink(mode: String, code: String) {
             val host = localParty?.address() ?: return
             copyTvAddress(mode, code, host)
@@ -337,8 +358,6 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(VoiceBridge(), "CinemaVoice")
         webView.addJavascriptInterface(LocalPartyBridge(), "CinemaLocalParty")
         webView.addJavascriptInterface(ScreenBridge(), "CinemaScreen")
-        webView.addJavascriptInterface(OnlineTriviaBridge(
-            applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0), "CinemaOnlineTrivia")
         webView.addJavascriptInterface(TriviaBankBridge(), "CinemaTriviaBank")
         webView.addJavascriptInterface(BatteryBridge(), "CinemaBatteryNative")
         speech = TextToSpeech(this) { status -> speechReady = status == TextToSpeech.SUCCESS }
@@ -394,7 +413,6 @@ class MainActivity : ComponentActivity() {
                 if (request.isForMainFrame && uri.toString() == "file:///android_asset/index.html" &&
                     view?.url?.substringBefore('?') in setOf(
                         "file:///android_asset/trivia.html",
-                        "file:///android_asset/online-trivia.html",
                         "file:///android_asset/cinema-codewords.html",
                         "file:///android_asset/privacy.html",
                         "file:///android_asset/how-to-play.html",
@@ -450,7 +468,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val page = intent.getStringExtra("game_page")
-            ?.takeIf { it in setOf("index.html", "online-trivia.html", "trivia.html", "cinema-codewords.html", "party-modes.html", "privacy.html", "how-to-play.html") }
+            ?.takeIf { it in setOf("index.html", "trivia.html", "cinema-codewords.html", "party-modes.html", "party-modes.html?online=1", "privacy.html", "how-to-play.html") }
             ?: "index.html"
         val restartUrl = bundledGameUrl(savedInstanceState?.getString("last_game_url")) ?: "file:///android_asset/$page"
         val history = savedInstanceState?.getBundle("web_history")

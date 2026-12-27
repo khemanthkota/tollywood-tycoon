@@ -10,6 +10,13 @@ val playVersionCode = providers.gradleProperty("playVersionCode").orNull?.let { 
 }
 val sideBySideDebug = providers.gradleProperty("sideBySideDebug").map(String::toBoolean).getOrElse(false)
 
+// Online play connects here. Without it the app says online play is not ready yet.
+val onlinePartyOrigin = providers.gradleProperty("onlinePartyOrigin").orNull.orEmpty().trim().trimEnd('/').also { value ->
+    require(value.isEmpty() || value.matches(Regex("https://[a-z0-9.-]+"))) {
+        "onlinePartyOrigin must look like https://name.workers.dev, without a page name."
+    }
+}
+
 val filamentPhysicalQa = providers.gradleProperty("filamentPhysicalQa").map(String::toBoolean).getOrElse(false)
 
 // Category roots are Android resource directories, merged without changing R IDs.
@@ -44,6 +51,7 @@ android {
         targetSdk = 36
         versionCode = playVersionCode ?: 17
         versionName = "1.2.5"
+        resValue("string", "online_party_origin", onlinePartyOrigin)
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,6 +79,7 @@ android {
     }
     buildFeatures {
         compose = true
+        resValues = true
     }
 }
 

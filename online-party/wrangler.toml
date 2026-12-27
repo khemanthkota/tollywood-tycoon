@@ -1,0 +1,32 @@
+# Online party TEST server. It has its own name, so it cannot replace another Worker in the account.
+# No credentials belong in this file. Wrangler asks for them in the browser.
+name = "cinema-tycoon-party-test"
+main = ".generated/worker.mjs"
+compatibility_date = "2025-12-01"
+workers_dev = true
+
+[assets]
+directory = ".generated/public"
+html_handling = "none"
+
+[[durable_objects.bindings]]
+name = "PARTIES"
+class_name = "PartyRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PartyRoom"]
+
+# Per visitor. A whole family behind one router shares an address, so joining is generous.
+[[ratelimits]]
+name = "CREATE_LIMIT"
+namespace_id = "4101"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "JOIN_LIMIT"
+namespace_id = "4102"
+simple = { limit = 200, period = 60 }
+
+[observability]
+enabled = true

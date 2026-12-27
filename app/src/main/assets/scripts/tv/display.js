@@ -10,11 +10,13 @@
   $('status').textContent=text;
   $('join').focus();
 }
+/** This page came from the online server, not from a phone on the same Wi-Fi. */
+var onlineParty=!window.CinemaCastTransport&&!!window.CinemaPartySocket&&window.CinemaPartySocket.online();
 function publicOnly(){return params.get('public')==='1';}
 function joinHost(){var host=params.get('joinHost');return publicOnly()&&host&&/^(\d{1,3}\.){3}\d{1,3}$/.test(host)&&host.split('.').every(function(n){return Number(n)<=255;})?host:location.hostname;}
 function qrHost(){return publicOnly()?'&joinHost='+encodeURIComponent(joinHost()):'';}
 function renderLobbyJoin(code,partyMode){
- var joinUrl='http://'+joinHost()+':8080/'+(partyMode?'party-modes.html':'multiplayer.html')+'?code='+encodeURIComponent(code);
+ var joinUrl=onlineParty?location.origin+'/'+encodeURIComponent(code):'http://'+joinHost()+':8080/'+(partyMode?'party-modes.html':'multiplayer.html')+'?code='+encodeURIComponent(code);
  $('lobbyRoomCode').textContent=code;
  var qr=$('tvQR');
  if(window.CinemaCastTransport){
@@ -24,10 +26,10 @@ function renderLobbyJoin(code,partyMode){
  $('tvJoinUrl').textContent=joinUrl;
  if(qr.dataset.url!==joinUrl){
   qr.dataset.url=joinUrl;
-  qr.onerror=function(){qr.hidden=true;$('qrHint').textContent='Open the join link on your phone · same Wi-Fi';};
-  qr.onload=function(){qr.hidden=false;$('qrHint').textContent='Open your phone camera · same Wi-Fi';};
+  qr.onerror=function(){qr.hidden=true;$('qrHint').textContent='Open the join link on your phone'+(onlineParty?'':' · same Wi-Fi');};
+  qr.onload=function(){qr.hidden=false;$('qrHint').textContent='Open your phone camera'+(onlineParty?' · any internet connection':' · same Wi-Fi');};
   qr.hidden=false;
-  qr.src=(partyMode?'/party-join-qr.svg?code=':'/auction-join-qr.svg?code=')+encodeURIComponent(code)+qrHost();
+  qr.src=(partyMode?'/party-join-qr.svg?code=':'/auction-join-qr.svg?code=')+encodeURIComponent(code)+(onlineParty?'':qrHost());
  }
 }
 let partyRoundSeen=null,partyStatus={};
@@ -141,19 +143,19 @@ function connect(isRetry=false) {
     retry=0;clearTimeout(retryTimer);cinemaLastSeq=null;
     previousLot=previousHigh=lastCall=previousTriviaFeedback='';previousHistory=-1;
   }
-  const previous=socket,cast=!!window.CinemaCastTransport;
+  const previous=socket,cast=!!window.CinemaCastTransport||onlineParty; // no Wi-Fi fallback for either
   let connection;
   try{
-    connection=cast?window.CinemaCastTransport.connect(mode,code):new WebSocket('ws://'+location.hostname+':3000/ws');
+    connection=onlineParty?window.CinemaPartySocket.open(window.CinemaPartySocket.address(location.origin,code)):cast?window.CinemaCastTransport.connect(mode,code):new WebSocket('ws://'+location.hostname+':3000/ws');
   }catch(error){
     if(!cast)startCompatibility(mode,code);
-    else leaveConnection('Cast connection unavailable. Reconnect the host.');
+    else leaveConnection(onlineParty?'Could not connect. Check the internet and try again.':'Cast connection unavailable. Reconnect the host.');
     return;
   }
   socket=connection;
   if(previous)previous.close();
   let accepted=false;
-  $('status').textContent='Connecting to host…';
+  $('status').textContent=onlineParty?'Connecting…':'Connecting to host…';
   if(!cast)retryTimer=setTimeout(function(){if(connection===socket&&!accepted)startCompatibility(mode,code);},5000);
   connection.onopen=()=>{
     if(connection===socket)tvSend({type:mode==='party'?'party_watch':mode==='code'?'code_watch':mode==='trivia'?'trivia_watch':'watch',code});
@@ -168,7 +170,7 @@ function connect(isRetry=false) {
     clearTimeout(retryTimer);
     $('tvControls').classList.add('hidden');
     if(!cast){startCompatibility(mode,code);return;}
-    if(retry>=6){leaveConnection('Disconnected. Check the host and try again.');return;}
+    if(retry>=(onlineParty?60:6)){leaveConnection('Disconnected. Check the host and try again.');return;}
     $('connectionStatus').textContent='TV disconnected. Reconnecting…';
     $('status').textContent='TV disconnected. Reconnecting…';
     retryTimer=setTimeout(()=>connect(true),Math.min(5000,1000*Math.pow(1.5,retry++)));
@@ -185,6 +187,10 @@ function connect(isRetry=false) {
       if(mode==='party')joinedParty=code;
     }
   };
+}
+if(onlineParty){
+ $('mode').value='party';$('mode').parentNode.classList.add('hidden');$('compatJoin').classList.add('hidden');
+ document.querySelector('#setup p').textContent='Type the six-digit party code from the host’s phone.';
 }
 let triviaDeadline=0,previousTriviaFeedback='';setInterval(()=>{if($('triviaView').classList.contains('hidden'))return;$('triviaClock').textContent=triviaDeadline?'⏱ '+Math.max(0,Math.ceil((triviaDeadline-performance.now())/1000))+'s':''},250);function renderTrivia(s){
 const feedbackKey=s.finished?'finished':s.revealed?'revealed:'+s.index:'question:'+s.index;

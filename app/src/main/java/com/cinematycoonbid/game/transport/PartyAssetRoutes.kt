@@ -30,6 +30,7 @@ internal object PartyAssetRoutes {
         "/styles/auction/lan.css" -> "styles/auction/lan.css"
         "/styles/auction/lan-art.css" -> "styles/auction/lan-art.css"
         "/styles/party/lobby.css" -> "styles/party/lobby.css"
+        "/scripts/party/socket.js" -> "scripts/party/socket.js"
         "/scripts/tv/compat.js" -> "scripts/tv/compat.js"
         "/scripts/tv/display.js" -> "scripts/tv/display.js"
         "/scripts/tv/theme.js" -> "scripts/tv/theme.js"

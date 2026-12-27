@@ -40,12 +40,12 @@
       socket.onclose = null;
       socket.close();
     }
-    const current = new WebSocket('ws://' + address + ':3000/ws');
+    const current = partyContext?.socketUrl ? CinemaPartySocket.open(partyContext.socketUrl) : new WebSocket('ws://' + address + ':3000/ws');
     socket = current;
     let accepted = false;
     current.onopen = () => { if (socket === current) send(first); };
     current.onerror = () => {
-      if (socket === current) status('Connection failed. Confirm both devices are on the same Wi-Fi.');
+      if (socket === current) status(partyContext?.socketUrl ? 'Connection failed. Check your internet.' : 'Connection failed. Confirm both devices are on the same Wi-Fi.');
     };
     current.onclose = () => {
       if (socket !== current) return;
