@@ -1,0 +1,44 @@
+{
+ "id": "dance-of-shadows",
+ "sign": "dance",
+ "title": "The Dance of Shadows",
+ "opening": "Everyone must dance at the masked ball. The lamps are low. Count the dancers. Then count the shadows.",
+ "rooms": [
+  {
+   "id": "ballroom",
+   "name": "the Ballroom",
+   "icon": "💃"
+  },
+  {
+   "id": "music-stand",
+   "name": "the Music Stand",
+   "icon": "🎻"
+  },
+  {
+   "id": "mask-shop",
+   "name": "the Mask Shop",
+   "icon": "🎭"
+  },
+  {
+   "id": "mirror-stairs",
+   "name": "the Mirror Stairs",
+   "icon": "🪞"
+  },
+  {
+   "id": "supper-room",
+   "name": "the Supper Room",
+   "icon": "🍰"
+  },
+  {
+   "id": "terrace",
+   "name": "the Terrace",
+   "icon": "🌙"
+  }
+ ],
+ "taken": [
+  "The music stopped. {name}’s mask was still dancing on the floor.",
+  "{name} had one more dance on the card. The partner’s name was blank.",
+  "{name}’s left shoe was in the middle of the ballroom."
+ ],
+ "ending": "The spirit was the dancer who fell at the first ball. It only wanted to finish the waltz."
+}

@@ -1,8 +1,10 @@
 (function(){
  'use strict';
  const $=id=>document.getElementById(id), native=window.CinemaLocalParty;
- const names={lobby:'Party lobby',bid:'Cinema Auction',trivia:'Trivia Break',codewords:'Cinema Codewords'};
- const pages={bid:'multiplayer.html',trivia:'trivia-lan.html',codewords:'codewords-lan.html'};
+ const names={lobby:'Party lobby',bid:'Cinema Auction',trivia:'Trivia Break',codewords:'Cinema Codewords',mystery:'Cinema Mystery'};
+ const pages={bid:'multiplayer.html',trivia:'trivia-lan.html',codewords:'codewords-lan.html',mystery:'mystery.html'};
+ const winners={guests:'the guests won',villains:'the spirit won'};
+ let mysteryStage='';const mysteryStageOf=s=>s.inProgress?'story':s.finished?'end':'setup';
  let ws,session=null,snapshot=null,frameKey='',retryTimer,request=null,retries=0,frameReady=false,hostIp='',chosenIp='',addressKey='',frameAttempt=0,frameTimer,activeKey='',playerKey='',playerAttempt=0,playerTimer,playerReady=false,hostError='',playerError='',reviveFrames=false,view='host',menuOpen=false,hostAction=null,switchOpen=false;
  const params=new URLSearchParams(location.search);
  // --- Online play. The same page, with the party on the internet server instead of the host phone.
@@ -214,7 +216,7 @@
    }
    const history=s.results||[];$('history').hidden=!history.length;$('results').replaceChildren();
    history.forEach(r=>{const row=document.createElement('p');const entries=r.results||r.players||[];
-     row.textContent=names[r.game]+': '+(r.winner?r.winner+' team won':entries.map(p=>p.name+' · '+(p.score!=null?p.score+' pts':(p.noMovie?'no movie, ':'')+(p.profit<0?'lost ':'')+Math.round(Math.abs(p.profit)*100).toLocaleString('en-US')+'K CC'+(p.profit<0?'':' profit'))).join(' | '));$('results').appendChild(row);});
+     row.textContent=names[r.game]+': '+(r.winner?winners[r.winner]||r.winner+' team won':entries.map(p=>p.name+' · '+(p.score!=null?p.score+' pts':(p.noMovie?'no movie, ':'')+(p.profit<0?'lost ':'')+Math.round(Math.abs(p.profit)*100).toLocaleString('en-US')+'K CC'+(p.profit<0?'':' profit'))).join(' | '));$('results').appendChild(row);});
    // The organizer opens the existing game module first; participants join as soon as the server confirms readiness.
    if(s.game==='lobby'||(!session.host&&!s.ready)){if(s.game==='lobby'&&session.host&&activeKey!==s.game+':'+s.round){$('gameMenu').open=true;$('invite').open=true;}clearFrame();activeKey=s.game+':'+s.round;return;}activeKey=s.game+':'+s.round;
    const key=s.game+':'+s.round;
@@ -223,7 +225,9 @@
      frameKey=key;view='host';menuOpen=false;openFrame();
      if(session.host){$('gameMenu').open=false;$('invite').open=false;$('roundSettings').open=false;$('tvOptions').open=false;}
    }
-   if(session.host&&session.hostPlayer&&s.ready&&playerKey!==key){playerKey=key;view='play';openFrame(true);}
+   if(session.host&&session.hostPlayer&&s.ready&&playerKey!==key){playerKey=key;mysteryStage=mysteryStageOf(s);view=s.game==='mystery'&&mysteryStage==='setup'?'host':'play';openFrame(true);}
+   // Cinema Mystery is set up on the Host view. When the story starts, the host needs the secret role first.
+   if(s.game==='mystery'&&session.hostPlayer&&playerKey===key&&mysteryStage!==mysteryStageOf(s)){mysteryStage=mysteryStageOf(s);if(mysteryStage==='setup')view='host';else if(mysteryStage==='story'){view='play';menuOpen=false;}}
    // Back after the host was away: reopen a game view that gave up waiting.
    if(reviveFrames){reviveFrames=false;if(hostError)openFrame();if(playerError)openFrame(true);}
    renderLayout();

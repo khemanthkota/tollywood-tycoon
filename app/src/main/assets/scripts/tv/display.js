@@ -42,6 +42,12 @@ function renderPresence(members){
  el.classList.toggle('hidden',!members.length);el.classList.toggle('missing',missing.length>0);
  el.textContent=missing.length?'⚠ '+missing.slice(0,3).map(function(p){return p.name+' '+statusText[p.status];}).join(' · ')+(missing.length>3?' +'+(missing.length-3):''):'● Everyone is here';
 }
+/** Cinema Mystery fills the whole screen with its own scene. */
+function showMystery(state){
+ document.body.classList.toggle('tv-mystery',!!state);
+ if(!window.CinemaMysteryTv)return;
+ if(state)window.CinemaMysteryTv.render(state);else window.CinemaMysteryTv.hide();
+}
 function renderParty(m,code,entering,readOnly){
  renderPresence(m.members);
  $('partyGames').classList.toggle('hidden',m.game!=='lobby');
@@ -51,6 +57,7 @@ function renderParty(m,code,entering,readOnly){
  }
  if(m.display){renderConnected(m.display,code,entering,true);}
  else{
+  showMystery(null);
   $('setup').classList.add('hidden');$('display').classList.remove('hidden');$('roomLabel').textContent='PARTY '+code;
   ['bidView','triviaView','board','codeClue','voicePanel','tvControls'].forEach(function(id){$(id).classList.add('hidden');});
   $('stage').textContent=m.game==='lobby'?'CHOOSE A GAME ON THE ORGANIZER PHONE':'PREPARING GAME';
@@ -69,6 +76,12 @@ function renderParty(m,code,entering,readOnly){
 function renderConnected(m,code,entering,readOnly){
  readOnly=readOnly||publicOnly();
  if(m.type==='party_state'){renderParty(m,code,entering,readOnly);return;}
+ showMystery(m.type==='mystery_state'?m:null);
+ if(m.type==='mystery_state'){
+  $('setup').classList.add('hidden');$('display').classList.remove('hidden');$('roomLabel').textContent='ROOM '+code;$('meta').textContent=m.players.length+' PLAYERS';
+  ['bidView','triviaView','board','codeClue','voicePanel','tvControls'].forEach(function(id){$(id).classList.add('hidden');});$('note').textContent='';
+  return;
+ }
  if($('mode').value!=='party'){$('partyGames').classList.add('hidden');$('presence').classList.add('hidden');}
 
  $('setup').classList.add('hidden');

@@ -1,0 +1,44 @@
+{
+ "id": "sealed-wing",
+ "sign": "wing",
+ "title": "The Sealed Wing",
+ "opening": "Half of the palace has been locked for ninety years. Last night, somebody knocked from inside.",
+ "rooms": [
+  {
+   "id": "red-room",
+   "name": "the Red Room",
+   "icon": "🟥"
+  },
+  {
+   "id": "doll-room",
+   "name": "the Doll Room",
+   "icon": "🪆"
+  },
+  {
+   "id": "school-room",
+   "name": "the School Room",
+   "icon": "✏"
+  },
+  {
+   "id": "white-room",
+   "name": "the White Room",
+   "icon": "⬜"
+  },
+  {
+   "id": "sewing-room",
+   "name": "the Sewing Room",
+   "icon": "🧵"
+  },
+  {
+   "id": "study",
+   "name": "the Study",
+   "icon": "🖋"
+  }
+ ],
+ "taken": [
+  "The old lock lay broken on the floor, beside {name}’s ring.",
+  "{name}’s name was written in the dust of the sealed wing.",
+  "A door that has no key was open. {name}’s lantern was behind it."
+ ],
+ "ending": "The spirit was the child who won at hide and seek, ninety years ago. Nobody ever found the hiding place, until you."
+}

@@ -1,0 +1,44 @@
+{
+ "id": "monsoon-courtyard",
+ "sign": "footprints",
+ "title": "The Monsoon Courtyard",
+ "opening": "Rain hammers the palace. Everyone runs inside with wet shoes. Everyone but one.",
+ "rooms": [
+  {
+   "id": "courtyard",
+   "name": "the Courtyard",
+   "icon": "🌧"
+  },
+  {
+   "id": "stables",
+   "name": "the Stables",
+   "icon": "🐎"
+  },
+  {
+   "id": "boat-house",
+   "name": "the Boat House",
+   "icon": "🛶"
+  },
+  {
+   "id": "garden-hut",
+   "name": "the Garden Hut",
+   "icon": "🌿"
+  },
+  {
+   "id": "laundry",
+   "name": "the Laundry",
+   "icon": "🧺"
+  },
+  {
+   "id": "watch-tower",
+   "name": "the Watch Tower",
+   "icon": "🗼"
+  }
+ ],
+ "taken": [
+  "{name}’s umbrella stood open in the hall. The rain had never touched it.",
+  "The river rose in the night. {name}’s shoes were lined up at the edge.",
+  "{name} went out to close a gate. The gate is closed. {name} is not back."
+ ],
+ "ending": "The spirit was the boatman lost in the great flood. It came in with the guests, because it was tired of the rain."
+}

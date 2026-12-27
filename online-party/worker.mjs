@@ -6,10 +6,13 @@ import { DurableObject } from 'cloudflare:workers';
 import qrcode from 'qrcode-generator';
 import selector from './assets/scripts/trivia/selector.js';
 import bankData from './bank.json';
+import storyData from './stories.json';
+import Mystery from './assets/scripts/mystery/engine/game.js';
 import { Party, MAX_CONNECTIONS, STALE_MS } from './party.mjs';
 import { GameError, fail } from './rules.mjs';
 
 const CODE = /^[1-9]\d{5}$/, MAX_MESSAGE = 8192;
+const stories = Object.fromEntries(storyData.stories.map(files => [files.story.id, Mystery.assemble(files)]));
 const plain = (body, status) => new Response(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const random = bound => {
   const limit = Math.floor(2 ** 32 / bound) * bound, box = new Uint32Array(1);
@@ -74,7 +77,7 @@ export class PartyRoom extends DurableObject {
     super(ctx, env);
     this.sockets = new Map(); this.sent = new Map(); this.budget = new Map();
     this.io = {
-      uuid: () => crypto.randomUUID(), random, selectTrivia,
+      uuid: () => crypto.randomUUID(), random, selectTrivia, mystery: { Game: Mystery, stories },
       send: (id, message, topic) => {
         const ws = this.sockets.get(id);
         if (!ws) return;

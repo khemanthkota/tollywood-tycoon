@@ -22,6 +22,10 @@ const manifest = await json('trivia/manifest.json');
 const slim = ({ id, category, industry, difficulty, language, question, options, answer, topics }) => ({ id, category, industry, difficulty, language, question, options, answer, topics });
 const categories = Object.fromEntries(await Promise.all(manifest.categories.map(async row => [row.id, (await json('trivia/' + row.file)).map(slim)])));
 await writeFile(join(out, 'bank.json'), JSON.stringify({ manifest, categories }));
-for (const file of ['scripts/cinema-rules.js', 'scripts/trivia/selector.js']) await copy(join(assets, file), join(out, 'assets', file));
+// Every playable mystery. Like the questions, the stories stay on the server.
+const at = 'data/mystery/stories/', index = await json(at + 'index.json');
+await writeFile(join(out, 'stories.json'), JSON.stringify({ stories: await Promise.all(index.stories.map(async ({ id, scenarios }) => ({
+  story: await json(`${at}${id}/story.json`), roles: await json(`${at}${id}/roles.json`), clues: await json(`${at}${id}/clues.json`), scenarios: await Promise.all(scenarios.map(x => json(`${at}${id}/scenarios/${x}.json`))) }))) }));
+for (const file of ['scripts/mystery/engine/clues.js', 'scripts/mystery/engine/game.js', 'scripts/cinema-rules.js', 'scripts/trivia/selector.js']) await copy(join(assets, file), join(out, 'assets', file));
 for (const file of ['worker.mjs', 'party.mjs', 'rules.mjs']) await copy(join(here, file), join(out, file));
 console.log(`Prepared ${files.size} pages and pictures, and ${Object.values(categories).flat().length} questions.`);

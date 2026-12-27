@@ -12,18 +12,18 @@ const SWEEP_MS = 45_000;
 export const EMPTY_MS = 30 * 60_000;        // nobody connected
 export const IDLE_MS = 3 * 60 * 60_000;     // connected, but nobody did anything
 export const MAX_AGE_MS = 12 * 60 * 60_000;
-const GAMES = ['lobby', 'bid', 'codewords', 'trivia'];
+const GAMES = ['lobby', 'bid', 'codewords', 'trivia', 'mystery'];
 const INDUSTRIES = ['tollywood', 'bollywood', 'hollywood', 'kollywood', 'mollywood', 'sandalwood', 'mix'];
 const PLAYED_IDS = 200;
 
 export class Party {
-  /** io: send(conn, message), uuid(), random(n), selectTrivia(settings, history) */
+  /** io: send(conn, message), uuid(), random(n), selectTrivia(settings, history), mystery: {Game, stories} */
   constructor(state, io) { this.s = state; this.io = io; this.ended = false; }
 
   static create(code, message, conn, now, io) {
     const party = new Party({ code, organizerToken: io.uuid(), organizer: null, game: 'lobby', revision: 0, round: 0, members: [], results: [],
       hubs: [], memberConns: {}, organizerConns: [], hidden: [], left: [], tvs: [], locked: false, created: now, active: now, emptySince: 0,
-      sweepAt: now + SWEEP_MS, history: playedIds(message.history), played: playedIds(message.history), removed: [], bid: null, codewords: null, trivia: null }, io);
+      sweepAt: now + SWEEP_MS, history: playedIds(message.history), played: playedIds(message.history), removed: [], bid: null, codewords: null, trivia: null, mystery: null }, io);
     const name = text(message.hostName).trim();
     if (name) party.s.organizer = party.addMember(name).id;
     party.s.hubs.push(conn); party.s.organizerConns.push(conn);
@@ -76,12 +76,13 @@ export class Party {
     if (game === 'bid' && this.s.bid) return { type: 'state', state: this.bidState(now) };
     if (game === 'codewords' && this.s.codewords?.hostConn) return codewords.snapshot(this.s.codewords, code, false);
     if (game === 'trivia' && this.s.trivia?.hostConn) return trivia.snapshot(this.s.trivia, code, now);
+    if (game === 'mystery' && this.s.mystery) return this.io.mystery.Game.publicView(this.s.mystery.game, this.mysteryContext(), now);
     return null;
   }
   snapshot(display) {
-    const s = this.s, ready = display !== null, b = s.bid, c = s.codewords, t = s.trivia;
-    const inProgress = ready && (s.game === 'bid' ? b.phase === 'auction' || b.phase === 'movies' : s.game === 'codewords' ? codewords.inProgress(c) : t.index >= 0 && !t.finished);
-    const finished = ready && (s.game === 'bid' ? b.phase === 'results' : s.game === 'codewords' ? c.winner !== '' : t.finished);
+    const s = this.s, ready = display !== null, b = s.bid, c = s.codewords, t = s.trivia, y = s.mystery?.game;
+    const inProgress = ready && (s.game === 'bid' ? b.phase === 'auction' || b.phase === 'movies' : s.game === 'codewords' ? codewords.inProgress(c) : s.game === 'mystery' ? this.io.mystery.Game.inProgress(y) : t.index >= 0 && !t.finished);
+    const finished = ready && (s.game === 'bid' ? b.phase === 'results' : s.game === 'codewords' ? c.winner !== '' : s.game === 'mystery' ? y.phase === 'reveal' : t.finished);
     return { type: 'party_state', inProgress, finished, code: s.code, round: s.round, tvControl: false, tvConnected: s.tvs.length > 0, ready, display,
       results: s.results, game: s.game, revision: s.revision, locked: s.locked, members: s.members.map(({ id, name }) => ({ id, name, status: this.presence(id) })) };
   }
@@ -125,6 +126,7 @@ export class Party {
     if (type.startsWith('party_')) this.partyMessage(conn, type, message);
     else if (type.startsWith('trivia_')) this.triviaMessage(conn, type, message);
     else if (type.startsWith('code_')) this.codeMessage(conn, type, message);
+    else if (type.startsWith('mystery_')) this.mysteryMessage(conn, type, message);
     else this.bidMessage(conn, type, message);
   }
   partyMessage(conn, type, m) {
@@ -199,13 +201,13 @@ export class Party {
   }
   dropLeft() { this.s.left.forEach(id => this.removeMember(id)); this.s.left = []; }
   gameConns(id) {
-    const { bid, codewords: c, trivia: t } = this.s;
-    return [...Object.entries(bid?.conns ?? {}), ...Object.entries(c?.conns ?? {})].filter(([, x]) => x === id).map(([x]) => x)
+    const { bid, codewords: c, trivia: t, mystery: y } = this.s;
+    return [...Object.entries(bid?.conns ?? {}), ...Object.entries(c?.conns ?? {}), ...Object.entries(y?.conns ?? {})].filter(([, x]) => x === id).map(([x]) => x)
       .concat((t?.players ?? []).filter(p => p.id === id && p.conn).map(p => p.conn));
   }
   inGame(conn) {
-    const { bid, codewords: c, trivia: t } = this.s;
-    return [bid?.hostConn, c?.hostConn, t?.hostConn].includes(conn) || !!bid?.conns[conn] || !!c?.conns[conn] || !!t?.players.some(p => p.conn === conn);
+    const { bid, codewords: c, trivia: t, mystery: y } = this.s;
+    return [bid?.hostConn, c?.hostConn, t?.hostConn, y?.hostConn].includes(conn) || !!y?.conns[conn] || !!bid?.conns[conn] || !!c?.conns[conn] || !!t?.players.some(p => p.conn === conn);
   }
   resetGame() {
     const s = this.s, ended = { type: 'room_ended', message: 'Party game changed' };
@@ -221,6 +223,10 @@ export class Party {
     if (s.trivia) {
       if (s.trivia.finished) s.results.push({ game: 'trivia', players: trivia.snapshot(s.trivia, s.code, this.now).players });
       tell([s.trivia.hostConn, ...s.trivia.players.map(p => p.conn)]); s.trivia = null;
+    }
+    if (s.mystery) {
+      if (s.mystery.game.result) s.results.push({ game: 'mystery', winner: s.mystery.game.result.winner });
+      tell([s.mystery.hostConn, ...Object.keys(s.mystery.conns)]); s.mystery = null;
     }
     s.results = s.results.slice(-20);
   }
@@ -290,6 +296,46 @@ export class Party {
     // Lets the host's next party avoid these questions. Sent only now, because the host may be playing too.
     s.played = [...s.played, ...s.trivia.deck.map(q => q.id)].slice(-PLAYED_IDS);
     for (const conn of s.organizerConns) this.io.send(conn, { type: 'party_played', ids: s.played });
+  }
+
+  // ------------------------------------------------------------- Mystery
+  /** The same engine that runs in the host's page during a Wi-Fi party. Here the secrets never leave the server. */
+  mysteryContext() { return { stories: this.io.mystery.stories, random: this.io.random }; }
+  mysteryRun(action) {
+    try { return action(this.mysteryContext()); } catch (error) { if (error instanceof this.io.mystery.Game.MysteryError) fail(error.message); throw error; }
+  }
+  mysteryBroadcast() {
+    const y = this.s.mystery, ctx = this.mysteryContext(), view = this.io.mystery.Game.publicView(y.game, ctx, this.now);
+    if (y.hostConn) this.io.send(y.hostConn, { type: 'mystery_state', public: view });
+    for (const [conn, id] of Object.entries(y.conns)) this.io.send(conn, { type: 'mystery_state', public: view, me: this.io.mystery.Game.personalView(y.game, ctx, id, this.now) });
+    this.broadcast();
+  }
+  mysteryMessage(conn, type, m) {
+    const s = this.s, y = s.mystery;
+    switch (type) {
+      case 'mystery_create':
+        this.requireGame(m, 'mystery');
+        if (!y) s.mystery = { game: this.io.mystery.Game.create(m.settings), hostConn: null, conns: {} };
+        s.mystery.hostConn = conn;
+        this.io.send(conn, { type: 'mystery_created', code: s.code, relay: false }); break;
+      case 'mystery_join': {
+        const member = this.gameMember(m, 'mystery');
+        if (!y) fail('Room not found');
+        for (const old of Object.keys(y.conns)) if (y.conns[old] === member.id) delete y.conns[old];
+        y.conns[conn] = member.id; this.io.mystery.Game.seat(y.game, member.id, member.name);
+        this.io.send(conn, { type: 'mystery_joined', id: member.id }); break;
+      }
+      case 'mystery_act': {
+        const id = y?.conns[conn] ?? fail('Join as a player first');
+        const action = m.action && typeof m.action === 'object' ? m.action : fail('Invalid action');
+        this.mysteryRun(ctx => this.io.mystery.Game.act(y.game, ctx, id, action, this.now)); break;
+      }
+      case 'mystery_host':
+        if (!y || y.hostConn !== conn) fail('Host only');
+        this.mysteryRun(ctx => this.io.mystery.Game.command(y.game, ctx, m, this.now)); break;
+      default: fail('Unknown Mystery action');
+    }
+    this.mysteryBroadcast();
   }
 
   // ------------------------------------------------------------- Codewords
@@ -437,8 +483,8 @@ export class Party {
 
   // ------------------------------------------------------------- Connections and time
   connections() {
-    const { hubs, bid, codewords: c, trivia: t } = this.s;
-    return new Set([...hubs, bid?.hostConn, c?.hostConn, t?.hostConn, ...Object.keys(bid?.conns ?? {}), ...Object.keys(c?.conns ?? {}),
+    const { hubs, bid, codewords: c, trivia: t, mystery: y } = this.s;
+    return new Set([...hubs, bid?.hostConn, c?.hostConn, t?.hostConn, y?.hostConn, ...Object.keys(y?.conns ?? {}), ...Object.keys(bid?.conns ?? {}), ...Object.keys(c?.conns ?? {}),
       ...(t?.players ?? []).map(p => p.conn)].filter(Boolean));
   }
   /** Forgets a connection without telling anyone. Returns which screens changed. */
@@ -454,6 +500,8 @@ export class Party {
     if (c?.hostConn === conn) { c.hostConn = null; changed.add('party'); }
     if (c?.conns[conn]) { delete c.conns[conn]; changed.add('code'); }
     if (t?.hostConn === conn) { t.hostConn = null; changed.add('party'); }
+    if (s.mystery?.hostConn === conn) s.mystery.hostConn = null;
+    if (s.mystery) delete s.mystery.conns[conn];
     for (const p of t?.players ?? []) if (p.conn === conn) p.conn = null;
     return changed;
   }
@@ -469,8 +517,9 @@ export class Party {
   /** Runs every clock that is due. A room that slept through several deadlines handles them in order. */
   tick(now) {
     this.now = now;
-    const { bid: b, trivia: t } = this.s;
+    const { bid: b, trivia: t, mystery: y } = this.s;
     let changed = false;
+    if (y && this.io.mystery.Game.tick(y.game, this.mysteryContext(), now)) { this.mysteryBroadcast(); changed = true; }
     if (b?.hostConn && b.lots.lot && lots.expired(b.lots, now)) { this.endLot(); changed = true; }
     if (t && !t.finished && t.deadline && now >= t.deadline) { trivia.reveal(t, now); this.triviaBroadcast(); changed = true; }
     else if (t && !t.finished && t.advanceAt && now >= t.advanceAt) { this.nextQuestion(); this.triviaBroadcast(); changed = true; }
@@ -483,7 +532,8 @@ export class Party {
   }
   /** When this room next has to wake up. */
   nextWake() {
-    const { bid: b, trivia: t, sweepAt } = this.s, times = [this.expiry()];
+    const { bid: b, trivia: t, mystery: y, sweepAt } = this.s, times = [this.expiry()];
+    if (y && y.game.until && y.game.pausedLeft === null) times.push(y.game.until);
     if (this.connections().size) times.push(sweepAt);
     if (b?.hostConn && b.lots.deadline && b.lots.pausedLeft === null) times.push(b.lots.deadline);
     if (t && !t.finished) times.push(...[t.deadline, t.advanceAt].filter(Boolean));

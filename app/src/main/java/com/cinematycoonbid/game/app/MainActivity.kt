@@ -303,6 +303,10 @@ class MainActivity : ComponentActivity() {
             TriviaRoundRules.bundle { assets.open(it) }
         } catch (_: Exception) { "" }
     }
+    /** The story files of Cinema Mystery, for the host page. Guests and TVs never receive them. */
+    private inner class MysteryStoryBridge {
+        @JavascriptInterface fun load(): String = try { MysteryStories.bundle { assets.open(it) } } catch (_: Exception) { "" }
+    }
     private inner class ScreenBridge {
         @JavascriptInterface fun setAuctionActive(active: Boolean) {
             runOnUiThread { auctionScreenAwake = active; syncScreenAwake() }
@@ -371,6 +375,7 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(LocalPartyBridge(), "CinemaLocalParty")
         webView.addJavascriptInterface(ScreenBridge(), "CinemaScreen")
         webView.addJavascriptInterface(TriviaBankBridge(), "CinemaTriviaBank")
+        webView.addJavascriptInterface(MysteryStoryBridge(), "CinemaMysteryStories")
         webView.addJavascriptInterface(BatteryBridge(), "CinemaBatteryNative")
         speech = TextToSpeech(this) { status -> speechReady = status == TextToSpeech.SUCCESS }
         speech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {

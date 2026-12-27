@@ -1,0 +1,23 @@
+{
+ "stories": [
+  {
+   "id": "silent-mirror",
+   "title": "The Silent Mirror",
+   "tagline": "One guest has no reflection.",
+   "min": 5,
+   "max": 20,
+   "scenarios": [
+    "coronation-eve",
+    "night-of-candles",
+    "monsoon-courtyard",
+    "watching-portraits",
+    "bell-at-the-gate",
+    "dance-of-shadows",
+    "singing-gallery",
+    "cold-corridor",
+    "sealed-wing",
+    "jasmine-garland"
+   ]
+  }
+ ]
+}

@@ -11,7 +11,7 @@ internal class UniversalPartySession(
     val code: String = (100000 + random.nextInt(900000)).toString(),
     val organizerToken: String = UUID.randomUUID().toString(),
 ) {
-    enum class Game { LOBBY, BID, CODEWORDS, TRIVIA }
+    enum class Game { LOBBY, BID, CODEWORDS, TRIVIA, MYSTERY }
     data class Member(val id: String, val name: String, val token: String)
     data class PublicMember(val id: String, val name: String)
     data class Snapshot(val code: String, val game: Game, val revision: Long, val members: List<PublicMember>)

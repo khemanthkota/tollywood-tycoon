@@ -1,0 +1,44 @@
+{
+ "id": "bell-at-the-gate",
+ "sign": "bell",
+ "title": "The Bell at the Gate",
+ "opening": "Guests arrive one by one. The gate bell rings for each of them. Then it rings once more, by itself.",
+ "rooms": [
+  {
+   "id": "gate-house",
+   "name": "the Gate House",
+   "icon": "🔔"
+  },
+  {
+   "id": "guard-room",
+   "name": "the Guard Room",
+   "icon": "🛡"
+  },
+  {
+   "id": "rose-garden",
+   "name": "the Rose Garden",
+   "icon": "🌹"
+  },
+  {
+   "id": "fountain",
+   "name": "the Fountain",
+   "icon": "⛲"
+  },
+  {
+   "id": "coach-house",
+   "name": "the Coach House",
+   "icon": "🐴"
+  },
+  {
+   "id": "orchard",
+   "name": "the Orchard",
+   "icon": "🍎"
+  }
+ ],
+ "taken": [
+  "The bell rang at three. {name}’s bed was cold at four.",
+  "The gate stood open. {name}’s scarf hung on the bell rope.",
+  "The guard book has a new line: “{name}, left.” Nobody wrote it."
+ ],
+ "ending": "The spirit was the gatekeeper who was locked out on a winter night. This time it made sure to be on the guest list."
+}

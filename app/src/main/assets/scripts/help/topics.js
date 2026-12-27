@@ -894,6 +894,41 @@ window.CinemaHelpTopics = {
    "a": "When the host ends it, or 30 minutes after everyone leaves. Until then the host can tap Resume party.",
    "k": "close expire resume host left",
    "control": "resumeParty"
+  },
+  {
+   "game": "party",
+   "group": "Cinema Mystery",
+   "q": "How do we play Cinema Mystery?",
+   "a": "Everybody gets a secret role on their phone. At night the spirit takes a guest. In the morning the TV shows a clue. Talk, then vote secretly for the spirit.",
+   "k": "silent mirror ghost spirit murder detective"
+  },
+  {
+   "game": "party",
+   "group": "Cinema Mystery",
+   "q": "How many players does Cinema Mystery need?",
+   "a": "5 to 20. It is best with 8 to 12. Everybody needs a phone, and a TV makes it nicer.",
+   "k": "minimum people"
+  },
+  {
+   "game": "party",
+   "group": "Cinema Mystery",
+   "q": "What are Quick and Classic?",
+   "a": "Quick has one night and one vote. In Classic, a wrong vote removes that guest and another night begins, until one side wins.",
+   "k": "mode long short"
+  },
+  {
+   "game": "party",
+   "group": "Cinema Mystery",
+   "q": "I was taken in Cinema Mystery. What now?",
+   "a": "You are a ghost. You cannot vote, but you can send the living one hint. It appears on the TV.",
+   "k": "dead eliminated ghost hint"
+  },
+  {
+   "game": "party",
+   "group": "Cinema Mystery",
+   "q": "Can clues in Cinema Mystery be false?",
+   "a": "Palace clues and ghost hints are always true. On Hard, the spirit can show a fake card. Tap “Is it real?” to check one card.",
+   "k": "lie fake forged seal hard"
   }
  ]
 };

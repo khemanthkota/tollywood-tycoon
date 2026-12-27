@@ -1,0 +1,44 @@
+{
+ "id": "night-of-candles",
+ "sign": "candles",
+ "title": "The Night of Candles",
+ "opening": "The lamps of the palace have failed. One hundred candles burn, and something cold keeps blowing them out.",
+ "rooms": [
+  {
+   "id": "chapel",
+   "name": "the Chapel",
+   "icon": "🕯"
+  },
+  {
+   "id": "kitchen",
+   "name": "the Kitchen",
+   "icon": "🍲"
+  },
+  {
+   "id": "long-gallery",
+   "name": "the Long Gallery",
+   "icon": "🖼"
+  },
+  {
+   "id": "wine-cellar",
+   "name": "the Wine Cellar",
+   "icon": "🍇"
+  },
+  {
+   "id": "clock-room",
+   "name": "the Clock Room",
+   "icon": "🕰"
+  },
+  {
+   "id": "nursery",
+   "name": "the Nursery",
+   "icon": "🧸"
+  }
+ ],
+ "taken": [
+  "{name}’s candle was found on the floor, burned from the wrong end.",
+  "One hundred candles burned. The one beside {name}’s bed was gone, and so was {name}.",
+  "A line of cold wax led to {name}’s empty room."
+ ],
+ "ending": "The spirit was the candle maker nobody thanked. It wanted one night when the whole palace would notice the dark."
+}

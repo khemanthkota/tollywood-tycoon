@@ -1,0 +1,8 @@
+{
+ "id": "silent-mirror",
+ "title": "The Silent Mirror",
+ "tagline": "One guest has no reflection.",
+ "objective": "Find the guest the spirit is hiding in.",
+ "min": 5,
+ "max": 20
+}
