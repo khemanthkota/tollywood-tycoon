@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feature/online-party]
-    paths: [online-party/**, .github/workflows/online-party-live.yml]
+    paths: [online-party/**, app/src/main/assets/**, scripts/online-party-e2e.cjs, .github/workflows/online-party-live.yml]
 permissions:
   contents: read
 jobs:

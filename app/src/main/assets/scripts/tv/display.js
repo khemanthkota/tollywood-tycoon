@@ -26,6 +26,7 @@ function renderLobbyJoin(code,partyMode){
  $('tvJoinUrl').textContent=joinUrl;
  if(qr.dataset.url!==joinUrl){
   qr.dataset.url=joinUrl;
+  if(onlineParty)$('qrHint').textContent='Open your phone camera · any internet connection';
   qr.onerror=function(){qr.hidden=true;$('qrHint').textContent='Open the join link on your phone'+(onlineParty?'':' · same Wi-Fi');};
   qr.onload=function(){qr.hidden=false;$('qrHint').textContent='Open your phone camera'+(onlineParty?' · any internet connection':' · same Wi-Fi');};
   qr.hidden=false;
