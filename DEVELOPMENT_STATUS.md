@@ -10,6 +10,10 @@ Branch `feature/online-party`. The percentage is the share of the listed checks 
 | 4. Hosting and privacy | 60% | Test Worker configuration, usage estimate, privacy text, private-repository plan | Deployment and the owner's decisions |
 | 5. Testing and delivery | 75% | See `docs/ONLINE-PARTY.md` | Deployed-server and physical checks |
 
+Builds: Hotspot party QA and the Trivia release candidate passed on `cfa892e` (QA APK `Cinema-Online-QA-cfa892e.apk`, run `52146210809`). The emulator tests passed on `350e465`, whose app code is the same. Protected release QA on `350e465` passed on a rerun after a download outage. Draft PR #66.
+
+Known limits: the new Android menu has not been looked at on a screen yet. `TriviaSelectorTest` needs generated data and fails only outside the GitHub build.
+
 ## Cinema Tycoon Bid 1.2.5 (17)
 
 - Closed testing – Alpha candidate on `fix/party-auction-matches-app`. R8 remains off. Release checks, signing, Play verification and owner rollout approval are pending.

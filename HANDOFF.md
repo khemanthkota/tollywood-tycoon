@@ -41,6 +41,7 @@ Last updated: 2026-12-25 by Claude
 | #62 | TV connection: clear Cast search, VPN warning, Smart View, device support | See the PR for the latest commit |
 | #64 | Party auction on phones and TV follows the one-phone auction | See the PR for the latest commit |
 | #65 | Online Trivia prototype. Included in and replaced by the online party branch | Passed |
+| #66 | All party games online | See `DEVELOPMENT_STATUS.md` |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 
