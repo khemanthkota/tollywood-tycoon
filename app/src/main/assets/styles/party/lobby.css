@@ -29,3 +29,4 @@
 #memberList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
 #memberList button{font-size:14px;color:#ffd9d9;border:1px solid #e66d6d;background:#4b2330;overflow-wrap:anywhere}
 #industryBar{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0;padding:6px 10px;background:#222a39;border:1px solid #ffd080;border-radius:10px;font-weight:700;color:#ffd080}#industryBar span{white-space:nowrap}#industryBar select{min-height:44px;min-width:0;flex:0 1 220px;background:#161d29;color:#fff;border:1px solid #737983}
+html.party-playing,html.party-playing body{height:100%!important;min-height:0!important;overflow:hidden!important;overscroll-behavior:none}html.party-playing #partyMain[data-active=true]{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:auto;margin:0}

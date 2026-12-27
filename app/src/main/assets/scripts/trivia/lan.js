@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
   const connected = () => socket?.readyState === WebSocket.OPEN;
-  const status = message => { $('status').textContent = message; };
+  const status = message => { $('status').textContent = message; $('status').dataset.quiet = String(message === 'Connected'); };
   let partyContext=null; let socket, reconnectTimer;
   let host = false, ip = '', state = null, roomCode = '', playerName = '', retry = 0;
   let deadline = 0, pendingAnswer = false;

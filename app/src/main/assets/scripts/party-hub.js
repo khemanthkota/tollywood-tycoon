@@ -143,6 +143,8 @@
    const dual=!!(active&&session.host&&session.hostPlayer);
    const playing=dual&&view==='play';
    $('partyMain').dataset.active=String(active);
+   // Only the game scrolls. Otherwise the page itself moves and leaves an empty strip below the game.
+   if(document.documentElement&&document.documentElement.classList)document.documentElement.classList.toggle('party-playing',active);
    $('gameToolbar').hidden=!active;
    $('gameTitle').textContent=active?names[snapshot.game]:'';
    $('playView').hidden=!dual;$('playView').disabled=!playerKey;
