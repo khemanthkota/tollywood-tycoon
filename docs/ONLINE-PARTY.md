@@ -14,11 +14,13 @@ One Cloudflare Worker runs every online party. The host uses the app or a browse
 
 On Windows, double-click `online-party/Online-Party.cmd` (Node.js 22.12 or newer). Choice 1 stays on the laptop, 2 runs the tests, 3 deploys the test server after you type YES, 4 checks it.
 
+The owner also connected Cloudflare Workers Builds to this branch: every push to `feature/online-party` updates the test server. Settings: build `node prepare.mjs`, deploy `npx wrangler deploy`, root `online-party`. A commit marked `[skip ci]` does not update it.
+
 By hand, in `online-party`: `npm ci`, then `npm run dev`, then open `http://127.0.0.1:8795/party-modes.html?host=1`.
 
 ## Connect the app
 
-- Release and QA builds read the server address from the Gradle property `onlinePartyOrigin`. GitHub Actions takes it from the repository variable `ONLINE_PARTY_ORIGIN`. Players never type an address.
+- Release and QA builds read the server address from the Gradle property `onlinePartyOrigin`. GitHub Actions takes it from the repository variable `ONLINE_PARTY_ORIGIN`; without it, the QA APK uses the test server `https://cinema-tycoon-party-test.cinematycoonbid.workers.dev`. Players never type an address.
 - Without that setting, Play Online says it is not ready yet. Debug builds also show **Test server**, which accepts a `workers.dev` address and remembers it.
 
 ## Tests
