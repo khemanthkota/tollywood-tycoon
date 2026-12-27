@@ -1,1 +1,12 @@
 #joinInfo>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:#ffd080}#joinInfo:not([open]){padding:4px 12px}#leave{min-height:44px;background:transparent;font-size:.85rem}#end{min-height:44px;padding:8px 14px;font-size:.9rem}#sendClue{min-height:48px;width:100%;background:#ffd080;color:#231b25}@media(max-width:520px){.tv-banner{font-size:1rem;margin:8px 0}.tv-header{gap:6px}.tile{min-height:44px}}
+/* Inside a party on a phone: scores, role and board come first. A captain writes the clue below the board, because the board is needed to think of one. */
+.shared-party-game #status{margin:2px 0;font-size:13px}
+.shared-party-game main{display:flex;flex-direction:column}.shared-party-game main>[data-feedback-settings]{order:9}
+.shared-party-game #game{display:flex;flex-direction:column}.shared-party-game #game.hide{display:none!important}
+.shared-party-game #game.captain-view #board{order:1}.shared-party-game #game.captain-view #clueBox{order:2}.shared-party-game #game.captain-view #note{order:3}.shared-party-game #game.captain-view #end{order:4}.shared-party-game #game.captain-view #privacy{order:5}
+@media(max-width:700px){
+ .shared-party-game .tv-header{padding:5px 10px;margin-bottom:4px;gap:4px 10px}.shared-party-game .tv-header>div:first-child>strong,.shared-party-game #remaining{display:none}
+ .shared-party-game .tv-scores{font-size:14px;gap:6px}.shared-party-game .tv-scores span{padding:4px 9px}
+ .shared-party-game .tv-banner{margin:5px 0;font-size:15px}
+ .shared-party-game .panel{margin:5px 0;padding:8px}.shared-party-game #clueEntry label{margin:4px 0}.shared-party-game #clueBox #clueDisplay{display:block;padding:6px 8px}
+}

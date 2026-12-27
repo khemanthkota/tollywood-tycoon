@@ -742,7 +742,11 @@ class LocalPartyServer internal constructor(
         val organizerPlayer = universalParty?.takeIf { it.code == room }?.let { it.organizerPlayer(it.organizerToken) }
         if(organizerPlayer != null && players[organizerPlayer.id]?.ws?.isOpen != true) error("Open Play and wait for your player connection before starting.")
         if(players.values.none { it.ws?.isOpen == true }) error("Wait for at least one player")
-        players.values.removeAll { it.ws?.isOpen != true }
+        // A guest's game page can open after the host taps Start. Everyone who is in the party gets a seat.
+        val party = universalParty?.takeIf { it.code == room }
+        val inParty = if (party == null) emptySet() else memberSockets.filterKeys { it.isOpen }.values.toSet()
+        players.values.removeAll { it.ws?.isOpen != true && it.id !in inParty }
+        party?.members()?.filter { it.id in inParty && it.id !in players }?.forEach { players[it.id] = Player(AuctionContestant(it.id, it.name), it.token) }
         auctionIndustry=m.optString("industry").takeIf{it in AUCTION_INDUSTRIES}?:"tollywood"
         auctionPool=m.optInt("poolTotal").coerceIn(0,1000)
         phase="auction";broadcast()

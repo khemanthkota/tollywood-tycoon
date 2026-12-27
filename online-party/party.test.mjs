@@ -128,7 +128,8 @@ test('a player who comes back keeps the seat, score and money', () => {
 test('a locked party refuses strangers and lets friends back in', () => {
   const r = room('Ravi'); r.host({ type: 'party_lock', locked: true });
   r.refused('x', { type: 'party_join', code: '123456', name: 'Stranger' }, /locked/);
-  r.party.disconnect(['Ravi'], r.now); r.send('back', { type: 'party_join', code: '123456', name: 'Ravi', token: r.tokens.Ravi });
+  r.party.disconnect(['Ravi'], r.now); r.refused('x', { type: 'party_join', code: '123456', name: 'Ravi' }, /locked/);
+  r.send('back', { type: 'party_join', code: '123456', name: 'Ravi', token: r.tokens.Ravi });
   assert.equal(r.party.s.members.length, 2);
   r.host({ type: 'party_lock', locked: false }); r.join('Sita');
 });

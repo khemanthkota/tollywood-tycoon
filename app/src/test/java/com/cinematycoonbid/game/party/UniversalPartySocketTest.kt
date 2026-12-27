@@ -75,6 +75,30 @@ class UniversalPartySocketTest {
         } finally { server.stop() }
     }
 
+    @Test(timeout = 60_000) fun guestWhoseAuctionPageOpensAfterStartStillPlays() {
+        val server = LocalPartyServer(openAsset = TriviaTestAssets::open)
+        val clients = List(5) { Client() }
+        val (hub, guestHub, desk, hostGame, guestGame) = clients
+        try {
+            server.start()
+            clients.forEach { assertTrue(it.connectBlocking(5, TimeUnit.SECONDS)) }
+            hub.request("party_create", "hostName" to "Host")
+            val party = hub.await("party_created")
+            val code = party.getString("code"); val token = party.getString("token")
+            guestHub.request("party_join", "code" to code, "name" to "Ravi")
+            val guest = guestHub.await("party_joined")
+            hub.request("party_switch", "game" to "bid", "token" to token)
+            val round = hub.await("party_state") { it.getString("game") == "bid" }.getLong("round")
+            desk.request("create", "partyToken" to token, "partyRound" to round); desk.await("created")
+            hostGame.request("join", "code" to code, "partyRound" to round, "partyMemberToken" to party.getJSONObject("hostPlayer").getString("token")); hostGame.await("joined")
+            desk.request("start")
+            val players = desk.await("state") { it.getJSONObject("state").getString("phase") == "auction" }.getJSONObject("state").getJSONArray("players")
+            assertEquals(listOf("Host", "Ravi"), (0 until players.length()).map { players.getJSONObject(it).getString("name") })
+            guestGame.request("join", "code" to code, "partyRound" to round, "partyMemberToken" to guest.getString("token"))
+            assertEquals(guest.getString("id"), guestGame.await("joined").getString("id"))
+        } finally { clients.forEach { it.close() }; server.stop() }
+    }
+
     @Test(timeout = 90_000) fun realSocketsShareOneRoomAndKeepTvReadOnlyAcrossAllGames() {
         val server = LocalPartyServer { filename ->
             if (filename.endsWith(".json")) TriviaTestAssets.open(filename)

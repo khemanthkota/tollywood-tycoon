@@ -56,6 +56,9 @@ internal class UniversalPartySession(
 
     @Synchronized fun member(token: String): Member = members.values.firstOrNull { it.token == token } ?: error("Invalid party member credential")
 
+    /** Contains credentials. Only for the server itself. */
+    @Synchronized fun members(): List<Member> = members.values.toList()
+
     @Synchronized fun switchGame(token: String, next: Game): Snapshot {
         require(token == organizerToken) { "Only the organizer can switch games" }
         if (game != next) { game = next; revision++ }

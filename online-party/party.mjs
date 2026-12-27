@@ -48,7 +48,8 @@ export class Party {
     const name = text(message.name).trim();
     // Someone whose browser lost its place may take back their own empty seat.
     const seat = s.members.find(m => m.name.toLowerCase() === name.toLowerCase() && m.id !== s.organizer && !s.removed.includes(m.id) && !Object.values(s.memberConns).includes(m.id));
-    if (seat) return seat;
+    // A name is not a secret, so a locked party also asks for the seat's own credential.
+    if (seat && !s.locked) return seat;
     if (s.locked) fail('The host locked this party. Ask them to unlock it.');
     return this.addMember(name);
   }

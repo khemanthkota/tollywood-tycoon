@@ -16,7 +16,7 @@ Known limits: the new Android menu has not been looked at on a screen yet. `Triv
 
 Bug check on 2026-12-27, up to `62ef990`: about 9,000 random taps on the one-phone pages at four screen sizes, and five random online parties with refreshes and two server crashes each, found no page error, overflow or stuck screen. Reading the code found and fixed: endless Google Cast reconnects after an online party, a wrong message when leaving an online party, frozen second tabs, and five Trivia questions that contained their answer. All workflows passed on `3f084b4`; on `62ef990` all but the emulator tests had finished and passed.
 
-Open: 2,924 Trivia questions have no checked source. On Wi-Fi, a guest whose auction page opens after Start is still left out (fixed online only). Someone with the room code can take the seat of a disconnected player by typing the same name. A Codewords captain on a phone must scroll to see the board.
+Fixed afterwards: late guests keep their auction seat on Wi-Fi too, a locked online party asks for the seat's own credential instead of a name, and a Codewords captain sees the board above the clue box. Open: 2,924 Trivia questions have no checked source.
 
 ## Cinema Tycoon Bid 1.2.5 (17)
 
