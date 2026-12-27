@@ -15,7 +15,7 @@ for (const file of files) await copy(join(assets, file), join(out, 'public', fil
 await writeFile(join(out, 'public/_headers'), `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' https://en.wikipedia.org; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org; connect-src 'self' wss: https://en.wikipedia.org; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
 `);
 const manifest = await json('trivia/manifest.json');
 // Only what a round needs. Sources and explanations stay out of the server's memory.
