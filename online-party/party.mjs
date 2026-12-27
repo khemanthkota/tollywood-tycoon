@@ -391,7 +391,10 @@ export class Party {
         const online = id => Object.values(b.conns).includes(id);
         if (s.organizer && !online(s.organizer)) fail('Open Play and wait for your player connection before starting.');
         if (!b.players.some(p => online(p.id))) fail('Wait for at least one player');
-        b.players = b.players.filter(p => online(p.id));
+        // Over the internet a game page can take seconds to open. Everyone who is in the party gets a seat, also when their page is late.
+        const inParty = id => Object.values(s.memberConns).includes(id);
+        b.players = b.players.filter(p => online(p.id) || inParty(p.id));
+        for (const m of s.members) if (inParty(m.id) && !b.players.some(p => p.id === m.id)) b.players.push(newContestant(m.id, m.name));
         b.industry = INDUSTRIES.includes(text(m.industry)) ? text(m.industry) : 'tollywood';
         b.pool = Math.min(1000, Math.max(0, whole(m.poolTotal, 0)));
         b.phase = 'auction'; break;

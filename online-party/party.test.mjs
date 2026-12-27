@@ -167,3 +167,13 @@ test('odd messages never break a room', () => {
     }
   assert.ok(r.party.s.bid.players.every(p => p.budget >= 0 && p.budget <= 100)); assert.equal(r.party.s.members[0].name, 'Hemanth');
 });
+test('a friend whose page opens late still plays the auction, and one who is gone does not', () => {
+  const r = room('Ravi', 'Sita', 'Anu'); r.host({ type: 'party_switch', game: 'bid' }); const partyRound = r.party.s.round;
+  const join = name => r.send(name + '-game', { type: 'join', code: '123456', partyRound, partyMemberToken: r.tokens[name] });
+  r.send('desk', { type: 'create', partyToken: r.token, partyRound }); join('Hemanth'); join('Ravi');
+  r.party.disconnect(['Anu', 'Ravi-game'], r.now);                        // Anu is gone; Ravi's page is reconnecting; Sita's has not opened yet
+  r.send('desk', { type: 'start' }); assert.deepEqual(r.party.s.bid.players.map(p => p.name), ['Hemanth', 'Ravi', 'Sita']);
+  r.send('desk', star('Prabhas')); join('Sita'); r.send('Sita-game', { type: 'bid', amount: 4 }); join('Ravi');
+  assert.equal(r.party.s.bid.lots.highAmount, 4); assert.equal(r.last('Ravi-game', 'state').state.players.length, 3);
+  r.refused('Anu-game', { type: 'join', code: '123456', partyRound, partyMemberToken: r.tokens.Anu }, /already started/);
+});
