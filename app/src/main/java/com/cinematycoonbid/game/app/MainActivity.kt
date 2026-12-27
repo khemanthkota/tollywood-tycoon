@@ -337,6 +337,8 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(VoiceBridge(), "CinemaVoice")
         webView.addJavascriptInterface(LocalPartyBridge(), "CinemaLocalParty")
         webView.addJavascriptInterface(ScreenBridge(), "CinemaScreen")
+        webView.addJavascriptInterface(OnlineTriviaBridge(
+            applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0), "CinemaOnlineTrivia")
         webView.addJavascriptInterface(TriviaBankBridge(), "CinemaTriviaBank")
         webView.addJavascriptInterface(BatteryBridge(), "CinemaBatteryNative")
         speech = TextToSpeech(this) { status -> speechReady = status == TextToSpeech.SUCCESS }
@@ -392,6 +394,7 @@ class MainActivity : ComponentActivity() {
                 if (request.isForMainFrame && uri.toString() == "file:///android_asset/index.html" &&
                     view?.url?.substringBefore('?') in setOf(
                         "file:///android_asset/trivia.html",
+                        "file:///android_asset/online-trivia.html",
                         "file:///android_asset/cinema-codewords.html",
                         "file:///android_asset/privacy.html",
                         "file:///android_asset/how-to-play.html",
@@ -447,7 +450,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val page = intent.getStringExtra("game_page")
-            ?.takeIf { it in setOf("index.html", "trivia.html", "cinema-codewords.html", "party-modes.html", "privacy.html", "how-to-play.html") }
+            ?.takeIf { it in setOf("index.html", "online-trivia.html", "trivia.html", "cinema-codewords.html", "party-modes.html", "privacy.html", "how-to-play.html") }
             ?: "index.html"
         val restartUrl = bundledGameUrl(savedInstanceState?.getString("last_game_url")) ?: "file:///android_asset/$page"
         val history = savedInstanceState?.getBundle("web_history")

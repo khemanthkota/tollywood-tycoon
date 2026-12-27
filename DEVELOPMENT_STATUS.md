@@ -1,3 +1,7 @@
+## Online Trivia review
+
+- Added an opt-in Android host and browser guest flow on `feature/online-trivia`. Local room and Worker tests and a two-guest Chromium scenario passed. Android debug assembly, JVM tests and offline regressions passed at `4f63a16` (run `52135493731`). A physical cross-network test remains open.
+
 ## Cinema Tycoon Bid 1.2.5 (17)
 
 - Closed testing – Alpha candidate on `fix/party-auction-matches-app`. R8 remains off. Release checks, signing, Play verification and owner rollout approval are pending.

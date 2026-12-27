@@ -216,6 +216,9 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                     }
                                 }
                             }
+                            TextButton(onClick = { legacy("online-trivia.html") }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Play Online → Trivia", color = FrameGold)
+                            }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 TextButton(onClick = { legacy("how-to-play.html") }) { Text("How to play", color = FrameGold) }
                                 TextButton(onClick = { showTheme = !showTheme }) { Text("Theme", color = FrameGold) }
