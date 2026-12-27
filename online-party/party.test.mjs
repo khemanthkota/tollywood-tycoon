@@ -177,3 +177,10 @@ test('a friend whose page opens late still plays the auction, and one who is gon
   assert.equal(r.party.s.bid.lots.highAmount, 4); assert.equal(r.last('Ravi-game', 'state').state.players.length, 3);
   r.refused('Anu-game', { type: 'join', code: '123456', partyRound, partyMemberToken: r.tokens.Anu }, /already started/);
 });
+test('opening the party in a second tab moves the player or host there', () => {
+  const r = room('Ravi'); r.open('trivia');
+  r.send('tab2', { type: 'party_join', code: '123456', name: 'Ravi', token: r.tokens.Ravi });
+  assert.equal(r.last('Ravi', 'room_ended').moved, true); assert.ok(r.closed.includes('Ravi')); assert.equal(r.party.s.members.length, 2); assert.equal(r.party.presence(r.party.s.members[1].id), 'here');
+  r.send('host2', { type: 'party_resume', token: r.token }); assert.equal(r.last('host', 'room_ended').moved, true);
+  r.send('host2', { type: 'party_switch', game: 'lobby', token: r.token }); assert.equal(r.last('tab2', 'party_state').game, 'lobby');
+});

@@ -48,6 +48,9 @@ const frame=async(page,id)=>{for(let i=0;i<60;i++){const h=await page.$('#'+id),
  }
  await desk.evaluate(()=>document.querySelector('#next').click());await wait(desk,()=>/complete/.test(document.querySelector('#progress').textContent),'final scores');const scores=await desk.$eval('#scores',e=>e.innerText.replace(/\n/g,' | '));console.log('Trivia:',scores);
  assert.equal(await host.evaluate(()=>JSON.parse(localStorage.getItem('cinema-online-played')).length),10,'played questions are remembered');
+ // Scanning the QR code twice: the second tab takes over, and the first one says so.
+ const again=await guests[1].browserContext().newPage();await again.setViewport({width:360,height:588});await again.goto(link);await wait(again,()=>/Welcome back/.test(document.querySelector('#status').textContent),'seat offered in the second tab');await again.evaluate(()=>join.click());await wait(again,()=>/Party connected/.test(document.querySelector('#status').textContent),'second tab');await wait(guests[1],()=>/another tab/.test(document.querySelector('#status').textContent)&&!document.querySelector('#start').hidden,'first tab explains');
+ assert.equal(await host.evaluate(()=>/3\/3 here/.test(document.querySelector('#people').textContent)),true);guests[1]=again;
  // Codewords
  await choose('codewords');desk=await frame(host,'frame');all=await players();for(const f of all)await wait(f,()=>/YOUR ROLE/.test(document.querySelector('#myRole').textContent),'role');
  const roles=[];for(const f of all)roles.push(await f.evaluate(()=>[document.querySelector('#myRole').textContent,document.querySelectorAll('.tile.secret').length]));assert.ok(roles.every(([r,n])=>/CAPTAIN/.test(r)===(n>0)),JSON.stringify(roles));assert.equal(await desk.evaluate(()=>document.querySelectorAll('.tile.secret').length),0);await shot(guests[0],'codewords-guest');await shot(tv,'codewords-tv');

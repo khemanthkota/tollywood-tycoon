@@ -131,13 +131,14 @@ export class Party {
     switch (type) {
       case 'party_create': fail('Party already exists'); break;
       case 'party_resume':
-        this.requireOrganizer(m, 'Invalid organizer credential');
+        this.requireOrganizer(m, 'Invalid organizer credential'); this.moveHere(conn, s.organizerConns);
         addHub(); if (!s.organizerConns.includes(conn)) s.organizerConns.push(conn);
         this.welcomeOrganizer(conn); break;
       case 'party_end': this.requireOrganizer(m, 'Only the organizer can end the party'); this.end('Party ended'); return;
       case 'party_join': {
         if (text(m.code) !== s.code) fail('Room not found');
         const member = this.join(m);
+        this.moveHere(conn, Object.keys(s.memberConns).filter(c => s.memberConns[c] === member.id));
         s.memberConns[conn] = member.id; s.left = s.left.filter(id => id !== member.id); addHub();
         this.io.send(conn, { type: 'party_joined', id: member.id, name: member.name, token: member.token }); break;
       }
@@ -187,6 +188,13 @@ export class Party {
       default: fail('Unknown party action');
     }
     this.broadcast();
+  }
+  /** Someone opened the party again, for example by scanning the QR code twice. The old tab says so instead of standing still. */
+  moveHere(conn, old) {
+    for (const c of old.filter(c => c !== conn)) {
+      this.io.send(c, { type: 'room_ended', moved: true, message: 'You opened this party in another tab. Continue there, or join again here.' });
+      this.drop(c); this.io.close(c);
+    }
   }
   dropLeft() { this.s.left.forEach(id => this.removeMember(id)); this.s.left = []; }
   gameConns(id) {

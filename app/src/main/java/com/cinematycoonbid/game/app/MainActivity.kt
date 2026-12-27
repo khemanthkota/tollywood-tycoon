@@ -548,8 +548,12 @@ class MainActivity : ComponentActivity() {
                     .show()
             } else if (webView.url?.contains("/android_asset/index.html") == false) {
                 AlertDialog.Builder(this)
-                    .setTitle(if (partyScreenAwake) R.string.leave_party_title else R.string.leave_game_title)
-                    .setMessage(if (partyScreenAwake) R.string.leave_party_message else R.string.leave_game_message)
+                    .setTitle(if (partyScreenAwake && webView.url?.contains("party-modes.html?online=1") == true) R.string.leave_online_party_title else if (partyScreenAwake) R.string.leave_party_title else R.string.leave_game_title)
+                    .setMessage(when {
+                        !partyScreenAwake -> R.string.leave_game_message
+                        webView.url?.contains("party-modes.html?online=1") == true -> R.string.leave_online_party_message
+                        else -> R.string.leave_party_message
+                    })
                     .setNegativeButton(R.string.stay_in_game, null)
                     .setPositiveButton(R.string.leave_game) { _, _ -> finish() }
                     .show()

@@ -240,7 +240,7 @@
      if(m.type==='error'&&online&&!accepted&&session&&!/not found|Invalid/.test(m.message)){status(m.message);return;}
      if(m.type==='error'){if(online&&!accepted&&first.type==='party_resume')remember(hostKey,null);if(!accepted&&(first.type==='party_resume'||first.type==='party_join'&&first.token)){if(first.type==='party_join')forgetSeat(first.address,first.code);forget();}status(m.message);if(!session){if(ws===current)ws=null;current.close();}return;}
      if(m.type==='party_played'){remember(playedKey,m.ids);return;}
-     if(m.type==='room_ended'){if(online&&session){if(session.host)remember(hostKey,null);else forgetSeat(session.address,session.code);}forget();status(m.message);return;}
+     if(m.type==='room_ended'){if(online&&session&&!m.moved){if(session.host)remember(hostKey,null);else forgetSeat(session.address,session.code);}forget();status(m.message);return;}
      if(m.type==='party_created'||m.type==='party_joined'){
        accepted=true;reviveFrames=true;session={host:m.type==='party_created',code:m.code||first.code,token:m.token,name:m.name||first.name||'',address:online?'online':first.address||location.hostname,hostPlayer:m.type==='party_created'&&m.hostPlayer?m.hostPlayer:null,networkMode:first.networkMode||(session&&session.networkMode)||'wifi'};save();if(!session.host)saveSeat(session);else if(online)remember(hostKey,{code:session.code,token:session.token,origin:serverOrigin(),at:Date.now()});if(document.hidden)send({type:'party_presence',away:true});retries=0;hostIp='';if(session.host&&native&&native.setPartyActive)native.setPartyActive(true);$('tvOptions').open=session.host&&mode()!=='hotspot';status('Party connected.');return;
      }

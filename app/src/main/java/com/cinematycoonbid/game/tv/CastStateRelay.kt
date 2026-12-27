@@ -26,6 +26,9 @@ internal class CastStateRelay {
                 if (state.optString("type") !in setOf("state", "code_state", "trivia_state", "party_state", "room_ended", "error")) return
                 main.post {
                     if (watcher === this && session.isConnected) session.sendMessage("urn:x-cast:com.cinematycoonbid.game", JSONObject().put("mode", mode).put("code", code).put("state", state).toString())
+                    // The online party is over. Without this, the phone would ask for it again and again.
+                    val over = state.optString("type") == "room_ended" || state.optString("message").contains("not found", ignoreCase = true)
+                    if (watcher === this && origin != null && over) stop()
                 }
             }
             override fun onClose(code: Int, reason: String?, remote: Boolean) {}
