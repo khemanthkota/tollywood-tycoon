@@ -78,10 +78,15 @@ window.CinemaMysteryDesk = (() => {
   /** The one button the host needs next. The party page also shows it on the Play view. */
   function share() {
     const next = view.paused ? ['resume', '▶️ Continue'] : view.phase === 'lobby' ? (enough() ? ['start', '🌙 Start the mystery'] : ['', '']) : view.phase === 'reveal' ? ['again', '🔁 New mystery'] : view.phase === 'discussion' ? ['next', '🗳️ Vote now'] : ['', ''];
-    kit.post({ type: 'cinema_host_action', id: next[0], label: next[1] });
+    const running = view.phase !== 'lobby' && view.phase !== 'reveal', actions = running
+      ? [view.paused ? ['resume', '▶️ Continue'] : ['pause', '⏸️ Pause'], ['next', view.phase === 'discussion' ? '🗳️ Vote now' : '⏭️ Go on now'], view.phase === 'discussion' && ['extend', '➕ 1 more minute'], ['stop', '⏹️ Stop this mystery', 'Stop this mystery? Nobody wins.']].filter(Boolean)
+      : next[0] ? [next] : [];
+    const row = (id, label, options) => ({ id, label, value: view.settings[id], options: options.map(o => [o[0], o[1]]) });
+    kit.post({ type: 'cinema_host_action', id: next[0], label: next[1], actions: actions.map(([id, label, ask]) => ({ id, label, ask: ask || '' })), settings: [row('mode', 'Game', MODES), row('difficulty', 'Difficulty', LEVELS), row('talk', 'Time to talk', TALK)] });
   }
   return {
-    saved, message, render, press: id => { if (['resume', 'start', 'again', 'next'].indexOf(id) >= 0) command({ do: id }); },
+    saved, message, render, press: id => { if (['resume', 'start', 'again', 'next', 'pause', 'extend', 'stop'].indexOf(id) >= 0) command({ do: id }); },
+    choose: (id, value) => { if (['mode', 'difficulty', 'talk'].indexOf(id) >= 0) command({ do: 'set', [id]: value }); },
     async open(tools) {
       kit = tools;
       if (kit.party.socketUrl) return;

@@ -93,6 +93,37 @@ class PartyResumeTest {
         second.stop()
     }
 
+    /** The same rules as in online-party/party.test.mjs. */
+    @Test fun aTvGetsHostControlsOnlyAfterTheHostAllowsItsNumber() {
+        val first = server(); val hub = host(first); val ravi = guest(first, "Ravi"); val key = "tv-key-0123456789abcdef"
+        val tv = Connection().send(first, "party_watch", "code" to code, "key" to key)
+        val press = JSONObject().put("do", "switch").put("game", "trivia")
+        assertThrows(IllegalStateException::class.java) { tv.send(first, "party_remote", "action" to press) }
+        assertThrows(IllegalArgumentException::class.java) { ravi.send(first, "party_tv_ask") }
+        tv.send(first, "party_tv_ask"); val number = tv.latest("party_tv_number").getInt("number")
+        assertEquals(number, hub.latest("party_tv_request").getInt("number")); assertFalse(ravi.messages.any { it.optString("type") == "party_tv_request" })
+        assertThrows(IllegalArgumentException::class.java) { ravi.send(first, "party_tv_allow", "number" to number, "allow" to true) }
+        hub.send(first, "party_panel", "token" to organizer, "panel" to JSONObject().put("game", "lobby")); assertFalse(tv.messages.any { it.optString("type") == "party_panel" })
+        hub.send(first, "party_tv_allow", "token" to organizer, "number" to number, "allow" to true)
+        assertTrue(tv.latest("party_tv_control").getBoolean("on")); assertEquals("lobby", tv.latest("party_tv_control").getJSONObject("panel").getString("game")); assertTrue(hub.latest("party_state").getBoolean("tvControl"))
+        tv.send(first, "party_remote", "action" to press); assertEquals("trivia", hub.latest("party_remote").getJSONObject("action").getString("game"))
+        assertThrows(IllegalArgumentException::class.java) { tv.send(first, "party_remote", "action" to JSONObject().put("do", "x".repeat(500))) }
+        first.handlePartyDisconnect(tv.socket); val again = Connection().send(first, "party_watch", "code" to code, "key" to key); assertTrue(again.latest("party_tv_control").getBoolean("on"))
+        hub.send(first, "party_tv_allow", "token" to organizer, "allow" to false); assertFalse(again.latest("party_tv_control").getBoolean("on"))
+        assertThrows(IllegalStateException::class.java) { again.send(first, "party_remote", "action" to press) }
+    }
+
+    @Test fun someoneNewCanJoinAnAuctionThatIsRunning() {
+        val first = server(); val hub = host(first); hub.send(first, "party_switch", "game" to "bid", "token" to organizer)
+        val desk = Connection().send(first, "create", "partyToken" to organizer, "partyRound" to 1, "mode" to "auto")
+        fun player(token: String) = Connection().send(first, "join", "code" to code, "partyRound" to 1, "partyMemberToken" to token)
+        player(hub.latest("party_created").getJSONObject("hostPlayer").getString("token")); desk.send(first, "start")
+        val late = player(guest(first, "Late").seat()).auction().getJSONArray("players")
+        assertEquals(2, late.length()); assertEquals(late.getJSONObject(0).get("budget"), late.getJSONObject(1).get("budget"))
+        desk.send(first, "movies"); val tooLate = guest(first, "TooLate").seat()
+        assertThrows(IllegalStateException::class.java) { player(tooLate) }
+    }
+
     @Test fun mysteryStoriesOfTheAppAreComplete() {
         val assets = listOf(File("src/main/assets"), File("app/src/main/assets")).first { it.isDirectory }
         val stories = JSONObject(MysteryStories.bundle { File(assets, it).inputStream() }).getJSONArray("stories")

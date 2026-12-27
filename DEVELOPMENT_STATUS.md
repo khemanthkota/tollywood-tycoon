@@ -1,3 +1,13 @@
+## Host menu on the TV, side join code, settings per game, host takeover (unmerged)
+
+Branch `feature/cinema-mystery`.
+
+- **TV:** a join code stays at the side in every game. 🎮 Host menu changes games, settings and rounds with arrow keys and OK. The TV shows a number and the host phone allows it once. The host phone must stay on, because it still runs the game page. Not on Google Cast or the read-only fallback.
+- **Settings:** each game shows only its own, as buttons.
+- **Late guests** can join a running auction with a full budget, until the movie stage.
+- **Host lost:** online, any player can become the host after 15 seconds; the first host returns as a player with the same score. On Wi-Fi the host phone is the server, so nobody can take over; Resume party brings the party back.
+- Checks: `scripts/tv-remote-e2e.cjs wifi|online`, `scripts/tv-side-layout.cjs` (60 TV screens), room and Android tests. No physical TV or phone yet.
+
 ## Cinema Mystery (unmerged)
 
 Branch `feature/cinema-mystery`, on top of `feature/online-party`. One playable story, The Silent Mirror: 10 scenarios, 86 clue texts, Quick and Classic, three difficulties, 5 to 20 players. The other nine stories are not built and not shown. Details: [docs/CINEMA-MYSTERY.md](docs/CINEMA-MYSTERY.md).

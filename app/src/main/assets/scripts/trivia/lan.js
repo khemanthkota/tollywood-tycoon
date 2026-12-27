@@ -128,7 +128,7 @@
     const s = state, asking = s && s.index >= 0 && !s.revealed;
     // While a question is open, the button waits until everyone has answered, so nobody is cut off by a stray tap.
     const id = !s || !connected() || s.finished ? '' : !asking ? 'next' : s.players.length && s.players.every(player => player.answered) ? 'reveal' : '';
-    parent.postMessage({type:'cinema_host_action',round:partyContext.round,attempt:partyContext.attempt,id,label:id&&!$(id).disabled?$(id).textContent:''},location.protocol==='file:'?'*':location.origin);
+    parent.postMessage({type:'cinema_host_action',round:partyContext.round,attempt:partyContext.attempt,id,label:id&&!$(id).disabled?$(id).textContent:'',actions:!s||!connected()||s.finished?[]:[asking?'reveal':'next'].filter(key=>!$(key).disabled).map(key=>({id:key,label:$(key).textContent}))},location.protocol==='file:'?'*':location.origin);
   }
 
   function render() {

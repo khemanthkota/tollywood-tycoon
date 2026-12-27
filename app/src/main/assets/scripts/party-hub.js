@@ -127,19 +127,81 @@
    switchOpen=open;
    if(open&&snapshot){
      $('switchNote').textContent=snapshot.game==='lobby'?'Everyone moves to it together.':snapshot.inProgress?names[snapshot.game]+' is still going. Choosing another game ends it.':'Everyone moves to the new game together.';
-     $('switchRestart').hidden=snapshot.game==='lobby';
+     $('switchRestart').hidden=$('switchSettings').hidden=snapshot.game==='lobby';$('switchSettings').textContent='⚙ '+names[snapshot.game]+' settings';
    }
    renderLayout();
  }
- const industryFields={bid:'auctionIndustry',trivia:'triviaIndustry',codewords:'codeIndustry'};
- /** The film industry can be changed on the game screen until the round starts. */
- function renderIndustry(active){
-   const field=active&&session.host&&!menuOpen&&snapshot.ready&&!snapshot.inProgress&&!snapshot.finished?$(industryFields[snapshot.game]):null;
-   $('industryBar').hidden=!field;if(!field)return;
-   const pick=$('industryPick');
-   if(pick.dataset.game!==snapshot.game){pick.dataset.game=snapshot.game;pick.replaceChildren(...Array.from(field.options||[],o=>o.cloneNode(true)));}
-   if(pick.value!==field.value)pick.value=field.value;
+ // --- Settings. Each game shows only its own, as buttons. The hidden fields keep the values and the choices.
+ const settingFields={bid:[['auctionIndustry','Movies from'],['auctionMode','How a star is sold'],['callSeconds','Seconds per call']],trivia:[['triviaIndustry','Movies from'],['triviaDifficulty','Difficulty'],['roundSeconds','Seconds per question']],codewords:[['codeIndustry','Movies from'],['codeAssignment','Teams']]};
+ const shortNames={calls:'🔨 Three calls',manual:'✋ Host closes',balanced:'Balanced mix',auto:'Automatic','codeAssignment:manual':'Host chooses'},settingsKey='cinema-party-settings';
+ const icons={bid:'🎬',trivia:'🧠',codewords:'🔤',mystery:'🪞',lobby:'🎉'};
+ let frameSettings=null,settingsGame='',settingsChanged=false,panelSent='',goneSince=0,goneTimer,notice='',noticeUntil=0,tvNumber=0;
+ function settingsOf(game){
+   if(game==='mystery')return frameSettings||[];
+   return (settingFields[game]||[]).map(([id,label])=>({id,label,value:$(id).value,options:Array.from($(id).options||[],o=>[o.value,shortNames[id+':'+o.value]||shortNames[o.value]||(/Seconds/i.test(id)?o.textContent+' s':o.textContent)])}));
  }
+ const roundOpen=()=>!!snapshot&&snapshot.inProgress;
+ function setOption(game,id,value){
+   if(!settingsOf(game).some(row=>row.id===id&&row.options.some(o=>String(o[0])===String(value))))return;
+   if(game==='mystery'){if(snapshot&&snapshot.game==='mystery'&&!roundOpen())toFrame({type:'cinema_host_set',id,value});return;}
+   if($(id).value===String(value))return;
+   $(id).value=String(value);if(snapshot&&game===snapshot.game)settingsChanged=true;
+   const kept={};Object.values(settingFields).forEach(rows=>rows.forEach(([name])=>{kept[name]=$(name).value;}));remember(settingsKey,kept);
+   renderSettings();renderLayout();
+ }
+ /** A room that is still waiting opens again with the new settings. A round that is running keeps its own. */
+ function applySettings(){
+   if(!settingsChanged||!session||!session.host||!snapshot)return;settingsChanged=false;
+   if(snapshot.game!=='lobby'&&!snapshot.inProgress&&!snapshot.finished)send({type:'party_switch',game:snapshot.game,token:session.token,restart:true});
+ }
+ function settingsNote(game){return game==='mystery'&&(!snapshot||snapshot.game!=='mystery')?'Choose Cinema Mystery first. Its settings are on its start screen.':!snapshot||snapshot.game!==game?'Used when you open this game.':snapshot.inProgress?(game==='mystery'?'You can change these when this mystery is over.':'This round goes on as it is. The next round uses these.'):snapshot.finished?'Used for the next round.':'Used for this round.';}
+ function openSettings(game){settingsGame=game||'';if(!settingsGame)applySettings();renderSettings();}
+ function renderSettings(){
+   $('settingsSheet').hidden=!settingsGame;if(!settingsGame)return;
+   $('settingsTitle').textContent=icons[settingsGame]+' '+names[settingsGame]+' settings';$('settingsNote').textContent=settingsNote(settingsGame);
+   const fixed=settingsGame==='mystery'&&roundOpen(),rows=[];
+   settingsOf(settingsGame).forEach(row=>{
+     const title=document.createElement('h3'),line=document.createElement('div');title.textContent=row.label;line.className='row';
+     row.options.forEach(([value,text])=>{const button=document.createElement('button');button.type='button';button.textContent=text;button.dataset.option=row.id+':'+value;button.disabled=fixed;button.setAttribute('aria-pressed',String(String(value)===String(row.value)));button.onclick=()=>setOption(settingsGame,row.id,value);line.appendChild(button);});
+     rows.push(title,line);
+   });
+   $('settingsRows').replaceChildren(...rows);
+ }
+ /** One line with the current settings, on the game screen until the round starts. */
+ function renderSettingsBar(active){
+   const show=!!(active&&session.host&&!menuOpen&&snapshot.ready&&!snapshot.inProgress&&!snapshot.finished&&settingFields[snapshot.game]);
+   $('settingsBar').hidden=!show;if(!show)return;
+   $('settingsBar').textContent='⚙ Settings: '+settingsOf(snapshot.game).map(row=>(row.options.find(o=>String(o[0])===String(row.value))||['',''])[1]).join(' · ');
+ }
+ function toFrame(message){if(frameReady&&snapshot)$('frame').contentWindow.postMessage(Object.assign({round:snapshot.round,attempt:frameAttempt},message),location.protocol==='file:'?'*':location.origin);}
+
+ // --- Host menu on the TV. The TV only presses buttons; everything still runs on this phone.
+ function sendPanel(){
+   if(!session||!session.host||!snapshot||!snapshot.tvControl){panelSent='';return;}
+   const panel={game:snapshot.game,inProgress:!!snapshot.inProgress,finished:!!snapshot.finished,ready:!!snapshot.ready,actions:(hostAction&&hostAction.actions)||[],settings:snapshot.game==='mystery'&&roundOpen()?[]:settingsOf(snapshot.game),note:settingsNote(snapshot.game)},text=JSON.stringify(panel);
+   if(text===panelSent)return;panelSent=text;send({type:'party_panel',token:session.token,panel});
+ }
+ function fromTv(action){
+   if(!session||!session.host||!snapshot||!action)return;
+   if(action.do==='switch'&&names[action.game]&&(action.game!==snapshot.game||action.restart)){settingsChanged=false;openSwitch(false);send({type:'party_switch',game:action.game,token:session.token,restart:!!action.restart});}
+   else if(action.do==='set')setOption(snapshot.game,String(action.id),action.value);
+   else if(action.do==='apply')applySettings();
+   else if(action.do==='press'&&hostAction&&hostAction.actions.some(a=>a.id===action.id))toFrame({type:'cinema_host_do',id:action.id,confirmed:true});
+ }
+ function askForTv(number){tvNumber=number||0;$('tvAsk').hidden=!tvNumber;$('tvAskNumber').textContent=tvNumber||'';}
+ function answerTv(allow){if(session&&session.host&&tvNumber)send({type:'party_tv_allow',number:tvNumber,allow,token:session.token});askForTv(0);}
+
+ // --- The host is gone. Online, another player can take over, because the game is on the server.
+ function renderHostGone(){
+   const gone=!!(online&&session&&!session.host&&snapshot&&snapshot.hostConnected===false);
+   if(!gone){goneSince=0;clearTimeout(goneTimer);$('hostGone').hidden=true;return;}
+   if(!goneSince){goneSince=Date.now();goneTimer=setTimeout(renderHostGone,16500);}
+   const late=Date.now()-goneSince>=16000;
+   $('hostGone').hidden=false;$('takeHost').hidden=!late;
+   $('hostGoneText').textContent=late?'The host is not coming back? One of you can take over. Scores stay.':'📵 The host lost the connection. Waiting a moment…';
+ }
+ function say(text){notice=text;noticeUntil=Date.now()+8000;status(text);}
+
  function renderLayout(){
    const active=!!(session&&snapshot&&snapshot.game!=='lobby'&&(session.host||snapshot.ready));
    const dual=!!(active&&session.host&&session.hostPlayer);
@@ -160,13 +222,14 @@
    $('frame').hidden=!active||menuOpen||playing||!frameKey;
    $('playerFrame').hidden=!active||menuOpen||!playing||!playerKey;
    // The organizer who also plays can reveal the next star without leaving the Play view.
-   $('hostQuick').hidden=!playing||menuOpen||!hostAction;if(hostAction)$('hostQuick').textContent='Host: '+hostAction.label;
-   renderIndustry(active);
+   $('hostQuick').hidden=!playing||menuOpen||!hostAction||!hostAction.label;if(hostAction&&hostAction.label)$('hostQuick').textContent='Host: '+hostAction.label;
+   renderSettingsBar(active);renderHostGone();
    const failure=playing?playerError:hostError;
    $('gameFailure').hidden=!active||menuOpen||!failure;$('gameFailureText').textContent=failure;
+   if(settingsGame)renderSettings();sendPanel();
  }
  function clearFrame(){
-   clearTimeout(frameTimer);clearTimeout(playerTimer);frameKey='';playerKey='';activeKey='';hostAction=null;frameReady=false;playerReady=false;hostError='';playerError='';view='host';menuOpen=false;
+   clearTimeout(frameTimer);clearTimeout(playerTimer);frameKey='';playerKey='';activeKey='';hostAction=null;frameSettings=null;frameReady=false;playerReady=false;hostError='';playerError='';view='host';menuOpen=false;
    for(const id of ['frame','playerFrame']){$(id).hidden=true;$(id).removeAttribute('src');}
    renderLayout();
  }
@@ -198,7 +261,7 @@
    if((!player&&e.source!==$('frame').contentWindow)||!e.data||!snapshot||!(player?playerKey:frameKey))return;
    if(location.protocol!=='file:'&&e.origin!==location.origin)return;
    if(e.data.round!==snapshot.round||e.data.attempt!==(player?playerAttempt:frameAttempt))return;
-   if(e.data.type==='cinema_host_action'){if(!player&&session&&session.host){hostAction=e.data.label?{id:String(e.data.id),label:String(e.data.label).slice(0,60)}:null;renderLayout();}return;}
+   if(e.data.type==='cinema_host_action'){if(!player&&session&&session.host){const tidy=a=>({id:String(a.id),label:String(a.label).slice(0,60),ask:a.ask?String(a.ask).slice(0,140):''});const list=(e.data.actions||[]).slice(0,8).map(tidy);hostAction=e.data.label||list.length?{id:String(e.data.id||''),label:e.data.label?String(e.data.label).slice(0,60):'',actions:list}:null;if(e.data.settings)frameSettings=e.data.settings;renderLayout();}return;}
    if(e.data.type==='cinema_party_failed'){showFrameFailure(e.data.message,player);return;}
    if(e.data.type!=='cinema_party_ready')return;
    clearTimeout(player?playerTimer:frameTimer);if(player)playerReady=true;else frameReady=true;initFrame(player);
@@ -212,7 +275,7 @@
    document.querySelectorAll('[data-game]').forEach(b=>{b.disabled=!session.host;b.setAttribute('aria-pressed',String(b.dataset.game===s.game));});
    if(session.host){
      $('tvStatus').textContent=s.tvConnected?'TV display connected':online?'TV not connected':'TV not connected · choose a connection method below.';
-     updateInvite();renderSafety();
+     updateInvite();renderSafety();$('tvControlOff').hidden=!s.tvControl;
    }
    const history=s.results||[];$('history').hidden=!history.length;$('results').replaceChildren();
    history.forEach(r=>{const row=document.createElement('p');const entries=r.results||r.players||[];
@@ -223,7 +286,7 @@
    if(frameKey!==key){
      clearTimeout(playerTimer);playerKey='';playerReady=false;playerError='';$('playerFrame').removeAttribute('src');
      frameKey=key;view='host';menuOpen=false;openFrame();
-     if(session.host){$('gameMenu').open=false;$('invite').open=false;$('roundSettings').open=false;$('tvOptions').open=false;}
+     if(session.host){$('gameMenu').open=false;$('invite').open=false;$('roundSettings').open=false;settingsChanged=false;$('tvOptions').open=false;}
    }
    if(session.host&&session.hostPlayer&&s.ready&&playerKey!==key){playerKey=key;mysteryStage=mysteryStageOf(s);view=s.game==='mystery'&&mysteryStage==='setup'?'host':'play';openFrame(true);}
    // Cinema Mystery is set up on the Host view. When the story starts, the host needs the secret role first.
@@ -245,10 +308,14 @@
      if(m.type==='error'){if(online&&!accepted&&first.type==='party_resume')remember(hostKey,null);if(!accepted&&(first.type==='party_resume'||first.type==='party_join'&&first.token)){if(first.type==='party_join')forgetSeat(first.address,first.code);forget();}status(m.message);if(!session){if(ws===current)ws=null;current.close();}return;}
      if(m.type==='party_played'){remember(playedKey,m.ids);return;}
      if(m.type==='room_ended'){if(online&&session&&!m.moved){if(session.host)remember(hostKey,null);else forgetSeat(session.address,session.code);}forget();status(m.message);return;}
+     if(m.type==='party_tv_request'){if(session&&session.host)askForTv(m.number);return;}
+     if(m.type==='party_remote'){fromTv(m.action);return;}
      if(m.type==='party_created'||m.type==='party_joined'){
+       const wasHost=session&&session.host,newRole=!!session&&wasHost!==(m.type==='party_created');panelSent='';askForTv(0);
+       if(newRole){clearFrame();openSettings('');if(m.type==='party_created')say('👑 You are the host now.');else{remember(hostKey,null);if(m.hostNow)say(m.hostNow+' is the host now. You keep your place and score.');}}
        accepted=true;reviveFrames=true;session={host:m.type==='party_created',code:m.code||first.code,token:m.token,name:m.name||first.name||'',address:online?'online':first.address||location.hostname,hostPlayer:m.type==='party_created'&&m.hostPlayer?m.hostPlayer:null,networkMode:first.networkMode||(session&&session.networkMode)||'wifi'};save();if(!session.host)saveSeat(session);else if(online)remember(hostKey,{code:session.code,token:session.token,origin:serverOrigin(),at:Date.now()});if(document.hidden)send({type:'party_presence',away:true});retries=0;hostIp='';if(session.host&&native&&native.setPartyActive)native.setPartyActive(true);$('tvOptions').open=session.host&&mode()!=='hotspot';status('Party connected.');return;
      }
-     if(m.type==='party_state'){render(m);status('Party connected.');}
+     if(m.type==='party_state'){render(m);status(Date.now()<noticeUntil?notice:'Party connected.');}
    };
    current.onerror=()=>{if(ws===current)status(online?'Connection interrupted. Check your internet.':'Network connection interrupted. Check Wi-Fi or hotspot.');};
    current.onclose=()=>{if(ws!==current)return;
@@ -304,14 +371,20 @@
  $('hostPlayerEnabled').onchange=()=>{$('hostPlayerNameRow').hidden=!$('hostPlayerEnabled').checked;};
  $('switchGame').onclick=$('nextGame').onclick=()=>openSwitch(true);$('switchClose').onclick=()=>openSwitch(false);
  $('switchRestart').onclick=()=>{if(snapshot)switchGame(snapshot.game,true);};
- $('switchSettings').onclick=()=>{openSwitch(false);menuOpen=true;$('roundSettings').open=true;renderLayout();};
+ $('switchSettings').onclick=()=>{const game=snapshot&&snapshot.game;openSwitch(false);if(game&&game!=='lobby')openSettings(game);};
  $('switchSheet').onclick=e=>{if(e.target===$('switchSheet'))openSwitch(false);};
  $('partyMenu').onclick=()=>{menuOpen=!menuOpen;if(menuOpen)$('gameMenu').open=true;renderLayout();};
  $('playView').onclick=()=>{if(session?.hostPlayer&&playerKey){view='play';menuOpen=false;renderLayout();}};
  $('hostView').onclick=()=>{if(session?.host){view='host';menuOpen=false;renderLayout();}};
- $('hostQuick').onclick=()=>{if(hostAction&&frameReady&&snapshot)$('frame').contentWindow.postMessage({type:'cinema_host_do',id:hostAction.id,round:snapshot.round,attempt:frameAttempt},location.protocol==='file:'?'*':location.origin);};
+ $('hostQuick').onclick=()=>{if(hostAction&&hostAction.id)toFrame({type:'cinema_host_do',id:hostAction.id});};
  $('retryGame').onclick=()=>{if(session&&snapshot&&frameKey)openFrame(!!(session.hostPlayer&&view==='play'&&playerKey));};
- $('industryPick').onchange=()=>{const field=$(industryFields[$('industryPick').dataset.game]);if(!field)return;field.value=$('industryPick').value;if(session&&session.host&&snapshot&&snapshot.game===$('industryPick').dataset.game&&!snapshot.inProgress)send({type:'party_switch',game:snapshot.game,token:session.token,restart:true});};
+ $('settingsBar').onclick=()=>openSettings(snapshot.game);$('settingsDone').onclick=()=>openSettings('');
+ $('settingsSheet').onclick=e=>{if(e.target===$('settingsSheet'))openSettings('');};
+ document.querySelectorAll('[data-settings]').forEach(b=>b.onclick=()=>openSettings(b.dataset.settings));
+ $('tvAllow').onclick=()=>answerTv(true);$('tvDeny').onclick=()=>answerTv(false);
+ $('tvControlOff').onclick=()=>{if(session&&session.host)send({type:'party_tv_allow',allow:false,token:session.token});};
+ $('takeHost').onclick=()=>send({type:'party_take_host'});
+ (function(){const kept=recall(settingsKey)||{};Object.keys(kept).forEach(id=>{const field=$(id);if(field&&Array.from(field.options||[]).some(o=>o.value===kept[id]))field.value=kept[id];});})();
  $('restart').onclick=()=>{if(snapshot)switchGame(snapshot.game,true);};
  $('exit').onclick=()=>{if(confirm('Leave this party on this device?')){send({type:'party_leave'});forgetSeat(session.address,session.code);forget();status('Left party.');}};
  $('end').onclick=()=>{if(session&&session.host&&confirm('End this party for all players and TV?'))send({type:'party_end',token:session.token});};

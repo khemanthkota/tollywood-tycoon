@@ -12,6 +12,7 @@ Last updated: 2026-12-27 by Claude
 
 - Branch `feature/cinema-mystery`, on top of `feature/online-party`. Read `docs/CINEMA-MYSTERY.md` first. The Silent Mirror is playable. Next: the second story, which needs its own rules in the engine, not only new texts.
 - Pushing this branch does not touch the live test server.
+- The TV host menu passes button presses to the host phone: `scripts/tv/remote.js` → `online-party/tv-remote.mjs` or `PartyTvRemote.kt` → `party-hub.js`. A new host button in a game page must be added to its `actions` list to appear on the TV.
 
 ## Online party
 

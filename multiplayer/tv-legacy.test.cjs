@@ -48,3 +48,10 @@ test('the Cinema Mystery scene is plain ES5 and uses no layout that old televisi
   assert.doesNotMatch(css, /display:\s*grid|[{;]gap:|clip-path|inset:|dvh|:has\(|min\(|clamp\(/);
   for (const rule of css.split('}')) { const selector = rule.split('{')[0].trim(); if (selector && !selector.startsWith('@') && !/^(from|to)$/.test(selector)) assert.match(selector, /my-|mysteryClock|tv-mystery/, 'not scoped: ' + selector); }
 });
+
+test('the host menu and the side code on the TV are plain ES5 with old layout rules', () => {
+  const code = asset('scripts/tv/remote.js').replace(/\/\*[\s\S]*?\*\//g, ''), css = asset('styles/tv/remote.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(code, /=>|\b(let|const|class)\b|`|\.\.\.|\?\.|\.(includes|find|padStart|replaceChildren|append|closest)\(/);
+  assert.doesNotMatch(css, /display:\s*grid|[{;]gap:|clip-path|inset:|dvh|:has\(|min\(|clamp\(/);
+  assert.ok(tv.indexOf('scripts/tv/remote.js') < tv.indexOf('scripts/tv/display.js'));
+});

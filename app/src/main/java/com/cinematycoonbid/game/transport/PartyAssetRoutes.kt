@@ -33,6 +33,8 @@ internal object PartyAssetRoutes {
         "/scripts/party/socket.js" -> "scripts/party/socket.js"
         "/scripts/tv/compat.js" -> "scripts/tv/compat.js"
         "/scripts/tv/display.js" -> "scripts/tv/display.js"
+        "/scripts/tv/remote.js" -> "scripts/tv/remote.js"
+        "/styles/tv/remote.css" -> "styles/tv/remote.css"
         "/scripts/tv/theme.js" -> "scripts/tv/theme.js"
         "/styles/tv/display.css" -> "styles/tv/display.css"
         "/styles/tv/reveal.css" -> "styles/tv/reveal.css"

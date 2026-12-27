@@ -744,10 +744,24 @@ window.CinemaHelpTopics = {
   {
    "game": "party",
    "group": "Host buttons",
-   "q": "How do I choose the film industry?",
-   "a": "Open a game and use Movies from, at the top of the screen. You can change it until the round starts.",
-   "k": "tollywood bollywood hollywood language movies",
-   "control": "industryPick"
+   "q": "How do I change a game's settings?",
+   "a": "Open the game and tap ⚙ Settings. You see only that game's choices, as buttons. A round that is running keeps its settings.",
+   "k": "round industry tollywood bollywood hollywood movies timer difficulty seconds",
+   "control": "settingsBar"
+  },
+  {
+   "game": "party",
+   "group": "Host buttons",
+   "q": "Can I run the party from the TV?",
+   "a": "Yes. Choose 🎮 Host menu on the TV. Your phone asks if you allow it. Then the TV remote can change games, settings and rounds. Keep the host phone on and the game open.",
+   "k": "television remote control host menu"
+  },
+  {
+   "game": "party",
+   "group": "Host buttons",
+   "q": "What happens if the host loses the connection?",
+   "a": "Online, everyone waits a moment, and then any player can tap Become the host. Scores stay. On Wi-Fi the host phone runs the party, so open the game there again and tap Resume party.",
+   "k": "disconnect lost battery takeover new host"
   },
   {
    "game": "party",

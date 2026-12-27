@@ -169,7 +169,7 @@ test('odd messages never break a room', () => {
     }
   assert.ok(r.party.s.bid.players.every(p => p.budget >= 0 && p.budget <= 100)); assert.equal(r.party.s.members[0].name, 'Hemanth');
 });
-test('a friend whose page opens late still plays the auction, and one who is gone does not', () => {
+test('a friend whose page opens late still plays the auction, and someone new can join it until the movies', () => {
   const r = room('Ravi', 'Sita', 'Anu'); r.host({ type: 'party_switch', game: 'bid' }); const partyRound = r.party.s.round;
   const join = name => r.send(name + '-game', { type: 'join', code: '123456', partyRound, partyMemberToken: r.tokens[name] });
   r.send('desk', { type: 'create', partyToken: r.token, partyRound }); join('Hemanth'); join('Ravi');
@@ -177,7 +177,10 @@ test('a friend whose page opens late still plays the auction, and one who is gon
   r.send('desk', { type: 'start' }); assert.deepEqual(r.party.s.bid.players.map(p => p.name), ['Hemanth', 'Ravi', 'Sita']);
   r.send('desk', star('Prabhas')); join('Sita'); r.send('Sita-game', { type: 'bid', amount: 4 }); join('Ravi');
   assert.equal(r.party.s.bid.lots.highAmount, 4); assert.equal(r.last('Ravi-game', 'state').state.players.length, 3);
-  r.refused('Anu-game', { type: 'join', code: '123456', partyRound, partyMemberToken: r.tokens.Anu }, /already started/);
+  r.send('Dev', { type: 'party_join', code: '123456', name: 'Dev' }); const dev = r.last('Dev', 'party_joined').token, enter = (conn, token) => ({ type: 'join', code: '123456', partyRound, partyMemberToken: token });
+  r.send('Dev-game', enter('Dev', dev)); const seat = r.last('Dev-game', 'state').state.players.at(-1); assert.equal(seat.name, 'Dev'); assert.equal(seat.budget, r.party.s.bid.players[0].budget, 'the same money as everyone at the start');
+  r.send('Dev-game', { type: 'bid', amount: 9 }); assert.equal(r.party.s.bid.lots.highAmount, 9); r.send('desk', { type: 'close' }); r.send('desk', { type: 'movies' });
+  r.refused('Anu-game', enter('Anu', r.tokens.Anu), /next game/);
 });
 test('opening the party in a second tab moves the player or host there', () => {
   const r = room('Ravi'); r.open('trivia');
@@ -201,4 +204,27 @@ test('Cinema Mystery: 20 players, two rounds of play, and every secret reaches o
   for (const [who, box] of Object.entries(r.inbox)) for (const m of box) { const open = JSON.stringify(m.type === 'mystery_state' ? m.public : m); assert.ok(!/"role"|"notes"|"forged"|"act"/.test(open), who); if (m.me && !who.endsWith('-game')) assert.fail(who + ' received a private view'); if (JSON.stringify(m).includes('"team"')) assert.ok(me(who.replace('-game', '')).me.role === 'villain'); }
   r.send('desk2', { type: 'mystery_create', partyToken: r.token, partyRound: r.party.s.round }); r.send('desk2', { type: 'mystery_host', do: 'stop' }); assert.ok(r.party.nextWake() <= r.party.s.sweepAt);
   r.host({ type: 'party_switch', game: 'trivia' }); assert.equal(r.party.s.mystery, null); assert.equal(r.party.s.members.length, 20);
+});
+const KEY = 'tv-key-0123456789abcdef';
+test('a TV gets host controls only after the host allows its number', () => {
+  const r = room('Ravi'); r.send('tv', { type: 'party_watch', code: '123456', key: KEY }); r.send('tv2', { type: 'party_watch', code: '123456', key: KEY + '2' }); const last = (who, type) => r.last(who, type);
+  r.refused('tv', { type: 'party_remote', action: { do: 'switch', game: 'trivia' } }, /allow this TV/); r.refused('Ravi', { type: 'party_tv_ask' }, /Open the TV page/); r.refused('Ravi', { type: 'party_remote', action: { do: 'x' } }, /allow this TV/);
+  r.send('tv', { type: 'party_tv_ask' }); r.send('tv2', { type: 'party_tv_ask' }); const number = last('tv', 'party_tv_number').number, other = last('tv2', 'party_tv_number').number; assert.notEqual(number, other); assert.ok(number >= 10 && number <= 99); assert.equal(last('host', 'party_tv_request').number, other);
+  assert.ok(!r.inbox.Ravi.some(m => m.type === 'party_tv_request'), 'players are not asked'); r.refused('Ravi', { type: 'party_tv_allow', number, allow: true }, /organizer/); r.refused('tv', { type: 'party_tv_allow', number, allow: true }, /organizer/);
+  r.host({ type: 'party_panel', panel: { game: 'lobby', secret: 1 } }); assert.ok(!r.inbox.tv.some(m => m.type === 'party_panel'));
+  r.host({ type: 'party_tv_allow', number, allow: true }); r.host({ type: 'party_tv_allow', number: other, allow: false }); assert.equal(last('tv', 'party_tv_control').on, true); assert.equal(last('tv', 'party_tv_control').panel.game, 'lobby'); assert.equal(last('tv2', 'party_tv_control').denied, true); assert.equal(last('host', 'party_state').tvControl, true);
+  r.send('tv', { type: 'party_remote', action: { do: 'switch', game: 'trivia' } }); assert.deepEqual(last('host', 'party_remote').action, { do: 'switch', game: 'trivia' }); r.refused('tv2', { type: 'party_remote', action: { do: 'x' } }, /allow this TV/);
+  r.refused('tv', { type: 'party_remote', action: { do: 'x'.repeat(500) } }, /Invalid/); r.refused('tv', { type: 'party_remote', action: 'end' }, /Invalid/);
+  r.host({ type: 'party_panel', panel: { game: 'trivia' } }); assert.equal(last('tv', 'party_panel').panel.game, 'trivia'); assert.ok(!r.inbox.tv2.some(m => m.type === 'party_panel'));
+  r.party.disconnect(['tv'], r.now); r.send('tv3', { type: 'party_watch', code: '123456', key: KEY }); assert.equal(last('tv3', 'party_tv_control').on, true, 'a reloaded TV keeps its controls');
+  r.party.disconnect(['host'], r.now); r.refused('tv3', { type: 'party_remote', action: { do: 'x' } }, /host phone is not connected/); r.send('host', { type: 'party_resume', token: r.token });
+  r.host({ type: 'party_tv_allow', allow: false }); assert.equal(last('tv3', 'party_tv_control').on, false); r.refused('tv3', { type: 'party_remote', action: { do: 'x' } }, /allow this TV/); assert.equal(last('host', 'party_state').tvControl, false);
+});
+test('when the host is gone, a player takes over in the middle of a game, and the old host returns as a player', () => {
+  const r = room('Ravi', 'Sita'); r.open('trivia'); r.send('desk', { type: 'trivia_next' }); r.refused('Ravi', { type: 'party_take_host' }, /still here/);
+  r.party.disconnect(['host', 'desk'], r.now); assert.equal(r.last('Ravi', 'party_state').hostConnected, false); r.refused('Ravi', { type: 'party_take_host' }, /still here/); r.now += 16000; r.refused('nobody', { type: 'party_take_host' }, /Join the party/);
+  r.send('Ravi', { type: 'party_take_host' }); const made = r.last('Ravi', 'party_created'), partyRound = r.party.s.round; assert.equal(made.hostPlayer.name, 'Ravi'); assert.notEqual(made.token, r.token); assert.equal(r.last('Sita', 'party_state').hostConnected, true); r.refused('Sita', { type: 'party_take_host' }, /still here/);
+  r.refused('desk', { type: 'trivia_create', partyToken: r.token, partyRound }, /Invalid organizer/); r.send('desk2', { type: 'trivia_create', partyToken: made.token, partyRound }); assert.equal(r.party.s.trivia.index, 0, 'the same question goes on'); r.send('desk2', { type: 'trivia_reveal' });
+  r.send('back', { type: 'party_resume', token: r.token }); const seat = r.last('back', 'party_joined'); assert.equal(seat.name, 'Hemanth'); assert.equal(seat.hostNow, 'Ravi'); assert.equal(r.party.s.members.length, 3); r.refused('back', { type: 'party_switch', game: 'lobby', token: r.token }, /organizer/);
+  r.send('back-game', { type: 'trivia_join', code: '123456', partyRound, partyMemberToken: seat.token }); r.send('Ravi', { type: 'party_switch', game: 'bid', token: made.token }); assert.equal(r.last('back', 'party_state').game, 'bid');
 });

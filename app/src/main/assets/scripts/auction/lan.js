@@ -127,10 +127,12 @@ for(const step of [1,2,5])$('raise'+step).onclick=()=>{bidStep=step;if(state)ren
 $('reveal').onclick=()=>openStar($('kind').value,$('celebrity').value.trim());
 $('close').onclick=()=>send(state?.high?{type:'close'}:{type:'close',pass:true});
 $('pause').onclick=()=>send({type:'pause',paused:!state?.paused});
-$('movies').onclick=()=>{if(state?.lot){message('Finish the current star first.');return}if(starsLeft().fresh.length&&!confirm('Finish the auction now? '+starsLeft().fresh.length+' stars have not been revealed.'))return;send({type:'movies'})};$('results').onclick=()=>{
+// The TV asks its own question first, so nothing waits for an answer on the phone.
+let askedOnTv=false;const sure=text=>askedOnTv||confirm(text);
+$('movies').onclick=()=>{if(state?.lot){message('Finish the current star first.');return}if(starsLeft().fresh.length&&!sure('Finish the auction now? '+starsLeft().fresh.length+' stars have not been revealed.'))return;send({type:'movies'})};$('results').onclick=()=>{
  const waiting=(state?.players||[]).filter(p=>!p.movie).map(p=>p.name);
  if(!waiting.length){send({type:'results'});return;}
- if(confirm('No movie yet from '+waiting.join(', ')+'. Show results anyway? They will rank last and lose what they spent.'))send({type:'results',final:true});
+ if(sure('No movie yet from '+waiting.join(', ')+'. Show results anyway? They will rank last and lose what they spent.'))send({type:'results',final:true});
 };
 // Explains why a player cannot make a movie, so nobody waits on a form that can never be accepted.
 function movieProblem(me){
@@ -184,11 +186,17 @@ function clockText(millis){
  const call=state.callSeconds*1000,stage=Math.min(2,Math.max(0,3-Math.ceil(millis/call)));
  return [Math.min(state.callSeconds,Math.ceil((millis-(2-stage)*call)/1000))+'s',callNames[stage]+paused];
 }
+/** Every host button that works right now, for the host menu on the TV. */
+function hostActions(){
+ if(!state||ws?.readyState!==1)return [];
+ const asks={movies:'Finish the auction and make movies? No more stars can be sold.',results:'Show the results now? Players without a movie rank last.'};
+ return ['startGame','nextStar','close','pause','movies','results'].filter(key=>!$(key).disabled&&!$(key).closest('.hide')).map(key=>({id:key,label:$(key).textContent,ask:asks[key]||''}));
+}
 /** The one button the organizer needs next. The party page also shows it while the organizer is on the Play view. */
 function shareHostAction(){
  if(!partyContext?.host)return;
  const id=!state||ws?.readyState!==1?'':state.phase==='lobby'?'startGame':state.phase!=='auction'?'':state.lot?(state.remaining==null?'close':''):$('nextStar').disabled?'':'nextStar';
- parent.postMessage({type:'cinema_host_action',round:partyContext.round,attempt:partyContext.attempt,id,label:id&&!$(id).disabled?$(id).textContent:''},location.protocol==='file:'?'*':location.origin);
+ parent.postMessage({type:'cinema_host_action',round:partyContext.round,attempt:partyContext.attempt,id,label:id&&!$(id).disabled?$(id).textContent:'',actions:hostActions()},location.protocol==='file:'?'*':location.origin);
 }
 function render(){
  if(!state)return;
@@ -282,7 +290,7 @@ if(new URLSearchParams(location.search).get('party')==='1'&&parent!==window){
    const frameParams=new URLSearchParams(location.search);
    const frameRound=Number(frameParams.get('round')),frameAttempt=Number(frameParams.get('attempt'));
    window.addEventListener('message',event=>{
-     if(event.source===parent&&event.data?.type==='cinema_host_do'&&partyContext?.host&&event.data.round===frameRound&&event.data.attempt===frameAttempt&&(location.protocol==='file:'||event.origin===location.origin)){const id=event.data.id;if(['startGame','nextStar','close'].includes(id)&&!$(id).disabled)$(id).click();return;}
+     if(event.source===parent&&event.data?.type==='cinema_host_do'&&partyContext?.host&&event.data.round===frameRound&&event.data.attempt===frameAttempt&&(location.protocol==='file:'||event.origin===location.origin)){const id=event.data.id;if(['startGame','nextStar','close','pause','movies','results'].includes(id)&&!$(id).disabled){askedOnTv=event.data.confirmed===true;try{$(id).click();}finally{askedOnTv=false;}}return;}
      if(event.source!==parent||initialized||!event.data||event.data.type!=='cinema_party_init'||event.data.round!==frameRound||event.data.attempt!==frameAttempt)return;
      if(location.protocol!=='file:'&&event.origin!==location.origin)return;
      initialized=true;partyContext=event.data;

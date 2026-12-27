@@ -1,0 +1,34 @@
+/* Join code at the side of the TV, and the host menu. vw, vh and margins only: older TV browsers have no clamp(), inset or flex gap. */
+#tvSide{position:fixed;z-index:6;top:0;right:0;bottom:0;width:15vw;padding:9vh .8vw 2vh;text-align:center;color:#fff3e1;background:#130c22;border-left:2px solid #bd8657;overflow:hidden}
+#tvSide b{display:block;font-size:2.9vh;line-height:1.25;color:#ffd18a}
+#tvSide img{display:block;width:13vw;height:13vw;margin:1.2vh auto;padding:.6vw;border-radius:1vw;background:#fff}
+#sideCode{display:block;font-size:2.3vw;font-weight:900;letter-spacing:.04em;color:#fff1c7}
+#sideNote{margin:1.2vh 0 0;font-size:2.4vh;line-height:1.3;color:#e6cda9}
+body.tv-side main{width:auto!important;max-width:none!important;margin:0 15.5vw 0 .5vw!important}
+body.tv-side .my-tv,body.tv-side.tv-mystery #display>.header{right:15vw}
+#display>.header #tvMenu{padding:.7vh 1.4vw;font-size:2.4vh;white-space:nowrap;border:2px solid #ffd782;border-radius:10px;color:#fff6d7;background:#a5421a;background:linear-gradient(#ffad36,#f26b14 52%,#b62e10)}
+#tvMenu:focus,#tvPanel button:focus{outline:.7vh solid #fff;outline-offset:.2vh}
+#tvPanel{position:fixed;z-index:90;top:0;right:0;bottom:0;left:0;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:#07040dcc}
+#tvPanel.hidden{display:none}
+.tvp-box{width:86vw;max-height:94vh;overflow:auto;padding:2.4vh 2.4vw;text-align:center;border:3px solid #e8ae43;border-radius:3vh;background:#29133a;background:linear-gradient(155deg,#482377,#29133a)}
+.tvp-box h2{margin:0 0 1vh;font-size:5vh;line-height:1.15;color:#ffe79b}.tvp-box h3{margin:1.4vh 0 .4vh;font-size:2.8vh;color:#ffd18a}
+.tvp-text{margin:.6vh 0;font-size:3.1vh;line-height:1.3;color:#fff3e1}.tvp-note{margin:1vh 0 0;font-size:2.8vh;font-weight:800;color:#ffb9b0}
+.tvp-number{display:block;font-size:20vh;line-height:1.1;color:#ffe79b}
+.tvp-row{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center}
+#tvPanel button{min-width:15vw;margin:.7vh .5vw;padding:1.3vh 1.4vw;font-size:3vh;line-height:1.2;border:2px solid #dca453;border-radius:1.6vh;color:#fff0d0;background:#3b1b4d}
+#tvPanel .tvp-options button{min-width:9vw;padding:1vh 1.1vw;font-size:2.7vh}
+#tvPanel .tvp-games button{width:18.5vw;min-height:10vh}
+#tvPanel button.on{color:#2a1400;border-color:#fff;background:#ffd980}
+#tvPanel button.tvp-main{font-weight:900;color:#fff6d7;border-color:#ffd782;background:#c4521a;background:linear-gradient(#ffad36,#f26b14 52%,#b62e10)}
+@media(max-aspect-ratio:1/1){#tvSide{width:24vw}#tvSide img{width:21vw;height:21vw}#sideCode{font-size:4vw}body.tv-side main{margin-right:25vw!important}body.tv-side .my-tv,body.tv-side.tv-mystery #display>.header{right:24vw}}
+/* Beside the join code, the board and the question are sized by the height of the TV, so the last row is never cut off. */
+body.tv-side #display>.header{position:static;padding:.8vh 1vw;font-size:2.4vh}body.tv-side #display>.header .tag{padding:.5vh 1vw}
+body.tv-side #stage{margin:.8vh 0;font-size:3vh}
+body.tv-side #codeClue{margin:.4vh auto;padding:.6vh 1vw;font-size:3.2vh}
+body.tv-side #board{height:66vh;max-width:none;margin:.8vh auto;padding:1vh;grid-gap:.8vh;grid-template-rows:repeat(5,minmax(0,1fr))}
+body.tv-side #board .tile{aspect-ratio:auto;padding:.2vh;font-size:2.4vh}body.tv-side #board .picture{font-size:3.6vh}body.tv-side #board .caption{font-size:2vh}
+body.tv-side #triviaView{margin:.6vh auto;padding:1.6vh 1.6vw}
+body.tv-side #triviaQuestion{margin:.4vh 0;padding:1.4vh 1vw;font-size:4.2vh;line-height:1.2}body.tv-side #triviaClock{margin:.4vh auto;font-size:4.6vh}
+body.tv-side #triviaOptions{margin:1vh auto}body.tv-side #triviaOptions .triviaoption{padding:1.4vh 1vw;font-size:3.3vh}
+body.tv-side #triviaScores span{margin:.4vh .3vw;padding:.5vh .8vw;font-size:2.2vh}
+body.tv-side #bidView #players[data-size="many"] .player{width:13.2%}

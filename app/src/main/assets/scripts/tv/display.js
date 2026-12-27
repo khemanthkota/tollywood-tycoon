@@ -1,5 +1,5 @@
 (()=>{'use strict';const feedback=(element,kind)=>{if(window.CinemaFeedback)window.CinemaFeedback.show(element,kind)};let cinemaLastSeq=null;function cinemaReveal(s){if(typeof s.revealSeq!=='number')return;if(cinemaLastSeq===null){cinemaLastSeq=s.revealSeq;return}if(s.revealSeq<=cinemaLastSeq)return;cinemaLastSeq=s.revealSeq;const kind=s.revealKind||'neutral';feedback($('stage'),s.winner?'victory':kind==='correct'?'correct':'incorrect');if(window.CinemaFeedback&&window.CinemaFeedback.reducedMotion())return;const labels={correct:'✨ CORRECT! ✨',opponent:'⚡ OPPOSITE TEAM! ⚡',neutral:'🌫️ NEUTRAL CARD',black:'💀 BLACK CARD! GAME OVER'};document.querySelectorAll('.cinema-reveal').forEach(e=>e.remove());const el=document.createElement('div');el.className='cinema-reveal '+kind;const title=document.createElement('div');title.className='cinema-title';title.textContent=labels[kind]||'CARD REVEALED';el.appendChild(title);document.body.appendChild(el);setTimeout(()=>el.remove(),kind==='black'?2800:2200)};const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);let socket,retry=0,retryTimer;const tvSend=m=>{if(socket&&socket.readyState===1)socket.send(JSON.stringify(m))};$('tvStart').onclick=()=>tvSend({type:'start'});$('tvReveal').onclick=()=>tvSend({type:'lot',kind:$('tvKind').value,name:$('tvName').value.trim()});$('tvClose').onclick=()=>tvSend({type:'close'});$('tvMovies').onclick=()=>tvSend({type:'movies'});$('changeRoom').onclick=()=>leaveConnection('Connect to a room on your Wi-Fi.');const pict={'Baahubali':'⚔️','RRR':'🔥','Pushpa':'🌲','Eega':'🐝','Kalki':'🚀','Salaar':'🗡️','Devara':'🌊','Jersey':'🏏','Sholay':'🔫','Dangal':'🤼','Krrish':'🦸','Queen':'👑','Titanic':'🚢','Avatar':'🌌','Batman':'🦇','Joker':'🃏','Iron Man':'🤖','Avengers':'🛡️','Spider-Man':'🕷️','Jurassic Park':'🦖','Harry Potter':'🪄','Hogwarts':'🏰','Star Wars':'🌠','Frozen':'❄️','Toy Story':'🧸','The Matrix':'💊','John Wick':'🐕','Barbie':'🎀','Interstellar':'🪐'};function leaveConnection(text) {
-  document.body.classList.remove('tv-waiting');document.body.classList.remove('tv-floor');
+  document.body.classList.remove('tv-waiting');document.body.classList.remove('tv-floor');renderSide(null,'');if(remote)remote.lost(null);
   clearTimeout(retryTimer);
   const previous=socket;
   socket=null;
@@ -15,6 +15,8 @@ var onlineParty=!window.CinemaCastTransport&&!!window.CinemaPartySocket&&window.
 function publicOnly(){return params.get('public')==='1';}
 function joinHost(){var host=params.get('joinHost');return publicOnly()&&host&&/^(\d{1,3}\.){3}\d{1,3}$/.test(host)&&host.split('.').every(function(n){return Number(n)<=255;})?host:location.hostname;}
 function qrHost(){return publicOnly()?'&joinHost='+encodeURIComponent(joinHost()):'';}
+/** The host menu. Google Cast and the read-only fallback cannot send anything, so they do not have it. */
+const remote=window.CinemaCastTransport?null:window.CinemaTvRemote;
 function renderLobbyJoin(code,partyMode){
  var joinUrl=onlineParty?location.origin+'/'+encodeURIComponent(code):'http://'+joinHost()+':8080/'+(partyMode?'party-modes.html':'multiplayer.html')+'?code='+encodeURIComponent(code);
  $('lobbyRoomCode').textContent=code;
@@ -51,7 +53,18 @@ function showMystery(state,code){
   window.CinemaMysteryTv.render(state);
  }else window.CinemaMysteryTv.hide();
 }
+/** The join code stays at the side during every game. Screens that already show a big code do not need it. */
+function renderSide(m,code){
+ const own=!m||!m.display||m.display.type==='state'&&m.display.state.phase==='lobby'||m.display.type==='mystery_state'&&m.display.phase==='lobby';
+ const show=!own&&!window.CinemaCastTransport,full=show&&m.members.length>=20,closed=show&&(m.locked||full);
+ $('tvSide').classList.toggle('hidden',!show);document.body.classList.toggle('tv-side',show);if(!show)return;
+ const src='/party-join-qr.svg?code='+encodeURIComponent(code)+(onlineParty?'':qrHost());
+ if($('sideQR').dataset.url!==src){$('sideQR').dataset.url=src;$('sideQR').onerror=function(){this.style.display='none';};$('sideQR').onload=function(){this.style.display='';};$('sideQR').src=src;}
+ $('sideQR').classList.toggle('hidden',closed);$('sideCode').textContent=closed?'':code;$('sideTitle').textContent=closed?'Party '+code:'Join anytime';
+ $('sideNote').textContent=full?'The party is full.':m.locked?'🔒 The host locked the party.':onlineParty&&m.hostConnected===false?'📵 The host is away. A player can take over on their phone.':'Scan with your phone camera'+(onlineParty?'':' · same Wi-Fi');
+}
 function renderParty(m,code,entering,readOnly){
+ renderSide(m,code);
  renderPresence(m.members);
  $('partyGames').classList.toggle('hidden',m.game!=='lobby');
  if(partyRoundSeen!==m.round){
@@ -63,10 +76,10 @@ function renderParty(m,code,entering,readOnly){
   showMystery(null);
   $('setup').classList.add('hidden');$('display').classList.remove('hidden');$('roomLabel').textContent='PARTY '+code;
   ['bidView','triviaView','board','codeClue','voicePanel','tvControls'].forEach(function(id){$(id).classList.add('hidden');});
-  $('stage').textContent=m.game==='lobby'?'CHOOSE A GAME ON THE ORGANIZER PHONE':'PREPARING GAME';
+  $('stage').textContent=m.game==='lobby'?'CHOOSE A GAME ON THE HOST PHONE OR IN THE HOST MENU':'PREPARING GAME';
   $('meta').textContent=m.members.length+' PLAYERS';$('note').textContent=m.members.map(function(p){return (statusText[p.status]?'○ ':'● ')+p.name+(statusText[p.status]?' ('+statusText[p.status]+')':'');}).join('   ');
  }
- $('connectionStatus').textContent=params.get('preview')==='1'?'Public preview · connect with Smart View to mirror':'Party connected · organizer controls on phone';
+ $('connectionStatus').textContent=params.get('preview')==='1'?'Public preview · connect with Smart View to mirror':'Party connected';
  $('tvLobby').classList.toggle('hidden',!!m.display);
  if(!m.display||m.display.type==='state'&&m.display.state.phase==='lobby'){
   $('tvLobby').classList.remove('hidden');$('lobbyPlayers').textContent=m.members.length+' players joined · Scan once to play all games';
@@ -117,6 +130,7 @@ function startCompatibility(mode,code){
  if(previous)previous.close();
  $('status').textContent='Live connection unavailable. Trying compatibility mode…';
  $('connectionStatus').textContent='Reconnecting in compatibility mode…';
+ if(remote)remote.lost(mode==='party'&&!publicOnly()?function(){connect(true);}:null);
  $('tvControls').classList.add('hidden');
  function failed(){
   if(stopped||socket!==connection)return;
@@ -175,7 +189,7 @@ function connect(isRetry=false) {
   $('status').textContent=onlineParty?'Connecting…':'Connecting to host…';
   if(!cast)retryTimer=setTimeout(function(){if(connection===socket&&!accepted)startCompatibility(mode,code);},5000);
   connection.onopen=()=>{
-    if(connection===socket)tvSend({type:mode==='party'?'party_watch':mode==='code'?'code_watch':mode==='trivia'?'trivia_watch':'watch',code});
+    if(connection===socket)tvSend({type:mode==='party'?'party_watch':mode==='code'?'code_watch':mode==='trivia'?'trivia_watch':'watch',code,key:mode==='party'&&remote?remote.key():undefined});
   };
   connection.onerror=()=>{
     if(connection!==socket)return;
@@ -188,6 +202,7 @@ function connect(isRetry=false) {
     $('tvControls').classList.add('hidden');
     if(!cast){startCompatibility(mode,code);return;}
     if(retry>=(onlineParty?60:6)){leaveConnection('Disconnected. Check the host and try again.');return;}
+    if(remote)remote.lost(null);
     $('connectionStatus').textContent='TV disconnected. Reconnecting…';
     $('status').textContent='TV disconnected. Reconnecting…';
     retryTimer=setTimeout(()=>connect(true),Math.min(5000,1000*Math.pow(1.5,retry++)));
@@ -195,13 +210,14 @@ function connect(isRetry=false) {
   connection.onmessage=e=>{
     if(connection!==socket)return;
     let m;try{m=JSON.parse(e.data)}catch(error){return;}
+    if(remote&&remote.message(m))return;
     if(m.type==='room_ended'||(m.type==='error'&&!accepted)){leaveConnection(m.message);return;}
     if(m.type==='error'){$('connectionStatus').textContent=m.message;return;}
     if(matchingState(m,mode)){
       const entering=!accepted;
       accepted=true;retry=0;clearTimeout(retryTimer);
       renderConnected(m,code,entering,false);
-      if(mode==='party')joinedParty=code;
+      if(mode==='party'){joinedParty=code;if(entering&&remote)remote.connected(function(message){if(connection===socket)tvSend(message);});}
     }
   };
 }

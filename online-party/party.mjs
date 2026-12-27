@@ -5,6 +5,7 @@
  */
 import { fail, text, whole, credits, newLots, lots, publicEntry, newContestant, publicContestant, award, submitMovie, rankMovies,
   newBoard, newCodewords, codewords, newTrivia, trivia } from './rules.mjs';
+import * as tv from './tv-remote.mjs';
 
 export const MAX_PLAYERS = 20, MAX_TVS = 5, MAX_CONNECTIONS = 140;   // a full room twice over, for when everyone reconnects at once
 export const STALE_MS = 80_000;             // two missed pings; a page in the background only pings once a minute
@@ -15,15 +16,19 @@ export const MAX_AGE_MS = 12 * 60 * 60_000;
 const GAMES = ['lobby', 'bid', 'codewords', 'trivia', 'mystery'];
 const INDUSTRIES = ['tollywood', 'bollywood', 'hollywood', 'kollywood', 'mollywood', 'sandalwood', 'mix'];
 const PLAYED_IDS = 200;
+export const HOST_AWAY_MS = 15_000;       // a host who is gone this long can be replaced by a player
 
 export class Party {
   /** io: send(conn, message), uuid(), random(n), selectTrivia(settings, history), mystery: {Game, stories} */
-  constructor(state, io) { this.s = state; this.io = io; this.ended = false; }
+  constructor(state, io) {
+    this.s = state; this.io = io; this.ended = false;
+    state.remote ??= tv.newRemote(); state.formerHosts ??= {}; state.hostGoneAt ??= 0; // a room saved by an earlier version
+  }
 
   static create(code, message, conn, now, io) {
     const party = new Party({ code, organizerToken: io.uuid(), organizer: null, game: 'lobby', revision: 0, round: 0, members: [], results: [],
       hubs: [], memberConns: {}, organizerConns: [], hidden: [], left: [], tvs: [], locked: false, created: now, active: now, emptySince: 0,
-      sweepAt: now + SWEEP_MS, history: playedIds(message.history), played: playedIds(message.history), removed: [], bid: null, codewords: null, trivia: null, mystery: null }, io);
+      sweepAt: now + SWEEP_MS, history: playedIds(message.history), played: playedIds(message.history), removed: [], hostGoneAt: 0, formerHosts: {}, remote: tv.newRemote(), bid: null, codewords: null, trivia: null, mystery: null }, io);
     const name = text(message.hostName).trim();
     if (name) party.s.organizer = party.addMember(name).id;
     party.s.hubs.push(conn); party.s.organizerConns.push(conn);
@@ -83,7 +88,7 @@ export class Party {
     const s = this.s, ready = display !== null, b = s.bid, c = s.codewords, t = s.trivia, y = s.mystery?.game;
     const inProgress = ready && (s.game === 'bid' ? b.phase === 'auction' || b.phase === 'movies' : s.game === 'codewords' ? codewords.inProgress(c) : s.game === 'mystery' ? this.io.mystery.Game.inProgress(y) : t.index >= 0 && !t.finished);
     const finished = ready && (s.game === 'bid' ? b.phase === 'results' : s.game === 'codewords' ? c.winner !== '' : s.game === 'mystery' ? y.phase === 'reveal' : t.finished);
-    return { type: 'party_state', inProgress, finished, code: s.code, round: s.round, tvControl: false, tvConnected: s.tvs.length > 0, ready, display,
+    return { type: 'party_state', inProgress, finished, code: s.code, round: s.round, tvControl: s.remote.approved.length > 0, hostConnected: s.organizerConns.length > 0, tvConnected: s.tvs.length > 0, ready, display,
       results: s.results, game: s.game, revision: s.revision, locked: s.locked, members: s.members.map(({ id, name }) => ({ id, name, status: this.presence(id) })) };
   }
   /** Phones already get the game on their own connection, so only a TV needs the full display. */
@@ -133,10 +138,18 @@ export class Party {
     const s = this.s, addHub = () => { if (!s.hubs.includes(conn)) s.hubs.push(conn); };
     switch (type) {
       case 'party_create': fail('Party already exists'); break;
-      case 'party_resume':
+      case 'party_resume': {
+        const former = s.formerHosts[text(m.token)];
+        if (former !== undefined) { this.formerHost(conn, former); break; }
         this.requireOrganizer(m, 'Invalid organizer credential'); this.moveHere(conn, s.organizerConns);
         addHub(); if (!s.organizerConns.includes(conn)) s.organizerConns.push(conn);
-        this.welcomeOrganizer(conn); break;
+        s.hostGoneAt = 0; this.welcomeOrganizer(conn); break;
+      }
+      case 'party_take_host': this.takeHost(conn); break;
+      case 'party_tv_ask': tv.ask(s.remote, conn, s.organizerConns, this.io.random, this.io.send); return;
+      case 'party_tv_allow': this.requireOrganizer(m, 'Only the organizer can allow a TV'); tv.answer(s.remote, m, s.tvs, this.io.send); break;
+      case 'party_panel': this.requireOrganizer(m, 'Host only'); tv.show(s.remote, m.panel, s.tvs, this.io.send); return;
+      case 'party_remote': tv.press(s.remote, conn, m.action, s.organizerConns, this.io.send); return;
       case 'party_end': this.requireOrganizer(m, 'Only the organizer can end the party'); this.end('Party ended'); return;
       case 'party_join': {
         if (text(m.code) !== s.code) fail('Room not found');
@@ -176,7 +189,7 @@ export class Party {
         if (text(m.code) !== s.code) fail('Party not found');
         if (s.memberConns[conn] || s.organizerConns.includes(conn) || this.inGame(conn)) fail('Use a separate TV connection');
         if (!s.tvs.includes(conn)) { if (s.tvs.length >= MAX_TVS) fail('Too many TV displays'); s.tvs.push(conn); }
-        addHub(); break;
+        addHub(); tv.watch(s.remote, conn, m.key, this.io.send); break;
       case 'party_switch': {
         this.requireOrganizer(m, 'Only the organizer can switch games');
         const next = text(m.game).toLowerCase();
@@ -191,6 +204,25 @@ export class Party {
       default: fail('Unknown party action');
     }
     this.broadcast();
+  }
+  /** Online, the game itself lives on the server, so another phone can take over the host's buttons. */
+  takeHost(conn) {
+    const s = this.s, id = s.memberConns[conn], me = s.members.find(m => m.id === id);
+    if (!me || s.left.includes(id) || s.removed.includes(id)) fail('Join the party first');
+    if (s.organizerConns.length || !s.hostGoneAt || this.now - s.hostGoneAt < HOST_AWAY_MS) fail('The host is still here');
+    s.formerHosts[s.organizerToken] = s.organizer ?? '';
+    s.organizerToken = this.io.uuid(); s.organizer = id; s.hostGoneAt = 0;
+    delete s.memberConns[conn]; s.organizerConns.push(conn);
+    // The new host's player page stays open on the phone, so the seat in the game is not touched.
+    this.welcomeOrganizer(conn);
+  }
+  /** The first host is back: same seat and score, but as a player. */
+  formerHost(conn, id) {
+    const s = this.s, me = s.members.find(m => m.id === id);
+    if (!me) fail('Not found: another player is the host now. Join with your name.');
+    this.moveHere(conn, Object.keys(s.memberConns).filter(c => s.memberConns[c] === id));
+    s.memberConns[conn] = id; s.left = s.left.filter(x => x !== id); if (!s.hubs.includes(conn)) s.hubs.push(conn);
+    this.io.send(conn, { type: 'party_joined', id, name: me.name, token: me.token, hostNow: s.members.find(m => m.id === s.organizer)?.name ?? '' });
   }
   /** Someone opened the party again, for example by scanning the QR code twice. The old tab says so instead of standing still. */
   moveHere(conn, old) {
@@ -428,7 +460,7 @@ export class Party {
         if (!b) fail('Room not found');
         let seat = b.players.find(p => p.id === member.id);
         if (!seat) {
-          if (b.phase !== 'lobby') fail('Auction has already started. Returning players can reconnect from their original tab.');
+          if (b.phase !== 'lobby' && b.phase !== 'auction') fail('The auction is over for this round. You play in the next game.');
           seat = newContestant(member.id, member.name); b.players.push(seat);
         }
         for (const old of Object.keys(b.conns)) if (b.conns[old] === member.id) delete b.conns[old];
@@ -491,9 +523,10 @@ export class Party {
   drop(conn) {
     const s = this.s, changed = new Set(), { bid: b, codewords: c, trivia: t } = s;
     if (s.hubs.includes(conn)) {
-      changed.add('party');
+      const wasHost = s.organizerConns.includes(conn); changed.add('party');
       for (const key of ['hubs', 'organizerConns', 'hidden', 'tvs']) s[key] = s[key].filter(x => x !== conn);
-      delete s.memberConns[conn];
+      delete s.memberConns[conn]; tv.drop(s.remote, conn);
+      if (wasHost && !s.organizerConns.length) s.hostGoneAt = this.now;
     }
     if (b?.hostConn === conn) { b.hostConn = null; b.hostGoneAt = this.now; changed.add('bid'); }
     if (b?.conns[conn]) { delete b.conns[conn]; changed.add('bid'); }

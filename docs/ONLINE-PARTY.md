@@ -62,3 +62,8 @@ Pages sent to phones can always be read by the people who open them. The questio
 - Phones on different networks or in different countries.
 - A real Android phone or BlueStacks, sharing the link from the app, and calls or screen locks during a game.
 - Google Cast with an online party on a real TV.
+
+## Host menu on a TV, and a new host
+
+- A TV sends a random key of its own with `party_watch`. `party_tv_ask` shows a number on the TV and the host phone; `party_tv_allow` accepts it. Only then does the server pass `party_remote` presses to the host phone and `party_panel` back.
+- `party_take_host` works when no host page has been connected for 15 seconds. The old credential stops working, and its owner returns as a player.

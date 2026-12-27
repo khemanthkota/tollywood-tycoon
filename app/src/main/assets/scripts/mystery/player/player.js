@@ -176,6 +176,7 @@
   window.addEventListener('message', event => {
     if (event.source !== parent || !event.data || event.data.round !== round || event.data.attempt !== attempt || (location.protocol !== 'file:' && event.origin !== location.origin)) return;
     if (event.data.type === 'cinema_host_do' && party && party.host) { window.CinemaMysteryDesk.press(event.data.id); return; }
+    if (event.data.type === 'cinema_host_set' && party && party.host) { window.CinemaMysteryDesk.choose(event.data.id, event.data.value); return; }
     if (event.data.type !== 'cinema_party_init' || party) return;
     party = event.data;
     if (!party.host) { connect(); return; }
