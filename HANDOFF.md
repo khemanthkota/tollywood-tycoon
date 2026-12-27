@@ -10,7 +10,7 @@ Last updated: 2026-12-25 by Claude
 
 ## Online Trivia review
 
-- Isolated Worker and Android host flow on `feature/online-trivia`. See `docs/ONLINE-TRIVIA.md` for local setup and the Wi-Fi/mobile-data test. No deployment.
+- Isolated Worker and Android host flow on `feature/online-trivia`. Draft PR #65. Hotspot QA passed at `4f63a16`. See `docs/ONLINE-TRIVIA.md` for local setup and the pending Wi-Fi/mobile-data test. No deployment.
 
 ## Start here
 

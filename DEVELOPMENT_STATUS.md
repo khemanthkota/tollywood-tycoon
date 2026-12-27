@@ -1,6 +1,6 @@
 ## Online Trivia review
 
-- Added an opt-in Android host and browser guest flow on `feature/online-trivia`. Local room and Worker tests pass. Android debug and offline regression CI are pending. A physical cross-network test remains open.
+- Added an opt-in Android host and browser guest flow on `feature/online-trivia`. Local room and Worker tests and a two-guest Chromium scenario passed. Android debug assembly, JVM tests and offline regressions passed at `4f63a16` (run `52135493731`). A physical cross-network test remains open.
 
 ## Cinema Tycoon Bid 1.2.5 (17)
 
