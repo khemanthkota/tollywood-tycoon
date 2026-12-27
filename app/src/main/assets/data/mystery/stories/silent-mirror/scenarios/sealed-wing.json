@@ -17,7 +17,7 @@
   {
    "id": "school-room",
    "name": "the School Room",
-   "icon": "✏"
+   "icon": "✏️"
   },
   {
    "id": "white-room",
@@ -32,7 +32,7 @@
   {
    "id": "study",
    "name": "the Study",
-   "icon": "🖋"
+   "icon": "🖋️"
   }
  ],
  "taken": [

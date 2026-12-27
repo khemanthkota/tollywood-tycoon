@@ -7,7 +7,7 @@
   {
    "id": "chapel",
    "name": "the Chapel",
-   "icon": "🕯"
+   "icon": "🕯️"
   },
   {
    "id": "kitchen",
@@ -17,7 +17,7 @@
   {
    "id": "long-gallery",
    "name": "the Long Gallery",
-   "icon": "🖼"
+   "icon": "🖼️"
   },
   {
    "id": "wine-cellar",
@@ -27,7 +27,7 @@
   {
    "id": "clock-room",
    "name": "the Clock Room",
-   "icon": "🕰"
+   "icon": "🕰️"
   },
   {
    "id": "nursery",

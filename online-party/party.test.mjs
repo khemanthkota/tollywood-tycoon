@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Party, MAX_PLAYERS, MAX_TVS, EMPTY_MS, IDLE_MS, MAX_AGE_MS } from './party.mjs';
 import { GameError } from './rules.mjs';
+import { Game as Mystery, stories, random } from '../mystery/stories.mjs';
 
 const T0 = 1_800_000_000_000;
 const deck = Array.from({ length: 10 }, (_, i) => ({ id: 'q' + i, category: 'c' + i, question: 'Question ' + i, options: ['A' + i, 'B' + i, 'C' + i, 'D' + i], correct: i % 4 }));
@@ -13,7 +14,7 @@ class Room {
     this.token = this.last('host', 'party_created').token; this.me = this.last('host', 'party_created').hostPlayer;
     this.tokens = this.me ? { Hemanth: this.me.token } : {};
   }
-  io() { return { uuid: () => 'id-' + ++this.n, random: () => 0, close: id => this.closed.push(id), selectTrivia: () => structuredClone(deck),
+  io() { return { uuid: () => 'id-' + ++this.n, random: () => 0, close: id => this.closed.push(id), selectTrivia: () => structuredClone(deck), mystery: { Game: Mystery, stories },
     send: (id, m) => (this.inbox[id] ??= []).push(JSON.parse(JSON.stringify(m))) }; }
   last(id, type) { return (this.inbox[id] ?? []).filter(m => m.type === type).at(-1); }
   send(id, m, after = 10) {
@@ -24,7 +25,7 @@ class Room {
   join(name) { this.send(name, { type: 'party_join', code: '123456', name }); this.tokens[name] = this.last(name, 'party_joined').token; }
   host(m) { this.send('host', { ...m, token: this.token }); }
   open(game, extra = {}) {
-    this.host({ type: 'party_switch', game }); const partyRound = this.party.s.round, of = { bid: '', codewords: 'code_', trivia: 'trivia_' }[game];
+    this.host({ type: 'party_switch', game }); const partyRound = this.party.s.round, of = { bid: '', codewords: 'code_', trivia: 'trivia_', mystery: 'mystery_' }[game];
     this.send('desk', { type: of + 'create', partyToken: this.token, partyRound, ...extra });
     for (const [name, partyMemberToken] of Object.entries(this.tokens)) this.send(name + '-game', { type: of + 'join', code: '123456', partyRound, partyMemberToken });
   }
@@ -184,4 +185,20 @@ test('opening the party in a second tab moves the player or host there', () => {
   assert.equal(r.last('Ravi', 'room_ended').moved, true); assert.ok(r.closed.includes('Ravi')); assert.equal(r.party.s.members.length, 2); assert.equal(r.party.presence(r.party.s.members[1].id), 'here');
   r.send('host2', { type: 'party_resume', token: r.token }); assert.equal(r.last('host', 'room_ended').moved, true);
   r.send('host2', { type: 'party_switch', game: 'lobby', token: r.token }); assert.equal(r.last('tab2', 'party_state').game, 'lobby');
+});
+test('Cinema Mystery: 20 players, two rounds of play, and every secret reaches only its owner', () => {
+  const r = room(...Array.from({ length: 19 }, (_, i) => 'P' + (i + 2))); const dice = random(5); r.party.io.random = dice; r.send('tv', { type: 'party_watch', code: '123456' }); r.open('mystery', { settings: { mode: 'classic', difficulty: 'hard', talk: 60 } });
+  r.refused('P2-game', { type: 'mystery_host', do: 'start' }, /Host only/); r.refused('stranger', { type: 'mystery_act', action: {} }, /Join as a player/); r.send('desk', { type: 'mystery_host', do: 'start' });
+  const seats = Object.fromEntries(Object.keys(r.tokens).map(n => [n, r.party.s.members.find(m => m.name === n).id])), me = n => r.last(n + '-game', 'mystery_state'), all = Object.keys(seats), alive = () => all.filter(n => r.party.s.mystery.game.players.find(p => p.id === seats[n]).alive);
+  const step = () => r.party.s.mystery.game.step, act = (n, action) => r.send(n + '-game', { type: 'mystery_act', id: 'someone else', action: { step: step(), ...action } });
+  assert.equal(all.filter(n => me(n).me.role === 'villain').length, 4); for (const n of all) act(n, { do: 'ready' });
+  assert.equal(r.last('tv', 'party_state').display.phase, 'night'); r.refused(all[0] + '-game', { type: 'mystery_act', action: { step: step() - 1, do: 'ready' } }, /passed/);
+  for (const n of all) act(n, { do: 'night', room: me(n).public.rooms[dice(6)].id, person: me(n).me.choices[0] });
+  assert.equal(alive().length, 19); r.party.disconnect(['desk', 'P3-game', 'P3'], r.now); // the host page and a player lose the connection
+  for (let i = 0; i < 3; i++) assert.ok(r.tickTo(r.party.s.mystery.game.until)); assert.equal(r.party.s.mystery.game.phase, 'vote', 'the clock runs without the host page');
+  r.send('P3b', { type: 'party_join', code: '123456', name: 'P3', token: r.tokens.P3 }); r.send('P3-game', { type: 'mystery_join', code: '123456', partyRound: r.party.s.round, partyMemberToken: r.tokens.P3 }); assert.equal(me('P3').me.role, r.party.s.mystery.game.players.find(p => p.id === seats.P3).role);
+  for (const n of alive()) act(n, { do: 'vote', person: me(n).me.choices[0] }); r.refused(alive()[0] + '-game', { type: 'mystery_act', action: { step: step(), do: 'vote', person: me(alive()[0]).public.players.at(-1).id } }, /already|not possible/);
+  for (const [who, box] of Object.entries(r.inbox)) for (const m of box) { const open = JSON.stringify(m.type === 'mystery_state' ? m.public : m); assert.ok(!/"role"|"notes"|"forged"|"act"/.test(open), who); if (m.me && !who.endsWith('-game')) assert.fail(who + ' received a private view'); if (JSON.stringify(m).includes('"team"')) assert.ok(me(who.replace('-game', '')).me.role === 'villain'); }
+  r.send('desk2', { type: 'mystery_create', partyToken: r.token, partyRound: r.party.s.round }); r.send('desk2', { type: 'mystery_host', do: 'stop' }); assert.ok(r.party.nextWake() <= r.party.s.sweepAt);
+  r.host({ type: 'party_switch', game: 'trivia' }); assert.equal(r.party.s.mystery, null); assert.equal(r.party.s.members.length, 20);
 });

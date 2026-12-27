@@ -100,7 +100,7 @@
       const others = ids.filter(id => id !== p.id && where[id] === where[p.id]);
       note(s, p, '👣', 'You were in ' + roomName(s, where[p.id]) + (others.length ? ' with ' + list(names(s, others)) + '.' : '. Nobody else was there.'));
       const seen = player(s, p.act.person);
-      note(s, p, '👁', 'You saw ' + seen.name + ' go to ' + roomName(s, where[seen.id]) + '.');
+      note(s, p, '👁️', 'You saw ' + seen.name + ' go to ' + roomName(s, where[seen.id]) + '.');
     });
     const sign = sceneOf(s, ctx).sign;
     if (sign === 'bell') night.order.forEach((id, i) => note(s, player(s, id), '🔔', 'You were number ' + (i + 1) + ' through the gate.'));

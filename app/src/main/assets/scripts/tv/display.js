@@ -43,10 +43,13 @@ function renderPresence(members){
  el.textContent=missing.length?'⚠ '+missing.slice(0,3).map(function(p){return p.name+' '+statusText[p.status];}).join(' · ')+(missing.length>3?' +'+(missing.length-3):''):'● Everyone is here';
 }
 /** Cinema Mystery fills the whole screen with its own scene. */
-function showMystery(state){
+function showMystery(state,code){
  document.body.classList.toggle('tv-mystery',!!state);
  if(!window.CinemaMysteryTv)return;
- if(state)window.CinemaMysteryTv.render(state);else window.CinemaMysteryTv.hide();
+ if(state){
+  if(state.phase==='lobby'&&!window.CinemaCastTransport)state.join={code:code,qr:'/party-join-qr.svg?code='+encodeURIComponent(code)+(onlineParty?'':qrHost())};
+  window.CinemaMysteryTv.render(state);
+ }else window.CinemaMysteryTv.hide();
 }
 function renderParty(m,code,entering,readOnly){
  renderPresence(m.members);
@@ -76,7 +79,7 @@ function renderParty(m,code,entering,readOnly){
 function renderConnected(m,code,entering,readOnly){
  readOnly=readOnly||publicOnly();
  if(m.type==='party_state'){renderParty(m,code,entering,readOnly);return;}
- showMystery(m.type==='mystery_state'?m:null);
+ showMystery(m.type==='mystery_state'?m:null,code);
  if(m.type==='mystery_state'){
   $('setup').classList.add('hidden');$('display').classList.remove('hidden');$('roomLabel').textContent='ROOM '+code;$('meta').textContent=m.players.length+' PLAYERS';
   ['bidView','triviaView','board','codeClue','voicePanel','tvControls'].forEach(function(id){$(id).classList.add('hidden');});$('note').textContent='';

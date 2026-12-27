@@ -6,6 +6,7 @@ const asset = name => readFileSync(require.resolve('../app/src/main/assets/' + n
 const tv = asset('tv.html');
 const modules = ["scripts/tv/compat.js", "scripts/tv/display.js", "scripts/tv/theme.js"];
 const inline = modules.map(asset);
+const mysteryScene = asset('scripts/mystery/tv/scene.js');
 const sources = { 'cinema-feedback.js': asset('scripts/cinema-feedback.js'), 'cine-credits.js': asset('scripts/cine-credits.js') };
 inline.forEach((source, index) => { sources['tv.html script ' + index] = source; });
 
@@ -38,4 +39,12 @@ test('compatibility helpers load before every other script and stay ES5', () => 
   for (const method of ['append', 'replaceChildren', 'toggleAttribute']) {
     assert.ok(inline[0].includes('if(!proto.' + method + ')'), method);
   }
+});
+
+test('the Cinema Mystery scene is plain ES5 and uses no layout that old televisions lack', () => {
+  assert.ok(tv.indexOf('scripts/mystery/tv/scene.js') > 0 && tv.indexOf('scripts/mystery/tv/scene.js') < tv.indexOf('scripts/tv/display.js'));
+  assert.doesNotMatch(mysteryScene.replace(/\/\*[\s\S]*?\*\//g, ''), /=>|\b(let|const|class)\b|`|\.\.\.|\?\.|\.(includes|find|padStart|replaceChildren|append)\(/);
+  const css = asset('styles/mystery/tv.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /display:\s*grid|[{;]gap:|clip-path|inset:|dvh|:has\(|min\(|clamp\(/);
+  for (const rule of css.split('}')) { const selector = rule.split('{')[0].trim(); if (selector && !selector.startsWith('@') && !/^(from|to)$/.test(selector)) assert.match(selector, /my-|mysteryClock|tv-mystery/, 'not scoped: ' + selector); }
 });

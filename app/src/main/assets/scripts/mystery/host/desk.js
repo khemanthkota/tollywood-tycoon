@@ -68,8 +68,8 @@ window.CinemaMysteryDesk = (() => {
     } else {
       const button = (name, m, more) => el('button', name, Object.assign({ onclick: () => command(m) }, more)), gone = view.players.filter(p => !p.alive).length;
       parts = [el('div.title', [el('h1', view.scene.title), el('p', (view.phase === 'morning' || view.phase === 'verdict' ? 'Everybody is reading' : view.done + ' of ' + view.of + ' ready') + (gone ? ' · ' + gone + (gone === 1 ? ' ghost' : ' ghosts') : ''))]),
-        el('div.controls', [view.paused ? button('▶ Continue', { do: 'resume' }) : button('⏸ Pause', { do: 'pause' }), button('➕ 1 more minute', { do: 'extend' }, { disabled: view.phase !== 'discussion' }), button('⏭ Go on now', { do: 'next' }),
-          el('button.end', ending ? 'Tap again to stop this mystery' : '⏹ Stop this mystery', { onclick: () => { if (ending) { ending = false; command({ do: 'stop' }); } else { ending = true; render(view); setTimeout(() => { if (ending) { ending = false; if (view.phase !== 'lobby') render(view); } }, 4000); } } })]),
+        el('div.controls', [view.paused ? button('▶️ Continue', { do: 'resume' }) : button('⏸️ Pause', { do: 'pause' }), button('➕ 1 more minute', { do: 'extend' }, { disabled: view.phase !== 'discussion' }), button('⏭️ Go on now', { do: 'next' }),
+          el('button.end', ending ? 'Tap again to stop this mystery' : '⏹️ Stop this mystery', { onclick: () => { if (ending) { ending = false; command({ do: 'stop' }); } else { ending = true; render(view); setTimeout(() => { if (ending) { ending = false; if (view.phase !== 'lobby') render(view); } }, 4000); } } })]),
         el('p.center', 'You see no secrets here. Tap Play for your own role.')];
     }
     root.replaceChildren(...parts); root.scrollTop = step === String(view.step) ? top : 0; root.dataset.step = view.step;
@@ -77,7 +77,7 @@ window.CinemaMysteryDesk = (() => {
   }
   /** The one button the host needs next. The party page also shows it on the Play view. */
   function share() {
-    const next = view.paused ? ['resume', '▶ Continue'] : view.phase === 'lobby' ? (enough() ? ['start', '🌙 Start the mystery'] : ['', '']) : view.phase === 'reveal' ? ['again', '🔁 New mystery'] : view.phase === 'discussion' ? ['next', '🗳 Vote now'] : ['', ''];
+    const next = view.paused ? ['resume', '▶️ Continue'] : view.phase === 'lobby' ? (enough() ? ['start', '🌙 Start the mystery'] : ['', '']) : view.phase === 'reveal' ? ['again', '🔁 New mystery'] : view.phase === 'discussion' ? ['next', '🗳️ Vote now'] : ['', ''];
     kit.post({ type: 'cinema_host_action', id: next[0], label: next[1] });
   }
   return {

@@ -7,7 +7,7 @@
   {
    "id": "portrait-hall",
    "name": "the Portrait Hall",
-   "icon": "🖼"
+   "icon": "🖼️"
   },
   {
    "id": "studio",
@@ -22,12 +22,12 @@
   {
    "id": "blue-salon",
    "name": "the Blue Salon",
-   "icon": "🛋"
+   "icon": "🛋️"
   },
   {
    "id": "map-room",
    "name": "the Map Room",
-   "icon": "🗺"
+   "icon": "🗺️"
   },
   {
    "id": "staircase",

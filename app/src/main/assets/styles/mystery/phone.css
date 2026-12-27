@@ -2,7 +2,7 @@
 body.mystery{margin:0;height:100vh;height:100dvh;overflow:hidden;color:#fff4dc;font:17px/1.35 system-ui,sans-serif;background:#120c2c url("../../images/mystery/silent-mirror/night.webp") center/cover no-repeat!important}
 body.mystery[data-phase=morning],body.mystery[data-phase=verdict],body.mystery[data-phase=reveal]{background-image:url("../../images/mystery/silent-mirror/dawn.webp")!important}
 body.mystery::before{display:none!important}
-.mystery *{box-sizing:border-box}.mystery [hidden]{display:none!important}
+.mystery *{box-sizing:border-box}body.mystery[data-phase=morning] main,body.mystery[data-phase=verdict] main,body.mystery[data-phase=reveal] main{background:#1a0d2a80}.mystery [hidden]{display:none!important}
 .mystery main{display:flex;flex-direction:column;height:100%;max-width:760px;margin:auto;padding:0;background:#0d0824b8}
 .mystery #status{margin:0;padding:8px 12px;text-align:center;background:#4b2330;color:#ffe3c4;font-weight:700}
 .mystery header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 14px;background:#1b1240e8;border-bottom:2px solid #c9973f}

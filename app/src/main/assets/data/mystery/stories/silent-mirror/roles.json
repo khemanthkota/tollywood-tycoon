@@ -13,13 +13,13 @@
  },
  "guest": {
   "title": "A Palace Guest",
-  "icon": "🕯",
+  "icon": "🕯️",
   "goal": "Remember what you see and find the spirit.",
   "night": "Choose a room to spend the night in. Then choose a guest to keep an eye on."
  },
  "ghost": {
   "title": "You are a ghost",
-  "icon": "🌫",
+  "icon": "🌫️",
   "goal": "You cannot vote. You can send the living one hint."
  }
 }
