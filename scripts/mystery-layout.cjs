@@ -25,13 +25,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const browser = await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--allow-file-access-from-files']}), errors = [], notes = []; let checked = 0;
   for (const count of [6, 12, 20]) {
     const list = scenes(count);
-    for (const [w, h] of [[1920, 1080], [1280, 720], [960, 540], [640, 360]]) {
+    for (const [w, h] of [[1920, 1080], [1280, 720], [960, 540], [640, 360]]) for (const wide of [false, true]) { // televisions use different fonts
       const page = await browser.newPage(); await page.setViewport({ width: w, height: h }); page.on('pageerror', e => errors.push(e.message)); await page.goto(at + '/tv.html');
-      await page.evaluate(() => { document.getElementById('setup').classList.add('hidden'); document.getElementById('display').classList.remove('hidden'); document.body.classList.add('tv-mystery'); const s = document.createElement('style'); s.textContent = '*{animation:none!important;transition:none!important}'; document.head.appendChild(s); });
+      await page.evaluate(wide => { document.getElementById('setup').classList.add('hidden'); document.getElementById('display').classList.remove('hidden'); document.body.classList.add('tv-mystery'); const s = document.createElement('style'); s.textContent = '*{animation:none!important;transition:none!important}' + (wide ? '.my-tv,.my-tv *{font-family:"DejaVu Sans",Verdana,sans-serif!important}' : ''); document.head.appendChild(s); }, wide);
       for (const [i, scene] of list.entries()) {
         const bad = await page.evaluate(tv => { window.CinemaMysteryTv.render(tv); const head = document.querySelector('#display>.header').getBoundingClientRect().bottom, out = []; document.querySelectorAll('.my-stage *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.left < -1 || r.top < head - 1)) out.push(e.className + ' "' + e.textContent.slice(0, 30) + '" ' + Math.round(r.top) + '-' + Math.round(r.bottom)); }); const c = document.getElementById('mysteryClock').getBoundingClientRect(); document.querySelectorAll('.my-stage h1,.my-stage p,.my-stage b').forEach(e => { const g = document.createRange(); g.selectNodeContents(e); for (const r of g.getClientRects()) if (c.width && r.width && r.right > c.left && r.left < c.right && r.top < c.bottom && r.bottom > c.top) out.push('under the clock: ' + e.textContent.slice(0, 30)); }); return out; }, scene.tv);
-        checked++; if (bad.length) errors.push(`TV ${w}x${h} ${count}p ${scene.name}: ${bad.length} · ${bad[0]}`);
-        if (SHOTS && w === 1280 && list.findIndex(x => x.name === scene.name) === i) await page.screenshot({ path: path.join(SHOTS, `tv-${count}-${scene.name}.png`) });
+        checked++; if (bad.length) errors.push(`TV ${w}x${h}${wide ? ' wide font' : ''} ${count}p ${scene.name}: ${bad.length} · ${bad[0]}`);
+        if (SHOTS && !wide && w === 1280 && list.findIndex(x => x.name === scene.name) === i) await page.screenshot({ path: path.join(SHOTS, `tv-${count}-${scene.name}.png`) });
       }
       await page.close();
     }

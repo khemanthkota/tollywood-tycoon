@@ -2,7 +2,7 @@
 
 Branch `feature/cinema-mystery`, on top of `feature/online-party`. One playable story, The Silent Mirror: 10 scenarios, 86 clue texts, Quick and Classic, three difficulties, 5 to 20 players. The other nine stories are not built and not shown. Details: [docs/CINEMA-MYSTERY.md](docs/CINEMA-MYSTERY.md).
 
-- Passed: complete browser parties on the real Wi-Fi server and a local online server (six phones and a TV; tie, runoff, right and wrong votes, ghost hint, fake card, pause, reloads, Trivia and back). 890 drawn screens for 6, 12 and 20 players on four TV sizes and two small phones. Web, online server and Android unit tests, except `TriviaSelectorTest`, which needs generated data.
+- Passed: complete browser parties on the real Wi-Fi server and a local online server (six phones and a TV; tie, runoff, right and wrong votes, ghost hint, fake card, pause, reloads, Trivia and back). 1,202 drawn screens for 6, 12 and 20 players on four TV sizes and two small phones. Web, online server and Android unit tests, except `TriviaSelectorTest`, which needs generated data.
 - Not done: any physical phone or TV, Google Cast, the live online test server, balance with real people.
 
 ## Online multiplayer (unmerged, test server live)
