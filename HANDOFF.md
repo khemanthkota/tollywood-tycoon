@@ -12,7 +12,7 @@ Last updated: 2026-12-25 by Claude
 
 - Branch `feature/online-party`, on top of `feature/online-trivia` (PR #65). It replaces the separate Online Trivia server with one server for the whole party: lobby, Trivia Break, Cinema Codewords and Cinema Auction. Read `docs/ONLINE-PARTY.md` first.
 - The game and party pages are shared by Wi-Fi and online play. A rule change goes into the Kotlin engine **and** `online-party/rules.mjs`; `parity.test.mjs` compares the two.
-- Not deployed. Deploying the Worker, merging, going private and Play uploads each need the owner's approval.
+- The owner put the test server online on 2026-12-27: `https://cinema-tycoon-party-test.cinematycoonbid.workers.dev`. Every push to this branch updates it, except `[skip ci]` commits. A production server, merging, going private and Play uploads each need the owner's approval.
 
 ## Start here
 

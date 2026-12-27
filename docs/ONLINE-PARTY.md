@@ -30,6 +30,7 @@ By hand, in `online-party`: `npm ci`, then `npm run dev`, then open `http://127.
 | `npm test` in `online-party` | 14 room tests, and complete sessions on a real local Worker: 2, 5, 10 and 20 players at once, 10 players with up to 1 second of delay, dropped phones, a returning host, a server restart, refused strangers |
 | `PARITY=1 node --test parity.test.mjs` | The same random parties on the Android server and online |
 | `node scripts/online-party-e2e.cjs` | Host, two guests and a TV in Chrome through all games, slow internet, refresh, resume, lock, remove |
+| `Online party live check` on GitHub | The two checks above it and `smoke.mjs`, on the live test server after every update |
 | `node scripts/party-browser-e2e.cjs` | Wi-Fi party, unchanged |
 
 ## Expected use on the free plan
@@ -58,6 +59,6 @@ Pages sent to phones can always be read by the people who open them. The questio
 
 ## Not tested yet
 
-- The deployed server over HTTPS, and phones on different networks or in different countries.
+- Phones on different networks or in different countries.
 - A real Android phone or BlueStacks, sharing the link from the app, and calls or screen locks during a game.
 - Google Cast with an online party on a real TV.
