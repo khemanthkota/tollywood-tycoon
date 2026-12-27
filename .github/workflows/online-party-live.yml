@@ -25,3 +25,8 @@ jobs:
         run: |
           npm install --no-save --prefix /tmp/e2e puppeteer-core@24
           NODE_PATH=/tmp/e2e/node_modules PARTY_ORIGIN="$SERVER" CHROME_PATH=/usr/bin/google-chrome node scripts/online-party-e2e.cjs
+      - name: Cinema Mystery, TV remote and host takeover
+        run: |
+          export NODE_PATH=/tmp/e2e/node_modules PARTY_ORIGIN="$SERVER" CHROME_PATH=/usr/bin/google-chrome
+          node scripts/mystery-party-e2e.cjs online
+          node scripts/tv-remote-e2e.cjs online

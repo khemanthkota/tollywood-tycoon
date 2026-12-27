@@ -10,3 +10,6 @@
  .shared-party-game .tv-banner{margin:5px 0;font-size:15px}
  .shared-party-game .panel{margin:5px 0;padding:8px}.shared-party-game #clueEntry label{margin:4px 0}.shared-party-game #clueBox #clueDisplay{display:block;padding:6px 8px}
 }
+/* All five rows stay on the phone, whatever its height and font. */
+@media(max-width:700px) and (orientation:portrait){.shared-party-game .board .tile{aspect-ratio:auto;height:min(68px,calc((100vh - 200px)/5));min-height:46px;gap:2px;line-height:1.1}.shared-party-game .board .tile .visual{font-size:18px;line-height:1}}
+@media(max-width:700px){.shared-party-game .board .codewords-team{font-size:10px;letter-spacing:0}}
