@@ -744,6 +744,14 @@ window.CinemaHelpTopics = {
   {
    "game": "party",
    "group": "Host buttons",
+   "q": "How do I choose the film industry?",
+   "a": "Open a game and use Movies from, at the top of the screen. You can change it until the round starts.",
+   "k": "tollywood bollywood hollywood language movies",
+   "control": "industryPick"
+  },
+  {
+   "game": "party",
+   "group": "Host buttons",
    "q": "What does Restart selected game do?",
    "a": "It starts the current game again for everyone. The party stays open.",
    "k": "again reset",

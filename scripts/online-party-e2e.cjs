@@ -28,10 +28,14 @@ const frame=async(page,id)=>{for(let i=0;i<60;i++){const h=await page.$('#'+id),
  const choose=game=>host.evaluate(g=>document.querySelector('[data-game='+g+']').click(),game),players=async()=>[await frame(host,'playerFrame'),await frame(guests[0],'frame'),await frame(guests[1],'frame')];
  // Trivia
  await choose('trivia');let desk=await frame(host,'frame'),all=await players();for(const f of all)await wait(f,()=>/Connected/.test(document.querySelector('#status').textContent),'trivia');
+ // The industry is chosen on the game screen, before the round.
+ assert.equal(await guests[0].evaluate(()=>industryBar.hidden),true);const askedFor=await host.evaluate(()=>partyCode.textContent);await host.select('#industryPick','bollywood');await sleep(500);
+ await wait(host,()=>!industryBar.hidden&&industryPick.value==='bollywood'&&triviaIndustry.value==='bollywood','industry kept');desk=await frame(host,'frame');all=await players();await wait(desk,()=>document.querySelector('#industry').value==='bollywood'&&/Waiting to start/.test(document.querySelector('#progress').textContent),'new round with that industry');for(const f of all)await wait(f,()=>/Connected/.test(document.querySelector('#status').textContent)&&/Waiting to start/.test(document.querySelector('#progress').textContent),'everyone is back');await fits(host,'industry');await shot(host,'trivia-industry');assert.equal(askedFor,code);
  for(let q=0;q<10;q++){
   // The host never leaves the Play view: the next button is there, on top of the game.
   await wait(host,q=>!hostQuick.hidden&&hostQuick.offsetParent&&/Start round|Next question/.test(hostQuick.textContent),'start button for the playing host');if(!q){assert.match(await all[0].$eval('#question',e=>e.textContent),/Start round/);assert.match(await all[1].$eval('#question',e=>e.textContent),/Waiting for the host/);await shot(host,'trivia-host-start');}
   await host.evaluate(()=>hostQuick.click());for(const f of all)await wait(f,q=>document.querySelector('#progress').textContent.startsWith('Question '+(q+1)),'question '+(q+1),q);
+  if(!q)await wait(host,()=>industryBar.hidden,'industry is fixed during the round');
   if(q===1){await shot(guests[0],'trivia-guest');await shot(tv,'trivia-tv');}
   if(q===3){await guests[0].reload();all[1]=await frame(guests[0],'frame');await wait(all[1],()=>/Question 4/.test(document.querySelector('#progress').textContent),'back in the same question');}
   if(q===5){const [cdp]=[await guests[1].createCDPSession()];await cdp.send('Network.enable');await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:900,downloadThroughput:15000,uploadThroughput:8000});}

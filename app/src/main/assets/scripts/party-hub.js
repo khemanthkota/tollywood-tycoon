@@ -129,6 +129,15 @@
    }
    renderLayout();
  }
+ const industryFields={bid:'auctionIndustry',trivia:'triviaIndustry',codewords:'codeIndustry'};
+ /** The film industry can be changed on the game screen until the round starts. */
+ function renderIndustry(active){
+   const field=active&&session.host&&!menuOpen&&snapshot.ready&&!snapshot.inProgress&&!snapshot.finished?$(industryFields[snapshot.game]):null;
+   $('industryBar').hidden=!field;if(!field)return;
+   const pick=$('industryPick');
+   if(pick.dataset.game!==snapshot.game){pick.dataset.game=snapshot.game;pick.replaceChildren(...Array.from(field.options||[],o=>o.cloneNode(true)));}
+   if(pick.value!==field.value)pick.value=field.value;
+ }
  function renderLayout(){
    const active=!!(session&&snapshot&&snapshot.game!=='lobby'&&(session.host||snapshot.ready));
    const dual=!!(active&&session.host&&session.hostPlayer);
@@ -148,6 +157,7 @@
    $('playerFrame').hidden=!active||menuOpen||!playing||!playerKey;
    // The organizer who also plays can reveal the next star without leaving the Play view.
    $('hostQuick').hidden=!playing||menuOpen||!hostAction;if(hostAction)$('hostQuick').textContent='Host: '+hostAction.label;
+   renderIndustry(active);
    const failure=playing?playerError:hostError;
    $('gameFailure').hidden=!active||menuOpen||!failure;$('gameFailureText').textContent=failure;
  }
@@ -295,6 +305,7 @@
  $('hostView').onclick=()=>{if(session?.host){view='host';menuOpen=false;renderLayout();}};
  $('hostQuick').onclick=()=>{if(hostAction&&frameReady&&snapshot)$('frame').contentWindow.postMessage({type:'cinema_host_do',id:hostAction.id,round:snapshot.round,attempt:frameAttempt},location.protocol==='file:'?'*':location.origin);};
  $('retryGame').onclick=()=>{if(session&&snapshot&&frameKey)openFrame(!!(session.hostPlayer&&view==='play'&&playerKey));};
+ $('industryPick').onchange=()=>{const field=$(industryFields[$('industryPick').dataset.game]);if(!field)return;field.value=$('industryPick').value;if(session&&session.host&&snapshot&&snapshot.game===$('industryPick').dataset.game&&!snapshot.inProgress)send({type:'party_switch',game:snapshot.game,token:session.token,restart:true});};
  $('restart').onclick=()=>{if(snapshot)switchGame(snapshot.game,true);};
  $('exit').onclick=()=>{if(confirm('Leave this party on this device?')){send({type:'party_leave'});forgetSeat(session.address,session.code);forget();status('Left party.');}};
  $('end').onclick=()=>{if(session&&session.host&&confirm('End this party for all players and TV?'))send({type:'party_end',token:session.token});};
