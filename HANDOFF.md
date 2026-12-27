@@ -4,6 +4,10 @@ One page for whoever works next: Claude, ChatGPT or a person. Keep it short. Rep
 
 Last updated: 2026-12-25 by Claude
 
+## 1.2.5 release candidate
+
+- Version 1.2.5 (17) targets Closed testing – Alpha. Verify the four release workflows on the release commit, then use the existing Play upload key. Owner approval is required before rollout.
+
 ## Start here
 
 - Newest code: branch `fix/party-auction-matches-app`, which is `fix/tv-connection` plus the party auction rebuild. `fix/tv-connection` (PR #62) is `fix/release-crash-1.2.4` plus TV connection fixes. That branch is `feature/poster-share` (PR #60, which contains #48 to #59) plus the release crash fix.

@@ -1,3 +1,14 @@
+# Cinema Tycoon Bid 1.2.5 (17) - Closed Testing Alpha candidate
+
+<en-US>
+The party auction now plays like the one-phone auction: surprise stars, three calls, second chances, and matching screens on phones and TV.
+See who is here, away or disconnected.
+The host switches games with one Games button.
+Screenshots work while a TV is connected.
+Fixes version 1.2.3 closing by itself.
+Please update in place and report anything missing from your saved studio.
+</en-US>
+
 # Cinema Tycoon Bid 1.2.4 (16) - Closed Testing Alpha candidate
 
 <en-US>
