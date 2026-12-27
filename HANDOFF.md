@@ -8,9 +8,11 @@ Last updated: 2026-12-25 by Claude
 
 - Version 1.2.5 (17) targets Closed testing – Alpha. Verify the four release workflows on the release commit, then use the existing Play upload key. Owner approval is required before rollout.
 
-## Online Trivia review
+## Online party (newest work)
 
-- Isolated Worker and Android host flow on `feature/online-trivia`. Draft PR #65. Hotspot QA passed at `4f63a16`. See `docs/ONLINE-TRIVIA.md` for local setup and the pending Wi-Fi/mobile-data test. No deployment.
+- Branch `feature/online-party`, on top of `feature/online-trivia` (PR #65). It replaces the separate Online Trivia server with one server for the whole party: lobby, Trivia Break, Cinema Codewords and Cinema Auction. Read `docs/ONLINE-PARTY.md` first.
+- The game and party pages are shared by Wi-Fi and online play. A rule change goes into the Kotlin engine **and** `online-party/rules.mjs`; `parity.test.mjs` compares the two.
+- Not deployed. Deploying the Worker, merging, going private and Play uploads each need the owner's approval.
 
 ## Start here
 
@@ -38,6 +40,7 @@ Last updated: 2026-12-25 by Claude
 | #61 | Release crash fix, 1.2.4 (16) | All four workflows passed on `1cab6cb` |
 | #62 | TV connection: clear Cast search, VPN warning, Smart View, device support | See the PR for the latest commit |
 | #64 | Party auction on phones and TV follows the one-phone auction | See the PR for the latest commit |
+| #65 | Online Trivia prototype. Included in and replaced by the online party branch | Passed |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 

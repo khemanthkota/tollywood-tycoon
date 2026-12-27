@@ -1,6 +1,14 @@
-## Online Trivia review
+## Online multiplayer (unmerged, not deployed)
 
-- Added an opt-in Android host and browser guest flow on `feature/online-trivia`. Local room and Worker tests and a two-guest Chromium scenario passed. Android debug assembly, JVM tests and offline regressions passed at `4f63a16` (run `52135493731`). A physical cross-network test remains open.
+Branch `feature/online-party`. The percentage is the share of the listed checks that have passed, not a guess about effort.
+
+| Phase | Done | Evidence | Still open |
+|---|---|---|---|
+| 1. Online Trivia connection | 80% | Local Worker: hosting, short link, join, timers, answers, scores, reconnect, final results | Same checks on the deployed HTTPS server |
+| 2. All party games online | 90% | 40 random parties (9,332 steps) matched the Android server. 2, 5, 10 and 20 players finished all three games in separate rooms at once | Phones in different networks |
+| 3. Android and TV | 70% | Offline / Wi-Fi / Online menu, online TV page and Cast code. Wi-Fi party test passed again | Real phone, real TV, online Cast |
+| 4. Hosting and privacy | 60% | Test Worker configuration, usage estimate, privacy text, private-repository plan | Deployment and the owner's decisions |
+| 5. Testing and delivery | 75% | See `docs/ONLINE-PARTY.md` | Deployed-server and physical checks |
 
 ## Cinema Tycoon Bid 1.2.5 (17)
 
