@@ -82,6 +82,29 @@ class PartyResumeTest {
         } finally { next.stop() }
     }
 
+    @Test fun aPausedThreeCallAuctionComesBackWithItsStarsAndClock() {
+        val first = server(); val hub = host(first); val maya = guest(first, "Maya").seat()
+        hub.send(first, "party_switch", "game" to "bid", "token" to organizer)
+        val desk = Connection().send(first, "create", "partyToken" to organizer, "partyRound" to 1, "mode" to "calls", "seconds" to 20)
+        fun player(server: LocalPartyServer, token: String) = Connection().send(server, "join", "code" to code, "partyRound" to 1, "partyMemberToken" to token)
+        player(first, hub.latest("party_created").getJSONObject("hostPlayer").getString("token")); val m = player(first, maya)
+        desk.send(first, "start", "industry" to "bollywood", "poolTotal" to 18)
+            .send(first, "lot", "kind" to "actor", "name" to "Lead", "rating" to 97, "traits" to "action", "films" to "One · Two")
+        m.send(first, "bid", "amount" to 3)
+        assertThrows(IllegalStateException::class.java) { desk.send(first, "close", "pass" to true) } // a bid beats a late pass
+        assertThrows(IllegalStateException::class.java) { m.send(first, "pause", "paused" to true) } // host only
+        desk.send(first, "pause", "paused" to true)
+
+        val next = reopen(first)
+        try {
+            val state = Connection().send(next, "create", "partyToken" to organizer, "partyRound" to 1).auction()
+            assertTrue(state.getBoolean("paused")); assertEquals(0, state.getInt("call")); assertEquals(20, state.getInt("callSeconds"))
+            assertEquals("bollywood", state.getString("industry")); assertEquals(18, state.getInt("poolTotal")); assertEquals(1, state.getInt("revealed"))
+            assertEquals(3, state.getJSONObject("high").getInt("amount")); assertEquals("One · Two", state.getJSONObject("lot").getString("films"))
+            assertFalse(state.getJSONObject("lot").has("rating")) // ratings stay on the host
+        } finally { next.stop() }
+    }
+
     @Test fun triviaKeepsScoresAndStopsTheClockUntilTheHostIsBack() {
         val first = server(); val hub = host(first); val maya = guest(first, "Maya").seat()
         hub.send(first, "party_switch", "game" to "trivia", "token" to organizer)

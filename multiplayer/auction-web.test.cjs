@@ -28,7 +28,7 @@ function loadPage(name,party=null,search=null,cast=false) {
       },
       querySelector(selector){return element(id+' '+selector);}, click(){if(node.onclick)node.onclick();}, addEventListener() {}, focus() {}, setAttribute() {}, removeAttribute() {},
       replaceChildren() { node.children = []; },
-      appendChild(child) { node.children.push(child); },
+      appendChild(child) { node.children.push(child); }, remove() {},
       append(...children) { node.children.push(...children); },
       contains(child) { return node.children.includes(child); },
     };
@@ -60,10 +60,11 @@ function loadPage(name,party=null,search=null,cast=false) {
       getElementById: element,
       createElement: () => element(Symbol()),
       querySelector: () => null,
+      createTextNode: text => ({textContent: text}),
       activeElement: {dataset: {}},
       body: element('body'),head:element('head'),
     },
-    window: {addEventListener:(event,fn)=>{onMessage=fn;},CinemaCastTransport:cast?{connect:()=>new FakeSocket()}:undefined,CinemaLocalParty:party&&party.host?{start:()=>'192.168.1.4',address:()=>'192.168.1.4',qr:()=>''}:undefined}, parent, WebSocket: FakeSocket, XMLHttpRequest: FakeRequest,
+    window: {matchMedia:()=>({matches:false}),addEventListener:(event,fn)=>{onMessage=fn;},CinemaCastTransport:cast?{connect:()=>new FakeSocket()}:undefined,CinemaLocalParty:party&&party.host?{start:()=>'192.168.1.4',address:()=>'192.168.1.4',qr:()=>''}:undefined}, parent, WebSocket: FakeSocket, XMLHttpRequest: FakeRequest,
     INDUSTRY_ROSTERS: {}, TELUGU_D: [], TELUGU_H: [], TELUGU_F: [],
     location: {href: 'http://host.local:8080/' + name + '.html', protocol: 'http:', hostname: 'host.local', search: search===null?(party?`?party=1&round=${party.round}&attempt=${party.attempt}`:''):search,origin:'http://host.local:8080'},
     sessionStorage: {getItem() {}, setItem() {}},
@@ -148,15 +149,17 @@ test('TV uses a local join QR and updates the auction timer without new packets'
   page.receive({type: 'state', state});
   state.high = {id: 'one', name: 'Maya', amount: 2};
   page.receive({type: 'state', state});
-  assert.equal(page.element('bid').textContent, '200K CC · Maya');
+  assert.equal(page.element('bid').textContent, '200K CC');
+  assert.equal(page.element('bidLeader').textContent, 'Leading: Maya');
+  assert.equal(page.element('nextBid').textContent, '300K CC');
   page.adjustWallClock(3_600_000);
   page.advance(2000);
-  assert.match(page.element('clock').textContent, /\b3 seconds\b/);
+  assert.equal(page.element('clockSeconds').textContent, '3s');
 
   state.hostConnected = false;
   page.receive({type: 'state', state});
   page.advance(4000);
-  assert.equal(page.element('clock').textContent, 'Waiting for host to reconnect');
+  assert.equal(page.element('clockWords').textContent, 'Waiting for host to reconnect');
 });
 
 for (const [name, prefix, hideClass, state] of [
@@ -324,4 +327,34 @@ test('a player who cannot make a movie is told why instead of waiting on the for
   state.players[0].contracts = won(10, 10, 10); state.players[0].budget = 70;
   page.receive({type: 'state', state, you: 'one'});
   assert.equal(page.element('movieProblem').textContent, '');
+});
+
+test('phones and the TV show the same three calls as the one-phone auction', () => {
+  const lot = {id: 'lot-id', kind: 'director', name: 'Director'};
+  const phone = loadPage('multiplayer'); phone.connectPlayer(); phone.receive({type: 'joined', id: 'one', code: '123456', token: 'private-token'});
+  const tv = loadPage('tv'); tv.connectTv();
+  const show = overrides => { const state = auctionState('auction', {lot, callSeconds: 15, remaining: 49, remainingMillis: 49000, ...overrides}); phone.receive({type: 'state', state, you: 'one'}); tv.receive({type: 'state', state}); };
+  const clock = page => page.element('clockSeconds').textContent + ' ' + page.element('clockWords').textContent;
+  show({});
+  for (const [wait, expected] of [[0, '15s Going once'], [5000, '14s Going once'], [14500, '15s Going twice'], [15000, '15s Third and final call'], [14000, '1s Third and final call']]) {
+    phone.advance(wait); tv.advance(wait);
+    assert.equal(clock(phone), expected); assert.equal(clock(tv), expected);
+  }
+  assert.equal(phone.element('bid').disabled, false);
+  show({paused: true, remaining: 20, remainingMillis: 20000});
+  phone.advance(60000); tv.advance(60000);
+  assert.equal(clock(phone), '5s Going twice · Paused'); assert.equal(clock(tv), '5s Going twice · Paused');
+  assert.equal(phone.element('bid').disabled, true);
+});
+
+test('a bigger raise is sent once and the next star starts at the smallest raise', () => {
+  const page = loadPage('multiplayer'); page.connectPlayer(); page.receive({type: 'joined', id: 'one', code: '123456', token: 'private-token'});
+  const lot = {id: 'a', kind: 'actor', name: 'Actor'}, high = {id: 'two', name: 'two', amount: 4};
+  page.receive({type: 'state', state: auctionState('auction', {lot, high}), you: 'one'});
+  page.element('raise5').onclick();
+  assert.equal(page.element('bid').textContent, 'Bid 900K CC');
+  page.element('bid').onclick();
+  assert.deepEqual(page.sent(), [{type: 'bid', lotId: 'a', amount: 9}]);
+  page.receive({type: 'state', state: auctionState('auction', {lot: {...lot, id: 'b'}, high: {...high, amount: 1}}), you: 'one'});
+  assert.equal(page.element('bid').textContent, 'Bid 200K CC');
 });

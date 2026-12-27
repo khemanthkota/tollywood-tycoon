@@ -107,8 +107,8 @@ class MainActivity : ComponentActivity() {
                 publicTvOutput.open(mode, code, address)
             }
         }
-        @JavascriptInterface fun stopPublicTv() { runOnUiThread { publicTvOutput.stopWithConfirmation() } }
-        @JavascriptInterface fun isPublicTvProtected(): Boolean = publicTvOutput.isActive()
+        @JavascriptInterface fun stopPublicTv() { runOnUiThread { publicTvOutput.release() } }
+        @JavascriptInterface fun isPublicTvOpen(): Boolean = publicTvOutput.isOpen()
 
         @JavascriptInterface fun openCastPicker(mode: String, code: String) {
             if (mode !in setOf("bid", "code", "trivia", "party") || !code.matches(Regex("[0-9]{6}"))) return

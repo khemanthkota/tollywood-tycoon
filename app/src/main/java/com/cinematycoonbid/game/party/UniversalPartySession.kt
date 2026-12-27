@@ -38,6 +38,11 @@ internal class UniversalPartySession(
         return member
     }
 
+    /** Gives up a seat. The organizer's own seat stays as long as the party does. */
+    @Synchronized fun leave(id: String) {
+        if (id != organizerMember?.id && members.remove(id) != null) revision++
+    }
+
     @Synchronized fun registerOrganizer(token: String, name: String): Member {
         require(token == organizerToken) { "Only the organizer can register as a player" }
         organizerMember?.let { return it }

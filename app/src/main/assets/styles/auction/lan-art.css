@@ -1,25 +1,106 @@
+/* The party auction on a phone. It follows the one-phone auction in standalone-art.css: same art, colours and order of parts. */
+:root{--auction-stage-art:url("../../images/auction/stage.webp");--auction-award-art:url("../../images/auction/award.webp");--auction-city-art:url("../../images/auction/city.webp")}
+#room .card{background:linear-gradient(155deg,#482377f5,#29133af7);border:2px solid #e8ae43}
+#room h3,#room h4{color:#ffe1a0;margin:4px 0 8px}
+#room h4{margin-top:14px}
+.floor-header{display:flex;justify-content:center;padding:8px;margin:0 0 6px;border:2px solid #f4b94a;border-radius:15px;background:linear-gradient(180deg,#16254322,#271437c9),var(--auction-city-art) center/cover}
+.floor-marquee{text-align:center;font:900 clamp(18px,5.2vw,28px)/.95 system-ui,sans-serif;letter-spacing:.045em;padding:8px 20px;color:#ffe79b;border:3px solid #ffc95d;border-radius:14px;background:radial-gradient(circle at 50% 0,#a74536,#47162f 70%);text-shadow:0 2px #7c3218,0 3px 5px #16051b;outline:2px dotted #fff09a;outline-offset:-6px}
+/* The room card holds the code and join link. Once the auction runs they are in the way. */
+#room:not([data-phase=lobby]) #roomCard{display:none}
 
-:root{--auction-stage-art:url("../../images/auction/stage.webp");}
-#livePartyStage{margin:4px 0}
-#livePartyStage #clock{padding:9px;color:#ffefc6;font-size:clamp(20px,6vw,32px);font-weight:900;text-align:center;background:linear-gradient(#b32d30,#6e172b);border:2px solid #f8c464;border-radius:14px;margin-bottom:5px}
-#livePartyStage #clock:empty{display:none}
-.party-lot-card{display:grid;grid-template-columns:46% minmax(0,1fr);min-height:175px;border:2px solid #f8c76a;border-radius:17px;overflow:hidden;background:linear-gradient(90deg,#34164b22,#2f174dea),var(--auction-stage-art) center/cover;box-shadow:0 4px 12px #140b24}
-.party-portrait{position:relative;display:grid;place-items:center;min-height:175px;font-size:64px;background:#49215c66;overflow:hidden}
-.party-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+#room #clock{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 8px;margin:0 0 6px;color:#fff4df;border:2px solid #f6c25c;border-radius:16px;background:linear-gradient(#b42b30,#6f162d);font-size:clamp(13px,3.6vw,18px);font-weight:800;text-transform:uppercase}
+#room #clock.hide{display:none}
+#clockSeconds{text-transform:none;font-size:clamp(25px,7vw,36px);line-height:1.1;color:#fff3bb;text-shadow:0 2px #78211b;font-variant-numeric:tabular-nums}
+#clockSeconds:empty{display:none}
+.floor-mystery{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;margin-bottom:6px;border:3px solid #fac760;border-radius:18px;background:linear-gradient(180deg,#28113c20,#211132df),var(--auction-stage-art) center/cover}
+.floor-mystery>div{font-size:60px;line-height:1.1;color:#ffd77a;text-shadow:0 2px 12px #000}
+#room .floor-mystery h3{color:#fff3cb;text-shadow:0 2px 6px #000;margin:8px 0 2px}
+.floor-mystery p{color:#fff3cb;margin:0;text-shadow:0 1px 5px #000}
+
+.party-lot-card{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:9px;min-height:176px;margin:0 0 6px;overflow:hidden;border:2px solid #f8c769;border-radius:17px;background:linear-gradient(90deg,#39147544,#291145ec),var(--auction-stage-art) center/cover}
+.party-portrait{position:relative;display:grid;place-items:center;min-height:176px;overflow:hidden;background:radial-gradient(ellipse at 45% 35%,#b97fba55,#341c55 74%)}
+.party-portrait>span{font:900 clamp(34px,12vw,60px)/1 system-ui,sans-serif;color:#ffe6b4;text-shadow:0 2px 4px #000}
+.party-portrait img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 21%}
 .party-portrait img[hidden],#partyPhotoCredit[hidden]{display:none}
-.party-profile{padding:12px 9px;display:flex;flex-direction:column;justify-content:center;gap:6px;color:#fff1d8;min-width:0}
-#partyRole{align-self:flex-start;background:#ffe2a0;color:#46213b;border-radius:14px;padding:3px 9px;font-size:13px;font-weight:750}
-#partyCelebrity{font-size:clamp(24px,6.4vw,36px);line-height:1.02;overflow-wrap:anywhere;text-shadow:0 3px 7px #000}
-#partyPhotoCredit{font-size:11px}
-.party-bid-metrics{display:grid;grid-template-columns:1fr 1fr;border:2px solid #ffcd68;border-radius:15px;overflow:hidden;margin-top:6px;text-align:center}
-.party-bid-metrics>div{min-width:0;padding:9px 4px;background:linear-gradient(#762182,#40134f)}
-.party-bid-metrics>div+div{background:linear-gradient(#157889,#123c4d)}
-.party-bid-metrics small,.party-bid-metrics span{display:block;color:#ffe6b7;font-size:12px;overflow-wrap:anywhere}
-.party-bid-metrics strong{display:block;color:#fff3ca;font-size:clamp(22px,6.1vw,34px);line-height:1.2}
-#room[data-live=true] #lot,#room[data-live=true] #high{display:none}
-#room[data-live=true]>div.card:first-child{padding:8px;border-color:#eab961;background:#371e49}
-#room[data-live=true] #bid{width:100%;padding:14px;color:#fff6d7;font-weight:900;font-size:22px;border:2px solid #ffd578;background:linear-gradient(#ffac31,#d34b13);border-radius:14px}
-#partyJoinDetails>summary{color:#ffdb8c;font-size:13px;cursor:pointer}
-#room[data-live=true] #players{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#room[data-live=true] #players p{margin:0;color:#fff1d5;background:#472663;border:1px solid #e1ac58;border-radius:10px;padding:8px 5px;font-size:13px;text-align:center}
-#room[data-live=true] #players p.leading{background:#146649;border-color:#ffe091}
+.party-profile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;padding:8px 8px 8px 0;color:#fff}
+#partyCelebrity{font-size:clamp(19px,5.6vw,30px);line-height:1.1;color:#fff4df;overflow-wrap:anywhere;text-shadow:0 2px 5px #000}
+#partyRole{padding:3px 10px;font-size:12px;font-weight:750;border-radius:20px;background:linear-gradient(#ffeab4,#dcaa58);color:#3c1b38}
+#partyFilms{margin:0;font-size:12px;line-height:1.25;color:#ffe0b3}
+#partyFilms:empty{display:none}
+#partyPhotoCredit{font-size:11px;color:#ffe4ae}
+#partyProgress{padding:3px 6px;font-size:11px;font-weight:900;letter-spacing:.04em;color:#3c2135;background:#fff0cc;border:2px dotted #b16b3f}
+.party-bid-metrics{display:grid;grid-template-columns:1fr 1fr;margin:0 0 6px;overflow:hidden;text-align:center;border:2px solid #ffc765;border-radius:15px}
+.party-bid-metrics>div{min-width:0;padding:7px 3px;background:linear-gradient(145deg,#751e83,#3a114f)}
+.party-bid-metrics>div+div{background:linear-gradient(145deg,#136d82,#0b3449)}
+.party-bid-metrics small{display:block;font-size:12px;font-weight:800;color:#fff4df}
+.party-bid-metrics strong{display:block;margin:3px 0;font-size:clamp(22px,6.4vw,36px);line-height:1.15;color:#fff0bb;font-variant-numeric:tabular-nums}
+.party-bid-metrics span{display:inline-block;max-width:100%;padding:2px 8px;font-size:12px;font-weight:800;border-radius:9px;background:#ffcb65;color:#492334;overflow-wrap:anywhere}
+
+.floor-primary,#room #bid{display:block;width:100%;min-height:54px;margin:0 0 6px;padding:8px;font-size:19px;font-weight:900;color:#fff6d7;border:2px solid #ffd782;border-radius:13px;background:linear-gradient(#ffad36,#f26b14 52%,#b62e10);box-shadow:0 3px 0 #782f27;text-shadow:0 1px #722b13}
+#room #bid{min-height:66px;font-size:24px}
+#room .hide,#room #bid.hide{display:none}
+#room[data-lot=live] #close{min-height:46px;font-size:15px}
+#bidBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 6px}
+#bidBar button,.floor-actions button{min-height:44px;margin:0;padding:4px;font-size:14px;font-weight:800;color:#fff0d0;border:2px solid #dca453;border-radius:11px;background:linear-gradient(#73327b,#391747)}
+#bidBar button[aria-pressed=true]{color:#3c1b38;background:linear-gradient(#ffeab4,#dcaa58)}
+.floor-players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.floor-player{min-width:0;padding:6px 8px;text-align:center;border:2px solid #f4c568;border-radius:14px;background:linear-gradient(135deg,#9d3ed4,#4a166f);overflow-wrap:anywhere}
+.floor-player:nth-child(4n+2){background:linear-gradient(145deg,#118090,#184e65)}
+.floor-player:nth-child(4n+3){background:linear-gradient(145deg,#166bb5,#102f69)}
+.floor-player:nth-child(4n+4){background:linear-gradient(145deg,#be3678,#5d164e)}
+.floor-player.leading{background:linear-gradient(145deg,#087c53,#16462f);border-color:#ffe580}
+.floor-player b{display:block;font-size:15px;color:#fff}
+.floor-player strong{display:block;font-size:18px;line-height:1.2;color:#fff2c6}
+.floor-player.leading strong{color:#ffe26f}
+.floor-player small{display:block;margin-top:3px;padding:2px 6px;font-size:12px;font-weight:700;border-radius:12px;background:#fff6dc;color:#30213f}
+.floor-players[data-many=true]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.floor-players[data-many=true] .floor-player{padding:4px}
+.floor-players[data-many=true] strong{font-size:14px}
+.floor-actions{display:flex;gap:6px;margin:0 0 8px}
+.floor-actions button{flex:1}
+.floor-tools{margin:0 0 8px;padding:0 10px;border:1px solid #b98a58;border-radius:11px;background:#2a173d}
+.floor-tools>summary{padding:12px 0;font-weight:700;color:#f7d689;cursor:pointer}
+.floor-tools p{margin:4px 0}
+
+/* After the sale the card turns gold until the next star. */
+#room[data-lot=sold] .party-lot-card{grid-template-columns:1fr;gap:0;background:var(--auction-award-art) center/cover}
+#room[data-lot=sold] .party-portrait{min-height:170px;background:radial-gradient(ellipse,#df7c3a50,#2b103240)}
+#room[data-lot=sold] .party-portrait img{object-fit:contain}
+.floor-ribbon{display:none}
+#room[data-lot=sold] .floor-ribbon{display:block;position:absolute;bottom:8px;left:50%;transform:translateX(-50%) rotate(-3deg);padding:4px 18px;font-size:25px;white-space:nowrap;color:#ffe79b;border:3px solid #ffd46b;border-radius:12px;background:linear-gradient(#c34523,#7d171b)}
+#room[data-lot=sold] .party-profile{padding:8px 12px;background:#fff0cb;border-top:2px solid #f8cf75}
+#room[data-lot=sold] #partyCelebrity{color:#48213c;text-shadow:none}
+#room[data-lot=sold] #partyPhotoCredit{color:#673429}
+#room[data-lot=sold] .party-bid-metrics>div{background:#fff0cb}
+#room[data-lot=sold] .party-bid-metrics small{color:#4f2a3e}
+#room[data-lot=sold] .party-bid-metrics strong{color:#542476}
+#room[data-lot=sold] .party-bid-metrics>div+div strong{color:#176583}
+
+.floor-winner{padding:18px 14px;margin:0 0 10px;text-align:center;border:3px solid #ffce6d;border-radius:18px;background:linear-gradient(180deg,#38163322,#211336dd 75%),var(--auction-award-art) center/cover}
+.floor-winner h2{display:inline-block;margin:110px 0 6px;padding:5px 20px;font-size:22px;color:#ffe79b;border:3px solid #ffd365;border-radius:14px;background:linear-gradient(#c34523,#7d171b)}
+.floor-winner p{margin:0 0 8px;font-size:30px;font-weight:900;color:#fff4d2;text-shadow:0 2px 6px #000;overflow-wrap:anywhere}
+.floor-winner small,.floor-winner strong{display:block;color:#ffe1a0}
+.floor-winner strong{font-size:30px}
+
+.floor-cover{position:fixed;z-index:60;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:16px;text-align:center;background:#0b0714ee;animation:floorFade .3s both}
+.floor-cover.hide{display:none}
+.floor-beam{position:absolute;top:-30%;left:50%;width:90vw;height:125vh;transform:translateX(-50%);background:linear-gradient(180deg,#ffe6a600,#ffe6a62e 48%,#ffe6a600);clip-path:polygon(48% 0,52% 0,100% 100%,0 100%)}
+.floor-cover-photo{position:relative;display:grid;place-items:center;width:min(56vw,34vh);height:42vh;overflow:hidden;border:5px solid #d7ad65;border-radius:22px;background:linear-gradient(145deg,#432447,#160e20);box-shadow:0 0 65px #ffcf7580;animation:floorRise .9s both}
+.floor-cover-photo span{font:900 64px/1 system-ui,sans-serif;color:#ffe6b4}
+.floor-cover-photo img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.floor-cover-photo img[hidden]{display:none}
+#revealRole{margin-top:18px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#ffd27a}
+#revealName{margin:6px 0;font:900 clamp(28px,9vw,44px)/1.1 system-ui,sans-serif;color:#fff4d8;animation:floorRise .9s .35s both}
+.floor-award{width:min(94vw,520px);padding:22px 12px;border:3px solid #ffd76b;border-radius:22px;background:linear-gradient(180deg,#5d200c20,#461e33dd),var(--auction-award-art) center top/auto 100%;box-shadow:0 0 40px #f4af4999}
+.floor-hammer{display:block;width:120px;height:120px;margin:0 auto 6px;transform-origin:70% 75%;animation:floorStrike .7s ease-in both}
+.floor-hammer svg{width:100%;height:100%}
+#soldResult{display:inline-block;padding:6px 24px;font-size:42px;font-weight:900;color:#ffde81;border:3px solid #ffd365;border-radius:16px;background:linear-gradient(#c34523,#7d171b)}
+#soldDetail{margin:12px 0 0;padding:10px;font-weight:700;color:#fff3cb;border-radius:10px;background:#180e2ccc;overflow-wrap:anywhere}
+.floor-cover.unsold .floor-award{background:linear-gradient(#3b2a49,#211332)}
+.floor-cover.unsold #soldResult{color:#ffb36c;background:#3a2340}
+.floor-cover.unsold .floor-hammer{filter:grayscale(.45);opacity:.8}
+@keyframes floorFade{from{opacity:0}}
+@keyframes floorRise{from{opacity:0;transform:translateY(20px) scale(.94)}}
+@keyframes floorStrike{0%{transform:rotate(38deg)}55%{transform:rotate(-14deg)}75%{transform:rotate(5deg)}100%{transform:none}}
+:root[data-cinema-reduced-motion] .floor-cover,:root[data-cinema-reduced-motion] .floor-cover *{animation:none}
+@media(prefers-reduced-motion:reduce){.floor-cover,.floor-cover *{animation:none}}

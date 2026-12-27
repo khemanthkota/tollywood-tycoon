@@ -183,3 +183,23 @@ test('guest gameplay fills available viewport and menu does not reload game',()=
  h.element('partyMenu').onclick();assert.equal(h.element('room').hidden,false);assert.equal(h.element('frame').hidden,true);
  h.element('partyMenu').onclick();assert.equal(h.element('frame').hidden,false);assert.equal(h.frames.length,1);
 });
+
+test('host switches games in one step and is asked only while a round is still going',()=>{
+ const h=hub(true);h.element('create').onclick();const ws=h.sockets[0];ws.onopen();
+ ws.receive({type:'party_created',code:'123456',token:'organizer-secret'});ws.receive(state('lobby',0,false));
+ assert.equal(h.element('switchGame').hidden,true);
+ ws.receive({...state('bid',1,true),inProgress:false,finished:true});
+ assert.equal(h.element('switchGame').hidden,false);assert.equal(h.element('nextGame').hidden,false);assert.equal(h.element('switchSheet').hidden,true);
+ h.element('nextGame').onclick();assert.equal(h.element('switchSheet').hidden,false);
+ h.games[1].onclick();assert.equal(ws.sent.at(-1).game,'trivia');assert.equal(h.element('switchSheet').hidden,true);
+ ws.receive({...state('trivia',2,true),inProgress:true,finished:false});assert.equal(h.element('nextGame').hidden,true);
+ h.element('switchGame').onclick();assert.match(h.element('switchNote').textContent,/still going/);
+ const guest=hub(false);guest.element('name').value='Maya';guest.element('join').onclick();const g=guest.sockets[0];g.onopen();
+ g.receive({type:'party_joined',token:'member'});g.receive({...state('bid',1,true),finished:true});
+ assert.equal(guest.element('switchGame').hidden,true);assert.equal(guest.element('nextGame').hidden,true);
+});
+test('every phone lists who is here, with missing players first',()=>{
+ const h=hub(false);h.element('name').value='Maya';h.element('join').onclick();const ws=h.sockets[0];ws.onopen();ws.receive({type:'party_joined',token:'member'});
+ ws.receive({...state('lobby',0,false),members:[{name:'Maya',status:'here'},{name:'Ravi',status:'away'},{name:'Sita',status:'offline'}]});
+ assert.deepEqual(h.element('people').children.map(c=>c.textContent),['1/3 here','Sita · disconnected','Ravi · away','Maya']);
+});
