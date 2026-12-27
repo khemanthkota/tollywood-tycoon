@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         url?.takeIf { it.startsWith("file:///android_asset/") && it.toUri().pathSegments.size == 2 }
 
     private val castRelay = CastStateRelay()
-    private var castRoom: Pair<String, String>? = null
+    private var castRoom: Triple<String, String, String?>? = null
     private var castManager: com.google.android.gms.cast.framework.SessionManager? = null
     private var castPicker: AlertDialog? = null
     private val castListener = object : com.google.android.gms.cast.framework.SessionManagerListener<com.google.android.gms.cast.framework.CastSession> {
@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
         override fun onSessionResumeFailed(s: com.google.android.gms.cast.framework.CastSession, error: Int) { castRelay.stop() }
     }
     private fun startCastRelay(session: com.google.android.gms.cast.framework.CastSession) {
-        castRoom?.let { (mode, code) -> castRelay.start(session, mode, code) }
+        castRoom?.let { (mode, code, origin) -> castRelay.start(session, mode, code, origin) }
     }
     private var localParty: LocalPartyServer? = null
     private val publicTvOutput by lazy { PublicTvOutput(this) }
@@ -112,10 +112,21 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface fun openCastPicker(mode: String, code: String) {
             if (mode !in setOf("bid", "code", "trivia", "party") || !code.matches(Regex("[0-9]{6}"))) return
+            showCastPicker(mode, code, null,
+                smartView = { localParty?.address()?.let { publicTvOutput.open(mode, code, it); PublicTvOutput.openSystemPicker(this@MainActivity) } },
+                copyLink = { copyTvLink(mode, code) })
+        }
+        @JavascriptInterface fun openOnlineCast(origin: String, code: String) {
+            if (!code.matches(Regex("[0-9]{6}")) || origin != onlineOrigin() && !(isTestBuild() && origin.matches(Regex("https?://[A-Za-z0-9.:-]{1,200}")))) return
+            showCastPicker("party", code, origin,
+                smartView = { PublicTvOutput.openSystemPicker(this@MainActivity) },
+                copyLink = { copyText("Cinema TV link", "$origin/tv?code=$code", "TV link copied") })
+        }
+        private fun showCastPicker(mode: String, code: String, origin: String?, smartView: () -> Unit, copyLink: () -> Unit) {
             runOnUiThread {
                 try {
                     val context = com.google.android.gms.cast.framework.CastContext.getSharedInstance(this@MainActivity)
-                    castRoom = mode to code
+                    castRoom = Triple(mode, code, origin)
                     if (castManager == null) {
                         castManager = context.sessionManager
                         castManager?.addSessionManagerListener(castListener, com.google.android.gms.cast.framework.CastSession::class.java)
@@ -123,12 +134,18 @@ class MainActivity : ComponentActivity() {
                     castManager?.currentCastSession?.takeIf { it.isConnected }?.let { startCastRelay(it) }
                     castPicker?.dismiss()
                     castPicker = CastPicker.show(this@MainActivity, getString(R.string.cinema_cast_receiver_id),
-                        smartView = { localParty?.address()?.let { publicTvOutput.open(mode, code, it); PublicTvOutput.openSystemPicker(this@MainActivity) } },
-                        copyLink = { copyTvLink(mode, code) },
+                        smartView = smartView, copyLink = copyLink,
                         closed = { if (castPicker === it) castPicker = null })
                 } catch (_: Exception) {
                     AlertDialog.Builder(this@MainActivity).setMessage("Google Cast unavailable on this device. Use the TV browser option.").setPositiveButton("OK", null).show()
                 }
+            }
+        }
+        private fun copyText(label: String, text: String, message: String) {
+            runOnUiThread {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
+                android.widget.Toast.makeText(this@MainActivity, message, android.widget.Toast.LENGTH_SHORT).show()
             }
         }
         private var discoveredAddresses = emptySet<String>()
@@ -203,12 +220,7 @@ class MainActivity : ComponentActivity() {
             applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         private fun isInvite(link: String) = link.matches(Regex("https?://[A-Za-z0-9.:-]{1,200}/[0-9]{6}"))
         @JavascriptInterface fun copyInvite(link: String) {
-            if (!isInvite(link)) return
-            runOnUiThread {
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Cinema Party player link", link))
-                android.widget.Toast.makeText(this@MainActivity, "Link copied", android.widget.Toast.LENGTH_SHORT).show()
-            }
+            if (isInvite(link)) copyText("Cinema Party player link", link, "Link copied")
         }
         @JavascriptInterface fun shareInvite(link: String) {
             if (!isInvite(link)) return

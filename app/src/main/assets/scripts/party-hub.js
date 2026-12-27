@@ -54,7 +54,7 @@
    $('hotspotInvite').hidden=true;$('addressChoice').hidden=true;$('refreshAddress').hidden=true;$('copyJoin').hidden=false;
    $('shareJoin').hidden=!(native&&native.shareInvite||navigator.share);
    $('networkHint').textContent='Friends anywhere can join. They scan this code or open the link in any browser.';
-   $('tvOnline').hidden=false;$('tvOnline').textContent='On your TV’s web browser open '+serverOrigin().replace(/^https?:\/\//,'')+'/tv and type '+snapshot.code+'.';
+   $('castOnline').hidden=!(native&&native.openOnlineCast);$('tvOnline').hidden=false;$('tvOnline').textContent='On your TV’s web browser open '+serverOrigin().replace(/^https?:\/\//,'')+'/tv and type '+snapshot.code+'.';
    if($('joinLink').textContent===link)return;
    $('joinLink').textContent=link;
    const qr=native&&native.qr?native.qr(link):serverOrigin()+'/party-join-qr.svg?code='+snapshot.code;
@@ -197,7 +197,7 @@
    $('restart').hidden=!session.host||s.game==='lobby';
    document.querySelectorAll('[data-game]').forEach(b=>{b.disabled=!session.host;b.setAttribute('aria-pressed',String(b.dataset.game===s.game));});
    if(session.host){
-     $('tvStatus').textContent=s.tvConnected?'TV display connected':'TV not connected · choose a connection method below.';
+     $('tvStatus').textContent=s.tvConnected?'TV display connected':online?'TV not connected':'TV not connected · choose a connection method below.';
      updateInvite();renderSafety();
    }
    const history=s.results||[];$('history').hidden=!history.length;$('results').replaceChildren();
@@ -243,7 +243,7 @@
  /** Two clear choices: start a party, or join one with a name. */
  function setupOnlinePage(){
    const ready=!!serverOrigin(),canHost=!!native||params.get('host')==='1',invited=/^\d{6}$/.test(params.get('code')||'');
-   $('partyTitle').textContent='🌍 Play Online';
+   $('partyTitle').textContent='🌍 Play Online';$('organizer').prepend($('invite')); // friends first, then a game
    $('onlineOff').hidden=ready;$('testServer').hidden=!testBuild;if(testBuild)$('testOrigin').value=recall(serverKey)||'';
    $('hostSetup').hidden=!ready||!canHost||invited;$('create').hidden=!canHost;$('create').textContent='🎬 Start online party';
    for(const id of ['networkRow','addressLabel','hotspotHelp','standalone','tvPage'])$(id).hidden=true;
@@ -277,6 +277,7 @@
    try{await navigator.clipboard.writeText(link);status('Link copied.');}catch(e){status('Hold the link below to copy it.');}
  }
  $('shareJoin').onclick=shareLink;
+ $('castOnline').onclick=()=>{if(session&&snapshot)native.openOnlineCast(serverOrigin(),snapshot.code);};
  $('lockParty').onclick=()=>{if(session&&session.host&&snapshot)send({type:'party_lock',locked:!snapshot.locked,token:session.token});};
  $('saveOrigin').onclick=()=>{const origin=cleanOrigin($('testOrigin').value);if(!origin){status('That is not a test server address. It ends with workers.dev.');return;}remember(serverKey,origin);location.reload();};
  $('create').onclick=()=>{if(online){createOnline();return;}const ip=native.start();if(!ip||ip.indexOf('ERROR:')===0){status(ip||'Enable hotspot or connect to Wi-Fi first.');return;}const hostName=$('hostPlayerEnabled').checked?$('hostPlayerName').value.trim():'';if($('hostPlayerEnabled').checked&&!hostName){status('Enter your player name or uncheck I want to play too.');return;}if(savedInfo()){if(!confirm('Start a new party? The saved party and its scores will be removed.'))return;native.discardSavedParty();}rememberNetwork();connect({type:'party_create',networkMode:mode(),hostName});};

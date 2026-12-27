@@ -189,7 +189,7 @@ function connect(isRetry=false) {
   };
 }
 if(onlineParty){
- $('mode').value='party';$('mode').parentNode.classList.add('hidden');$('compatJoin').classList.add('hidden');
+ $('mode').value='party';$('mode').parentNode.classList.add('hidden');$('compatJoin').classList.add('hidden');$('setupHint').classList.add('hidden');
  document.querySelector('#setup p').textContent='Type the six-digit party code from the host’s phone.';
 }
 let triviaDeadline=0,previousTriviaFeedback='';setInterval(()=>{if($('triviaView').classList.contains('hidden'))return;$('triviaClock').textContent=triviaDeadline?'⏱ '+Math.max(0,Math.ceil((triviaDeadline-performance.now())/1000))+'s':''},250);function renderTrivia(s){

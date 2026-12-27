@@ -847,6 +847,45 @@ window.CinemaHelpTopics = {
    "a": "Turn on a passenger’s hotspot, choose Phone hotspot / Road trip and host. Friends scan the Wi-Fi QR first and then the game QR. The driver should not play.",
    "k": "hotspot travel",
    "control": "networkMode"
+  },
+  {
+   "game": "party",
+   "group": "Play online",
+   "q": "How do we play with friends in another place?",
+   "a": "Tap Play Online, then Start online party. Share the link or QR code. Friends open it in any browser and type a name.",
+   "k": "internet far away country remote mobile data world",
+   "control": "create"
+  },
+  {
+   "game": "party",
+   "group": "Play online",
+   "q": "Does everyone need internet to play online?",
+   "a": "Yes. Any connection works: home Wi-Fi or mobile data. Without internet, use Wi-Fi / Hotspot / TV Party.",
+   "k": "offline network mobile data"
+  },
+  {
+   "game": "party",
+   "group": "Play online",
+   "q": "Can strangers join my online party?",
+   "a": "Only people with the code or link. When everyone is here, open Menu, then Players, and tap to lock the party. You can also remove a player there.",
+   "k": "lock remove kick safe private stranger",
+   "control": "lockParty"
+  },
+  {
+   "game": "party",
+   "group": "Play online",
+   "q": "How do we show an online party on a TV?",
+   "a": "Open Optional TV / shared screen on the host phone. Use Google Cast, or open the short address in the TV’s web browser and type the code.",
+   "k": "tv cast chromecast television browser",
+   "control": "tvOptions"
+  },
+  {
+   "game": "party",
+   "group": "Play online",
+   "q": "When does an online party end?",
+   "a": "When the host ends it, or 30 minutes after everyone leaves. Until then the host can tap Resume party.",
+   "k": "close expire resume host left",
+   "control": "resumeParty"
   }
  ]
 };
