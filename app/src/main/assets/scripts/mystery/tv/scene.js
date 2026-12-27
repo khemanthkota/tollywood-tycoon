@@ -40,9 +40,9 @@
   reveal:function(){
    var r=state.result,names={villain:'👻 Spirit',investigator:'🔍 Investigator',guest:'🕯️ Guest'},spirits=r.villains.map(who),others=r.roles.filter(function(x){return x.role!=='villain';});
    var votes=r.votes.slice(-3).map(function(v){return (v.runoff?'Second vote: ':'Vote '+v.night+': ')+(v.totals.map(function(t){return who(t.id).name+' '+t.votes;}).join(' · ')||'nobody');});
-   return [el('div','my-truth',[el('h1','',(r.winner==='guests'?'🎉 ':'👻 ')+r.title),el('div','my-faces my-huge',spirits.map(function(p){return el('span','my-face my-spirit',[badge(p),el('b','',p.name)]);})),el('p','my-sub',r.ending)]),
+   return [el('div','my-truth'+(others.length>9?' my-full':''),[el('h1','',(r.winner==='guests'?'🎉 ':'👻 ')+r.title),el('div','my-faces my-huge',spirits.map(function(p){return el('span','my-face my-spirit',[badge(p),el('b','',p.name)]);})),el('p','my-sub',r.ending)]),
     el('div','my-split',[el('div','my-side',[el('h2','','Everybody else'),el('div','my-roles'+(others.length>9?' my-tiny':''),others.map(function(x){return el('span','my-face',[badge(who(x.id)),el('b','',who(x.id).name),el('em','',names[x.role])]);}))].concat(votes.map(function(v){return el('p','my-votes',v);}))),
-     el('div','my-clues',[el('h2','','How the clues fit')].concat(r.why.slice(-4).map(function(w){return el('div','my-clue my-clue-why',[el('p','',w.text),el('small','','→ '+w.means)]);})))])];
+     el('div','my-clues',[el('h2','','How the clues fit')].concat(r.why.slice(others.length>9?-3:-4).map(function(w){return el('div','my-clue my-clue-why',[el('p','',w.text),el('small','','→ '+w.means)]);})))])];
   }
  };
  function time(){

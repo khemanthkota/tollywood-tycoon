@@ -8,7 +8,7 @@
   const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
   const number = n => NUMBERS[n] || String(n);
   const list = names => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
-  const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
+  const capital = text => text.replace(/(^|[.!?] +)([a-z])/g, (_, before, letter) => before + letter.toUpperCase());
   /** {names} and {n|person|people}: a word, or a number with the right singular or plural. */
   function fill(template, values) {
     return capital(template.replace(/\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g, (_, key, one, many) => {

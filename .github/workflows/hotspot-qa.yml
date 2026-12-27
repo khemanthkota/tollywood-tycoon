@@ -21,6 +21,7 @@ jobs:
       - run: python3 tools/check_game_engine_boundaries.py
       - run: node --test multiplayer/*.test.cjs multiplayer/*.test.mjs trivia/*.test.mjs mystery/*.test.mjs
       - run: node mystery/simulate.mjs 480
+      - run: npm install --no-save --prefix /tmp/e2e puppeteer-core@24 && NODE_PATH=/tmp/e2e/node_modules CHROME_PATH=/usr/bin/google-chrome node scripts/mystery-layout.cjs
       - run: node trivia/simulate.mjs 14000
       - run: npm ci && npm test
         working-directory: online-party

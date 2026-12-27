@@ -2,13 +2,18 @@
 
 One page for whoever works next: Claude, ChatGPT or a person. Keep it short. Replace old entries instead of adding history. Details live in the linked files.
 
-Last updated: 2026-12-25 by Claude
+Last updated: 2026-12-27 by Claude
 
 ## 1.2.5 release candidate
 
 - Version 1.2.5 (17) targets Closed testing – Alpha. Verify the four release workflows on the release commit, then use the existing Play upload key. Owner approval is required before rollout.
 
-## Online party (newest work)
+## Cinema Mystery (newest work)
+
+- Branch `feature/cinema-mystery`, on top of `feature/online-party`. Read `docs/CINEMA-MYSTERY.md` first. The Silent Mirror is playable. Next: the second story, which needs its own rules in the engine, not only new texts.
+- Pushing this branch does not touch the live test server.
+
+## Online party
 
 - Branch `feature/online-party`, on top of `feature/online-trivia` (PR #65). It replaces the separate Online Trivia server with one server for the whole party: lobby, Trivia Break, Cinema Codewords and Cinema Auction. Read `docs/ONLINE-PARTY.md` first.
 - The game and party pages are shared by Wi-Fi and online play. A rule change goes into the Kotlin engine **and** `online-party/rules.mjs`; `parity.test.mjs` compares the two.

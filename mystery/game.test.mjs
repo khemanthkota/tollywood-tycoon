@@ -103,3 +103,6 @@ test('someone who comes late watches, and plays the next mystery', () => {
 test('ten mysteries in a row use ten different scenarios', () => {
   const t = new Table(), seen = new Set([t.s.scenario]); for (let i = 0; i < 9; i++) { t.host('stop'); t.host('start'); seen.add(t.s.scenario); } assert.equal(seen.size, 10);
 });
+test('clues are whole sentences: no small letter after a full stop, no empty place', () => {
+  for (let seed = 0; seed < 60; seed++) { const t = new Table(5 + seed % 16, { mode: 'classic', difficulty: ['easy', 'medium', 'hard'][seed % 3] }, seed); t.ready(); t.night(undefined, Object.fromEntries(t.s.players.map((p, i) => [p.id, i]))); t.host('next'); for (const f of [...t.s.facts.filter(f => f.text), ...t.s.players.flatMap(p => p.notes)]) assert.doesNotMatch(f.text, /[.!?] +[a-z]|^[a-z]|\{|undefined|  /, f.text); }
+});
