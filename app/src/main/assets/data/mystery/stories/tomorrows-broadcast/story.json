@@ -7,6 +7,7 @@
  "objective": "Decode the broadcast before it comes true.",
  "min": 5,
  "max": 12,
+ "length": ["2 to 3 rounds", "3 to 5 rounds"],
  "how": [
   "📺 A strange TV shows two signs: a place and an event of tomorrow.",
   "📻 Your phone knows what some signs mean. Put it together!",

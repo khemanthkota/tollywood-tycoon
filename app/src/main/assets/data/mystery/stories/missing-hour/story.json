@@ -7,6 +7,7 @@
  "objective": "Find the person whose alibi is false.",
  "min": 5,
  "max": 12,
+ "length": ["3 questions", "4 questions"],
  "how": [
   "🕰️ Your phone knows where you were, hour by hour.",
   "📢 Hour after hour, everybody says where they were. The culprit has to lie.",

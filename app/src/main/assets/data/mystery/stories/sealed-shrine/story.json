@@ -7,6 +7,7 @@
  "objective": "Press the stones in the right order before the tries run out.",
  "min": 5,
  "max": 15,
+ "length": ["4 stones", "5 stones"],
  "how": [
   "📜 Everybody gets a piece of the rule for the stone door.",
   "🗣️ Talk, and tap the stones in the right order together. You have only a few tries.",

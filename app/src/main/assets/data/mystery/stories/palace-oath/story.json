@@ -7,6 +7,7 @@
  "objective": "Guess who is in danger each night, and protect them.",
  "min": 6,
  "max": 20,
+ "length": ["2 to 3 nights", "3 to 5 nights"],
  "how": [
   "💀 Every night, a secret avenger picks somebody for the curse.",
   "🔎 Watch one person, talk, and find out who is in danger tonight.",

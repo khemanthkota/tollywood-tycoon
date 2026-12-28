@@ -7,6 +7,7 @@
  "objective": "Link the right files, and find the person who fits them all.",
  "min": 6,
  "max": 20,
+ "length": ["2 files", "3 files"],
  "how": [
   "🧾 The TV shows what everybody rides, wears and likes.",
   "🗂️ Your phone has pages from six old files. Only files with the sign of Case 7 count.",

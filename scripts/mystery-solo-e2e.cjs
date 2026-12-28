@@ -10,15 +10,18 @@ const bundle = JSON.stringify({ stories: index.map(row => ({ story: json(row.id 
   for (const story of index.map(x => x.id).filter(id => !process.env.STORY || id === process.env.STORY)) for (let game = 0; game < GAMES; game++) {
     const page = await browser.newPage(), small = index.findIndex(x => x.id === story) % 2; await page.setViewport({ width: small ? 320 : 360, height: small ? 520 : 640 }); page.on('pageerror', e => errors.push(story + ': ' + e.message)); page.on('console', m => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(story + ': ' + m.text()); });
     await page.evaluateOnNewDocument((data, id, n) => { window.CinemaMysteryStories = { load: () => data }; const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, Math.min(ms || 0, 9000) / 25, ...a); const wall = Date.now, from = wall(); Date.now = () => from + (wall() - from) * 25; localStorage.setItem('cinema-mystery-solo', JSON.stringify({ story: id, mode: n % 2 ? 'classic' : 'quick', difficulty: ['easy', 'medium', 'hard'][n % 3], bots: 4 + n * 2 % 6, name: 'Hema' })); }, bundle, story, game + index.findIndex(x => x.id === story));
-    await page.goto(at); await page.waitForSelector('#start'); await page.evaluate(() => localStorage.removeItem('cinema-mystery-solo-game'));
+    await page.goto(at); await page.waitForSelector('#start');
+    // The Android app puts its color theme on the page after loading. The picture of the story must stay.
+    const theme = ['CINEMATIC', 'MIDNIGHT', 'GOLDEN'][index.findIndex(x => x.id === story) % 3], picture = () => page.evaluate(() => getComputedStyle(document.body).backgroundImage), wear = () => page.evaluate(t => document.documentElement.setAttribute('data-cinema-theme', t), theme); await wear(); await page.evaluate(() => localStorage.removeItem('cinema-mystery-solo-game'));
     const seen = new Set(), wide = async name => { const bad = await page.evaluate(() => { const w = innerWidth, out = [...document.querySelectorAll('#mystery *')].filter(e => { const b = e.getBoundingClientRect(); return b.width && !e.closest('[hidden]') && b.right > w + 1; }).length, tv = /on (the|your) TV\b|The TV (asks|shows)/.exec(document.getElementById('scene').innerText + document.getElementById('sheet').innerText); return out ? 'too wide' : tv ? 'talks about a TV' : ''; }); if (bad) errors.push(story + ' ' + name + ': ' + bad); if (SHOTS && !seen.has(name)) await page.screenshot({ path: path.join(SHOTS, `solo-${story}-${name}.png`) }); seen.add(name); };
     await wide('start'); await page.click('#start'); let resumed = false, accused = 0, helped = 0;
     for (let i = 0; ; i++) {
       if (i > 900) throw Error(story + ' never ended: ' + await page.evaluate(() => document.getElementById('scene').innerText)); await new Promise(ok => setTimeout(ok, 40));
       const phase = await page.evaluate(() => document.body.dataset.phase + (document.querySelector('.cover') ? '-closed' : '')); if (phase === 'reveal') break;
       if (phase === 'discussion' && await page.$('#talk') && !(await page.$('.typing'))) await wide('talk'); else await wide(phase);
+      if (!(await picture()).includes('/images/mystery/' + story + '/')) errors.push(story + ' ' + phase + ': the picture is hidden by ' + theme);
       // Close the game in the middle once: the story must go on.
-      if (!resumed && phase === 'discussion') { resumed = true; await page.reload(); await page.waitForSelector('#resume'); await page.click('#resume'); continue; }
+      if (!resumed && phase === 'discussion') { resumed = true; await page.reload(); await page.waitForSelector('#resume'); await wear(); await page.click('#resume'); continue; }
       const did = await page.evaluate((phase, accused) => {
         const one = q => document.querySelector(q), tap = b => { b.click(); return b.id || b.textContent; }, big = [...document.querySelectorAll('#scene .big')].filter(b => !b.disabled)[0];
         if (!one('#sheet').hidden) { const p = one('#sheet .person') || one('#sheet .big'); return tap(p); }

@@ -349,7 +349,7 @@
   // ---------------------------------------------------------------- What leaves the host
   const face = p => ({ id: p.id, name: p.name, badge: p.badge, alive: p.alive, out: p.out ? p.out.how : '' });
   function publicView(s, ctx, now) {
-    const story = ctx.stories[s.settings.story], base = { type: 'mystery_state', phase: s.phase, step: s.step, settings: s.settings, story: story && { id: story.id, title: story.title, tagline: story.tagline, min: story.min, max: story.max, how: story.how || null, type: story.type || '' }, words: words(s, ctx),
+    const story = ctx.stories[s.settings.story], base = { type: 'mystery_state', phase: s.phase, step: s.step, settings: s.settings, story: story && { id: story.id, title: story.title, tagline: story.tagline, min: story.min, max: story.max, how: story.how || null, length: story.length || null, type: story.type || '' }, words: words(s, ctx),
       total: s.length || null, paused: s.pausedLeft !== null, left: s.pausedLeft !== null ? s.pausedLeft : s.until ? Math.max(0, s.until - now) : null };
     if (s.phase === 'lobby') return Object.assign(base, { stories: Object.keys(ctx.stories).map(id => { const x = ctx.stories[id]; return { id, title: x.title, type: x.type || '', icon: x.words ? x.words.icon : WORDS.icon, min: x.min, max: x.max }; }), players: s.roster.map(p => ({ id: p.id, name: p.name })) });
     const scene = sceneOf(s, ctx), alive = living(s), quiet = ['roles', 'task', 'night', 'investigate', 'discussion', 'vote', 'runoff'].indexOf(s.phase) >= 0;

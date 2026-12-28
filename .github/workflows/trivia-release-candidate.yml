@@ -33,12 +33,12 @@ jobs:
         run: |
           args=()
           if [ -n "$PLAY_VERSION_CODE" ]; then args+=("-PplayVersionCode=$PLAY_VERSION_CODE"); fi
-          bash tools/gradle-ci-retry.sh :engines:trivia:test :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease "${args[@]}" --stacktrace
+          bash tools/gradle-ci-retry.sh :engines:trivia:test :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease "-PonlinePartyOrigin=${{ vars.ONLINE_PARTY_ORIGIN || 'https://cinema-tycoon-party-test.cinematycoonbid.workers.dev' }}" "${args[@]}" --stacktrace
       - name: Name artifacts by commit
         run: |
           mkdir -p candidate
           cp app/build/outputs/apk/debug/app-debug.apk "candidate/Cinema-Trivia-${GITHUB_SHA:0:7}-debug.apk"
-          cp app/build/outputs/bundle/release/app-release.aab "candidate/Cinema-Trivia-${GITHUB_SHA:0:7}-UNSIGNED.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "candidate/Cinema-Tycoon-Bid-${GITHUB_SHA:0:7}-UNSIGNED.aab"
           (cd candidate && sha256sum * > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:

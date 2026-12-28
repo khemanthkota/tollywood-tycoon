@@ -7,6 +7,7 @@
  "objective": "Put the memories together, and find out who did it.",
  "min": 5,
  "max": 15,
+ "length": ["3 rounds, 1 talk", "3 rounds, 3 talks"],
  "how": [
   "💭 Nobody remembers their own night. You only remember the others!",
   "🔎 The TV shows three proofs, one after another.",

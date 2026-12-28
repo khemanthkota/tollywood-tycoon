@@ -1,3 +1,14 @@
+# Cinema Tycoon Bid 1.3.0 (18) - Closed Testing Alpha candidate
+
+<en-US>
+New: Cinema Mystery! Ten detective stories. Play alone against computer players, or with friends.
+New: Play Online with friends anywhere. No Wi-Fi sharing needed.
+Party: a join code stays on the TV, the TV can run the party, and each game has its own clear settings.
+The auction on TV and phones now matches the app.
+Late friends can join a running auction.
+Please update in place and tell us which mystery you liked best.
+</en-US>
+
 # Cinema Tycoon Bid 1.2.5 (17) - Closed Testing Alpha candidate
 
 <en-US>

@@ -53,6 +53,12 @@ body.mystery::before{display:none!important}
 .mystery .stories{display:grid;gap:6px}.mystery .story{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 10px;text-align:left}.mystery .story span{font-size:28px}.mystery .story small{display:block;font-weight:500;font-size:13px;color:#e6dbff}.mystery .story.on{border-color:#fff0bd;background:#6a3fb0}.mystery .story.off{opacity:.6}
 .mystery .rooms.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mystery .four .room{min-height:88px;padding:4px 2px;font-size:12.5px;overflow-wrap:anywhere}.mystery .four .room span{font-size:30px}
 
+/* In the app the page also carries the color theme of the other games. The mystery keeps its own picture. */
+:root body.mystery.mystery.mystery{background-color:#120c2c!important;background-size:cover!important;background-position:center!important;background-attachment:scroll!important}
+:root body.mystery.mystery.mystery:not([data-scene^=url]){background-image:url("../../images/mystery/silent-mirror/night.webp")!important}
+:root body.mystery.mystery.mystery:not([data-scene^=url]):is([data-phase=morning],[data-phase=verdict],[data-phase=reveal]){background-image:url("../../images/mystery/silent-mirror/dawn.webp")!important}
+.mystery main{background:linear-gradient(#0d0824c4,#0d082470)}
+
 /* Single player: the talk of the computer players, and the start screen. */
 .mystery #leave{min-height:40px;min-width:44px;margin-left:10px;padding:0 8px;background:#1d1548}
 .mystery .talk{display:grid;gap:6px}.mystery .say{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-radius:4px 14px 14px 14px;background:#2b1f62e8}.mystery .say p{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}.mystery .say b{display:block;font-size:14px;color:#ffd98a}.mystery .say .badge{width:30px;height:30px;font-size:16px}

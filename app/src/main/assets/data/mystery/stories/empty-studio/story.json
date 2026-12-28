@@ -7,6 +7,7 @@
  "objective": "Finish enough good scenes before the conspiracy ruins the film.",
  "min": 6,
  "max": 20,
+ "length": ["2 to 3 scenes", "3 to 5 scenes"],
  "how": [
   "🎬 Every round, a director chooses a small crew to film a scene.",
   "💥 Secret conspirators in the crew can ruin the scene. Nobody sees who did it.",

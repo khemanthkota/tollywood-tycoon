@@ -4,9 +4,12 @@ One page for whoever works next: Claude, ChatGPT or a person. Keep it short. Rep
 
 Last updated: 2026-12-27 by Claude
 
-## 1.2.5 release candidate
+## 1.3.0 release candidate
 
-- Version 1.2.5 (17) targets Closed testing – Alpha. Verify the four release workflows on the release commit, then use the existing Play upload key. Owner approval is required before rollout.
+- Version 1.3.0 (18) targets Closed testing – Alpha, from `feature/cinema-mystery`. It contains everything in 1.2.5 plus online play and Cinema Mystery. Whether 17 was uploaded is not recorded here; check App bundle explorer.
+- The unsigned bundle comes from the Trivia release candidate workflow. Since this version it carries the online server address. That is the free test server, so a push to `feature/online-party` changes the pages that Alpha testers' guests see.
+- Before rollout the owner must copy the new privacy text to the published policy (it now covers Play Online and Cinema Mystery) and check Data safety: nicknames and moves go to a server in online play.
+- Sign with the existing Play upload key (`docs/ISSUE-41-CLOSED-TESTING.md`). Owner approval is required before rollout.
 
 ## Cinema Mystery (newest work)
 

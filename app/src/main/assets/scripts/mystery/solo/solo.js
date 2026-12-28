@@ -6,7 +6,7 @@ window.CinemaMysterySolo = (() => {
   'use strict';
   const KEY = 'cinema-mystery-solo', SAVE = 'cinema-mystery-solo-game', ME = 'me';
   const NAMES = ['Anu', 'Ravi', 'Meena', 'Kiran', 'Sita', 'Arjun', 'Leela', 'Hari', 'Nina', 'Dev', 'Tara', 'Mohan', 'Priya', 'Raj', 'Uma', 'Sam'];
-  const LEVELS = [['easy', 'Easy', 'Best to learn'], ['medium', 'Medium', 'Fewer clues'], ['hard', 'Hard', 'No help']], LENGTH = [['quick', '⚡ Short', 'Fewer rounds'], ['classic', '🏰 Long', 'More rounds']];
+  const LEVELS = [['easy', 'Easy', 'Best to learn'], ['medium', 'Medium', 'Fewer clues'], ['hard', 'Hard', 'No help']], LENGTH = [['quick', '⚡ Short'], ['classic', '🏰 Long']];
   const random = bound => { const limit = Math.floor(4294967296 / bound) * bound, box = new Uint32Array(1); do crypto.getRandomValues(box); while (box[0] >= limit); return box[0] % bound; };
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error('The game did not load. Try again.')); document.body.appendChild(s); });
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
@@ -110,7 +110,7 @@ window.CinemaMysterySolo = (() => {
       el('button.quiet', '📖 Choose another story (' + rows.length + ')', { id: 'stories', onclick: () => { choosing = true; home(); root.scrollTop = 0; } }),
       el('ol.how', (story.how || []).map(x => el('li', plain(x)))),
       el('button.big', '🌙 Start the mystery', { id: 'start', onclick: start }),
-      el('h2', 'Computer players'), choice(counts.map(n => [n, String(n)]), 'bots'), choice(LEVELS, 'difficulty'), choice(LENGTH, 'mode'), el('h2', 'Your name'), name,
+      el('h2', 'Computer players'), choice(counts.map(n => [n, String(n)]), 'bots'), choice(LEVELS, 'difficulty'), choice(LENGTH.map(([id, name], i) => [id, name, story.length[i]]), 'mode'), el('h2', 'Your name'), name,
       el('p.center', 'No party and no internet needed. Take all the time you want.')]).filter(Boolean));
     root.scrollTop = top; root.dataset.step = 'home';
   }
