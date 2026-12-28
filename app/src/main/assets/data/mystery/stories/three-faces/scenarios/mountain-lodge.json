@@ -1,0 +1,28 @@
+{
+ "id": "mountain-lodge",
+ "title": "The Mountain Lodge",
+ "opening": "Snow closed the road. Somebody new is wearing somebody’s smile.",
+ "ending": "When the road opened, there was one mask in the snow.",
+ "places": [
+  {
+   "icon": "🔥",
+   "name": "the Fireplace"
+  },
+  {
+   "icon": "🎿",
+   "name": "the Ski Room"
+  },
+  {
+   "icon": "🛌",
+   "name": "the Bunk Room"
+  },
+  {
+   "icon": "☕",
+   "name": "the Tea Corner"
+  },
+  {
+   "icon": "❄️",
+   "name": "the Terrace"
+  }
+ ]
+}

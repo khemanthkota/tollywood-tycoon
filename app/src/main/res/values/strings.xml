@@ -12,6 +12,8 @@
     <string name="leave_game_title">Leave game?</string>
     <string name="leave_game_message">Return to game selection? Any unsaved progress in this screen may be lost.</string>
     <string name="leave_party_message">The game pauses for everyone and is saved on this phone. To continue, open Wi-Fi, Hotspot &amp; TV Party and tap Resume party.</string>
+    <string name="leave_online_party_title">Leave this party?</string>
+    <string name="leave_online_party_message">Your place and score are kept. To come back, open Play Online and join or resume the same party.</string>
     <string name="leave_party_title">Pause this party?</string>
     <string name="stay_in_game">Stay</string>
     <string name="leave_game">Leave</string>

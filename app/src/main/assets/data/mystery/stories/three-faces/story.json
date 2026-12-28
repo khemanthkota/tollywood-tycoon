@@ -1,0 +1,83 @@
+{
+ "id": "three-faces",
+ "kind": "mask",
+ "title": "Three Faces",
+ "type": "Multiple identities · follow the mask",
+ "tagline": "The mask never stays on one face.",
+ "objective": "Find out who wears the mask NOW.",
+ "min": 6,
+ "max": 15,
+ "length": ["3 nights", "4 nights"],
+ "how": [
+  "🎭 One of you wears a secret mask.",
+  "🌙 Every night it jumps to somebody in the same place. Your phone tells you if it is you!",
+  "🗳️ At the end, vote for the person who wears it NOW."
+ ],
+ "words": {
+  "icon": "🎭",
+  "who": "the mask",
+  "one": "One of you wears the mask. But not for long…",
+  "many": "{n} of you wear a mask. But not for long…",
+  "ask": "Who wears the mask NOW?",
+  "was": "wears the mask! 🎭",
+  "innocent": "has a normal face. 💔",
+  "caught": "MASK OFF!",
+  "wrong": "WRONG FACE!",
+  "win": "THE MASK SMILES!",
+  "face": "🎭",
+  "villain": "🎭 The mask",
+  "guest": "🙂 Own face",
+  "card": "Mask news",
+  "crew": "🎭 Masks"
+ },
+ "lines": {
+  "caught": [
+   {
+    "say": "Mukham maarindi… kaani naa kallu maaraledu!",
+    "means": "The face changed… but my eyes did not!"
+   },
+   {
+    "say": "Ee musugu teeseyandi… nenu alisipoyanu!",
+    "means": "Take off this mask… I am tired!"
+   },
+   {
+    "say": "Evari mukham lo unna, meeru nannu kanipettaru!",
+    "means": "Whatever face I wore, you found me!"
+   }
+  ],
+  "innocent": [
+   {
+    "say": "Nenu kaadu ra babu! Meeru tappu chesaru!",
+    "means": "It was not me! You made a mistake!"
+   },
+   {
+    "say": "Naa maata evaru vinaledu…",
+    "means": "Nobody listened to me…"
+   },
+   {
+    "say": "Nijam inka ikkade daagi undi…",
+    "means": "The truth is still hiding right here…"
+   }
+  ],
+  "tie": [
+   {
+    "say": "Godava padandi… naaku ade kavali!",
+    "means": "Keep fighting… that is just what I want!"
+   },
+   {
+    "say": "Meelo meeke nammakam ledu…",
+    "means": "You do not even trust each other…"
+   }
+  ],
+  "won": [
+   {
+    "say": "Repu nenu nee mukham lo untanu!",
+    "means": "Tomorrow I will be in YOUR face!"
+   },
+   {
+    "say": "Naa asalu mukham evaru chudaledu!",
+    "means": "Nobody has seen my real face!"
+   }
+  ]
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "id": "jasmine-garland",
+ "sign": "garland",
+ "title": "The Jasmine Garland",
+ "opening": "Every guest receives a garland of white jasmine. Flowers know what people do not.",
+ "rooms": [
+  {
+   "id": "flower-hall",
+   "name": "the Flower Hall",
+   "icon": "🌼"
+  },
+  {
+   "id": "lotus-pond",
+   "name": "the Lotus Pond",
+   "icon": "🪷"
+  },
+  {
+   "id": "swing-garden",
+   "name": "the Swing Garden",
+   "icon": "🌳"
+  },
+  {
+   "id": "perfume-room",
+   "name": "the Perfume Room",
+   "icon": "🧴"
+  },
+  {
+   "id": "bridal-room",
+   "name": "the Bridal Room",
+   "icon": "💍"
+  },
+  {
+   "id": "temple-steps",
+   "name": "the Temple Steps",
+   "icon": "🪔"
+  }
+ ],
+ "taken": [
+  "White petals led from {name}’s bed to the window, and stopped.",
+  "{name}’s garland hung on the door, tied in a knot nobody knows.",
+  "The room smelled of jasmine. {name}’s bed was full of flowers."
+ ],
+ "ending": "The spirit was the bride who waited in the flower hall. It wore a guest’s smile to see one more wedding."
+}

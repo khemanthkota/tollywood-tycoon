@@ -1,0 +1,53 @@
+{
+ "id": "market-robbery",
+ "title": "The Market Robbery",
+ "opening": "The gold shop was open for five minutes. That was enough.",
+ "ending": "The thief bought a mango on the way out, and paid for it.",
+ "questions": [
+  {
+   "short": "Coat",
+   "ask": "What color was the coat?",
+   "options": [
+    "green",
+    "blue",
+    "gray"
+   ]
+  },
+  {
+   "short": "Walk",
+   "ask": "How did the thief leave?",
+   "options": [
+    "on foot",
+    "by bike",
+    "by bus"
+   ]
+  },
+  {
+   "short": "Fruit",
+   "ask": "What fell on the floor?",
+   "options": [
+    "mangoes",
+    "limes",
+    "onions"
+   ]
+  },
+  {
+   "short": "Sign",
+   "ask": "What was on the bag?",
+   "options": [
+    "a lion",
+    "a star",
+    "a rose"
+   ]
+  },
+  {
+   "short": "Door",
+   "ask": "Which door was open?",
+   "options": [
+    "front",
+    "back",
+    "roof"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "id": "birthday-nobody-had",
+ "title": "The Birthday Nobody Had",
+ "opening": "There is a cake for somebody called Raju. There is no Raju.",
+ "ending": "Raju was the dog.",
+ "memories": [
+  {
+   "name": "On the wrist",
+   "options": [
+    "a bakery band on the wrist",
+    "a bracelet on the wrist",
+    "a bandage on the wrist"
+   ]
+  },
+  {
+   "name": "In the bag",
+   "options": [
+    "a cake box in the bag",
+    "a brick in the bag",
+    "a towel in the bag"
+   ]
+  },
+  {
+   "name": "Last seen",
+   "options": [
+    "a photo at the bakery",
+    "a photo in the bathtub",
+    "a photo behind the curtain"
+   ]
+  }
+ ]
+}

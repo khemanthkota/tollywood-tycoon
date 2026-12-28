@@ -1,0 +1,35 @@
+{
+ "id": "diamond-dinner",
+ "title": "The Diamond Dinner",
+ "opening": "Twelve plates, one diamond necklace, and a power cut nobody can explain.",
+ "ending": "The thief only wanted to be invited again next year.",
+ "what": "the necklace disappeared",
+ "places": [
+  {
+   "icon": "🍳",
+   "name": "the Kitchen"
+  },
+  {
+   "icon": "🌳",
+   "name": "the Garden"
+  },
+  {
+   "icon": "🌃",
+   "name": "the Roof"
+  },
+  {
+   "icon": "📚",
+   "name": "the Library"
+  },
+  {
+   "icon": "🗄️",
+   "name": "the Locked Room"
+  }
+ ],
+ "hours": [
+  "7 pm",
+  "8 pm",
+  "9 pm",
+  "10 pm"
+ ]
+}

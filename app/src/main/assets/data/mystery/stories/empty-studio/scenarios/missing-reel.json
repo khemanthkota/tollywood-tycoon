@@ -1,0 +1,13 @@
+{
+ "id": "missing-reel",
+ "title": "The Missing Reel",
+ "opening": "One reel disappears every week. Somebody is building another film.",
+ "ending": "The other film was better. They showed both.",
+ "scenes": [
+  "the snow scene",
+  "the phone call",
+  "the kitchen comedy",
+  "the bridge",
+  "the farewell"
+ ]
+}

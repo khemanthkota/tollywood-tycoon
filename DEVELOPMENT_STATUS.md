@@ -1,6 +1,63 @@
-## Online Trivia review
+## Cinema Mystery: single player and home screen card (unmerged)
 
-- Added an opt-in Android host and browser guest flow on `feature/online-trivia`. Local room and Worker tests and a two-guest Chromium scenario passed. Android debug assembly, JVM tests and offline regressions passed at `4f63a16` (run `52135493731`). A physical cross-network test remains open.
+Branch `feature/cinema-mystery`, not on the live test server. A Cinema Mystery card on the home screen opens all ten stories against 4 to 9 computer players, offline. See [docs/CINEMA-MYSTERY.md](docs/CINEMA-MYSTERY.md).
+
+- Passed: 1,800 simulated games in the tests, a check that honest computer players cannot see secrets, all ten stories played in phone-sized browsers, including leaving and continuing.
+- Seen on the owner's phone: the home card is right; the story picture was hidden by the app's color theme, fixed since. Not done: a real beginner, and the fix on a real phone. Honest players win between about 35% and 100% of simulated games, depending on the story; The Palace Oath on Hard with 9 others is very hard (about 17%).
+
+## Cinema Mystery: all ten stories
+
+Branch `feature/cinema-mystery`, also on `feature/online-party` and its live test server. Ten stories with ten different sets of rules and ten scenarios each, original art, Telugu lines, awards and posters. See [docs/CINEMA-MYSTERY.md](docs/CINEMA-MYSTERY.md).
+
+- Passed: all ten played in browsers by six phones and a TV on the Wi-Fi server and an online server; 1,350 simulated games of the nine new ones in the tests; every story is solvable from its true clues; 6,812 drawn screens up to 20 players.
+- Not done: real people, phones and TVs. Difficulty of the nine new stories is a first guess. On a small phone, some screens need up to about three screens of scrolling. A native speaker should check the Telugu lines.
+
+## Cinema Mystery: film titles, suspense, spoken lines, prizes and poster (unmerged)
+
+Branch `feature/cinema-mystery`, after the merge into `feature/online-party`.
+
+- TV: film titles with the players as the cast, votes shown one at a time, drum roll, big words with an original Telugu line and English below, then prizes and the clues in turn. Sounds are made in the browser and need one button press on the TV; the host menu can switch them off.
+- Phone: short buzz at big moments, waits for the drum roll, prizes, and a poster to share. `sharePoster` in the app; the share list or press-and-hold in a browser.
+- Votes stay secret: only totals are shown, and no prize says how anybody voted.
+- New permission: `VIBRATE` (no question to the player).
+- Checks: 2,198 drawn screens, complete parties on both servers. Not tried: a real TV's sound, a real phone's buzz and share list. The Telugu lines need a check by a native speaker.
+
+## Host menu on the TV, side join code, settings per game, host takeover (unmerged)
+
+Branch `feature/cinema-mystery`.
+
+- **TV:** a join code stays at the side in every game. 🎮 Host menu changes games, settings and rounds with arrow keys and OK. The TV shows a number and the host phone allows it once. The host phone must stay on, because it still runs the game page. Not on Google Cast or the read-only fallback.
+- **Settings:** each game shows only its own, as buttons.
+- **Late guests** can join a running auction with a full budget, until the movie stage.
+- **Host lost:** online, any player can become the host after 15 seconds; the first host returns as a player with the same score. On Wi-Fi the host phone is the server, so nobody can take over; Resume party brings the party back.
+- Checks: `scripts/tv-remote-e2e.cjs wifi|online`, `scripts/tv-side-layout.cjs` (60 TV screens), room and Android tests. No physical TV or phone yet.
+
+## Cinema Mystery (unmerged)
+
+Branch `feature/cinema-mystery`, on top of `feature/online-party`. One playable story, The Silent Mirror: 10 scenarios, 86 clue texts, Quick and Classic, three difficulties, 5 to 20 players. The other nine stories are not built and not shown. Details: [docs/CINEMA-MYSTERY.md](docs/CINEMA-MYSTERY.md).
+
+- Passed: complete browser parties on the real Wi-Fi server and a local online server (six phones and a TV; tie, runoff, right and wrong votes, ghost hint, fake card, pause, reloads, Trivia and back). 1,202 drawn screens for 6, 12 and 20 players on four TV sizes and two small phones. Web, online server and Android unit tests, except `TriviaSelectorTest`, which needs generated data.
+- Not done: any physical phone or TV, Google Cast, the live online test server, balance with real people.
+
+## Online multiplayer (unmerged, test server live)
+
+Branch `feature/online-party`. The percentage is the share of the listed checks that have passed, not a guess about effort.
+
+| Phase | Done | Evidence | Still open |
+|---|---|---|---|
+| 1. Online Trivia connection | 95% | Passed on the live HTTPS test server and locally | Phones on Wi-Fi and mobile data |
+| 2. All party games online | 90% | 40 random parties (9,332 steps) matched the Android server. 2, 5, 10 and 20 players finished all three games in separate rooms at once | Phones in different networks |
+| 3. Android and TV | 70% | Offline / Wi-Fi / Online menu, online TV page and Cast code. Wi-Fi party test passed again | Real phone, real TV, online Cast |
+| 4. Hosting and privacy | 80% | Test server live on the owner's free plan, usage estimate, privacy text, private-repository plan | Real usage numbers, production server, private repository |
+| 5. Testing and delivery | 85% | `Online party live check` played all three games with a host, two guests and a TV on the live server at `161e26c` | Physical checks |
+
+Builds: Hotspot party QA and the Trivia release candidate passed on `cfa892e` (QA APK `Cinema-Online-QA-cfa892e.apk`, run `52146210809`). The emulator tests passed on `350e465`, whose app code is the same. Protected release QA on `350e465` passed on a rerun after a download outage. Draft PR #66.
+
+Known limits: the new Android menu has not been looked at on a screen yet. `TriviaSelectorTest` needs generated data and fails only outside the GitHub build.
+
+Bug check on 2026-12-27, up to `62ef990`: about 9,000 random taps on the one-phone pages at four screen sizes, and five random online parties with refreshes and two server crashes each, found no page error, overflow or stuck screen. Reading the code found and fixed: endless Google Cast reconnects after an online party, a wrong message when leaving an online party, frozen second tabs, and five Trivia questions that contained their answer. All workflows passed on `3f084b4`; on `62ef990` all but the emulator tests had finished and passed.
+
+Fixed afterwards: late guests keep their auction seat on Wi-Fi too, a locked online party asks for the seat's own credential instead of a name, and a Codewords captain sees the board above the clue box. Open: 2,924 Trivia questions have no checked source.
 
 ## Cinema Tycoon Bid 1.2.5 (17)
 

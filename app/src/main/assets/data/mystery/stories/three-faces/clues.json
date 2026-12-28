@@ -1,0 +1,28 @@
+{
+ "texts": {
+  "cleared": "True.",
+  "guestsWin": "The mask is off!",
+  "villainsWin": "The mask got away!"
+ },
+ "clues": {
+  "moved": [
+   "The mask jumped to a new face in {room}.",
+   "Somebody left {room} with a new smile.",
+   "A mirror cracked in {room}. The mask moved there."
+  ],
+  "either": [
+   "The mask jumped in {room} or in {other}.",
+   "A strange laugh came from {room} or {other}. The mask moved there.",
+   "Two doors were open: {room} and {other}. The mask went through one."
+  ],
+  "quiet": [
+   "Nothing happened in {room} tonight. No mask moved there.",
+   "The people in {room} kept their own faces.",
+   "{room} was safe tonight."
+  ],
+  "stay": [
+   "The mask found nobody. It stays on the same face.",
+   "Tonight nobody new wears the mask."
+  ]
+ }
+}

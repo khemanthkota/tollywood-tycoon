@@ -1,0 +1,73 @@
+{
+ "id": "silent-mirror",
+ "title": "The Silent Mirror",
+ "tagline": "One guest has no reflection.",
+ "objective": "Find the guest the spirit is hiding in.",
+ "min": 5,
+ "max": 20,
+ "length": ["1 night, 1 vote", "Until one side wins"],
+ "lines": {
+  "caught": [
+   {
+    "say": "Addam abaddham cheppadu… nenu dorikipoyanu!",
+    "means": "The mirror never lies… I am caught!"
+   },
+   {
+    "say": "Ee palace naadi! Malli vastaanu!",
+    "means": "This palace is mine! I will be back!"
+   },
+   {
+    "say": "Inta sepu mee pakkane unnanu… meeku teliyaledu!",
+    "means": "I was right beside you all this time… and you never knew!"
+   },
+   {
+    "say": "Naa rahasyam mee kalla mundhe undi!",
+    "means": "My secret was in front of your eyes!"
+   }
+  ],
+  "innocent": [
+   {
+    "say": "Nenu kaadu ra babu! Meeru tappu chesaru!",
+    "means": "It was not me! You made a mistake!"
+   },
+   {
+    "say": "Naa maata evaru vinaledu…",
+    "means": "Nobody listened to me…"
+   },
+   {
+    "say": "Nijam inka ikkade daagi undi…",
+    "means": "The truth is still hiding right here…"
+   }
+  ],
+  "tie": [
+   {
+    "say": "Godava padandi… naaku ade kavali!",
+    "means": "Keep fighting… that is just what I want!"
+   },
+   {
+    "say": "Meelo meeke nammakam ledu…",
+    "means": "You do not even trust each other…"
+   }
+  ],
+  "won": [
+   {
+    "say": "Ika ee palace naadhe!",
+    "means": "Now this palace is mine!"
+   },
+   {
+    "say": "Nannu pattukodam antha easy kaadu!",
+    "means": "Catching me is not that easy!"
+   },
+   {
+    "say": "Addam lo chudandi… nenu kanipistaana?",
+    "means": "Look in the mirror… can you see me?"
+   }
+  ]
+ },
+ "type": "Hidden possession · find the spirit",
+ "how": [
+  "🎭 You get a secret role.",
+  "🌙 At night the spirit takes a guest.",
+  "🗳️ Talk, then vote for the spirit."
+ ]
+}

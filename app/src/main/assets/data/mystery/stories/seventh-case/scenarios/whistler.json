@@ -1,0 +1,98 @@
+{
+ "id": "whistler",
+ "title": "The Whistler",
+ "opening": "Nobody saw the thief. Everybody can whistle the song.",
+ "ending": "The song was a lullaby from the hills.",
+ "sign": "a whistled song",
+ "other": "a loud laugh",
+ "traits": [
+  {
+   "name": "Music",
+   "values": [
+    {
+     "icon": "🎸",
+     "text": "Guitar",
+     "clue": "played the guitar at night"
+    },
+    {
+     "icon": "🎷",
+     "text": "Saxophone",
+     "clue": "played the saxophone at night"
+    },
+    {
+     "icon": "🥁",
+     "text": "Drum",
+     "clue": "played a drum at night"
+    }
+   ]
+  },
+  {
+   "name": "Head",
+   "values": [
+    {
+     "icon": "🧢",
+     "text": "Cap",
+     "clue": "wore a cap"
+    },
+    {
+     "icon": "🎩",
+     "text": "Tall hat",
+     "clue": "wore a tall hat"
+    },
+    {
+     "icon": "🧣",
+     "text": "Scarf",
+     "clue": "wore a scarf"
+    }
+   ]
+  },
+  {
+   "name": "Drink",
+   "values": [
+    {
+     "icon": "☕",
+     "text": "Coffee",
+     "clue": "left a coffee cup behind"
+    },
+    {
+     "icon": "🍵",
+     "text": "Tea",
+     "clue": "left a tea glass behind"
+    },
+    {
+     "icon": "🥥",
+     "text": "Coconut",
+     "clue": "left a coconut behind"
+    }
+   ]
+  },
+  {
+   "name": "Bag",
+   "values": [
+    {
+     "icon": "🎒",
+     "text": "Backpack",
+     "clue": "carried a backpack"
+    },
+    {
+     "icon": "👜",
+     "text": "Handbag",
+     "clue": "carried a handbag"
+    },
+    {
+     "icon": "🧳",
+     "text": "Suitcase",
+     "clue": "carried a suitcase"
+    }
+   ]
+  }
+ ],
+ "files": [
+  "the Jewel Shop",
+  "the Tunnel",
+  "the Lodge",
+  "the Airport",
+  "the Circus",
+  "the Arcade"
+ ]
+}

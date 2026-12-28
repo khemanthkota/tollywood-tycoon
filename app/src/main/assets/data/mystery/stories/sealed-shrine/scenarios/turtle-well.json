@@ -1,0 +1,28 @@
+{
+ "id": "turtle-well",
+ "title": "The Turtle Well",
+ "opening": "The well is deep, and something down there is patient.",
+ "ending": "The turtle had been waiting to say good morning.",
+ "stones": [
+  {
+   "icon": "🐢",
+   "name": "Turtle"
+  },
+  {
+   "icon": "💧",
+   "name": "Water"
+  },
+  {
+   "icon": "🪨",
+   "name": "Stone"
+  },
+  {
+   "icon": "🐚",
+   "name": "Shell"
+  },
+  {
+   "icon": "⭐",
+   "name": "Star"
+  }
+ ]
+}

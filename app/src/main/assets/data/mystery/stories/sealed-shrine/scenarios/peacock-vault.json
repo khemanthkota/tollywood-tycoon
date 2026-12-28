@@ -1,0 +1,28 @@
+{
+ "id": "peacock-vault",
+ "title": "The Peacock Vault",
+ "opening": "The peacock dances when the right wind blows.",
+ "ending": "The treasure was one blue feather, and a very old joke.",
+ "stones": [
+  {
+   "icon": "🦚",
+   "name": "Peacock"
+  },
+  {
+   "icon": "🌬️",
+   "name": "Wind"
+  },
+  {
+   "icon": "🥁",
+   "name": "Drum"
+  },
+  {
+   "icon": "🌈",
+   "name": "Rainbow"
+  },
+  {
+   "icon": "🪶",
+   "name": "Feather"
+  }
+ ]
+}

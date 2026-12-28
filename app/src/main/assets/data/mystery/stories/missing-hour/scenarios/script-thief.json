@@ -1,0 +1,35 @@
+{
+ "id": "script-thief",
+ "title": "The Script Thief",
+ "opening": "The last page of the film script is missing. The film starts tomorrow.",
+ "ending": "The thief hated the ending, and wrote a better one.",
+ "what": "the last page was stolen",
+ "places": [
+  {
+   "icon": "📚",
+   "name": "the Library"
+  },
+  {
+   "icon": "☎️",
+   "name": "the Office"
+  },
+  {
+   "icon": "🎵",
+   "name": "the Music Room"
+  },
+  {
+   "icon": "🌃",
+   "name": "the Roof"
+  },
+  {
+   "icon": "🗄️",
+   "name": "the Locked Room"
+  }
+ ],
+ "hours": [
+  "8 pm",
+  "9 pm",
+  "10 pm",
+  "11 pm"
+ ]
+}

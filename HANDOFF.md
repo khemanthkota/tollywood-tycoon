@@ -2,15 +2,26 @@
 
 One page for whoever works next: Claude, ChatGPT or a person. Keep it short. Replace old entries instead of adding history. Details live in the linked files.
 
-Last updated: 2026-12-25 by Claude
+Last updated: 2026-12-27 by Claude
 
-## 1.2.5 release candidate
+## 1.3.0 release candidate
 
-- Version 1.2.5 (17) targets Closed testing – Alpha. Verify the four release workflows on the release commit, then use the existing Play upload key. Owner approval is required before rollout.
+- Version 1.3.0 (18) targets Closed testing – Alpha, from `feature/cinema-mystery`. It contains everything in 1.2.5 plus online play and Cinema Mystery. Whether 17 was uploaded is not recorded here; check App bundle explorer.
+- The unsigned bundle comes from the Trivia release candidate workflow. Since this version it carries the online server address. That is the free test server, so a push to `feature/online-party` changes the pages that Alpha testers' guests see.
+- Before rollout the owner must copy the new privacy text to the published policy (it now covers Play Online and Cinema Mystery) and check Data safety: nicknames and moves go to a server in online play.
+- Sign with the existing Play upload key (`docs/ISSUE-41-CLOSED-TESTING.md`). Owner approval is required before rollout.
 
-## Online Trivia review
+## Cinema Mystery (newest work)
 
-- Isolated Worker and Android host flow on `feature/online-trivia`. Draft PR #65. Hotspot QA passed at `4f63a16`. See `docs/ONLINE-TRIVIA.md` for local setup and the pending Wi-Fi/mobile-data test. No deployment.
+- Branch `feature/cinema-mystery`, on top of `feature/online-party`. Read `docs/CINEMA-MYSTERY.md` first. All ten stories are playable, in a party and alone against computer players (`mystery.html?solo=1`, home screen card). Next: feedback from the first evening with real players, then tune difficulty.
+- Pushing this branch does not touch the live test server.
+- The TV host menu passes button presses to the host phone: `scripts/tv/remote.js` → `online-party/tv-remote.mjs` or `PartyTvRemote.kt` → `party-hub.js`. A new host button in a game page must be added to its `actions` list to appear on the TV.
+
+## Online party
+
+- Branch `feature/online-party`, on top of `feature/online-trivia` (PR #65). It replaces the separate Online Trivia server with one server for the whole party: lobby, Trivia Break, Cinema Codewords and Cinema Auction. Read `docs/ONLINE-PARTY.md` first.
+- The game and party pages are shared by Wi-Fi and online play. A rule change goes into the Kotlin engine **and** `online-party/rules.mjs`; `parity.test.mjs` compares the two.
+- The owner put the test server online on 2026-12-27: `https://cinema-tycoon-party-test.cinematycoonbid.workers.dev`. Every push to this branch updates it, except `[skip ci]` commits. A production server, merging, going private and Play uploads each need the owner's approval.
 
 ## Start here
 
@@ -38,6 +49,8 @@ Last updated: 2026-12-25 by Claude
 | #61 | Release crash fix, 1.2.4 (16) | All four workflows passed on `1cab6cb` |
 | #62 | TV connection: clear Cast search, VPN warning, Smart View, device support | See the PR for the latest commit |
 | #64 | Party auction on phones and TV follows the one-phone auction | See the PR for the latest commit |
+| #65 | Online Trivia prototype. Included in and replaced by the online party branch | Passed |
+| #66 | All party games online | See `DEVELOPMENT_STATUS.md` |
 
 Only the owner merges, signs and uploads to Play. Do not force-push. Do not promote to production.
 

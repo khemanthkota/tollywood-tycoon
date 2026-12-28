@@ -70,5 +70,5 @@ test('Turning the host phone or a dark-mode change cannot rebuild the party or E
 });
 test('How to Play covers every game and connection method', () => {
   const html = readFileSync(join(root,'how-to-play.html'),'utf8');
-  for (const guide of ['auction','empire','trivia','codewords','party','roadtrip','tv','help']) assert.ok(html.includes('data-guide="'+guide+'"'),guide);
+  for (const guide of ['auction','empire','trivia','codewords','mystery','party','roadtrip','tv','help']) assert.ok(html.includes('data-guide="'+guide+'"'),guide);
 });

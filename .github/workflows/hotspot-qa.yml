@@ -2,7 +2,7 @@ name: Hotspot party QA
 on:
   workflow_dispatch:
   push:
-    branches: [fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings, feature/party-resume, fix/empire-audit, feature/empire-theaters-and-studio, feature/empire-rent-and-research, feature/empire-market-and-care, feature/help-guide, feature/photo-albums, feature/poster-share, fix/release-crash-1.2.4, fix/tv-connection, fix/party-auction-matches-app, feature/online-trivia]
+    branches: [fix/universal-hotspot-party, feature/trivia-category-quality, feature/player-photos, fix/party-save-privacy, fix/rotation-and-how-to-play, feature/party-star-ratings, feature/party-resume, fix/empire-audit, feature/empire-theaters-and-studio, feature/empire-rent-and-research, feature/empire-market-and-care, feature/help-guide, feature/photo-albums, feature/poster-share, fix/release-crash-1.2.4, fix/tv-connection, fix/party-auction-matches-app, feature/online-trivia, feature/online-party, feature/cinema-mystery]
 permissions:
   contents: read
 jobs:
@@ -19,15 +19,27 @@ jobs:
       - run: python3 -m unittest discover -s tools -p test_imported_glb.py
       - run: python3 tools/check_empire_layout.py
       - run: python3 tools/check_game_engine_boundaries.py
-      - run: node --test multiplayer/*.test.cjs multiplayer/*.test.mjs trivia/*.test.mjs
+      - run: node --test multiplayer/*.test.cjs multiplayer/*.test.mjs trivia/*.test.mjs mystery/*.test.mjs
+      - run: node mystery/simulate.mjs 480
+      - run: npm install --no-save --prefix /tmp/e2e puppeteer-core@24 && NODE_PATH=/tmp/e2e/node_modules CHROME_PATH=/usr/bin/google-chrome node scripts/mystery-layout.cjs
+      - run: NODE_PATH=/tmp/e2e/node_modules CHROME_PATH=/usr/bin/google-chrome node scripts/tv-side-layout.cjs
+      - run: NODE_PATH=/tmp/e2e/node_modules CHROME_PATH=/usr/bin/google-chrome node scripts/mystery-solo-e2e.cjs
       - run: node trivia/simulate.mjs 14000
+      - run: npm ci && npm test
+        working-directory: online-party
+      - name: Check the Windows launcher for mistakes
+        shell: pwsh
+        run: |
+          $mistakes = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/online-party/online-party.ps1", [ref]$null, [ref]$mistakes)
+          if ($mistakes) { $mistakes; exit 1 }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - run: bash tools/test-gradle-ci-retry.sh
-      - run: bash tools/gradle-ci-retry.sh :engines:auction:test :engines:codewords:test :engines:trivia:test :engines:empire-finance:test :engines:empire-production:test :engines:empire-assets:test :engines:empire-distribution:test :engines:empire-talent:test :engines:empire-crafts:test :engines:empire-story:test :engines:empire-sourcing:test :engines:empire-market:test :engines:empire-studio:test :engines:empire-film:test :app:assembleDebug :app:testDebugUnitTest -PsideBySideDebug=true --stacktrace
+      - run: bash tools/gradle-ci-retry.sh :engines:auction:test :engines:codewords:test :engines:trivia:test :engines:empire-finance:test :engines:empire-production:test :engines:empire-assets:test :engines:empire-distribution:test :engines:empire-talent:test :engines:empire-crafts:test :engines:empire-story:test :engines:empire-sourcing:test :engines:empire-market:test :engines:empire-studio:test :engines:empire-film:test :app:assembleDebug :app:testDebugUnitTest -PsideBySideDebug=true -PonlinePartyOrigin=${{ vars.ONLINE_PARTY_ORIGIN || 'https://cinema-tycoon-party-test.cinematycoonbid.workers.dev' }} --stacktrace
       - name: Retain unit test failure reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -41,11 +53,11 @@ jobs:
           shopt -s nullglob
           apks=(app/build/outputs/apk/debug/*.apk)
           test "${#apks[@]}" -eq 1
-          cp "${apks[0]}" "preview/Cinema-Hotspot-Party-${GITHUB_SHA:0:7}.apk"
+          cp "${apks[0]}" "preview/Cinema-Online-QA-${GITHUB_SHA:0:7}.apk"
       - name: Verify QA APK identity, signature and checksum
-        run: bash tools/verify_qa_apk.sh "preview/Cinema-Hotspot-Party-${GITHUB_SHA:0:7}.apk"
+        run: bash tools/verify_qa_apk.sh "preview/Cinema-Online-QA-${GITHUB_SHA:0:7}.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: cinema-hotspot-party
+          name: cinema-online-qa
           path: preview/
           if-no-files-found: error

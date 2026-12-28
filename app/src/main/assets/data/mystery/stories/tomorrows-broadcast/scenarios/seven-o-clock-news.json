@@ -1,0 +1,78 @@
+{
+ "id": "seven-o-clock-news",
+ "title": "The Seven O’Clock News",
+ "opening": "The newsreader looks at you. She says your street’s name.",
+ "ending": "She smiled, and the screen went dark for good.",
+ "places": [
+  {
+   "icon": "🏠",
+   "name": "in your street"
+  },
+  {
+   "icon": "🏥",
+   "name": "at the hospital"
+  },
+  {
+   "icon": "🏖️",
+   "name": "on the beach"
+  },
+  {
+   "icon": "🏟️",
+   "name": "in the stadium"
+  }
+ ],
+ "events": [
+  {
+   "icon": "🌊",
+   "name": "a flood"
+  },
+  {
+   "icon": "🚗",
+   "name": "a crash"
+  },
+  {
+   "icon": "🎆",
+   "name": "an explosion of fireworks"
+  },
+  {
+   "icon": "🐍",
+   "name": "a snake is found"
+  }
+ ],
+ "placeSigns": [
+  {
+   "icon": "☂️",
+   "name": "the umbrella"
+  },
+  {
+   "icon": "🪑",
+   "name": "the empty chair"
+  },
+  {
+   "icon": "🍋",
+   "name": "the lemon"
+  },
+  {
+   "icon": "🐈",
+   "name": "the cat"
+  }
+ ],
+ "eventSigns": [
+  {
+   "icon": "🎺",
+   "name": "the trumpet"
+  },
+  {
+   "icon": "🕯️",
+   "name": "the candle"
+  },
+  {
+   "icon": "🎲",
+   "name": "the dice"
+  },
+  {
+   "icon": "🪢",
+   "name": "the knot"
+  }
+ ]
+}

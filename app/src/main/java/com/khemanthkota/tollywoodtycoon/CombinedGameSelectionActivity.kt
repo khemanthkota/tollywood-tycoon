@@ -167,8 +167,9 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                 }
                 Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { padding ->
                     BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).background(backdrop)) {
-                        val heroHeight = (maxHeight * .27f).coerceIn(138.dp, 240.dp)
-                        val tileHeight = (maxHeight * .205f).coerceIn(114.dp, 190.dp)
+                        val heroHeight = (maxHeight * .2f).coerceIn(110.dp, 240.dp)
+                        val tileHeight = (maxHeight * .18f).coerceIn(114.dp, 190.dp)
+                        val mysteryHeight = (maxHeight * .15f).coerceIn(104.dp, 170.dp)
                         val compact = maxWidth < 360.dp
                         Column(
                             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -191,6 +192,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                         fontSize = 26.sp, textAlign = TextAlign.Center)
                                 }
                             }
+                            PlayHeading("📱 PLAY OFFLINE")
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilmCityTile(Modifier.weight(1f), tileHeight, R.drawable.film_city_auction, "Cinema Auction", "Bid for stars", Color(0xFFC74F05)) { legacy("index.html") }
                                 FilmCityTile(Modifier.weight(1f), tileHeight, R.drawable.film_city_empire, "Cinema Empire", "Build your studio", Color(0xFF7425A5)) {
@@ -201,23 +203,13 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                 FilmCityTile(Modifier.weight(1f), tileHeight, R.drawable.film_city_trivia, "Trivia Break", "Test your movie IQ", Color(0xFF007F89)) { legacy("trivia.html") }
                                 FilmCityTile(Modifier.weight(1f), tileHeight, R.drawable.film_city_codewords, "Cinema Codewords", "Give clues. Guess words.", Color(0xFFC23750)) { legacy("cinema-codewords.html") }
                             }
-                            Card(onClick = { legacy("party-modes.html") }, modifier = Modifier.fillMaxWidth()
-                                .border(2.dp, FrameGold, RoundedCornerShape(16.dp)), shape = RoundedCornerShape(16.dp)) {
-                                Row(Modifier.fillMaxWidth().height(64.dp)
-                                    .background(Brush.horizontalGradient(listOf(Color(0xFF0C72C8), Color(0xFF133C9A)))),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Image(painterResource(R.drawable.film_city_party), contentDescription = null,
-                                        modifier = Modifier.size(width = 96.dp, height = 64.dp), contentScale = ContentScale.Crop)
-                                    Column(Modifier.weight(1f)) {
-                                        Text("Wi-Fi, Hotspot & TV Party", color = Color.White, fontWeight = FontWeight.Black,
-                                            style = MaterialTheme.typography.titleMedium)
-                                        Text("Play together on phones, with or without TV", color = Color.White, style = MaterialTheme.typography.bodySmall)
-                                    }
-                                }
-                            }
-                            TextButton(onClick = { legacy("online-trivia.html") }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Play Online → Trivia", color = FrameGold)
+                            FilmCityTile(Modifier.fillMaxWidth(), mysteryHeight, R.drawable.film_city_mystery, "Cinema Mystery", "Ten stories. You against computer players.", Color(0xFF3B1F78)) { legacy("mystery.html?solo=1") }
+                            PlayHeading("👥 PLAY TOGETHER")
+                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PartyCard(Modifier.weight(1f), "📶", "Wi-Fi / Hotspot / TV Party", "Friends in the same room",
+                                    listOf(Color(0xFF0C72C8), Color(0xFF133C9A))) { legacy("party-modes.html") }
+                                PartyCard(Modifier.weight(1f), "🌍", "Play Online", "Friends anywhere",
+                                    listOf(Color(0xFF0B8A5F), Color(0xFF07553F))) { legacy("party-modes.html?online=1") }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                 TextButton(onClick = { legacy("how-to-play.html") }) { Text("How to play", color = FrameGold) }
@@ -286,6 +278,24 @@ class CombinedGameSelectionActivity : ComponentActivity() {
 
     private fun legacy(page: String) {
         startActivity(Intent(this, com.cinematycoonbid.game.MainActivity::class.java).putExtra("game_page", page))
+    }
+}
+
+@Composable
+private fun PlayHeading(text: String) {
+    Text(text, color = FrameGold, fontWeight = FontWeight.Black, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
+}
+
+@Composable
+private fun PartyCard(modifier: Modifier, icon: String, title: String, description: String, colors: List<Color>, open: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Card(onClick = open, modifier = modifier.fillMaxHeight().border(2.dp, FrameGold, shape), shape = shape) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 104.dp).fillMaxHeight().background(Brush.verticalGradient(colors)).padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(icon, fontSize = 28.sp)
+            Text(title, color = Color.White, textAlign = TextAlign.Center, fontWeight = FontWeight.Black, fontSize = 15.sp, lineHeight = 17.sp)
+            Text(description, color = Color.White, textAlign = TextAlign.Center, fontSize = 12.sp, lineHeight = 14.sp)
+        }
     }
 }
 

@@ -1,0 +1,28 @@
+{
+ "id": "traveling-circus",
+ "title": "The Traveling Circus",
+ "opening": "The clown left yesterday. His smile is still here.",
+ "ending": "The smile rolled away with the last wagon.",
+ "places": [
+  {
+   "icon": "🎪",
+   "name": "the Big Tent"
+  },
+  {
+   "icon": "🐘",
+   "name": "the Elephant Yard"
+  },
+  {
+   "icon": "🎡",
+   "name": "the Wheel"
+  },
+  {
+   "icon": "🍿",
+   "name": "the Popcorn Stand"
+  },
+  {
+   "icon": "🚚",
+   "name": "the Wagon"
+  }
+ ]
+}

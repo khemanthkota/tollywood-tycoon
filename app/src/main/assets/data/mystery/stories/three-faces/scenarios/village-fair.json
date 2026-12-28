@@ -1,0 +1,28 @@
+{
+ "id": "village-fair",
+ "title": "The Village Fair",
+ "opening": "The mask seller is asleep, and one hook on his wall is empty.",
+ "ending": "In the morning, the hook had its mask back.",
+ "places": [
+  {
+   "icon": "🍬",
+   "name": "the Sweet Shop"
+  },
+  {
+   "icon": "🎯",
+   "name": "the Game Stall"
+  },
+  {
+   "icon": "🐐",
+   "name": "the Goat Pen"
+  },
+  {
+   "icon": "🎠",
+   "name": "the Merry-Go-Round"
+  },
+  {
+   "icon": "🛕",
+   "name": "the Old Gate"
+  }
+ ]
+}

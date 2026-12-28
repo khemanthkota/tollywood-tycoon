@@ -1,0 +1,17 @@
+{
+ "villain": {
+  "title": "You are the avenger",
+  "icon": "💀",
+  "goal": "Choose a person every night, and make the others protect somebody else."
+ },
+ "guest": {
+  "title": "You are a guardian",
+  "icon": "🪔",
+  "goal": "Watch, talk, and light your lamp for the person in danger."
+ },
+ "ghost": {
+  "title": "You are out",
+  "icon": "🌫️",
+  "goal": "Watch how it ends."
+ }
+}

@@ -1,0 +1,98 @@
+{
+ "id": "silver-coin",
+ "title": "The Silver Coin",
+ "opening": "One coin was missing from the box, and one was left behind that nobody knew.",
+ "ending": "The coin was from a country that never existed.",
+ "sign": "a strange silver coin",
+ "other": "a cut ribbon",
+ "traits": [
+  {
+   "name": "Bag",
+   "values": [
+    {
+     "icon": "🎒",
+     "text": "Backpack",
+     "clue": "carried a backpack"
+    },
+    {
+     "icon": "👜",
+     "text": "Handbag",
+     "clue": "carried a handbag"
+    },
+    {
+     "icon": "🧳",
+     "text": "Suitcase",
+     "clue": "carried a suitcase"
+    }
+   ]
+  },
+  {
+   "name": "Shoes",
+   "values": [
+    {
+     "icon": "🥾",
+     "text": "Boots",
+     "clue": "wore heavy boots"
+    },
+    {
+     "icon": "👟",
+     "text": "Sneakers",
+     "clue": "wore sneakers"
+    },
+    {
+     "icon": "🩴",
+     "text": "Sandals",
+     "clue": "wore sandals"
+    }
+   ]
+  },
+  {
+   "name": "Music",
+   "values": [
+    {
+     "icon": "🎸",
+     "text": "Guitar",
+     "clue": "played the guitar at night"
+    },
+    {
+     "icon": "🎷",
+     "text": "Saxophone",
+     "clue": "played the saxophone at night"
+    },
+    {
+     "icon": "🥁",
+     "text": "Drum",
+     "clue": "played a drum at night"
+    }
+   ]
+  },
+  {
+   "name": "Drink",
+   "values": [
+    {
+     "icon": "☕",
+     "text": "Coffee",
+     "clue": "left a coffee cup behind"
+    },
+    {
+     "icon": "🍵",
+     "text": "Tea",
+     "clue": "left a tea glass behind"
+    },
+    {
+     "icon": "🥥",
+     "text": "Coconut",
+     "clue": "left a coconut behind"
+    }
+   ]
+  }
+ ],
+ "files": [
+  "the Mint",
+  "the Casino",
+  "the Old Fort",
+  "the Auction",
+  "the Ship",
+  "the Night Market"
+ ]
+}

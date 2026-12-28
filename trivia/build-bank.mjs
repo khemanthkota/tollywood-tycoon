@@ -17,6 +17,8 @@ export const CATEGORIES = [
   ['stories_scenes', 'Stories and scenes'], ['dialogues', 'Dialogues and iconic moments'],
   ['awards_boxoffice', 'Awards and box office'], ['filmmaking', 'Behind the scenes'],
 ];
+// Also catches an answer hidden inside a longer word: Murugan in Pulimurugan.
+export const hiddenInPrompt = (prompt, answer) => normalize(answer).length >= 4 && normalize(prompt).includes(normalize(answer));
 const ALIAS = {stories: 'stories_scenes', awards: 'awards_boxoffice'};
 const IND = {t: 'tollywood', b: 'bollywood', h: 'hollywood', k: 'kollywood', m: 'mollywood', s: 'sandalwood'};
 const LANG = {tollywood: 'te', bollywood: 'hi', hollywood: 'en', kollywood: 'ta', mollywood: 'ml', sandalwood: 'kn'};
@@ -78,7 +80,7 @@ function add(q) {
   const options = uniq([q.answer, ...q.distractors]).slice(0, 4);
   const keys = options.map(normalize);
   const why = options.length !== 4 || new Set(keys).size !== 4 || keys.some(k => !k) ? 'needs four distinct options'
-    : answerInPrompt(q.question, q.answer) ? 'prompt reveals the answer'
+    : answerInPrompt(q.question, q.answer) || hiddenInPrompt(q.question, q.answer) ? 'prompt reveals the answer'
     : keys.some((k, i) => i && keys[0].length > 3 && (k.includes(keys[0]) && k.split(' ').length - keys[0].split(' ').length < 2 && /\d/.test(k) === false)) ? 'option overlaps the answer' : '';
   if (why) { rejected.push({category: q.category, question: q.question, answer: q.answer, reason: why}); return null; }
   const id = q.category.slice(0, 3) + '-' + hash(q.category + '|' + normalize(q.question) + '|' + keys[0] + (q.salt || '')).toString(16).padStart(8, '0');

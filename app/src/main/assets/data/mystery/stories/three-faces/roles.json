@@ -1,0 +1,17 @@
+{
+ "villain": {
+  "title": "You wear the mask",
+  "icon": "🎭",
+  "goal": "It jumps every night. If it is on your face at the end, do not get caught!"
+ },
+ "guest": {
+  "title": "You have your own face",
+  "icon": "🙂",
+  "goal": "Follow the mask. It can jump to you, and then you must hide it."
+ },
+ "ghost": {
+  "title": "You are out",
+  "icon": "🌫️",
+  "goal": "Watch how it ends."
+ }
+}

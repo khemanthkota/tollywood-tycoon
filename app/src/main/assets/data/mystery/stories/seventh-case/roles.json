@@ -1,0 +1,17 @@
+{
+ "villain": {
+  "title": "You are the shadow",
+  "icon": "🕶️",
+  "goal": "Four of the files are yours. Make them trust the wrong files."
+ },
+ "guest": {
+  "title": "You are a detective",
+  "icon": "🔎",
+  "goal": "Your pages are true, but some files belong to somebody else."
+ },
+ "ghost": {
+  "title": "You are out",
+  "icon": "🌫️",
+  "goal": "Watch how it ends."
+ }
+}

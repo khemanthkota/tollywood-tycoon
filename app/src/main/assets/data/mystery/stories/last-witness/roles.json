@@ -1,0 +1,17 @@
+{
+ "villain": {
+  "title": "You are a false witness",
+  "icon": "🤥",
+  "goal": "You know the truth, and you must lie twice. Make it sound natural."
+ },
+ "guest": {
+  "title": "You are a witness",
+  "icon": "👁️",
+  "goal": "You saw a part of it. Tell it, and listen for answers that do not fit."
+ },
+ "ghost": {
+  "title": "You are out",
+  "icon": "🌫️",
+  "goal": "Watch how it ends."
+ }
+}

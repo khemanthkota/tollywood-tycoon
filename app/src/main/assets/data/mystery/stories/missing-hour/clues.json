@@ -1,0 +1,33 @@
+{
+ "texts": {
+  "cleared": "True.",
+  "guestsWin": "The alibi is broken!",
+  "villainsWin": "The lie was perfect!"
+ },
+ "clues": {
+  "both": [
+   "The police know this much: {what} in {room}, at {hour}.",
+   "One thing is certain. At {hour}, in {room}, {what}."
+  ],
+  "room": [
+   "The police know where: {what} in {room}. Nobody knows when.",
+   "It happened in {room}. That is where {what}. But at what time?"
+  ],
+  "hour": [
+   "A neighbor heard it. It was {hour} when {what}.",
+   "The clock on the wall stopped at {hour}. That is when {what}.",
+   "A photo proves it: {what} at {hour}."
+  ],
+  "two": [
+   "It was dark when {what}. It was {hour} or {other}.",
+   "Two people heard a noise, at {hour} and at {other}. At one of those times {what}."
+  ],
+  "count": [
+   "The camera at {hour} shows {n|person|people} in {room}.",
+   "The guard counted at {hour}: {n|person|people} in {room}.",
+   "There were {n|tea cup|tea cups} in use in {room} at {hour}.",
+   "At {hour}, {n|pair|pairs} of shoes stood outside {room}.",
+   "The door counter of {room} says {n|person|people} at {hour}."
+  ]
+ }
+}

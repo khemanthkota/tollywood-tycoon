@@ -1,0 +1,98 @@
+{
+ "id": "mirror-writer",
+ "title": "The Mirror Writer",
+ "opening": "The note was written backward, with a very good pen.",
+ "ending": "The writer was left-handed, and proud of it.",
+ "sign": "a note in mirror writing",
+ "other": "a page of old news",
+ "traits": [
+  {
+   "name": "Drink",
+   "values": [
+    {
+     "icon": "☕",
+     "text": "Coffee",
+     "clue": "left a coffee cup behind"
+    },
+    {
+     "icon": "🍵",
+     "text": "Tea",
+     "clue": "left a tea glass behind"
+    },
+    {
+     "icon": "🥥",
+     "text": "Coconut",
+     "clue": "left a coconut behind"
+    }
+   ]
+  },
+  {
+   "name": "Music",
+   "values": [
+    {
+     "icon": "🎸",
+     "text": "Guitar",
+     "clue": "played the guitar at night"
+    },
+    {
+     "icon": "🎷",
+     "text": "Saxophone",
+     "clue": "played the saxophone at night"
+    },
+    {
+     "icon": "🥁",
+     "text": "Drum",
+     "clue": "played a drum at night"
+    }
+   ]
+  },
+  {
+   "name": "Ride",
+   "values": [
+    {
+     "icon": "🛵",
+     "text": "Scooter",
+     "clue": "left on a scooter"
+    },
+    {
+     "icon": "🚲",
+     "text": "Bicycle",
+     "clue": "left on a bicycle"
+    },
+    {
+     "icon": "🛺",
+     "text": "Auto",
+     "clue": "left in an auto"
+    }
+   ]
+  },
+  {
+   "name": "Shoes",
+   "values": [
+    {
+     "icon": "🥾",
+     "text": "Boots",
+     "clue": "wore heavy boots"
+    },
+    {
+     "icon": "👟",
+     "text": "Sneakers",
+     "clue": "wore sneakers"
+    },
+    {
+     "icon": "🩴",
+     "text": "Sandals",
+     "clue": "wore sandals"
+    }
+   ]
+  }
+ ],
+ "files": [
+  "the Newspaper",
+  "the Studio",
+  "the Court",
+  "the College",
+  "the Bookshop",
+  "the Gallery"
+ ]
+}

@@ -1,0 +1,79 @@
+{
+ "id": "palace-oath",
+ "kind": "oath",
+ "title": "The Palace Oath",
+ "type": "Supernatural revenge · protect each other",
+ "tagline": "The curse has a name for tonight. Is it yours?",
+ "objective": "Guess who is in danger each night, and protect them.",
+ "min": 6,
+ "max": 20,
+ "length": ["2 to 3 nights", "3 to 5 nights"],
+ "how": [
+  "💀 Every night, a secret avenger picks somebody for the curse.",
+  "🔎 Watch one person, talk, and find out who is in danger tonight.",
+  "🪔 Light a lamp for that person. Nobody leaves the game!"
+ ],
+ "words": {
+  "icon": "🪔",
+  "who": "the avenger",
+  "one": "One of you is the avenger who sends the curse.",
+  "many": "{n} of you are avengers who send the curse.",
+  "ask": "Who is in danger tonight?",
+  "was": "was the avenger! 💀",
+  "innocent": "was innocent. 💔",
+  "caught": "CURSE BROKEN!",
+  "wrong": "WRONG PERSON!",
+  "win": "THE CURSE WINS!",
+  "face": "💀",
+  "villain": "💀 Avenger",
+  "guest": "🪔 Guardian",
+  "card": "Omen",
+  "crew": "💀 Your team"
+ },
+ "lines": {
+  "caught": [
+   {
+    "say": "Mee deepalu naa cheekatini odinchayi!",
+    "means": "Your lamps defeated my darkness!"
+   },
+   {
+    "say": "Pramaanam teeripoyindi… nenu velthunnanu!",
+    "means": "The oath is fulfilled… I am leaving!"
+   }
+  ],
+  "innocent": [
+   {
+    "say": "Nenu kaadu ra babu! Meeru tappu chesaru!",
+    "means": "It was not me! You made a mistake!"
+   },
+   {
+    "say": "Naa maata evaru vinaledu…",
+    "means": "Nobody listened to me…"
+   },
+   {
+    "say": "Nijam inka ikkade daagi undi…",
+    "means": "The truth is still hiding right here…"
+   }
+  ],
+  "tie": [
+   {
+    "say": "Godava padandi… naaku ade kavali!",
+    "means": "Keep fighting… that is just what I want!"
+   },
+   {
+    "say": "Meelo meeke nammakam ledu…",
+    "means": "You do not even trust each other…"
+   }
+  ],
+  "won": [
+   {
+    "say": "Maata tappina vaallani nenu marchiponu!",
+    "means": "I never forget those who break their word!"
+   },
+   {
+    "say": "Naa pagaki vandellu… mee deepaniki okka raatri!",
+    "means": "My revenge has a hundred years… your lamp has one night!"
+   }
+  ]
+ }
+}

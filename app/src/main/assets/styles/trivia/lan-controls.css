@@ -1,1 +1,12 @@
 #hostControls{display:grid;gap:8px}#hostControls button{width:100%;min-height:48px}#hostControls #reveal{background:#382c43;color:#fff2e6;border:1px solid #927b88}#leave{background:transparent;color:#cfc3d4;border:1px solid #927b88;min-height:44px;font-size:.85rem}
+/* Inside a party the room code is already known. Question and all four answers should fit on one phone screen. */
+.shared-party-game #game>.panel:first-child{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:8px 14px;margin:4px 0}
+.shared-party-game #game>.panel:first-child>h2:first-child,.shared-party-game #status[data-quiet=true]{display:none}
+.shared-party-game #progress,.shared-party-game #countdown{margin:0}.shared-party-game #countdown{font-size:24px;line-height:1.2}
+.shared-party-game #hostControls{flex:1 0 100%}
+.shared-party-game #game>.panel{padding:10px 12px;margin:6px 0}
+.shared-party-game #question{margin:0 0 8px;padding:12px 10px;font-size:clamp(18px,5vw,26px);line-height:1.25}
+.shared-party-game .answers{gap:8px}.shared-party-game .answers button{margin:0;min-height:52px;padding:8px 14px}
+.shared-party-game #feedback{margin:8px 0 0;min-height:1.4em}.shared-party-game #scores .score{padding:6px 10px}.shared-party-game #game h2{margin-top:0}
+/* A long question gets smaller letters, so all four answers stay on the screen. */
+@media(max-width:700px){.shared-party-game [data-long] #question{padding:8px;font-size:16px;line-height:1.2}.shared-party-game [data-long] .answers{gap:6px}.shared-party-game [data-long] .answers button{min-height:44px;padding:5px 12px;font-size:15px;line-height:1.15}}

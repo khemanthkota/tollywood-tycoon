@@ -1,0 +1,13 @@
+{
+ "id": "phantom-producer",
+ "title": "The Phantom Producer",
+ "opening": "Nobody has met the producer. The checks are real, the orders are strange.",
+ "ending": "The producer was the tea boy. He had good taste.",
+ "scenes": [
+  "the car chase",
+  "the sad letter",
+  "the palace party",
+  "the storm",
+  "the reunion"
+ ]
+}

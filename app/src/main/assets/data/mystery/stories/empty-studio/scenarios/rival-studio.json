@@ -1,0 +1,13 @@
+{
+ "id": "rival-studio",
+ "title": "The Rival Studio",
+ "opening": "The studio next door always knows your next scene.",
+ "ending": "They copied everything, even the mistakes.",
+ "scenes": [
+  "the heist",
+  "the interview",
+  "the boat race",
+  "the market song",
+  "the big speech"
+ ]
+}

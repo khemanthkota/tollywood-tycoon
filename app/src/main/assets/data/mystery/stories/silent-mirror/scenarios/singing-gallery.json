@@ -1,0 +1,44 @@
+{
+ "id": "singing-gallery",
+ "sign": "echo",
+ "title": "The Singing Gallery",
+ "opening": "The dome sings back every voice. Tonight a choir of guests sang, and the dome missed one.",
+ "rooms": [
+  {
+   "id": "dome",
+   "name": "the Dome",
+   "icon": "🎶"
+  },
+  {
+   "id": "organ-loft",
+   "name": "the Organ Loft",
+   "icon": "🎹"
+  },
+  {
+   "id": "choir-room",
+   "name": "the Choir Room",
+   "icon": "🎼"
+  },
+  {
+   "id": "whisper-wall",
+   "name": "the Whisper Wall",
+   "icon": "👂"
+  },
+  {
+   "id": "bell-stairs",
+   "name": "the Bell Stairs",
+   "icon": "🔔"
+  },
+  {
+   "id": "costume-room",
+   "name": "the Costume Room",
+   "icon": "👗"
+  }
+ ],
+ "taken": [
+  "The dome is still humming {name}’s song. {name} is gone.",
+  "{name}’s sheet of music lay on the floor. The last note was missing.",
+  "At dawn the dome said “good night” in {name}’s voice."
+ ],
+ "ending": "The spirit was the singer who lost her voice on opening night. It borrowed a guest to hear applause again."
+}

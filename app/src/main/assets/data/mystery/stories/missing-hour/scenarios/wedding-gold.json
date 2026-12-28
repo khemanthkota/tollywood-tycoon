@@ -1,0 +1,35 @@
+{
+ "id": "wedding-gold",
+ "title": "The Wedding Gold",
+ "opening": "The bride opens the box in the morning. The box is full of rice.",
+ "ending": "The gold was hidden in the wedding drum the whole time.",
+ "what": "the wedding gold was taken",
+ "places": [
+  {
+   "icon": "🚪",
+   "name": "the Veranda"
+  },
+  {
+   "icon": "🍳",
+   "name": "the Kitchen"
+  },
+  {
+   "icon": "🌳",
+   "name": "the Garden"
+  },
+  {
+   "icon": "🧺",
+   "name": "the Store Room"
+  },
+  {
+   "icon": "🛏️",
+   "name": "the Guest Room"
+  }
+ ],
+ "hours": [
+  "8 pm",
+  "9 pm",
+  "10 pm",
+  "11 pm"
+ ]
+}

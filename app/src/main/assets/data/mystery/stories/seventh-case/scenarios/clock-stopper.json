@@ -1,0 +1,98 @@
+{
+ "id": "clock-stopper",
+ "title": "The Clock Stopper",
+ "opening": "Every clock in the house was stopped, and there were flowers.",
+ "ending": "Somebody wanted time to stand still for one person.",
+ "sign": "a jasmine flower",
+ "other": "an empty matchbox",
+ "traits": [
+  {
+   "name": "Pet",
+   "values": [
+    {
+     "icon": "🐈",
+     "text": "Cat",
+     "clue": "had cat hair on the coat"
+    },
+    {
+     "icon": "🐕",
+     "text": "Dog",
+     "clue": "had a dog that barked"
+    },
+    {
+     "icon": "🦜",
+     "text": "Parrot",
+     "clue": "had a parrot that talked"
+    }
+   ]
+  },
+  {
+   "name": "Music",
+   "values": [
+    {
+     "icon": "🎸",
+     "text": "Guitar",
+     "clue": "played the guitar at night"
+    },
+    {
+     "icon": "🎷",
+     "text": "Saxophone",
+     "clue": "played the saxophone at night"
+    },
+    {
+     "icon": "🥁",
+     "text": "Drum",
+     "clue": "played a drum at night"
+    }
+   ]
+  },
+  {
+   "name": "Snack",
+   "values": [
+    {
+     "icon": "🍌",
+     "text": "Banana",
+     "clue": "dropped a banana peel"
+    },
+    {
+     "icon": "🥜",
+     "text": "Peanuts",
+     "clue": "dropped peanut shells"
+    },
+    {
+     "icon": "🍬",
+     "text": "Sweets",
+     "clue": "dropped sweet wrappers"
+    }
+   ]
+  },
+  {
+   "name": "Ride",
+   "values": [
+    {
+     "icon": "🛵",
+     "text": "Scooter",
+     "clue": "left on a scooter"
+    },
+    {
+     "icon": "🚲",
+     "text": "Bicycle",
+     "clue": "left on a bicycle"
+    },
+    {
+     "icon": "🛺",
+     "text": "Auto",
+     "clue": "left in an auto"
+    }
+   ]
+  }
+ ],
+ "files": [
+  "the Clock Shop",
+  "the Palace",
+  "the Bridge",
+  "the Radio",
+  "the Temple Road",
+  "the Theater"
+ ]
+}

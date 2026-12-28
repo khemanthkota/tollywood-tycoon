@@ -12,13 +12,13 @@
    "id": "music",
    "name": "Songs, singers and lyrics",
    "file": "categories/music.json",
-   "count": 464
+   "count": 463
   },
   {
    "id": "characters",
    "name": "Characters and roles",
    "file": "categories/characters.json",
-   "count": 659
+   "count": 655
   },
   {
    "id": "cast",

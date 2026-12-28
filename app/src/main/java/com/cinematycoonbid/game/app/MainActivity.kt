@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         url?.takeIf { it.startsWith("file:///android_asset/") && it.toUri().pathSegments.size == 2 }
 
     private val castRelay = CastStateRelay()
-    private var castRoom: Pair<String, String>? = null
+    private var castRoom: Triple<String, String, String?>? = null
     private var castManager: com.google.android.gms.cast.framework.SessionManager? = null
     private var castPicker: AlertDialog? = null
     private val castListener = object : com.google.android.gms.cast.framework.SessionManagerListener<com.google.android.gms.cast.framework.CastSession> {
@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
         override fun onSessionResumeFailed(s: com.google.android.gms.cast.framework.CastSession, error: Int) { castRelay.stop() }
     }
     private fun startCastRelay(session: com.google.android.gms.cast.framework.CastSession) {
-        castRoom?.let { (mode, code) -> castRelay.start(session, mode, code) }
+        castRoom?.let { (mode, code, origin) -> castRelay.start(session, mode, code, origin) }
     }
     private var localParty: LocalPartyServer? = null
     private val publicTvOutput by lazy { PublicTvOutput(this) }
@@ -112,10 +112,21 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface fun openCastPicker(mode: String, code: String) {
             if (mode !in setOf("bid", "code", "trivia", "party") || !code.matches(Regex("[0-9]{6}"))) return
+            showCastPicker(mode, code, null,
+                smartView = { localParty?.address()?.let { publicTvOutput.open(mode, code, it); PublicTvOutput.openSystemPicker(this@MainActivity) } },
+                copyLink = { copyTvLink(mode, code) })
+        }
+        @JavascriptInterface fun openOnlineCast(origin: String, code: String) {
+            if (!code.matches(Regex("[0-9]{6}")) || origin != onlineOrigin() && !(isTestBuild() && origin.matches(Regex("https?://[A-Za-z0-9.:-]{1,200}")))) return
+            showCastPicker("party", code, origin,
+                smartView = { PublicTvOutput.openSystemPicker(this@MainActivity) },
+                copyLink = { copyText("Cinema TV link", "$origin/tv?code=$code", "TV link copied") })
+        }
+        private fun showCastPicker(mode: String, code: String, origin: String?, smartView: () -> Unit, copyLink: () -> Unit) {
             runOnUiThread {
                 try {
                     val context = com.google.android.gms.cast.framework.CastContext.getSharedInstance(this@MainActivity)
-                    castRoom = mode to code
+                    castRoom = Triple(mode, code, origin)
                     if (castManager == null) {
                         castManager = context.sessionManager
                         castManager?.addSessionManagerListener(castListener, com.google.android.gms.cast.framework.CastSession::class.java)
@@ -123,12 +134,18 @@ class MainActivity : ComponentActivity() {
                     castManager?.currentCastSession?.takeIf { it.isConnected }?.let { startCastRelay(it) }
                     castPicker?.dismiss()
                     castPicker = CastPicker.show(this@MainActivity, getString(R.string.cinema_cast_receiver_id),
-                        smartView = { localParty?.address()?.let { publicTvOutput.open(mode, code, it); PublicTvOutput.openSystemPicker(this@MainActivity) } },
-                        copyLink = { copyTvLink(mode, code) },
+                        smartView = smartView, copyLink = copyLink,
                         closed = { if (castPicker === it) castPicker = null })
                 } catch (_: Exception) {
                     AlertDialog.Builder(this@MainActivity).setMessage("Google Cast unavailable on this device. Use the TV browser option.").setPositiveButton("OK", null).show()
                 }
+            }
+        }
+        private fun copyText(label: String, text: String, message: String) {
+            runOnUiThread {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
+                android.widget.Toast.makeText(this@MainActivity, message, android.widget.Toast.LENGTH_SHORT).show()
             }
         }
         private var discoveredAddresses = emptySet<String>()
@@ -195,6 +212,31 @@ class MainActivity : ComponentActivity() {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Cinema Party player link", "http://$address:8080/party-modes.html?code=$code"))
                 android.widget.Toast.makeText(this@MainActivity, "Player link copied", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        /** The online party server this build uses. Empty until the owner has set one up. */
+        @JavascriptInterface fun onlineOrigin(): String = getString(R.string.online_party_origin)
+        @JavascriptInterface fun isTestBuild(): Boolean =
+            applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        private fun isInvite(link: String) = link.matches(Regex("https?://[A-Za-z0-9.:-]{1,200}/[0-9]{6}"))
+        @JavascriptInterface fun copyInvite(link: String) {
+            if (isInvite(link)) copyText("Cinema Party player link", link, "Link copied")
+        }
+        @JavascriptInterface fun shareInvite(link: String) {
+            if (!isInvite(link)) return
+            runOnUiThread {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, "Join my Cinema Tycoon party: $link")
+                try { startActivity(Intent.createChooser(send, "Invite friends")) } catch (_: Exception) { copyInvite(link) }
+            }
+        }
+        /** The movie poster of a finished mystery, drawn by the game page. */
+        @JavascriptInterface fun sharePoster(jpeg: String, title: String) {
+            if (jpeg.length > 4_000_000) return
+            val picture = try { android.util.Base64.decode(jpeg, android.util.Base64.DEFAULT).let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } } catch (_: Exception) { null } ?: return
+            runOnUiThread {
+                try { startActivity(com.khemanthkota.tollywoodtycoon.empire.PosterSharing.shareIntent(this@MainActivity, picture, "Cinema Mystery " + title.take(60))) }
+                catch (_: Exception) { android.widget.Toast.makeText(this@MainActivity, "Could not share the poster", android.widget.Toast.LENGTH_SHORT).show() }
             }
         }
         @JavascriptInterface fun copyTvLink(mode: String, code: String) {
@@ -270,6 +312,10 @@ class MainActivity : ComponentActivity() {
             TriviaRoundRules.bundle { assets.open(it) }
         } catch (_: Exception) { "" }
     }
+    /** The story files of Cinema Mystery, for the host page. Guests and TVs never receive them. */
+    private inner class MysteryStoryBridge {
+        @JavascriptInterface fun load(): String = try { MysteryStories.bundle { assets.open(it) } } catch (_: Exception) { "" }
+    }
     private inner class ScreenBridge {
         @JavascriptInterface fun setAuctionActive(active: Boolean) {
             runOnUiThread { auctionScreenAwake = active; syncScreenAwake() }
@@ -337,9 +383,8 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(VoiceBridge(), "CinemaVoice")
         webView.addJavascriptInterface(LocalPartyBridge(), "CinemaLocalParty")
         webView.addJavascriptInterface(ScreenBridge(), "CinemaScreen")
-        webView.addJavascriptInterface(OnlineTriviaBridge(
-            applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0), "CinemaOnlineTrivia")
         webView.addJavascriptInterface(TriviaBankBridge(), "CinemaTriviaBank")
+        webView.addJavascriptInterface(MysteryStoryBridge(), "CinemaMysteryStories")
         webView.addJavascriptInterface(BatteryBridge(), "CinemaBatteryNative")
         speech = TextToSpeech(this) { status -> speechReady = status == TextToSpeech.SUCCESS }
         speech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -394,7 +439,6 @@ class MainActivity : ComponentActivity() {
                 if (request.isForMainFrame && uri.toString() == "file:///android_asset/index.html" &&
                     view?.url?.substringBefore('?') in setOf(
                         "file:///android_asset/trivia.html",
-                        "file:///android_asset/online-trivia.html",
                         "file:///android_asset/cinema-codewords.html",
                         "file:///android_asset/privacy.html",
                         "file:///android_asset/how-to-play.html",
@@ -450,7 +494,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val page = intent.getStringExtra("game_page")
-            ?.takeIf { it in setOf("index.html", "online-trivia.html", "trivia.html", "cinema-codewords.html", "party-modes.html", "privacy.html", "how-to-play.html") }
+            ?.takeIf { it in setOf("index.html", "trivia.html", "cinema-codewords.html", "mystery.html?solo=1", "party-modes.html", "party-modes.html?online=1", "privacy.html", "how-to-play.html") }
             ?: "index.html"
         val restartUrl = bundledGameUrl(savedInstanceState?.getString("last_game_url")) ?: "file:///android_asset/$page"
         val history = savedInstanceState?.getBundle("web_history")
@@ -518,8 +562,12 @@ class MainActivity : ComponentActivity() {
                     .show()
             } else if (webView.url?.contains("/android_asset/index.html") == false) {
                 AlertDialog.Builder(this)
-                    .setTitle(if (partyScreenAwake) R.string.leave_party_title else R.string.leave_game_title)
-                    .setMessage(if (partyScreenAwake) R.string.leave_party_message else R.string.leave_game_message)
+                    .setTitle(if (partyScreenAwake && webView.url?.contains("party-modes.html?online=1") == true) R.string.leave_online_party_title else if (partyScreenAwake) R.string.leave_party_title else R.string.leave_game_title)
+                    .setMessage(when {
+                        !partyScreenAwake -> R.string.leave_game_message
+                        webView.url?.contains("party-modes.html?online=1") == true -> R.string.leave_online_party_message
+                        else -> R.string.leave_party_message
+                    })
                     .setNegativeButton(R.string.stay_in_game, null)
                     .setPositiveButton(R.string.leave_game) { _, _ -> finish() }
                     .show()

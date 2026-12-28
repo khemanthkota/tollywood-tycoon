@@ -1,0 +1,28 @@
+{
+ "id": "night-bus",
+ "title": "The Night Bus",
+ "opening": "The bus is full. The driver counts one face too many.",
+ "ending": "The last passenger got off where there is no stop.",
+ "places": [
+  {
+   "icon": "🚌",
+   "name": "the Back Seats"
+  },
+  {
+   "icon": "🎫",
+   "name": "the Front Seats"
+  },
+  {
+   "icon": "⛽",
+   "name": "the Fuel Stop"
+  },
+  {
+   "icon": "🍜",
+   "name": "the Night Diner"
+  },
+  {
+   "icon": "🌉",
+   "name": "the Bridge"
+  }
+ ]
+}

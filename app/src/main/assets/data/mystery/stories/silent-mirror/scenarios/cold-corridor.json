@@ -1,0 +1,44 @@
+{
+ "id": "cold-corridor",
+ "sign": "cold",
+ "title": "The Cold Corridor",
+ "opening": "It is the hottest night of summer. So why is there frost on the door?",
+ "rooms": [
+  {
+   "id": "ice-room",
+   "name": "the Ice Room",
+   "icon": "🧊"
+  },
+  {
+   "id": "fire-room",
+   "name": "the Fire Room",
+   "icon": "🔥"
+  },
+  {
+   "id": "sun-porch",
+   "name": "the Sun Porch",
+   "icon": "☀️"
+  },
+  {
+   "id": "bath-house",
+   "name": "the Bath House",
+   "icon": "🛁"
+  },
+  {
+   "id": "pantry",
+   "name": "the Pantry",
+   "icon": "🥭"
+  },
+  {
+   "id": "roof",
+   "name": "the Roof",
+   "icon": "🌌"
+  }
+ ],
+ "taken": [
+  "There was snow on {name}’s pillow.",
+  "{name}’s window was frozen shut, from the inside.",
+  "{name}’s cup of water had turned to ice. {name} was nowhere."
+ ],
+ "ending": "The spirit was the traveller who froze at the palace door while everyone feasted. It has been looking for a warm place ever since."
+}

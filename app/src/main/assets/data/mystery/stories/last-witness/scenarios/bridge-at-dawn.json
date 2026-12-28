@@ -1,0 +1,53 @@
+{
+ "id": "bridge-at-dawn",
+ "title": "The Bridge at Dawn",
+ "opening": "A car stopped on the bridge. In the morning the car was gone, and so was the painting.",
+ "ending": "The painting was a copy. The witness was not.",
+ "questions": [
+  {
+   "short": "Car",
+   "ask": "What color was the car?",
+   "options": [
+    "red",
+    "white",
+    "black"
+   ]
+  },
+  {
+   "short": "Driver",
+   "ask": "What did the driver wear?",
+   "options": [
+    "a hat",
+    "a scarf",
+    "sunglasses"
+   ]
+  },
+  {
+   "short": "Bag",
+   "ask": "What was in the driver’s hand?",
+   "options": [
+    "a box",
+    "an umbrella",
+    "a rope"
+   ]
+  },
+  {
+   "short": "Way",
+   "ask": "Where did the car go?",
+   "options": [
+    "north",
+    "south",
+    "to the river"
+   ]
+  },
+  {
+   "short": "Time",
+   "ask": "When did it stop?",
+   "options": [
+    "4 am",
+    "5 am",
+    "6 am"
+   ]
+  }
+ ]
+}

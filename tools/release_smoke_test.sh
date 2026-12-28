@@ -45,4 +45,5 @@ check_screen "Cinema Empire" -n "$package/$code.empire.CombinedEmpireActivity"
 for page in index trivia cinema-codewords party-modes how-to-play; do
     check_screen "$page.html" -n "$package/$package.MainActivity" --es game_page "$page.html"
 done
+check_screen "Cinema Mystery" -n "$package/$package.MainActivity" --es game_page "mystery.html?solo=1"
 echo "Release build opened every game without a crash."

@@ -1,0 +1,79 @@
+{
+ "id": "sealed-shrine",
+ "kind": "shrine",
+ "title": "The Sealed Shrine",
+ "type": "Temple mystery · solve the stone door",
+ "tagline": "Everybody has a piece. Somebody has a fake.",
+ "objective": "Press the stones in the right order before the tries run out.",
+ "min": 5,
+ "max": 15,
+ "length": ["4 stones", "5 stones"],
+ "how": [
+  "📜 Everybody gets a piece of the rule for the stone door.",
+  "🗣️ Talk, and tap the stones in the right order together. You have only a few tries.",
+  "🎭 A treasure thief has a fake piece and wants you to fail."
+ ],
+ "words": {
+  "icon": "🛕",
+  "who": "the thief",
+  "one": "One of you is a treasure thief with a fake piece.",
+  "many": "{n} of you are treasure thieves with fake pieces.",
+  "ask": "What is the right order?",
+  "was": "was a thief! 🎭",
+  "innocent": "was honest. 💔",
+  "caught": "DOOR OPEN!",
+  "wrong": "WRONG PERSON!",
+  "win": "THE DOOR STAYS SHUT!",
+  "face": "🗿",
+  "villain": "🎭 Thief",
+  "guest": "📜 Explorer",
+  "card": "The door",
+  "crew": "🤝 Your partners"
+ },
+ "lines": {
+  "caught": [
+   {
+    "say": "Talupu terichindi… naa aasha moosukupoyindi!",
+    "means": "The door opened… and my hope closed!"
+   },
+   {
+    "say": "Meeru kalisi unte nenu gelavalenu!",
+    "means": "When you stand together, I cannot win!"
+   }
+  ],
+  "innocent": [
+   {
+    "say": "Nenu kaadu ra babu! Meeru tappu chesaru!",
+    "means": "It was not me! You made a mistake!"
+   },
+   {
+    "say": "Naa maata evaru vinaledu…",
+    "means": "Nobody listened to me…"
+   },
+   {
+    "say": "Nijam inka ikkade daagi undi…",
+    "means": "The truth is still hiding right here…"
+   }
+  ],
+  "tie": [
+   {
+    "say": "Godava padandi… naaku ade kavali!",
+    "means": "Keep fighting… that is just what I want!"
+   },
+   {
+    "say": "Meelo meeke nammakam ledu…",
+    "means": "You do not even trust each other…"
+   }
+  ],
+  "won": [
+   {
+    "say": "Ee nidhi naadhe… talupu mee kosam kaadu!",
+    "means": "This treasure is mine… the door is not for you!"
+   },
+   {
+    "say": "Naa abaddhapu mukka baaga pani chesindi!",
+    "means": "My fake piece worked very well!"
+   }
+  ]
+ }
+}

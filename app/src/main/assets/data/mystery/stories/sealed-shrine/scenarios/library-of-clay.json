@@ -1,0 +1,28 @@
+{
+ "id": "library-of-clay",
+ "title": "The Library of Clay",
+ "opening": "Every brick has a word on it. The door is a sentence.",
+ "ending": "The sentence said: please close the door.",
+ "stones": [
+  {
+   "icon": "📜",
+   "name": "Scroll"
+  },
+  {
+   "icon": "🖋️",
+   "name": "Pen"
+  },
+  {
+   "icon": "🦉",
+   "name": "Owl"
+  },
+  {
+   "icon": "🕯️",
+   "name": "Candle"
+  },
+  {
+   "icon": "🗝️",
+   "name": "Key"
+  }
+ ]
+}

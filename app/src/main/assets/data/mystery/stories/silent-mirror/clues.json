@@ -1,0 +1,153 @@
+{
+ "clues": {
+  "reflection": [
+   "{names} entered {room}. Only {k|reflection|reflections} appeared.",
+   "{room} held {n|guest|guests}: {names}. Its mirror showed {k}.",
+   "The mirror in {room} was wiped clean at midnight. {names} walked past it, and it showed only {k|face|faces}.",
+   "A maid counted {names} in {room}. Then she counted the mirror: {k}.",
+   "{names} stood before the mirror in {room}. Somebody was missing from the glass: it showed only {k}.",
+   "Breath fogged the mirror in {room}. {names} were there, but only {k|shape|shapes} stood in the fog."
+  ],
+  "reflectionHard": [
+   "{n|guest|guests} entered {room}. Only {k|reflection|reflections} appeared.",
+   "The mirror in {room} counted {k}. The doorman counted {n}.",
+   "{room} was not empty, and its mirror was wrong: {n|guest|guests}, {k|reflection|reflections}."
+  ],
+  "alone": [
+   "Footsteps crossed {room}, but its mirror stayed empty.",
+   "The floor creaked all night in {room}. The mirror there saw nobody.",
+   "A chair moved in {room}. In the mirror, it moved by itself."
+  ],
+  "candles": [
+   "At dawn the candles were out in {out}. They still burned beside {names}.",
+   "A cold breath put out the candles in {out}. Around {names} the light was steady.",
+   "Smoke curled up in {out}. The candles near {names} never flickered.",
+   "The candle boy lit every room again except {lit}. There, with {names}, nothing had gone out.",
+   "The spirit cannot pass a flame. It went dark in {out}. It stayed bright for {names}."
+  ],
+  "candlesHard": [
+   "At dawn the candles were out in {out}. They still burned in {lit}.",
+   "A cold breath put out the candles in {out}. Nothing flickered in {lit}.",
+   "The candle boy had to light {out} again. {lit} had burned all night."
+  ],
+  "footprints": [
+   "{names} walked through the rain between {rooms}. Only {k|person|people} left wet footprints.",
+   "The wet floor between {rooms} told a story: {n|guest|guests}, {k|trail|trails}. The guests were {names}.",
+   "{names} came in from the rain near {rooms}. Somebody’s shoes left no mark. There were {k|trail|trails}.",
+   "The gardener found {k|trail|trails} in the mud by {rooms}. {names} had all passed.",
+   "Rain fell on {names} near {rooms}. Only {k|umbrella|umbrellas} dripped."
+  ],
+  "footprintsHard": [
+   "{n|guest|guests} walked through the rain between {rooms}. Only {k|person|people} left footprints.",
+   "By {rooms} the mud held {k|trail|trails}. The doorman had counted {n}.",
+   "The wet floor near {rooms} was short of a trail: {n|guest|guests}, {k|trail|trails}."
+  ],
+  "portrait": [
+   "The old king’s portrait turned its eyes to a guest with a {shape} badge.",
+   "At midnight every painted face looked at someone wearing a {shape} badge.",
+   "The portrait of the queen whispered: “Beware a {shape} badge.”",
+   "A painted hand pointed at the {shape} badges.",
+   "The painter woke and drew what he dreamed: a shadow wearing a {shape} badge."
+  ],
+  "portraitHard": [
+   "The portraits looked at a {shape} badge.",
+   "A painted finger moved. It drew a {shape} shape in the dust.",
+   "The old king blinked at one {shape} badge."
+  ],
+  "bell": [
+   "The gate bell rang by itself while {names} walked in.",
+   "No hand touched the bell, but it rang for one of these: {names}.",
+   "The guard dog howled as {names} came through the gate.",
+   "The bell rope swung alone when {names} passed.",
+   "The gate lamp died for a moment. {names} were passing under it."
+  ],
+  "bellHard": [
+   "The gate bell rang by itself between guest number {from} and guest number {to}.",
+   "The guard dog howled once: after guest {from} arrived and before guest {to} had gone.",
+   "The bell rope swung alone. Guests {from} to {to} were at the gate."
+  ],
+  "dance": [
+   "{names} danced together. The floor showed one shadow.",
+   "The lamps were low when {names} danced. One of them had no shadow.",
+   "{names} turned and turned. Only one shadow turned with them.",
+   "The musicians saw {names} dance, and one shadow dancing alone.",
+   "During the last waltz, {names} shared a single shadow."
+  ],
+  "danceHard": [
+   "One dancing pair had only one shadow.",
+   "The musicians counted the shadows. One pair was a shadow short.",
+   "Somebody danced last night with a partner who had no shadow."
+  ],
+  "echo": [
+   "{names} sang in the gallery. Only {k|echo|echoes} came back.",
+   "The gallery answers every voice. It answered {k} times when {names} sang.",
+   "{names} called out in the dark. The walls gave back {k|voice|voices}.",
+   "The music teacher listened to {names}. One voice made no echo. She heard {k}.",
+   "The dome repeats every song. {names} sang, and the dome sang {k|part|parts}."
+  ],
+  "cold": [
+   "Frost grew on the door of {to}. {names} were inside.",
+   "{to} was ice cold at midnight. {names} spent the night there.",
+   "Somebody brought the cold into {to}. Only {names} were there.",
+   "The tea froze in {to}, in front of {names}."
+  ],
+  "coldHard": [
+   "Frost grew on the door of {to}.",
+   "{to} was ice cold at midnight.",
+   "The tea froze in {to}."
+  ],
+  "coldTrail": [
+   "The cold moved from {from} to {to}. {names} went the same way.",
+   "Frost walked from {from} into {to}, just like {names}.",
+   "The cold spot left {from} and slept in {to}. So did {names}."
+  ],
+  "coldTrailHard": [
+   "The cold moved from {from} to {to}.",
+   "Frost walked from {from} into {to}.",
+   "The cold spot left {from} and slept in {to}."
+  ],
+  "wing": [
+   "Something scratched behind the doors of {loud}. {names} were on the quiet side.",
+   "The guard heard knocking from {loud}. Everyone in the other wing slept: {names}.",
+   "The locked wing groaned near {loud}. The wing with {names} was silent.",
+   "Dust fell in {loud}. Not a speck fell on {names}."
+  ],
+  "wingHard": [
+   "Something scratched behind the doors of {loud}. {quiet} stayed quiet.",
+   "The guard heard knocking from {loud}, and never from {quiet}.",
+   "The locked wing groaned near {loud}. It was silent by {quiet}."
+  ],
+  "garland": [
+   "The jasmine wilted on one of these three: {names}. It stayed fresh on {extra}.",
+   "Each guest wore jasmine. One garland died in the night. It belonged to {names}, one of the three. {extra} woke with fresh flowers.",
+   "The flower seller smelled dead jasmine near {names}. She smelled fresh jasmine near {extra}.",
+   "One garland turned black among {names}. The garland of {extra} still smelled sweet."
+  ],
+  "vouch": [
+   "The old mirror keeper swears that {names} had a reflection all night.",
+   "A servant saw {names} clearly in the silver tray.",
+   "The lake showed the moon, the stars and {names}. No spirit there.",
+   "The palace cat slept beside {names}. Cats never sleep near a spirit.",
+   "The holy lamp burned bright in front of {names}."
+  ],
+  "forged": [
+   "You saw in the mirror of {room}: {names} all had a reflection.",
+   "In {room} the mirror showed every face: {names}.",
+   "The candle in {room} stayed lit for {names}."
+  ]
+ },
+ "texts": {
+  "record": "Your mirror in {room} recorded {n|person|people}: {names}. It showed {k|reflection|reflections}.",
+  "hand": "You held the hand mirror up to {names}. It showed {k|reflection|reflections}.",
+  "askHand": "Use your hand mirror. Choose two people to look at together.",
+  "askCompare": "Think back. Choose two people. Were they in the same room last night?",
+  "inherit": "You found the investigator’s magnifying glass in your pocket. You are the investigator now. Tell nobody, unless you want to.",
+  "hintClear": "{name} is not the spirit.",
+  "hintThree": "The spirit hides behind one of these three: {names}.",
+  "hintCorners": "The spirit’s badge has sharp corners. Look at the square and diamond badges.",
+  "hintRound": "The spirit’s badge has a curve. Look at the round and arch badges.",
+  "guestsWin": "The guests saved the palace!",
+  "villainsWin": "The spirit keeps the palace!",
+  "cleared": "True. The spirit was somebody else."
+ }
+}

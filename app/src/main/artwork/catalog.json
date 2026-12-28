@@ -462,6 +462,12 @@
       "type": "drawable"
     },
     {
+      "id": "film_city_mystery",
+      "category": "themes/default",
+      "path": "artwork/themes/default/res/drawable-nodpi/film_city_mystery.webp",
+      "type": "drawable"
+    },
+    {
       "id": "film_city_empire",
       "category": "themes/default",
       "path": "artwork/themes/default/res/drawable-nodpi/film_city_empire.webp",

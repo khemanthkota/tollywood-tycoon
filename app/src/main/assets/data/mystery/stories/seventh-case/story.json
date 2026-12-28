@@ -1,0 +1,83 @@
+{
+ "id": "seventh-case",
+ "kind": "cases",
+ "title": "The Seventh Case",
+ "type": "Crime investigation · link six old files",
+ "tagline": "Six old files. One hand behind four of them.",
+ "objective": "Link the right files, and find the person who fits them all.",
+ "min": 6,
+ "max": 20,
+ "length": ["2 files", "3 files"],
+ "how": [
+  "🧾 The TV shows what everybody rides, wears and likes.",
+  "🗂️ Your phone has pages from six old files. Only files with the sign of Case 7 count.",
+  "🗳️ Who fits every linked file? Vote!"
+ ],
+ "words": {
+  "icon": "🗂️",
+  "who": "the shadow",
+  "one": "One of you is the shadow behind Case 7.",
+  "many": "{n} of you are the shadow behind Case 7. They live the same way.",
+  "ask": "Who fits every linked file?",
+  "was": "is the shadow! 🕶️",
+  "innocent": "has nothing to do with it. 💔",
+  "caught": "CASE CLOSED!",
+  "wrong": "WRONG SUSPECT!",
+  "win": "THE SHADOW ESCAPES!",
+  "face": "🕶️",
+  "villain": "🕶️ Shadow",
+  "guest": "🔎 Detective",
+  "card": "Case file",
+  "crew": "🤝 Your partners"
+ },
+ "lines": {
+  "caught": [
+   {
+    "say": "Aaru case lu daachanu… edavadi pattinchindi!",
+    "means": "I hid six cases… the seventh gave me away!"
+   },
+   {
+    "say": "Naa gurtu ne naa tappu!",
+    "means": "My sign was my mistake!"
+   },
+   {
+    "say": "Officer… meeru ee saari nijamga gelicharu!",
+    "means": "Officer… this time you really won!"
+   }
+  ],
+  "innocent": [
+   {
+    "say": "Nenu kaadu ra babu! Meeru tappu chesaru!",
+    "means": "It was not me! You made a mistake!"
+   },
+   {
+    "say": "Naa maata evaru vinaledu…",
+    "means": "Nobody listened to me…"
+   },
+   {
+    "say": "Nijam inka ikkade daagi undi…",
+    "means": "The truth is still hiding right here…"
+   }
+  ],
+  "tie": [
+   {
+    "say": "Godava padandi… naaku ade kavali!",
+    "means": "Keep fighting… that is just what I want!"
+   },
+   {
+    "say": "Meelo meeke nammakam ledu…",
+    "means": "You do not even trust each other…"
+   }
+  ],
+  "won": [
+   {
+    "say": "Enimidava case lo kaluddam!",
+    "means": "See you in the eighth case!"
+   },
+   {
+    "say": "Needa ni evaru pattukoleru!",
+    "means": "Nobody can catch a shadow!"
+   }
+  ]
+ }
+}

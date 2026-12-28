@@ -1,0 +1,36 @@
+/* The join code beside Auction, Trivia and Codewords on a TV, for 3, 12 and 20 players and four TV sizes, without a server.
+   The states come from the real online room. Usage: node scripts/tv-side-layout.cjs [picture folder] */
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'), p = require('puppeteer-core');
+const ROOT = path.join(__dirname, '../app/src/main/assets'), SHOTS = process.argv[2], TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp' };
+(async () => {
+  const { Party } = await import('../online-party/party.mjs'), { random } = await import('../mystery/stories.mjs');
+  const server = http.createServer((q, r) => { const name = new URL(q.url, 'http://x').pathname; if (name.endsWith('qr.svg')) { r.setHeader('content-type', 'image/svg+xml'); r.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9" width="90" height="90"><rect width="9" height="9"/></svg>'); return; } const f = path.join(ROOT, decodeURIComponent(name)); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; r.end(); return; } r.setHeader('content-type', TYPES[path.extname(f)] || 'application/octet-stream'); r.end(fs.readFileSync(f)); }).listen(0, '127.0.0.1');
+  await new Promise(ok => server.once('listening', ok)); const at = 'http://127.0.0.1:' + server.address().port;
+  const names = 'Hemanth Ravichandran Meena Kiran Sita Arjun Lakshmi Hari Nina Dev Tara Mohan Zoya Omar Priya Samuel Lila Raj Uma Venkatesh'.split(' ');
+  function states(count) {
+    const inbox = {}, out = []; let n = 0; const dice = random(count);
+    const io = { send: (c, m) => (inbox[c] ??= []).push(structuredClone(m)), close() {}, uuid: () => 'id-' + ++n, random: dice, selectTrivia: () => Array.from({ length: 10 }, (_, i) => ({ id: 'q' + i, category: 'songs', industry: 'tollywood', difficulty: 'easy', question: 'Which of these long movie titles belongs to the director of the film that won the award in ' + (2010 + i) + '?', options: ['Sita Ramam', 'Seethamma Vakitlo Sirimalle Chettu', 'Ala Vaikunthapurramuloo', 'Krishna Gaadi Veera Prema Gaadha'], correct: 1, answer: 1 })) };
+    const party = Party.create('123456', { hostName: names[0] }, 'host', 1000, io), send = (c, m) => party.handle(c, m, 2000), token = inbox.host[0].token, mine = { [names[0]]: inbox.host[0].hostPlayer.token };
+    for (const name of names.slice(1, count)) { send(name, { type: 'party_join', code: '123456', name }); mine[name] = inbox[name][0].token; }
+    send('tv', { type: 'party_watch', code: '123456' }); const keep = name => out.push({ name, state: inbox.tv.filter(m => m.type === 'party_state').at(-1) }), go = game => { send('host', { type: 'party_switch', game, token }); return party.s.round; };
+    let partyRound = go('trivia'); send('d1', { type: 'trivia_create', partyToken: token, partyRound }); for (const [k, t] of Object.entries(mine)) send(k + '-t', { type: 'trivia_join', code: '123456', partyRound, partyMemberToken: t }); send('d1', { type: 'trivia_next' }); keep('trivia');
+    partyRound = go('codewords'); send('d2', { type: 'code_create', partyToken: token, partyRound, names: Array.from({ length: 25 }, (_, i) => ['Allu Arjun', 'Rangasthalam', 'Mahesh Babu', 'Chiranjeevi', 'RRR'][i % 5] + (i > 4 ? ' ' + i : '')) }); for (const [k, t] of Object.entries(mine)) send(k + '-c', { type: 'code_join', code: '123456', partyRound, partyMemberToken: t }); keep('codewords');
+    partyRound = go('bid'); send('d3', { type: 'create', partyToken: token, partyRound, mode: 'calls', seconds: 15 }); for (const [k, t] of Object.entries(mine)) send(k + '-b', { type: 'join', code: '123456', partyRound, partyMemberToken: t }); send('d3', { type: 'start', industry: 'mix', poolTotal: 100 }); send('d3', { type: 'lot', kind: 'actress', name: 'Aishwarya Rai Bachchan', films: 'Hum Dil De Chuke Sanam, Devdas, Jodhaa Akbar', rating: 5 }); send(names[1] + '-b', { type: 'bid', amount: 20 }); keep('auction'); send('d3', { type: 'close' }); send('d3', { type: 'movies' }); keep('movies'); send('d3', { type: 'results', final: true }); keep('results');
+    return out;
+  }
+  const browser = await p.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] }), errors = []; let checked = 0;
+  for (const count of [3, 12, 20]) for (const [w, h] of [[1920, 1080], [1280, 720], [960, 540], [640, 360]]) for (const scene of states(count)) {
+    const page = await browser.newPage(); await page.setViewport({ width: w, height: h }); page.on('pageerror', e => errors.push(e.message));
+    await page.evaluateOnNewDocument(() => { window.WebSocket = class { constructor() { window.__socket = this; this.readyState = 1; setTimeout(() => this.onopen && this.onopen({}), 0); } send() {} close() {} addEventListener(name, fn) { this['on' + name] ??= fn; } }; });
+    await page.goto(at + '/tv.html?mode=party&code=123456'); await page.waitForFunction(() => window.__socket && window.__socket.onmessage); await page.evaluate(m => window.__socket.onmessage({ data: JSON.stringify(m) }), scene.state); await new Promise(r => setTimeout(r, 120));
+    const bad = await page.evaluate(full => {
+      const side = tvSide.getBoundingClientRect(), out = [], code = sideQR.getBoundingClientRect();
+      if (tvSide.classList.contains('hidden')) return ['no join code']; if (!full && (code.width < innerWidth * .1 || code.bottom > innerHeight || code.right > innerWidth)) out.push('join code ' + JSON.stringify(code)); if (full && !/full/.test(sideNote.textContent)) out.push('a full party still invites');
+      const last = sideNote.getBoundingClientRect(); if (last.bottom > innerHeight) out.push('side text is cut off');
+      document.querySelectorAll('#display .header *,#bidView *,#triviaView *,#board *,#codeClue').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.right > side.left + 1) out.push('under the side: ' + (e.id || e.className) + ' ' + e.textContent.slice(0, 25)); });
+      const main = document.querySelector('#bidView:not(.hidden) .floor-money strong,#triviaView:not(.hidden) #triviaOptions,#board:not(.hidden)'); if (main && main.getBoundingClientRect().width && main.getBoundingClientRect().bottom > innerHeight + 1) out.push('the important part is below the picture'); document.querySelectorAll('#bidView .player').forEach(e => { const box = e.getBoundingClientRect(); [...e.children].forEach(c => { const r = c.getBoundingClientRect(); if (r.right > box.right + 1 || r.left < box.left - 1) out.push('text leaves the tile: ' + c.textContent); }); }); if (!tvMenu.offsetParent) out.push('no menu button'); return out;
+    }, count === 20);
+    checked++; if (bad.length) errors.push(`${w}x${h} ${count} players ${scene.name}: ${bad.length} · ${bad[0]}`); if (SHOTS && (w === 640 || w === 1280)) await page.screenshot({ path: path.join(SHOTS, `side-${w}-${count}-${scene.name}.png`) }); await page.close();
+  }
+  await browser.close(); server.close(); console.log(checked + ' TV screens checked'); assert.deepEqual(errors, []); console.log('PASS');
+})().catch(e => { console.error(e.message || e); process.exit(1); });

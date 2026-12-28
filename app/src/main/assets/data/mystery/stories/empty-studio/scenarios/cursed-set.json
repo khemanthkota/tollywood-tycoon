@@ -1,0 +1,13 @@
+{
+ "id": "cursed-set",
+ "title": "The Cursed Set",
+ "opening": "Three lamps fell on the first day. The fourth was cut.",
+ "ending": "There was no curse. There was a small pair of scissors.",
+ "scenes": [
+  "the temple steps",
+  "the sword fight",
+  "the love song",
+  "the cave",
+  "the coronation"
+ ]
+}

@@ -10,32 +10,32 @@
   "options": 0
  },
  "relaxedRounds": 0,
- "exactDifficultyMix": 11955,
- "withinOneSwap": 13283,
+ "exactDifficultyMix": 11945,
+ "withinOneSwap": 13286,
  "positions": [
-  35041,
-  34926,
-  35028,
-  35005
+  35069,
+  34859,
+  35011,
+  35061
  ],
  "categoryFirst": {
-  "cast": 1391,
-  "stories_scenes": 1427,
-  "awards_boxoffice": 1462,
-  "biography": 1328,
-  "directors_producers": 1335,
-  "characters": 1278,
-  "music": 1392,
-  "filmmaking": 1476,
-  "chronology": 1423,
-  "dialogues": 1488
+  "cast": 1362,
+  "stories_scenes": 1418,
+  "awards_boxoffice": 1485,
+  "biography": 1333,
+  "directors_producers": 1328,
+  "characters": 1271,
+  "music": 1387,
+  "filmmaking": 1441,
+  "chronology": 1422,
+  "dialogues": 1553
  },
  "filters": {
   "all": {
    "rounds": 2000,
-   "exactMixPct": 81.9,
-   "distinctQuestionsUsed": 3826,
-   "poolSize": 3826,
+   "exactMixPct": 82,
+   "distinctQuestionsUsed": 3821,
+   "poolSize": 3821,
    "firstRepeatRound": 66,
    "firstRepeatByCategory": {
     "dialogues": 66,
@@ -43,20 +43,20 @@
     "stories_scenes": 93,
     "awards_boxoffice": 110,
     "biography": 134,
-    "music": 465,
+    "music": 464,
     "chronology": 548,
-    "characters": 660,
+    "characters": 656,
     "directors_producers": 698,
     "cast": 980
    },
-   "shortestGapRounds": 7,
+   "shortestGapRounds": 6,
    "medianGapRounds": 136
   },
   "tollywood": {
    "rounds": 2000,
-   "exactMixPct": 77.3,
-   "distinctQuestionsUsed": 714,
-   "poolSize": 714,
+   "exactMixPct": 76.9,
+   "distinctQuestionsUsed": 712,
+   "poolSize": 712,
    "firstRepeatRound": 10,
    "firstRepeatByCategory": {
     "dialogues": 10,
@@ -64,14 +64,14 @@
     "stories_scenes": 18,
     "awards_boxoffice": 19,
     "biography": 25,
-    "music": 103,
+    "music": 102,
     "chronology": 103,
-    "characters": 113,
+    "characters": 110,
     "directors_producers": 143,
-    "cast": 176
+    "cast": 175
    },
    "shortestGapRounds": 6,
-   "medianGapRounds": 33
+   "medianGapRounds": 32
   },
   "bollywood": {
    "rounds": 2000,
@@ -96,9 +96,9 @@
   },
   "hollywood": {
    "rounds": 2000,
-   "exactMixPct": 89.7,
-   "distinctQuestionsUsed": 681,
-   "poolSize": 681,
+   "exactMixPct": 89,
+   "distinctQuestionsUsed": 680,
+   "poolSize": 680,
    "firstRepeatRound": 13,
    "firstRepeatByCategory": {
     "dialogues": 13,
@@ -106,7 +106,7 @@
     "stories_scenes": 17,
     "biography": 23,
     "awards_boxoffice": 23,
-    "music": 81,
+    "music": 80,
     "chronology": 94,
     "directors_producers": 113,
     "characters": 127,
@@ -138,9 +138,9 @@
   },
   "mollywood": {
    "rounds": 2000,
-   "exactMixPct": 83.8,
-   "distinctQuestionsUsed": 522,
-   "poolSize": 522,
+   "exactMixPct": 83.5,
+   "distinctQuestionsUsed": 521,
+   "poolSize": 521,
    "firstRepeatRound": 12,
    "firstRepeatByCategory": {
     "dialogues": 12,
@@ -150,27 +150,27 @@
     "biography": 21,
     "music": 64,
     "chronology": 70,
-    "characters": 93,
+    "characters": 92,
     "directors_producers": 96,
     "cast": 133
    },
    "shortestGapRounds": 6,
-   "medianGapRounds": 29
+   "medianGapRounds": 28
   },
   "sandalwood": {
    "rounds": 2000,
-   "exactMixPct": 93.3,
-   "distinctQuestionsUsed": 480,
-   "poolSize": 480,
+   "exactMixPct": 94,
+   "distinctQuestionsUsed": 479,
+   "poolSize": 479,
    "firstRepeatRound": 11,
    "firstRepeatByCategory": {
     "dialogues": 11,
-    "awards_boxoffice": 12,
-    "filmmaking": 13,
+    "filmmaking": 12,
+    "awards_boxoffice": 13,
     "stories_scenes": 15,
     "biography": 21,
     "music": 64,
-    "characters": 72,
+    "characters": 71,
     "chronology": 78,
     "directors_producers": 93,
     "cast": 110
@@ -180,7 +180,7 @@
   }
  },
  "selectionMs": {
-  "median": 2.75,
-  "p99": 5.31
+  "median": 2.71,
+  "p99": 5.16
  }
 }

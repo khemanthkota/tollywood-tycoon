@@ -27,6 +27,7 @@ test('no question reveals its answer, repeats another, or uses retired import wo
   const seen = new Set();
   for (const q of all) {
     assert.ok(!answerInPrompt(q.question, q.answer), q.question);
+    assert.ok(normalize(q.answer).length < 4 || !normalize(q.question).includes(normalize(q.answer)), 'the question gives the answer away: ' + q.question);
     assert.doesNotMatch(q.question, /imported (credits|records)|who or what/i);
     assert.ok(!q.options.some(o => /^Q\d+$|all of the above|none of/i.test(o)), q.question);
     const key = normalize(q.question) + '|' + normalize(q.answer);

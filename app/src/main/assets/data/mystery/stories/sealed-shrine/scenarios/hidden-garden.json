@@ -1,0 +1,28 @@
+{
+ "id": "hidden-garden",
+ "title": "The Hidden Garden",
+ "opening": "The map shows a garden inside the rock.",
+ "ending": "The mangoes there taste like the summer you remember.",
+ "stones": [
+  {
+   "icon": "🌺",
+   "name": "Flower"
+  },
+  {
+   "icon": "🥭",
+   "name": "Mango"
+  },
+  {
+   "icon": "🐝",
+   "name": "Bee"
+  },
+  {
+   "icon": "🍃",
+   "name": "Leaf"
+  },
+  {
+   "icon": "🦜",
+   "name": "Parrot"
+  }
+ ]
+}

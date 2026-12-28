@@ -1,0 +1,32 @@
+{
+ "id": "empty-glass",
+ "title": "The Empty Glass",
+ "opening": "One glass is empty, and the safe is too.",
+ "ending": "The safe had been empty for years.",
+ "memories": [
+  {
+   "name": "In the pocket",
+   "options": [
+    "a hotel key in the pocket",
+    "a spoon in the pocket",
+    "a love letter in the pocket"
+   ]
+  },
+  {
+   "name": "On the hands",
+   "options": [
+    "black oil on the hands",
+    "henna on the hands",
+    "chalk on the hands"
+   ]
+  },
+  {
+   "name": "Last seen",
+   "options": [
+    "a photo by the back door",
+    "a photo under the piano",
+    "a photo in the lift"
+   ]
+  }
+ ]
+}

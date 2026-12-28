@@ -1,0 +1,20 @@
+{
+ "texts": {
+  "cleared": "True.",
+  "guestsWin": "Now everybody remembers!",
+  "villainsWin": "The night stays forgotten!"
+ },
+ "clues": {
+  "memory": [
+   "You remember {name} with {thing}.",
+   "One picture comes back: {name}, with {thing}.",
+   "{name} had {thing}. You are sure.",
+   "You see it again: {thing}. It was {name}."
+  ],
+  "proof": [
+   "The person who did it had {thing}.",
+   "A new proof: whoever did it had {thing}.",
+   "The neighbor remembers one thing: {thing}."
+  ]
+ }
+}

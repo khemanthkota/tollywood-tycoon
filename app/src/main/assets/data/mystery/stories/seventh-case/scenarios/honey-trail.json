@@ -1,0 +1,98 @@
+{
+ "id": "honey-trail",
+ "title": "The Honey Trail",
+ "opening": "The floor was sticky, and it smelled of summer.",
+ "ending": "The bees went home first. The thief followed.",
+ "sign": "a drop of honey",
+ "other": "a spot of blue ink",
+ "traits": [
+  {
+   "name": "Snack",
+   "values": [
+    {
+     "icon": "🍌",
+     "text": "Banana",
+     "clue": "dropped a banana peel"
+    },
+    {
+     "icon": "🥜",
+     "text": "Peanuts",
+     "clue": "dropped peanut shells"
+    },
+    {
+     "icon": "🍬",
+     "text": "Sweets",
+     "clue": "dropped sweet wrappers"
+    }
+   ]
+  },
+  {
+   "name": "Shoes",
+   "values": [
+    {
+     "icon": "🥾",
+     "text": "Boots",
+     "clue": "wore heavy boots"
+    },
+    {
+     "icon": "👟",
+     "text": "Sneakers",
+     "clue": "wore sneakers"
+    },
+    {
+     "icon": "🩴",
+     "text": "Sandals",
+     "clue": "wore sandals"
+    }
+   ]
+  },
+  {
+   "name": "Pet",
+   "values": [
+    {
+     "icon": "🐈",
+     "text": "Cat",
+     "clue": "had cat hair on the coat"
+    },
+    {
+     "icon": "🐕",
+     "text": "Dog",
+     "clue": "had a dog that barked"
+    },
+    {
+     "icon": "🦜",
+     "text": "Parrot",
+     "clue": "had a parrot that talked"
+    }
+   ]
+  },
+  {
+   "name": "Head",
+   "values": [
+    {
+     "icon": "🧢",
+     "text": "Cap",
+     "clue": "wore a cap"
+    },
+    {
+     "icon": "🎩",
+     "text": "Tall hat",
+     "clue": "wore a tall hat"
+    },
+    {
+     "icon": "🧣",
+     "text": "Scarf",
+     "clue": "wore a scarf"
+    }
+   ]
+  }
+ ],
+ "files": [
+  "the Farmhouse",
+  "the Pharmacy",
+  "the Church Hall",
+  "the Ferry",
+  "the Print Shop",
+  "the Cafe"
+ ]
+}

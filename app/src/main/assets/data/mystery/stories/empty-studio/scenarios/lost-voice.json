@@ -1,0 +1,13 @@
+{
+ "id": "lost-voice",
+ "title": "The Lost Voice",
+ "opening": "The singer’s voice is gone from every tape.",
+ "ending": "She sang it again, live, and nobody breathed.",
+ "scenes": [
+  "the lullaby",
+  "the stage show",
+  "the radio",
+  "the rain dance",
+  "the encore"
+ ]
+}

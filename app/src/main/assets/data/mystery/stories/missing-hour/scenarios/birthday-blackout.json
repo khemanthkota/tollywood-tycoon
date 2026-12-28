@@ -1,0 +1,35 @@
+{
+ "id": "birthday-blackout",
+ "title": "The Birthday Blackout",
+ "opening": "The candles went out, the lights went out, and so did the birthday money.",
+ "ending": "The money was in the cake box, under the ribbon.",
+ "what": "the birthday money was taken",
+ "places": [
+  {
+   "icon": "📺",
+   "name": "the TV Room"
+  },
+  {
+   "icon": "🍳",
+   "name": "the Kitchen"
+  },
+  {
+   "icon": "🌃",
+   "name": "the Roof"
+  },
+  {
+   "icon": "🏊",
+   "name": "the Pool"
+  },
+  {
+   "icon": "🌳",
+   "name": "the Garden"
+  }
+ ],
+ "hours": [
+  "7 pm",
+  "8 pm",
+  "9 pm",
+  "10 pm"
+ ]
+}

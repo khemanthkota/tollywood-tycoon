@@ -6,18 +6,18 @@
   "lanRows": 846,
   "soloStoredRows": 1698
  },
- "after": 3826,
+ "after": 3821,
  "perCategory": {
   "music": {
-   "count": 464,
-   "shortfall": 1336,
+   "count": 463,
+   "shortfall": 1337,
    "difficulty": {
     "easy": 75,
     "medium": 277,
-    "hard": 112
+    "hard": 111
    },
    "industry": {
-    "hollywood": 80,
+    "hollywood": 79,
     "mollywood": 63,
     "kollywood": 79,
     "bollywood": 77,
@@ -25,29 +25,29 @@
     "sandalwood": 63
    },
    "verification": {
-    "unverified": 440,
+    "unverified": 439,
     "verified": 24
    }
   },
   "characters": {
-   "count": 659,
-   "shortfall": 1141,
+   "count": 655,
+   "shortfall": 1145,
    "difficulty": {
-    "medium": 386,
-    "easy": 178,
+    "medium": 383,
+    "easy": 177,
     "hard": 95
    },
    "industry": {
-    "tollywood": 112,
+    "tollywood": 110,
     "hollywood": 126,
-    "mollywood": 92,
+    "mollywood": 91,
     "kollywood": 123,
-    "sandalwood": 71,
+    "sandalwood": 70,
     "bollywood": 135
    },
    "verification": {
-    "unverified": 567,
-    "source-linked": 87,
+    "unverified": 564,
+    "source-linked": 86,
     "verified": 5
    }
   },
@@ -227,8 +227,8 @@
  "verification": {
   "verified": 263,
   "imported": 48,
-  "unverified": 2928,
-  "source-linked": 381,
+  "unverified": 2924,
+  "source-linked": 380,
   "corroborated": 206
  },
  "ledger": {
@@ -547,6 +547,6 @@
   ]
  },
  "quarantinedBulkDrafts": 18000,
- "rejectedDuringBuild": 56,
+ "rejectedDuringBuild": 61,
  "target": 1800
 }

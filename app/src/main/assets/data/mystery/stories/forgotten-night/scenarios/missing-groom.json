@@ -1,0 +1,32 @@
+{
+ "id": "missing-groom",
+ "title": "The Missing Groom",
+ "opening": "The wedding is at noon. The groom is not here.",
+ "ending": "He was asleep in the flower van.",
+ "memories": [
+  {
+   "name": "In the hand",
+   "options": [
+    "the groom’s turban in the hand",
+    "a garland in the hand",
+    "a cake knife in the hand"
+   ]
+  },
+  {
+   "name": "On the clothes",
+   "options": [
+    "orange powder on the clothes",
+    "candle wax on the clothes",
+    "ice cream on the clothes"
+   ]
+  },
+  {
+   "name": "Last seen",
+   "options": [
+    "a photo in the flower van",
+    "a photo on the stage",
+    "a photo on the swing"
+   ]
+  }
+ ]
+}

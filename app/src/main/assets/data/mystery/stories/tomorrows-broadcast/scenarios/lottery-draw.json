@@ -1,0 +1,78 @@
+{
+ "id": "lottery-draw",
+ "title": "The Lottery Draw",
+ "opening": "The numbers are right every night. The last ball has no number.",
+ "ending": "Somebody won, and gave it all away.",
+ "places": [
+  {
+   "icon": "🏦",
+   "name": "at the bank"
+  },
+  {
+   "icon": "🍿",
+   "name": "at the cinema"
+  },
+  {
+   "icon": "⛽",
+   "name": "at the fuel station"
+  },
+  {
+   "icon": "🏨",
+   "name": "in the hotel"
+  }
+ ],
+ "events": [
+  {
+   "icon": "💸",
+   "name": "money disappears"
+  },
+  {
+   "icon": "📞",
+   "name": "a wrong call"
+  },
+  {
+   "icon": "🚨",
+   "name": "a false alarm"
+  },
+  {
+   "icon": "🐀",
+   "name": "rats everywhere"
+  }
+ ],
+ "placeSigns": [
+  {
+   "icon": "1️⃣",
+   "name": "the number one"
+  },
+  {
+   "icon": "🍀",
+   "name": "the clover"
+  },
+  {
+   "icon": "🐷",
+   "name": "the pig"
+  },
+  {
+   "icon": "🪙",
+   "name": "the coin"
+  }
+ ],
+ "eventSigns": [
+  {
+   "icon": "🎱",
+   "name": "the black ball"
+  },
+  {
+   "icon": "🧤",
+   "name": "the glove"
+  },
+  {
+   "icon": "🕶️",
+   "name": "the glasses"
+  },
+  {
+   "icon": "🪞",
+   "name": "the mirror"
+  }
+ ]
+}

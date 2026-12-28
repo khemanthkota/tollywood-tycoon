@@ -18,10 +18,28 @@
 #switchSheet{position:fixed;z-index:70;top:0;right:0;bottom:0;left:0;display:flex;align-items:flex-end;justify-content:center;background:#080510cc}
 #switchSheet>div{width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:16px;border:2px solid #e8ae43;border-radius:20px 20px 0 0;background:linear-gradient(155deg,#482377,#29133a)}
 #switchSheet h2{margin:0}#switchNote{margin:4px 0 12px}
-#switchGames{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#switchGames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 #switchGames button{min-height:104px;padding:8px 4px;font-size:14px;color:#fff6d7;border:2px solid #f4c568;border-radius:14px;background:linear-gradient(135deg,#9d3ed4,#4a166f)}
 #switchGames button:nth-child(2){background:linear-gradient(145deg,#118090,#184e65)}#switchGames button:nth-child(3){background:linear-gradient(145deg,#166bb5,#102f69)}
 #switchGames button[aria-pressed=true]{border:3px solid #fff}
 #switchGames button[aria-pressed=true]:after{content:"Playing now";display:block;font-size:11px;color:#ffe26f}
 #switchGames span{display:block;font-size:34px}
 #switchSheet .actions button{flex:1 1 45%;color:#fff0d0;border:1px solid #dca453;background:#3b1b4d}
+#start h2{margin:14px 0 6px}#start>div:first-child h2,#joinTitle{margin-top:6px}
+#memberList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+#memberList button{font-size:14px;color:#ffd9d9;border:1px solid #e66d6d;background:#4b2330;overflow-wrap:anywhere}
+html.party-playing,html.party-playing body{height:100%!important;min-height:0!important;overflow:hidden!important;overscroll-behavior:none}html.party-playing #partyMain[data-active=true]{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:auto;margin:0}
+#switchGames button:nth-child(4){background:linear-gradient(145deg,#5a3a9c,#1d1448)}@media(min-width:560px){#switchGames{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Settings of one game at a time, and the question from a TV. */
+.sheet{position:fixed;z-index:72;top:0;right:0;bottom:0;left:0;display:flex;align-items:flex-end;justify-content:center;background:#080510cc}
+.sheet>div{width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:14px 16px 16px;border:2px solid #e8ae43;border-radius:20px 20px 0 0;background:linear-gradient(155deg,#482377,#29133a)}
+.sheet h2{margin:0}.sheet h3{margin:12px 0 5px;font-size:15px;color:#ffe3a1}.sheet p{margin:4px 0}
+#settingsRows .row{display:flex;flex-wrap:wrap;gap:6px}
+#settingsRows .row button{flex:1 1 28%;min-height:44px;padding:6px 8px;font-size:14px;color:#fff0d0;border:1px solid #dca453;background:#3b1b4d}
+#settingsRows .row button[aria-pressed=true]{color:#2a1400;border:2px solid #fff;background:linear-gradient(#ffe39a,#e9a63a)}
+#settingsDone,#tvAllow{width:100%;margin-top:14px;min-height:50px;font-size:17px;font-weight:900;color:#fff6d7;border:2px solid #ffd782;background:linear-gradient(#ffad36,#f26b14 52%,#b62e10)}
+#tvAskNumber{display:block;margin:6px 0;font-size:64px;line-height:1.1;text-align:center;color:#ffe79b}#tvAsk .actions button{flex:1;margin-top:8px}
+#settingsBar{flex:none;width:100%;min-height:46px;padding:6px 10px;font-size:14px;text-align:left;color:#ffe3a1;border:1px solid #ffd080;background:#222a39}#settingsBar b{color:#fff}
+#settingsGames{display:grid;grid-template-columns:1fr 1fr;gap:6px}#settingsGames button{min-height:46px;font-size:14px}
+#hostGone{flex:none;padding:8px 10px;text-align:center;border:2px solid #e66d6d;border-radius:10px;background:#4b2330}#hostGone p{margin:0}#hostGone button{width:100%;margin-top:6px}

@@ -1,0 +1,78 @@
+{
+ "id": "midnight-movie",
+ "title": "The Midnight Movie",
+ "opening": "The film is new, but you have seen this road before.",
+ "ending": "The credits thanked everybody in this room.",
+ "places": [
+  {
+   "icon": "🛣️",
+   "name": "on the highway"
+  },
+  {
+   "icon": "🏚️",
+   "name": "in the old house"
+  },
+  {
+   "icon": "🌲",
+   "name": "in the forest"
+  },
+  {
+   "icon": "🗼",
+   "name": "at the tower"
+  }
+ ],
+ "events": [
+  {
+   "icon": "👻",
+   "name": "lights that move"
+  },
+  {
+   "icon": "🪓",
+   "name": "a tree falls"
+  },
+  {
+   "icon": "🧭",
+   "name": "people get lost"
+  },
+  {
+   "icon": "🚁",
+   "name": "a helicopter lands"
+  }
+ ],
+ "placeSigns": [
+  {
+   "icon": "🔑",
+   "name": "the key"
+  },
+  {
+   "icon": "🦇",
+   "name": "the bat"
+  },
+  {
+   "icon": "🧥",
+   "name": "the coat"
+  },
+  {
+   "icon": "📼",
+   "name": "the tape"
+  }
+ ],
+ "eventSigns": [
+  {
+   "icon": "💀",
+   "name": "the skull toy"
+  },
+  {
+   "icon": "🌹",
+   "name": "the rose"
+  },
+  {
+   "icon": "🔦",
+   "name": "the torch"
+  },
+  {
+   "icon": "🐺",
+   "name": "the wolf"
+  }
+ ]
+}

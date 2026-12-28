@@ -1,0 +1,35 @@
+{
+ "id": "broken-statue",
+ "title": "The Broken Statue",
+ "opening": "The statue of the founder has lost its head. The dog did not bark.",
+ "ending": "The dog knew the person very well.",
+ "what": "the statue was broken",
+ "places": [
+  {
+   "icon": "🌳",
+   "name": "the Garden"
+  },
+  {
+   "icon": "📚",
+   "name": "the Library"
+  },
+  {
+   "icon": "🌃",
+   "name": "the Roof"
+  },
+  {
+   "icon": "🍳",
+   "name": "the Kitchen"
+  },
+  {
+   "icon": "🐎",
+   "name": "the Stable"
+  }
+ ],
+ "hours": [
+  "6 pm",
+  "7 pm",
+  "8 pm",
+  "9 pm"
+ ]
+}

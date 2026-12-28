@@ -1,0 +1,78 @@
+{
+ "id": "test-picture",
+ "title": "The Test Picture",
+ "opening": "Colored bars, a long beep, and a voice that counts down.",
+ "ending": "The voice reached zero, and said good night.",
+ "places": [
+  {
+   "icon": "🧪",
+   "name": "in the laboratory"
+  },
+  {
+   "icon": "🛰️",
+   "name": "at the radio mast"
+  },
+  {
+   "icon": "🏢",
+   "name": "in the office"
+  },
+  {
+   "icon": "🚒",
+   "name": "at the fire station"
+  }
+ ],
+ "events": [
+  {
+   "icon": "📡",
+   "name": "all phones are dead"
+  },
+  {
+   "icon": "🧯",
+   "name": "foam everywhere"
+  },
+  {
+   "icon": "🔊",
+   "name": "a terrible noise"
+  },
+  {
+   "icon": "🤖",
+   "name": "the machines stop"
+  }
+ ],
+ "placeSigns": [
+  {
+   "icon": "🟥",
+   "name": "the red bar"
+  },
+  {
+   "icon": "🟦",
+   "name": "the blue bar"
+  },
+  {
+   "icon": "🟩",
+   "name": "the green bar"
+  },
+  {
+   "icon": "🟨",
+   "name": "the yellow bar"
+  }
+ ],
+ "eventSigns": [
+  {
+   "icon": "⭕",
+   "name": "the circle"
+  },
+  {
+   "icon": "❌",
+   "name": "the cross"
+  },
+  {
+   "icon": "🔺",
+   "name": "the triangle"
+  },
+  {
+   "icon": "⬛",
+   "name": "the black square"
+  }
+ ]
+}

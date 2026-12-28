@@ -260,6 +260,28 @@ class LocalPartyServer internal constructor(
         return true
     }
 
+    // Cinema Mystery runs in the host's page. The server checks who is speaking and who may listen.
+    private val mystery = MysteryRelay(::send)
+    private fun mysteryHandle(c: WebSocket, m: JSONObject): Boolean {
+        val type = m.optString("type")
+        if (!type.startsWith("mystery_")) return false
+        when (type) {
+            "mystery_create" -> {
+                require(m.optString("partyToken").isNotBlank()) { "Cinema Mystery is played in a party" }
+                mystery.open(c, gameRoomCode(m, UniversalPartySession.Game.MYSTERY)); broadcastParty()
+            }
+            "mystery_join" -> {
+                val member = requireNotNull(partyMember(m, UniversalPartySession.Game.MYSTERY, m.optString("code"))) { "Room not found" }
+                mystery.join(c, member.id, member.name)
+            }
+            "mystery_act" -> mystery.act(c, m.optJSONObject("action"))
+            "mystery_push" -> if (mystery.publish(c, m)) broadcastParty() else partyChanged = true
+            "mystery_refuse" -> mystery.refuse(c, m)
+            else -> error("Unknown Mystery action")
+        }
+        return true
+    }
+
     internal fun publicTvState(mode: String?, code: String?): JSONObject? = synchronized(this) {
         if (code == null || !code.matches(Regex("[0-9]{6}"))) null
         else when {
@@ -355,7 +377,8 @@ class LocalPartyServer internal constructor(
         override fun onOpen(conn:WebSocket, handshake:ClientHandshake) {}
         override fun onClose(conn:WebSocket, code:Int, reason:String, remote:Boolean) { handlePartyDisconnect(conn) }
         override fun onMessage(conn:WebSocket, message:String) = synchronized(this@LocalPartyServer) {
-            try { if(message.length>8192) error("Message too large"); handlePartyMessage(conn,JSONObject(message)) }
+            // Only the host page may send more: it carries the whole game.
+            try { if(message.length>8192 && !(conn==mystery.host && message.length<=MYSTERY_MESSAGE)) error("Message too large"); handlePartyMessage(conn,JSONObject(message)) }
             catch(e:Exception) { send(conn,JSONObject().put("type","error").put("message",e.message?:"Invalid request")) }
         }
         override fun onError(conn:WebSocket?, ex:Exception) { if (started.count > 0) failure.compareAndSet(null, ex); started.countDown() }
@@ -365,7 +388,9 @@ class LocalPartyServer internal constructor(
     internal fun handlePartyDisconnect(conn: WebSocket): Unit = synchronized(this) {
             universalSockets.remove(conn);hiddenSockets.remove(conn)
             val seat = memberSockets.remove(conn) != null || organizerSockets.remove(conn)
+            tvRemote.drop(conn)
             if(partyTvSockets.remove(conn) || seat) broadcastParty()
+            if (mystery.drop(conn)) { broadcastParty(); return@synchronized }
             if (conn == triviaHost) {
                 if(triviaRoom == universalParty?.code) { broadcastParty(); return@synchronized }
                 val ended = JSONObject().put("type", "room_ended").put("message", "The host closed the Trivia room.")
@@ -399,7 +424,7 @@ class LocalPartyServer internal constructor(
             }
     }
     internal fun handlePartyMessage(connection: WebSocket, message: JSONObject) {
-        if (!universalHandle(connection, message) && !triviaHandle(connection, message) && !codeHandle(connection, message)) handleAuctionMessage(connection, message)
+        if (!universalHandle(connection, message) && !mysteryHandle(connection, message) && !triviaHandle(connection, message) && !codeHandle(connection, message)) handleAuctionMessage(connection, message)
     }
     private var universalParty: UniversalPartySession? = null
     private val universalSockets = linkedSetOf<WebSocket>()
@@ -424,6 +449,8 @@ class LocalPartyServer internal constructor(
     private var partyRound = 0L
     private val partyTvSockets = linkedSetOf<WebSocket>()
     private var partyHttpSeen = 0L
+    private val tvRemote = PartyTvRemote({ java.security.SecureRandom().nextInt(it) }, ::send)
+    private fun hostPages() = organizerSockets.filter { it.isOpen }
     private val partyResults = JSONArray()
     private fun partyMember(m: JSONObject, game: UniversalPartySession.Game, code: String): UniversalPartySession.Member? {
         val party = universalParty ?: return null
@@ -445,12 +472,16 @@ class LocalPartyServer internal constructor(
             if (triviaRound.finished) partyResults.put(JSONObject().put("game","trivia").put("players",triviaState().getJSONArray("players")))
             send(triviaHost,ended); triviaPlayers.keys.forEach { send(it,ended) }; triviaScreens.forEach { send(it,ended) }; triviaReset()
         }
+        if (mystery.room == party.code) {
+            if (mystery.finished) partyResults.put(JSONObject().put("game","mystery").put("winner",mystery.winner))
+            mystery.end(ended)
+        }
         while(partyResults.length()>20)partyResults.remove(0)
     }
     private fun endParty(party: UniversalPartySession) {
         resetPartyGame(party)
         universalSockets.forEach { send(it,JSONObject().put("type","room_ended").put("message","Party ended")) }
-        universalSockets.clear(); memberSockets.clear(); clearPresence(); partyTvSockets.clear();partyHttpSeen=0; universalParty = null
+        universalSockets.clear(); memberSockets.clear(); clearPresence(); partyTvSockets.clear();tvRemote.clear();partyHttpSeen=0; universalParty = null
         partySave.clear()
     }
 
@@ -468,6 +499,7 @@ class LocalPartyServer internal constructor(
         if (codeRoom == party.code) saved.put("codewords", JSONObject().put("round", codeRound.save()).put("roster", codeRoster.save()).put("tokens", JSONObject(codeTokens.toMap())))
         if (triviaRoom == party.code) saved.put("trivia", JSONObject().put("round", triviaRound.save(now))
             .put("players", JSONArray(triviaEveryone().map { it.progress.save().put("token", it.token) })))
+        if (mystery.room == party.code) saved.put("mystery", mystery.save())
         // A full or failing disk must not interrupt the game in progress.
         runCatching { partySave.save(saved.toString()) }
     }
@@ -501,6 +533,7 @@ class LocalPartyServer internal constructor(
             val list = trivia.getJSONArray("players")
             for (i in 0 until list.length()) list.getJSONObject(i).let { triviaAway.add(TriviaPlayer(it.getString("name"), it.getString("token"), TriviaScoreCard.restore(it))) }
         }
+        saved.optJSONObject("mystery")?.let { mystery.restore(party.code, it) }
         universalParty = party
     }
     /** What the host can return to, without credentials or answers. Null when there is nothing to resume. */
@@ -552,20 +585,23 @@ class LocalPartyServer internal constructor(
             UniversalPartySession.Game.BID -> if(room == party.code) JSONObject().put("type","state").put("state",state()) else null
             UniversalPartySession.Game.CODEWORDS -> if(codeRoom == party.code && codeHost != null) codeState(false) else null
             UniversalPartySession.Game.TRIVIA -> if(triviaRoom == party.code && triviaHost != null) triviaState() else null
+            UniversalPartySession.Game.MYSTERY -> if(mystery.room == party.code) mystery.display() else null
             else -> null
         }
         val started = display != null && when(state.game) {
             UniversalPartySession.Game.BID -> phase == "auction" || phase == "movies"
             UniversalPartySession.Game.CODEWORDS -> codeRound.inProgress
+            UniversalPartySession.Game.MYSTERY -> mystery.inProgress
             else -> triviaRound.index >= 0 && !triviaRound.finished
         }
         val finished = display != null && when(state.game) {
             UniversalPartySession.Game.BID -> phase == "results"
             UniversalPartySession.Game.CODEWORDS -> codeRound.winner.isNotEmpty()
+            UniversalPartySession.Game.MYSTERY -> mystery.finished
             else -> triviaRound.finished
         }
         return JSONObject().put("type", "party_state").put("inProgress", started).put("finished", finished).put("code", state.code)
-            .put("round",partyRound).put("tvControl",false).put("tvConnected",partyTvSockets.any { it.isOpen } || System.currentTimeMillis()-partyHttpSeen<5000).put("ready",display != null).put("display",display ?: JSONObject.NULL)
+            .put("round",partyRound).put("tvControl",tvRemote.active).put("hostConnected",organizerSockets.any { it.isOpen }).put("tvConnected",partyTvSockets.any { it.isOpen } || System.currentTimeMillis()-partyHttpSeen<5000).put("ready",display != null).put("display",display ?: JSONObject.NULL)
             .put("results",partyResults)
             .put("game", state.game.name.lowercase()).put("revision", state.revision)
             .put("members", JSONArray().apply {
@@ -592,7 +628,7 @@ class LocalPartyServer internal constructor(
                 m.optString("hostName").takeIf { it.isNotBlank() }?.let { party.registerOrganizer(party.organizerToken, it) }
                 universalParty = party
                 partyRound = 0
-                partyHttpSeen=0;partyTvSockets.clear()
+                partyHttpSeen=0;partyTvSockets.clear();tvRemote.clear()
                 while(partyResults.length()>0) partyResults.remove(0)
                 universalSockets.add(c);organizerSockets.add(c)
                 send(c, organizerResponse(party))
@@ -631,8 +667,16 @@ class LocalPartyServer internal constructor(
             "party_watch" -> {
                 val party = universalParty ?: error("Party not found")
                 require(m.optString("code") == party.code) { "Party not found" }
-                require(!sessions.containsKey(c) && c !in codeGuests && c !in triviaPlayers && c != codeHost && c != triviaHost) { "Use a separate TV connection" }
-                universalSockets.add(c);partyTvSockets.add(c)
+                require(!sessions.containsKey(c) && c !in codeGuests && c !in triviaPlayers && c != codeHost && c != triviaHost && !mystery.holds(c)) { "Use a separate TV connection" }
+                universalSockets.add(c);partyTvSockets.add(c);tvRemote.watch(c, m.optString("key"))
+            }
+            "party_tv_ask" -> { require(c in partyTvSockets) { "Open the TV page again" }; tvRemote.ask(c, hostPages()); return true }
+            "party_remote" -> { tvRemote.press(c, m.optJSONObject("action"), hostPages()); return true }
+            "party_tv_allow", "party_panel" -> {
+                val party = universalParty ?: error("Party not found")
+                require(m.optString("token") == party.organizerToken) { "Host only" }
+                if (type == "party_panel") { tvRemote.show(m.optJSONObject("panel"), partyTvSockets); return true }
+                tvRemote.answer(m, partyTvSockets)
             }
             "party_tv_control" -> {
                 val party = universalParty ?: error("Party not found")
@@ -702,6 +746,7 @@ class LocalPartyServer internal constructor(
         reset()
         codeReset()
         triviaReset()
+        mystery.reset()
         universalSockets.clear();memberSockets.clear();clearPresence();partyTvSockets.clear();partyHttpSeen=0
         universalParty = null
         while(partyResults.length()>0) partyResults.remove(0)
@@ -742,7 +787,11 @@ class LocalPartyServer internal constructor(
         val organizerPlayer = universalParty?.takeIf { it.code == room }?.let { it.organizerPlayer(it.organizerToken) }
         if(organizerPlayer != null && players[organizerPlayer.id]?.ws?.isOpen != true) error("Open Play and wait for your player connection before starting.")
         if(players.values.none { it.ws?.isOpen == true }) error("Wait for at least one player")
-        players.values.removeAll { it.ws?.isOpen != true }
+        // A guest's game page can open after the host taps Start. Everyone who is in the party gets a seat.
+        val party = universalParty?.takeIf { it.code == room }
+        val inParty = if (party == null) emptySet() else memberSockets.filterKeys { it.isOpen }.values.toSet()
+        players.values.removeAll { it.ws?.isOpen != true && it.id !in inParty }
+        party?.members()?.filter { it.id in inParty && it.id !in players }?.forEach { players[it.id] = Player(AuctionContestant(it.id, it.name), it.token) }
         auctionIndustry=m.optString("industry").takeIf{it in AUCTION_INDUSTRIES}?:"tollywood"
         auctionPool=m.optInt("poolTotal").coerceIn(0,1000)
         phase="auction";broadcast()
@@ -821,7 +870,7 @@ class LocalPartyServer internal constructor(
                     send(c,JSONObject().put("type","joined").put("code",room).put("id",returning.id).put("token",returning.token));broadcast();return
                 }
                 if(players.size>=20)error("Room full")
-                if (phase != "lobby") error("Auction has already started. Returning players can reconnect from their original tab.")
+                if (phase != "lobby" && (member == null || phase != "auction")) error("The auction is over for this round. You play in the next game.")
                 val pid=member?.id ?: UUID.randomUUID().toString();val name=member?.name ?: m.optString("name").trim().take(40).ifBlank{"Player "+(players.size+1)}
                 val player = Player(AuctionContestant(pid, name), member?.token ?: UUID.randomUUID().toString(), c)
                 players[pid] = player
@@ -892,6 +941,7 @@ class LocalPartyServer internal constructor(
         next.start()
     }
     private companion object {
+        private const val MYSTERY_MESSAGE = 262_144
         const val PARTY_KEPT_MILLIS = 12 * 60 * 60 * 1000L
         val AUCTION_INDUSTRIES = setOf("tollywood", "bollywood", "hollywood", "kollywood", "mollywood", "sandalwood", "mix")
     }

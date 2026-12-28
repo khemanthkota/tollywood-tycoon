@@ -1,0 +1,78 @@
+{
+ "id": "cooking-show",
+ "title": "The Cooking Show",
+ "opening": "She never says the last ingredient. Tomorrow you will know.",
+ "ending": "The last ingredient was patience.",
+ "places": [
+  {
+   "icon": "🍽️",
+   "name": "in the restaurant"
+  },
+  {
+   "icon": "🏡",
+   "name": "at the wedding house"
+  },
+  {
+   "icon": "🚂",
+   "name": "on the train"
+  },
+  {
+   "icon": "🌳",
+   "name": "in the park"
+  }
+ ],
+ "events": [
+  {
+   "icon": "🤢",
+   "name": "the food is bad"
+  },
+  {
+   "icon": "🥵",
+   "name": "the oven explodes"
+  },
+  {
+   "icon": "👑",
+   "name": "a crown is lost"
+  },
+  {
+   "icon": "🎻",
+   "name": "the band leaves"
+  }
+ ],
+ "placeSigns": [
+  {
+   "icon": "🌶️",
+   "name": "the chili"
+  },
+  {
+   "icon": "🧂",
+   "name": "the salt"
+  },
+  {
+   "icon": "🥕",
+   "name": "the carrot"
+  },
+  {
+   "icon": "🍯",
+   "name": "the honey"
+  }
+ ],
+ "eventSigns": [
+  {
+   "icon": "🔪",
+   "name": "the knife"
+  },
+  {
+   "icon": "🥣",
+   "name": "the bowl"
+  },
+  {
+   "icon": "⏲️",
+   "name": "the timer"
+  },
+  {
+   "icon": "🧄",
+   "name": "the garlic"
+  }
+ ]
+}

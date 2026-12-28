@@ -1,5 +1,17 @@
 [
  {
+  "category": "characters",
+  "question": "Which character did Sudeepa play in Eega (2012)?",
+  "answer": "Sudeep",
+  "reason": "prompt reveals the answer"
+ },
+ {
+  "category": "characters",
+  "question": "Which character did Mohan Babu play in Yamadonga (2007)?",
+  "answer": "Yama",
+  "reason": "prompt reveals the answer"
+ },
+ {
   "category": "cast",
   "question": "Who played Michael Rayappan in Bigil (2019)?",
   "answer": "Vijay",
@@ -60,6 +72,12 @@
   "reason": "option overlaps the answer"
  },
  {
+  "category": "characters",
+  "question": "Which character did Mohanlal play in Pulimurugan (2016)?",
+  "answer": "Murugan",
+  "reason": "prompt reveals the answer"
+ },
+ {
   "category": "directors_producers",
   "question": "Which of these films was directed by Duniya Soori?",
   "answer": "Duniya",
@@ -75,6 +93,12 @@
   "category": "directors_producers",
   "question": "Which of these films was directed by Upendra?",
   "answer": "Upendra",
+  "reason": "prompt reveals the answer"
+ },
+ {
+  "category": "characters",
+  "question": "Which character did Dr. Rajkumar play in Gandhada Gudi (1973)?",
+  "answer": "Kumar",
   "reason": "prompt reveals the answer"
  },
  {
@@ -220,6 +244,12 @@
   "question": "Which movie features the song “A Million Dreams”?",
   "answer": "The Greatest Showman",
   "reason": "semantic duplicate"
+ },
+ {
+  "category": "music",
+  "question": "Which of these songs is from The Greatest Showman?",
+  "answer": "The Greatest Show",
+  "reason": "prompt reveals the answer"
  },
  {
   "category": "music",

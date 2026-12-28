@@ -4,11 +4,18 @@ plugins {
 }
 
 val playVersionCode = providers.gradleProperty("playVersionCode").orNull?.let { value ->
-    requireNotNull(value.toIntOrNull()?.takeIf { it in 17..2_100_000_000 }) {
-        "playVersionCode must be an integer between 17 and 2100000000."
+    requireNotNull(value.toIntOrNull()?.takeIf { it in 18..2_100_000_000 }) {
+        "playVersionCode must be an integer between 18 and 2100000000."
     }
 }
 val sideBySideDebug = providers.gradleProperty("sideBySideDebug").map(String::toBoolean).getOrElse(false)
+
+// Online play connects here. Without it the app says online play is not ready yet.
+val onlinePartyOrigin = providers.gradleProperty("onlinePartyOrigin").orNull.orEmpty().trim().trimEnd('/').also { value ->
+    require(value.isEmpty() || value.matches(Regex("https://[a-z0-9.-]+"))) {
+        "onlinePartyOrigin must look like https://name.workers.dev, without a page name."
+    }
+}
 
 val filamentPhysicalQa = providers.gradleProperty("filamentPhysicalQa").map(String::toBoolean).getOrElse(false)
 
@@ -42,8 +49,9 @@ android {
         minSdk = 24
         // Keep LAN parties working on Android 17 while meeting Play's API 36 update requirement.
         targetSdk = 36
-        versionCode = playVersionCode ?: 17
-        versionName = "1.2.5"
+        versionCode = playVersionCode ?: 18
+        versionName = "1.3.0"
+        resValue("string", "online_party_origin", onlinePartyOrigin)
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,6 +79,7 @@ android {
     }
     buildFeatures {
         compose = true
+        resValues = true
     }
 }
 

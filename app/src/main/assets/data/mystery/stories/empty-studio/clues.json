@@ -1,0 +1,19 @@
+{
+ "texts": {
+  "cleared": "True.",
+  "guestsWin": "The studio is saved!",
+  "villainsWin": "The studio is empty!"
+ },
+ "clues": {
+  "ruined": [
+   "{scene} is ruined. {n|person|people} in the crew did it: {names}.",
+   "The film of {scene} is black. The crew was {names}, and {n|person|people} spoiled it.",
+   "{scene}: {n|cable was|cables were} cut. In the room: {names}."
+  ],
+  "good": [
+   "{scene} is perfect. The crew was {names}.",
+   "Everybody claps for {scene}. Filmed by {names}.",
+   "{scene} is in the box. Thank you, {names}."
+  ]
+ }
+}

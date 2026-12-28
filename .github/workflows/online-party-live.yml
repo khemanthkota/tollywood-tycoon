@@ -1,0 +1,33 @@
+# Opens one small party on the deployed TEST server and ends it. It has no credentials and changes nothing else.
+name: Online party live check
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/online-party]
+    paths: [online-party/**, app/src/main/assets/**, scripts/online-party-e2e.cjs, .github/workflows/online-party-live.yml]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SERVER: ${{ vars.ONLINE_PARTY_ORIGIN || 'https://cinema-tycoon-party-test.cinematycoonbid.workers.dev' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Give Cloudflare time to update the server
+        run: sleep 120
+      - run: node online-party/smoke.mjs "$SERVER"
+      - name: Complete party in real browsers
+        run: |
+          npm install --no-save --prefix /tmp/e2e puppeteer-core@24
+          NODE_PATH=/tmp/e2e/node_modules PARTY_ORIGIN="$SERVER" CHROME_PATH=/usr/bin/google-chrome node scripts/online-party-e2e.cjs
+      - name: Cinema Mystery, TV remote and host takeover
+        run: |
+          export NODE_PATH=/tmp/e2e/node_modules PARTY_ORIGIN="$SERVER" CHROME_PATH=/usr/bin/google-chrome
+          node scripts/mystery-party-e2e.cjs online
+          node scripts/tv-remote-e2e.cjs online
+          node scripts/mystery-stories-e2e.cjs online

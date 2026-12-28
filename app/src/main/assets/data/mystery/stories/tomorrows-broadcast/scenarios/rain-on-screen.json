@@ -1,0 +1,78 @@
+{
+ "id": "rain-on-screen",
+ "title": "Rain on the Screen",
+ "opening": "It rains on the screen, but not outside. Not yet.",
+ "ending": "Then it rained, and everybody was glad.",
+ "places": [
+  {
+   "icon": "🌾",
+   "name": "in the fields"
+  },
+  {
+   "icon": "⛪",
+   "name": "at the old church"
+  },
+  {
+   "icon": "🏭",
+   "name": "in the factory"
+  },
+  {
+   "icon": "🚢",
+   "name": "in the harbor"
+  }
+ ],
+ "events": [
+  {
+   "icon": "🌪️",
+   "name": "a storm"
+  },
+  {
+   "icon": "🔒",
+   "name": "a door locks people in"
+  },
+  {
+   "icon": "🐝",
+   "name": "a swarm of bees"
+  },
+  {
+   "icon": "💡",
+   "name": "all lamps break"
+  }
+ ],
+ "placeSigns": [
+  {
+   "icon": "🐸",
+   "name": "the frog"
+  },
+  {
+   "icon": "📎",
+   "name": "the paper clip"
+  },
+  {
+   "icon": "🧅",
+   "name": "the onion"
+  },
+  {
+   "icon": "🪀",
+   "name": "the yo-yo"
+  }
+ ],
+ "eventSigns": [
+  {
+   "icon": "🧦",
+   "name": "the sock"
+  },
+  {
+   "icon": "🥄",
+   "name": "the spoon"
+  },
+  {
+   "icon": "📯",
+   "name": "the horn"
+  },
+  {
+   "icon": "🧲",
+   "name": "the magnet"
+  }
+ ]
+}

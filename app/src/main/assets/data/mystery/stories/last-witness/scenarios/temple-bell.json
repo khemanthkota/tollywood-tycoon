@@ -1,0 +1,53 @@
+{
+ "id": "temple-bell",
+ "title": "The Temple Bell",
+ "opening": "The bell rang by itself at noon. Then the crown was gone.",
+ "ending": "The bell had a very long rope.",
+ "questions": [
+  {
+   "short": "Rope",
+   "ask": "What was the rope tied to?",
+   "options": [
+    "a cart",
+    "a tree",
+    "a goat"
+   ]
+  },
+  {
+   "short": "Priest",
+   "ask": "What did the priest carry?",
+   "options": [
+    "milk",
+    "fire",
+    "flowers"
+   ]
+  },
+  {
+   "short": "Crowd",
+   "ask": "Where did the crowd look?",
+   "options": [
+    "up",
+    "left",
+    "back"
+   ]
+  },
+  {
+   "short": "Child",
+   "ask": "What did the child shout?",
+   "options": [
+    "snake",
+    "rain",
+    "thief"
+   ]
+  },
+  {
+   "short": "Step",
+   "ask": "How many steps were wet?",
+   "options": [
+    "one",
+    "three",
+    "seven"
+   ]
+  }
+ ]
+}

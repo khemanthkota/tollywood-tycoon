@@ -24,7 +24,7 @@ function hub(host,network={addresses:['192.168.1.4'],hotspotAddresses:[]}) {
   }
   const loc={hostname:host?'':'192.168.1.4',protocol:host?'file:':'http:',origin:host?'null':'http://192.168.1.4:8080',search:host?'':'?code=123456'};
   const bridge=host?{start:()=>network.addresses[0]||'ERROR: No local network',address:()=>network.addresses[0]||'',networkDiagnostics:()=>JSON.stringify(network),qr:url=>{qrCalls.push(url);return 'qr:'+url;},copyPartyLink:(...args)=>copied.push(args),openHotspotSettings:()=>copied.push(['settings'])}:undefined;
-  vm.runInNewContext(script,{window:{CinemaLocalParty:bridge,addEventListener:(event,fn)=>{onWindowMessage=fn;}},document:{getElementById:element,querySelectorAll:()=>games,createElement:()=>element(Symbol())},location:loc,URLSearchParams,WebSocket:Socket,sessionStorage:{getItem:()=>null,setItem(...args){saved.push(args);}},setTimeout:()=>1,clearTimeout(){},confirm:()=>true});
+  vm.runInNewContext(script,{window:{CinemaLocalParty:bridge,addEventListener:(event,fn)=>{onWindowMessage=fn;}},document:{getElementById:element,querySelectorAll:selector=>selector==='[data-game]'?games:[],createElement:()=>element(Symbol())},location:loc,URLSearchParams,WebSocket:Socket,sessionStorage:{getItem:()=>null,setItem(...args){saved.push(args);}},setTimeout:()=>1,clearTimeout(){},confirm:()=>true});
   return {element,games,sockets,frames,messages,playerFrames,playerMessages,copied,saved,qrCalls,playerReady(overrides={}){const q=new URLSearchParams(playerFrames.at(-1).split('?')[1]);onWindowMessage({source:playerWindow,origin:loc.origin,data:{type:'cinema_party_ready',round:Number(q.get('round')),attempt:Number(q.get('attempt')),...overrides}});},frameReady(overrides={}){const q=new URLSearchParams(frames.at(-1).split('?')[1]);onWindowMessage({source:frameWindow,origin:loc.origin,data:{type:'cinema_party_ready',round:Number(q.get('round')),attempt:Number(q.get('attempt')),...overrides}});}};
 }
 const state=(game,round,ready)=>({type:'party_state',code:'123456',game,round,ready,members:[{name:'Maya'}],results:[]});
@@ -202,4 +202,21 @@ test('every phone lists who is here, with missing players first',()=>{
  const h=hub(false);h.element('name').value='Maya';h.element('join').onclick();const ws=h.sockets[0];ws.onopen();ws.receive({type:'party_joined',token:'member'});
  ws.receive({...state('lobby',0,false),members:[{name:'Maya',status:'here'},{name:'Ravi',status:'away'},{name:'Sita',status:'offline'}]});
  assert.deepEqual(h.element('people').children.map(c=>c.textContent),['1/3 here','Sita · disconnected','Ravi · away','Maya']);
+});
+
+test('the TV asks by number, and its buttons do exactly what the host buttons do',()=>{
+ const h=hub(true);h.element('create').onclick();const ws=h.sockets[0];ws.onopen();
+ h.element('triviaDifficulty').options=[{value:'balanced',textContent:'Balanced'},{value:'hard',textContent:'Harder'}];h.element('triviaDifficulty').value='balanced';
+ ws.receive({type:'party_created',code:'123456',token:'organizer-secret'});ws.receive(state('trivia',1,false));h.frameReady();ws.receive({...state('trivia',1,true),tvControl:false,inProgress:false});
+ assert.ok(!ws.sent.some(m=>m.type==='party_panel'),'nothing is sent before a TV is allowed');
+ ws.receive({type:'party_tv_request',number:47});assert.equal(h.element('tvAsk').hidden,false);assert.equal(h.element('tvAskNumber').textContent,47);
+ h.element('tvAllow').onclick();const {type,number,allow}=ws.sent.at(-1);assert.deepEqual([type,number,allow],['party_tv_allow',47,true]);assert.equal(h.element('tvAsk').hidden,true);
+ ws.receive({...state('trivia',1,true),tvControl:true,inProgress:false});const panel=ws.sent.at(-1);assert.equal(panel.type,'party_panel');assert.equal(panel.panel.game,'trivia');assert.doesNotMatch(JSON.stringify(panel.panel),/secret|123456/);
+ const count=ws.sent.length;ws.receive({...state('trivia',1,true),tvControl:true,inProgress:false});assert.equal(ws.sent.length,count,'an unchanged menu is not sent again');
+ ws.receive({type:'party_remote',action:{do:'set',id:'triviaDifficulty',value:'impossible'}});assert.equal(h.element('triviaDifficulty').value,'balanced');
+ ws.receive({type:'party_remote',action:{do:'set',id:'triviaDifficulty',value:'hard'}});assert.equal(h.element('triviaDifficulty').value,'hard');
+ ws.receive({type:'party_remote',action:{do:'apply'}});assert.equal(ws.sent.at(-1).restart,true);assert.equal(ws.sent.at(-1).game,'trivia');
+ ws.receive({type:'party_remote',action:{do:'press',id:'end'}});assert.equal(h.messages.length,1,'only buttons the game offers can be pressed');
+ ws.receive({type:'party_remote',action:{do:'switch',game:'nothing'}});assert.equal(ws.sent.at(-1).game,'trivia');
+ ws.receive({type:'party_remote',action:{do:'switch',game:'bid'}});assert.equal(ws.sent.at(-1).game,'bid');
 });

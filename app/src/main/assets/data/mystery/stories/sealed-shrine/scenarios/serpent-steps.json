@@ -1,0 +1,28 @@
+{
+ "id": "serpent-steps",
+ "title": "The Serpent Steps",
+ "opening": "Nobody counts the steps twice and gets the same number.",
+ "ending": "The snake at the end was made of gold, and very polite.",
+ "stones": [
+  {
+   "icon": "🐍",
+   "name": "Snake"
+  },
+  {
+   "icon": "🥛",
+   "name": "Milk"
+  },
+  {
+   "icon": "💎",
+   "name": "Jewel"
+  },
+  {
+   "icon": "🌧️",
+   "name": "Rain"
+  },
+  {
+   "icon": "🌳",
+   "name": "Tree"
+  }
+ ]
+}

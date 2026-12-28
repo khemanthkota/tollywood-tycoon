@@ -1,0 +1,35 @@
+{
+ "id": "midnight-recipe",
+ "title": "The Midnight Recipe",
+ "opening": "The secret biryani recipe is gone, and the kitchen still smells of saffron.",
+ "ending": "The recipe was wrong anyway. The cook changed one line years ago.",
+ "what": "the recipe was copied",
+ "places": [
+  {
+   "icon": "🍳",
+   "name": "the Kitchen"
+  },
+  {
+   "icon": "🍇",
+   "name": "the Wine Cellar"
+  },
+  {
+   "icon": "🧺",
+   "name": "the Store Room"
+  },
+  {
+   "icon": "🚪",
+   "name": "the Veranda"
+  },
+  {
+   "icon": "📚",
+   "name": "the Library"
+  }
+ ],
+ "hours": [
+  "8 pm",
+  "9 pm",
+  "10 pm",
+  "11 pm"
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "id": "coronation-eve",
+ "sign": "reflection",
+ "title": "Coronation Eve",
+ "opening": "Tomorrow a new queen is crowned. Tonight a guest walks past the mirrors, and the glass stays empty.",
+ "rooms": [
+  {
+   "id": "dance-hall",
+   "name": "the Dance Hall",
+   "icon": "💃"
+  },
+  {
+   "id": "library",
+   "name": "the Library",
+   "icon": "📚"
+  },
+  {
+   "id": "tea-room",
+   "name": "the Tea Room",
+   "icon": "🍵"
+  },
+  {
+   "id": "crown-room",
+   "name": "the Crown Room",
+   "icon": "👑"
+  },
+  {
+   "id": "balcony",
+   "name": "the Balcony",
+   "icon": "🌙"
+  },
+  {
+   "id": "armoury",
+   "name": "the Armoury",
+   "icon": "🛡️"
+  }
+ ],
+ "taken": [
+  "{name} vanished. Only a crown ribbon was left on the stairs.",
+  "The breakfast bell rang. {name} did not come. The mirror by the bed was cracked.",
+  "{name}’s chair was empty, and still warm."
+ ],
+ "ending": "The spirit was the queen who was never crowned. It borrowed a guest to walk to the throne at last."
+}

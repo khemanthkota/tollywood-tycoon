@@ -1,0 +1,17 @@
+{
+ "villain": {
+  "title": "You are a treasure thief",
+  "icon": "🎭",
+  "goal": "You know the order. Use your fake piece, and make them press the wrong stones."
+ },
+ "guest": {
+  "title": "You are an explorer",
+  "icon": "📜",
+  "goal": "Your piece is true. Put the pieces together, and find the fake one."
+ },
+ "ghost": {
+  "title": "You are out",
+  "icon": "🌫️",
+  "goal": "Watch how it ends."
+ }
+}

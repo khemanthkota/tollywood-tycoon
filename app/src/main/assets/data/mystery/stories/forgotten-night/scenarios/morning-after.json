@@ -1,0 +1,32 @@
+{
+ "id": "morning-after",
+ "title": "The Morning After",
+ "opening": "You all wake up in the same room. There is a goat, and nobody knows why.",
+ "ending": "The goat was a wedding gift. For whom, nobody remembers.",
+ "memories": [
+  {
+   "name": "In the hand",
+   "options": [
+    "a silver key in the hand",
+    "a wet towel in the hand",
+    "half a ticket in the hand"
+   ]
+  },
+  {
+   "name": "On the clothes",
+   "options": [
+    "red paint on the clothes",
+    "flour on the clothes",
+    "grass on the clothes"
+   ]
+  },
+  {
+   "name": "Last words",
+   "options": [
+    "these last words: “Do not tell the captain”",
+    "these last words: “One more song”",
+    "these last words: “Where is my shoe?”"
+   ]
+  }
+ ]
+}

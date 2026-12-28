@@ -1,0 +1,53 @@
+{
+ "id": "radio-studio",
+ "title": "The Radio Studio",
+ "opening": "The host stopped in the middle of a word. The song played for an hour.",
+ "ending": "The host was hiding from the bill, not from a killer.",
+ "questions": [
+  {
+   "short": "Word",
+   "ask": "What was the last word?",
+   "options": [
+    "run",
+    "love",
+    "seven"
+   ]
+  },
+  {
+   "short": "Glass",
+   "ask": "What was on the desk?",
+   "options": [
+    "tea",
+    "water",
+    "juice"
+   ]
+  },
+  {
+   "short": "Door",
+   "ask": "What was on the door?",
+   "options": [
+    "a note",
+    "a key",
+    "blood-red paint"
+   ]
+  },
+  {
+   "short": "Song",
+   "ask": "Which song played?",
+   "options": [
+    "a slow one",
+    "a fast one",
+    "a sad one"
+   ]
+  },
+  {
+   "short": "Clock",
+   "ask": "What did the clock show?",
+   "options": [
+    "9:15",
+    "9:30",
+    "9:45"
+   ]
+  }
+ ]
+}

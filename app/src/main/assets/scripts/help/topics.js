@@ -744,6 +744,36 @@ window.CinemaHelpTopics = {
   {
    "game": "party",
    "group": "Host buttons",
+   "q": "How do I change a game's settings?",
+   "a": "Open the game and tap ⚙ Settings. You see only that game's choices, as buttons. A round that is running keeps its settings.",
+   "k": "round industry tollywood bollywood hollywood movies timer difficulty seconds",
+   "control": "settingsBar"
+  },
+  {
+   "game": "party",
+   "group": "Host buttons",
+   "q": "How do I choose another mystery?",
+   "a": "Open Cinema Mystery and tap 📖 Choose another story. There are ten, each with different rules. You see how many players each one needs. The rules are on the start screen of every phone.",
+   "k": "stories missing hour three faces witness shrine case oath broadcast forgotten studio mirror",
+   "control": "switchGame"
+  },
+  {
+   "game": "party",
+   "group": "Host buttons",
+   "q": "Can I run the party from the TV?",
+   "a": "Yes. Choose 🎮 Host menu on the TV. Your phone asks if you allow it. Then the TV remote can change games, settings and rounds. Keep the host phone on and the game open.",
+   "k": "television remote control host menu"
+  },
+  {
+   "game": "party",
+   "group": "Host buttons",
+   "q": "What happens if the host loses the connection?",
+   "a": "Online, everyone waits a moment, and then any player can tap Become the host. Scores stay. On Wi-Fi the host phone runs the party, so open the game there again and tap Resume party.",
+   "k": "disconnect lost battery takeover new host"
+  },
+  {
+   "game": "party",
+   "group": "Host buttons",
    "q": "What does Restart selected game do?",
    "a": "It starts the current game again for everyone. The party stays open.",
    "k": "again reset",
@@ -847,6 +877,80 @@ window.CinemaHelpTopics = {
    "a": "Turn on a passenger’s hotspot, choose Phone hotspot / Road trip and host. Friends scan the Wi-Fi QR first and then the game QR. The driver should not play.",
    "k": "hotspot travel",
    "control": "networkMode"
+  },
+  {
+   "game": "party",
+   "group": "Play online",
+   "q": "How do we play with friends in another place?",
+   "a": "Tap Play Online, then Start online party. Share the link or QR code. Friends open it in any browser and type a name.",
+   "k": "internet far away country remote mobile data world",
+   "control": "create"
+  },
+  {
+   "game": "party",
+   "group": "Play online",
+   "q": "Does everyone need internet to play online?",
+   "a": "Yes. Any connection works: home Wi-Fi or mobile data. Without internet, use Wi-Fi / Hotspot / TV Party.",
+   "k": "offline network mobile data"
+  },
+  {
+   "game": "party",
+   "group": "Play online",
+   "q": "Can strangers join my online party?",
+   "a": "Only people with the code or link. When everyone is here, open Menu, then Players, and tap to lock the party. You can also remove a player there.",
+   "k": "lock remove kick safe private stranger",
+   "control": "lockParty"
+  },
+  {
+   "game": "party",
+   "group": "Play online",
+   "q": "How do we show an online party on a TV?",
+   "a": "Open Optional TV / shared screen on the host phone. Use Google Cast, or open the short address in the TV’s web browser and type the code.",
+   "k": "tv cast chromecast television browser",
+   "control": "tvOptions"
+  },
+  {
+   "game": "party",
+   "group": "Play online",
+   "q": "When does an online party end?",
+   "a": "When the host ends it, or 30 minutes after everyone leaves. Until then the host can tap Resume party.",
+   "k": "close expire resume host left",
+   "control": "resumeParty"
+  },
+  {
+   "game": "party",
+   "group": "Cinema Mystery",
+   "q": "How do we play Cinema Mystery?",
+   "a": "Everybody gets a secret role on their phone. At night the spirit takes a guest. In the morning the TV shows a clue. Talk, then vote secretly for the spirit.",
+   "k": "silent mirror ghost spirit murder detective"
+  },
+  {
+   "game": "party",
+   "group": "Cinema Mystery",
+   "q": "How many players does Cinema Mystery need?",
+   "a": "5 to 20. It is best with 8 to 12. Everybody needs a phone, and a TV makes it nicer.",
+   "k": "minimum people"
+  },
+  {
+   "game": "party",
+   "group": "Cinema Mystery",
+   "q": "What are Quick and Classic?",
+   "a": "Quick has one night and one vote. In Classic, a wrong vote removes that guest and another night begins, until one side wins.",
+   "k": "mode long short"
+  },
+  {
+   "game": "party",
+   "group": "Cinema Mystery",
+   "q": "I was taken in Cinema Mystery. What now?",
+   "a": "You are a ghost. You cannot vote, but you can send the living one hint. It appears on the TV.",
+   "k": "dead eliminated ghost hint"
+  },
+  {
+   "game": "party",
+   "group": "Cinema Mystery",
+   "q": "Can clues in Cinema Mystery be false?",
+   "a": "Palace clues and ghost hints are always true. On Hard, the spirit can show a fake card. Tap “Is it real?” to check one card.",
+   "k": "lie fake forged seal hard"
   }
  ]
 };

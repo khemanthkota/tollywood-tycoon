@@ -1,0 +1,53 @@
+{
+ "id": "film-set-fire",
+ "title": "The Film Set Fire",
+ "opening": "The set burned after the last scene. The camera was still running.",
+ "ending": "The fire was in the script, but one page too early.",
+ "questions": [
+  {
+   "short": "Smoke",
+   "ask": "What color was the smoke?",
+   "options": [
+    "white",
+    "black",
+    "yellow"
+   ]
+  },
+  {
+   "short": "Smell",
+   "ask": "What did you smell?",
+   "options": [
+    "petrol",
+    "incense",
+    "plastic"
+   ]
+  },
+  {
+   "short": "Run",
+   "ask": "Who ran out first?",
+   "options": [
+    "the cook",
+    "the hero",
+    "the guard"
+   ]
+  },
+  {
+   "short": "Prop",
+   "ask": "What was missing?",
+   "options": [
+    "a sword",
+    "a crown",
+    "a lamp"
+   ]
+  },
+  {
+   "short": "Dog",
+   "ask": "Where was the dog?",
+   "options": [
+    "on the car",
+    "under the table",
+    "at the gate"
+   ]
+  }
+ ]
+}

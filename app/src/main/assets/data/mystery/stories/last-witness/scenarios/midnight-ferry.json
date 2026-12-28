@@ -1,0 +1,53 @@
+{
+ "id": "midnight-ferry",
+ "title": "The Midnight Ferry",
+ "opening": "The ferry left with nine people and came back with eight.",
+ "ending": "The ninth person was the captain’s twin.",
+ "questions": [
+  {
+   "short": "Lamp",
+   "ask": "What color was the lamp?",
+   "options": [
+    "red",
+    "green",
+    "white"
+   ]
+  },
+  {
+   "short": "Bird",
+   "ask": "Which bird cried?",
+   "options": [
+    "an owl",
+    "a gull",
+    "a crow"
+   ]
+  },
+  {
+   "short": "Bag",
+   "ask": "What was thrown in the water?",
+   "options": [
+    "a sack",
+    "a phone",
+    "a coat"
+   ]
+  },
+  {
+   "short": "Song",
+   "ask": "Who was singing?",
+   "options": [
+    "the captain",
+    "a child",
+    "the radio"
+   ]
+  },
+  {
+   "short": "Knot",
+   "ask": "Which rope was cut?",
+   "options": [
+    "left",
+    "right",
+    "both"
+   ]
+  }
+ ]
+}

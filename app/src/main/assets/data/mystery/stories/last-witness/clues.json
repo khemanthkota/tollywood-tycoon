@@ -1,0 +1,15 @@
+{
+ "texts": {
+  "cleared": "True.",
+  "guestsWin": "The false witness is found!",
+  "villainsWin": "The false story becomes the truth!"
+ },
+ "clues": {
+  "photo": [
+   "A photo turns up. {ask} It shows {answer}.",
+   "The police found proof. {ask} {answer}, without a doubt.",
+   "A camera recorded it. {ask} The answer is {answer}.",
+   "An old lady kept a note. {ask} She wrote {answer}."
+  ]
+ }
+}

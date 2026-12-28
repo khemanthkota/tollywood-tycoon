@@ -1,0 +1,13 @@
+{
+ "id": "golden-script",
+ "title": "The Golden Script",
+ "opening": "The writer hid a secret in the script. Every ruined scene protects it.",
+ "ending": "The secret was a dedication, to everybody who carried cables.",
+ "scenes": [
+  "the opening",
+  "the riddle",
+  "the betrayal",
+  "the chase",
+  "the ending"
+ ]
+}

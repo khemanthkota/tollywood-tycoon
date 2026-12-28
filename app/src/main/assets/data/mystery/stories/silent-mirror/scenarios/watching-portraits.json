@@ -1,0 +1,44 @@
+{
+ "id": "watching-portraits",
+ "sign": "portrait",
+ "title": "The Watching Portraits",
+ "opening": "The palace has forty portraits. This morning, all forty were looking at the guest table.",
+ "rooms": [
+  {
+   "id": "portrait-hall",
+   "name": "the Portrait Hall",
+   "icon": "🖼️"
+  },
+  {
+   "id": "studio",
+   "name": "the Studio",
+   "icon": "🎨"
+  },
+  {
+   "id": "trophy-room",
+   "name": "the Trophy Room",
+   "icon": "🏆"
+  },
+  {
+   "id": "blue-salon",
+   "name": "the Blue Salon",
+   "icon": "🛋️"
+  },
+  {
+   "id": "map-room",
+   "name": "the Map Room",
+   "icon": "🗺️"
+  },
+  {
+   "id": "staircase",
+   "name": "the Staircase",
+   "icon": "🪜"
+  }
+ ],
+ "taken": [
+  "There is a new portrait on the wall. It looks like {name}, and it is still wet.",
+  "A gold frame stands empty. {name}’s name is on it.",
+  "{name} was last seen saying good night to a painting."
+ ],
+ "ending": "The spirit was the painter whose own portrait was thrown away. It only wanted a face that somebody would look at."
+}
