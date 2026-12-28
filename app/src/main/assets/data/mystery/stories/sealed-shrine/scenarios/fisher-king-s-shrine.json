@@ -1,0 +1,28 @@
+{
+ "id": "fisher-king-s-shrine",
+ "title": "The Fisher King’s Shrine",
+ "opening": "The tide opens the shrine for one hour.",
+ "ending": "The king’s last fish is still swimming in the pool.",
+ "stones": [
+  {
+   "icon": "🐟",
+   "name": "Fish"
+  },
+  {
+   "icon": "⚓",
+   "name": "Anchor"
+  },
+  {
+   "icon": "🌊",
+   "name": "Wave"
+  },
+  {
+   "icon": "🦀",
+   "name": "Crab"
+  },
+  {
+   "icon": "🚤",
+   "name": "Boat"
+  }
+ ]
+}

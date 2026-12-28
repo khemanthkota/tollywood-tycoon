@@ -26,6 +26,6 @@ await writeFile(join(out, 'bank.json'), JSON.stringify({ manifest, categories })
 const at = 'data/mystery/stories/', index = await json(at + 'index.json');
 await writeFile(join(out, 'stories.json'), JSON.stringify({ stories: await Promise.all(index.stories.map(async ({ id, scenarios }) => ({
   story: await json(`${at}${id}/story.json`), roles: await json(`${at}${id}/roles.json`), clues: await json(`${at}${id}/clues.json`), scenarios: await Promise.all(scenarios.map(x => json(`${at}${id}/scenarios/${x}.json`))) }))) }));
-for (const file of ['scripts/mystery/engine/clues.js', 'scripts/mystery/engine/game.js', 'scripts/cinema-rules.js', 'scripts/trivia/selector.js']) await copy(join(assets, file), join(out, 'assets', file));
+for (const file of ['scripts/mystery/engine/clues.js', 'scripts/mystery/engine/cases.js', 'scripts/mystery/engine/game.js', 'scripts/cinema-rules.js', 'scripts/trivia/selector.js']) await copy(join(assets, file), join(out, 'assets', file));
 for (const file of ['worker.mjs', 'party.mjs', 'rules.mjs', 'tv-remote.mjs']) await copy(join(here, file), join(out, file));
 console.log(`Prepared ${files.size} pages and pictures, and ${Object.values(categories).flat().length} questions.`);

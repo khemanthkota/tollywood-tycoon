@@ -18,6 +18,177 @@
     "sealed-wing",
     "jasmine-garland"
    ]
+  },
+  {
+   "id": "missing-hour",
+   "title": "The Missing Hour",
+   "tagline": "Everybody has an alibi. One is a lie.",
+   "min": 5,
+   "max": 12,
+   "scenarios": [
+    "diamond-dinner",
+    "wedding-gold",
+    "last-train-home",
+    "broken-statue",
+    "midnight-recipe",
+    "rain-alibi",
+    "election-envelope",
+    "birthday-blackout",
+    "script-thief",
+    "silent-phone"
+   ]
+  },
+  {
+   "id": "three-faces",
+   "title": "Three Faces",
+   "tagline": "The mask never stays on one face.",
+   "min": 6,
+   "max": 15,
+   "scenarios": [
+    "masked-ball",
+    "traveling-circus",
+    "theater-of-echoes",
+    "night-bus",
+    "village-fair",
+    "hotel-of-doubles",
+    "carnival-river",
+    "mirror-maze",
+    "school-reunion",
+    "mountain-lodge"
+   ]
+  },
+  {
+   "id": "last-witness",
+   "title": "The Last Witness",
+   "tagline": "They all saw it. They did not all tell the truth.",
+   "min": 5,
+   "max": 12,
+   "scenarios": [
+    "bridge-at-dawn",
+    "market-robbery",
+    "hospital-corridor",
+    "film-set-fire",
+    "lost-will",
+    "temple-bell",
+    "midnight-ferry",
+    "radio-studio",
+    "snow-hotel",
+    "cricket-final"
+   ]
+  },
+  {
+   "id": "sealed-shrine",
+   "title": "The Sealed Shrine",
+   "tagline": "Everybody has a piece. Somebody has a fake.",
+   "min": 5,
+   "max": 15,
+   "scenarios": [
+    "lotus-door",
+    "serpent-steps",
+    "peacock-vault",
+    "sun-chariot",
+    "turtle-well",
+    "hidden-garden",
+    "lion-gate",
+    "fisher-king-s-shrine",
+    "music-hall-below",
+    "library-of-clay"
+   ]
+  },
+  {
+   "id": "seventh-case",
+   "title": "The Seventh Case",
+   "tagline": "Six old files. One hand behind four of them.",
+   "min": 6,
+   "max": 20,
+   "scenarios": [
+    "paper-crane",
+    "blue-thread",
+    "chess-player",
+    "clock-stopper",
+    "number-seven",
+    "whistler",
+    "honey-trail",
+    "mirror-writer",
+    "kite-man",
+    "silver-coin"
+   ]
+  },
+  {
+   "id": "palace-oath",
+   "title": "The Palace Oath",
+   "tagline": "The curse has a name for tonight. Is it yours?",
+   "min": 6,
+   "max": 20,
+   "scenarios": [
+    "broken-promise",
+    "queen-s-anklet",
+    "thirteenth-chair",
+    "red-lamp-night",
+    "king-s-shadow",
+    "drum-of-revenge",
+    "painted-eyes",
+    "oath-of-salt",
+    "falling-star-feast",
+    "last-heir"
+   ]
+  },
+  {
+   "id": "tomorrows-broadcast",
+   "title": "Tomorrow’s Broadcast",
+   "tagline": "The TV already knows tomorrow. Do you?",
+   "min": 5,
+   "max": 12,
+   "scenarios": [
+    "channel-zero",
+    "seven-o-clock-news",
+    "rain-on-screen",
+    "puppet-hour",
+    "lottery-draw",
+    "cooking-show",
+    "match-that-was-not-played",
+    "midnight-movie",
+    "test-picture",
+    "wedding-video"
+   ]
+  },
+  {
+   "id": "forgotten-night",
+   "title": "The Forgotten Night",
+   "tagline": "Everybody forgot last night. Somebody did it. Maybe you.",
+   "min": 5,
+   "max": 15,
+   "scenarios": [
+    "morning-after",
+    "empty-glass",
+    "lost-boat",
+    "wrong-house",
+    "missing-groom",
+    "hidden-camera",
+    "mountain-hut",
+    "statue-in-the-room",
+    "silent-guitar",
+    "birthday-nobody-had"
+   ]
+  },
+  {
+   "id": "empty-studio",
+   "title": "The Empty Studio",
+   "tagline": "A secret group is inside the crew.",
+   "min": 6,
+   "max": 20,
+   "scenarios": [
+    "last-film",
+    "phantom-producer",
+    "cursed-set",
+    "rival-studio",
+    "missing-reel",
+    "double-hero",
+    "midnight-shoot",
+    "insurance-fire",
+    "lost-voice",
+    "golden-script"
+   ]
   }
  ]
 }

@@ -1,0 +1,17 @@
+{
+ "villain": {
+  "title": "You did it",
+  "icon": "🚨",
+  "goal": "You were there when it happened. Say you were somewhere else, and stay calm."
+ },
+ "guest": {
+  "title": "You are honest",
+  "icon": "🕰️",
+  "goal": "You remember every hour. Listen for the person who was NOT where they say."
+ },
+ "ghost": {
+  "title": "You are out",
+  "icon": "🌫️",
+  "goal": "Watch how it ends."
+ }
+}

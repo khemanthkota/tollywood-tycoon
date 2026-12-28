@@ -1,0 +1,53 @@
+{
+ "id": "snow-hotel",
+ "title": "The Snow Hotel",
+ "opening": "One set of footprints goes out. None come back.",
+ "ending": "The guest had walked backward.",
+ "questions": [
+  {
+   "short": "Prints",
+   "ask": "How big were the prints?",
+   "options": [
+    "small",
+    "medium",
+    "very big"
+   ]
+  },
+  {
+   "short": "Coat",
+   "ask": "What color was the coat?",
+   "options": [
+    "orange",
+    "brown",
+    "white"
+   ]
+  },
+  {
+   "short": "Bar",
+   "ask": "Which drink was ordered?",
+   "options": [
+    "cocoa",
+    "soup",
+    "coffee"
+   ]
+  },
+  {
+   "short": "Room",
+   "ask": "Which key was missing?",
+   "options": [
+    "7",
+    "12",
+    "20"
+   ]
+  },
+  {
+   "short": "Sound",
+   "ask": "What did you hear?",
+   "options": [
+    "glass",
+    "a bell",
+    "a whistle"
+   ]
+  }
+ ]
+}

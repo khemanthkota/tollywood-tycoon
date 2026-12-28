@@ -1,0 +1,17 @@
+{
+ "villain": {
+  "title": "You are in the conspiracy",
+  "icon": "💥",
+  "goal": "Get into the crews, and ruin enough scenes. Do not look guilty."
+ },
+ "guest": {
+  "title": "You are an honest crew member",
+  "icon": "🌟",
+  "goal": "Find out who you can trust, and keep the conspiracy out of the crew."
+ },
+ "ghost": {
+  "title": "You are out",
+  "icon": "🌫️",
+  "goal": "Watch how it ends."
+ }
+}

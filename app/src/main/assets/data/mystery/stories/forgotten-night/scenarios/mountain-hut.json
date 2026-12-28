@@ -1,0 +1,32 @@
+{
+ "id": "mountain-hut",
+ "title": "The Mountain Hut",
+ "opening": "Four walls, much snow, and one broken window.",
+ "ending": "The bear only wanted the honey.",
+ "memories": [
+  {
+   "name": "On the hands",
+   "options": [
+    "a small cut on the hands",
+    "blue ink on the hands",
+    "sugar on the hands"
+   ]
+  },
+  {
+   "name": "In the pocket",
+   "options": [
+    "a stone in the pocket",
+    "a candle in the pocket",
+    "a sock in the pocket"
+   ]
+  },
+  {
+   "name": "Smell",
+   "options": [
+    "a smell of smoke",
+    "a smell of soap",
+    "a smell of cheese"
+   ]
+  }
+ ]
+}

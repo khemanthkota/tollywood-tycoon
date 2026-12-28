@@ -1,0 +1,28 @@
+{
+ "id": "lion-gate",
+ "title": "The Lion Gate",
+ "opening": "Two stone lions guard the gate. One of them is asleep.",
+ "ending": "You never found out which one.",
+ "stones": [
+  {
+   "icon": "🦁",
+   "name": "Lion"
+  },
+  {
+   "icon": "👑",
+   "name": "Crown"
+  },
+  {
+   "icon": "🗡️",
+   "name": "Sword"
+  },
+  {
+   "icon": "🛡️",
+   "name": "Shield"
+  },
+  {
+   "icon": "📯",
+   "name": "Horn"
+  }
+ ]
+}

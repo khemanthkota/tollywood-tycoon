@@ -24,9 +24,26 @@ A social deduction party game for 5 to 20 phones and an optional TV. It uses the
 
 Every clue carries a fact, "among these people there are exactly, or at least, this many villains", which the engine checks against the real roles. A clue can be vague, but not wrong. The only false clue is the villain's fake card on Hard, and one seal check exposes it.
 
+## The ten stories
+
+| Story | Rules (`kind`) | Players | How it is won |
+|---|---|---|---|
+| The Silent Mirror | possession, in `game.js` | 5 to 20 | vote for the spirit |
+| The Missing Hour | `alibi` | 5 to 12 | vote for the person whose alibi is false |
+| Three Faces | `mask` | 6 to 15 | vote for the person who wears the mask now |
+| The Last Witness | `testimony` | 5 to 12 | vote for a false witness |
+| The Sealed Shrine | `shrine` | 5 to 15 | press the stones in the right order |
+| The Seventh Case | `cases` | 6 to 20 | link old files, vote for the person who fits |
+| The Palace Oath | `oath` | 6 to 20 | protect the person in danger |
+| Tomorrow's Broadcast | `broadcast` | 5 to 12 | decode the signs |
+| The Forgotten Night | `forgotten` | 5 to 15 | vote for the person with all three proofs, who does not know it |
+| The Empty Studio | `studio` | 6 to 20 | finish enough scenes |
+
+The nine newer games are in `engine/cases.js`. Nobody leaves the game before the end. `node mystery/simulate-cases.mjs 300` plays them with computer players, and `scripts/mystery-stories-e2e.cjs wifi|online` plays all ten in browsers. Clue texts there are made from sentence patterns, so their number says little about variety; each scenario has its own places, objects and questions.
+
 ## Adding a story
 
-Add the folder, ten scenarios and at least 50 clue texts, then list it in `index.json`. A story that is not listed does not exist for players. `node --test mystery/*.test.mjs` checks completeness. The engine currently has one set of rules, the possession story. The other nine stories in the brief need their own rules and are **not built**.
+Add the folder with ten scenarios, list it in `index.json`, and give `story.json` a `kind` from `engine/cases.js`, or write a new one. A story that is not listed does not exist for players. `node --test mystery/*.test.mjs` checks completeness, secrets and solvability.
 
 ## Limits
 

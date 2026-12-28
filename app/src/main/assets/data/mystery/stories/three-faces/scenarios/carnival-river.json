@@ -1,0 +1,28 @@
+{
+ "id": "carnival-river",
+ "title": "The Carnival River",
+ "opening": "Every boat has a lamp and a mask. One mask has no boat.",
+ "ending": "The river took the mask, and gave it to the next town.",
+ "places": [
+  {
+   "icon": "🛶",
+   "name": "the Red Boat"
+  },
+  {
+   "icon": "⛵",
+   "name": "the White Boat"
+  },
+  {
+   "icon": "🏮",
+   "name": "the Lamp Pier"
+  },
+  {
+   "icon": "🥁",
+   "name": "the Drum Raft"
+  },
+  {
+   "icon": "🌊",
+   "name": "the River Steps"
+  }
+ ]
+}

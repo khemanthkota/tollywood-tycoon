@@ -1,0 +1,53 @@
+{
+ "id": "hospital-corridor",
+ "title": "The Hospital Corridor",
+ "opening": "Room nine was locked. In the morning, the bed was empty.",
+ "ending": "The patient had never been sick.",
+ "questions": [
+  {
+   "short": "Shoes",
+   "ask": "Which shoes did you hear?",
+   "options": [
+    "boots",
+    "heels",
+    "slippers"
+   ]
+  },
+  {
+   "short": "Cart",
+   "ask": "What was on the cart?",
+   "options": [
+    "flowers",
+    "towels",
+    "files"
+   ]
+  },
+  {
+   "short": "Light",
+   "ask": "Which light was on?",
+   "options": [
+    "red",
+    "yellow",
+    "none"
+   ]
+  },
+  {
+   "short": "Lift",
+   "ask": "Where did the lift stop?",
+   "options": [
+    "floor 1",
+    "floor 3",
+    "the roof"
+   ]
+  },
+  {
+   "short": "Voice",
+   "ask": "What did the voice say?",
+   "options": [
+    "hurry",
+    "wait",
+    "sorry"
+   ]
+  }
+ ]
+}

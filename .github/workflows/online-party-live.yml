@@ -10,7 +10,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       SERVER: ${{ vars.ONLINE_PARTY_ORIGIN || 'https://cinema-tycoon-party-test.cinematycoonbid.workers.dev' }}
     steps:
@@ -30,3 +30,4 @@ jobs:
           export NODE_PATH=/tmp/e2e/node_modules PARTY_ORIGIN="$SERVER" CHROME_PATH=/usr/bin/google-chrome
           node scripts/mystery-party-e2e.cjs online
           node scripts/tv-remote-e2e.cjs online
+          node scripts/mystery-stories-e2e.cjs online

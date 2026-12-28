@@ -1,0 +1,17 @@
+{
+ "villain": {
+  "title": "You are the insider",
+  "icon": "📡",
+  "goal": "You know what the signs mean. Lead the group to a wrong answer."
+ },
+ "guest": {
+  "title": "You are a viewer",
+  "icon": "📻",
+  "goal": "You know a part of the code. Put it together with the others."
+ },
+ "ghost": {
+  "title": "You are out",
+  "icon": "🌫️",
+  "goal": "Watch how it ends."
+ }
+}

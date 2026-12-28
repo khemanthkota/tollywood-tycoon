@@ -1,0 +1,25 @@
+{
+ "texts": {
+  "cleared": "True.",
+  "guestsWin": "Case closed!",
+  "villainsWin": "The shadow walks away!"
+ },
+ "clues": {
+  "seventh": [
+   "Case 7 begins. Somebody left {sign}.",
+   "The seventh case. On the table: {sign}. You have seen it before."
+  ],
+  "sign": [
+   "{file}, {place}: they found {sign}.",
+   "{file}, {place}: next to the window was {sign}.",
+   "{file}, {place}: the first officer noted {sign}.",
+   "{file}, {place}: the photo shows {sign}."
+  ],
+  "trait": [
+   "{file}, {place}: the thief {clue}.",
+   "{file}, {place}: a neighbor says the person {clue}.",
+   "{file}, {place}: the guard is sure that the thief {clue}.",
+   "{file}, {place}: it is clear that this person {clue}."
+  ]
+ }
+}

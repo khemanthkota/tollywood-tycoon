@@ -1,0 +1,35 @@
+{
+ "id": "election-envelope",
+ "title": "The Election Envelope",
+ "opening": "The envelope with the result was opened before the count.",
+ "ending": "Everybody wanted to know. One person could not wait.",
+ "what": "the envelope was opened",
+ "places": [
+  {
+   "icon": "☎️",
+   "name": "the Office"
+  },
+  {
+   "icon": "📚",
+   "name": "the Library"
+  },
+  {
+   "icon": "📺",
+   "name": "the TV Room"
+  },
+  {
+   "icon": "🗄️",
+   "name": "the Locked Room"
+  },
+  {
+   "icon": "🚪",
+   "name": "the Veranda"
+  }
+ ],
+ "hours": [
+  "6 pm",
+  "7 pm",
+  "8 pm",
+  "9 pm"
+ ]
+}

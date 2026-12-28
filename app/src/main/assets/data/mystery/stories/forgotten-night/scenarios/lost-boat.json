@@ -1,0 +1,32 @@
+{
+ "id": "lost-boat",
+ "title": "The Lost Boat",
+ "opening": "The party began on a boat. You wake up on land.",
+ "ending": "The boat was behind the house the whole time.",
+ "memories": [
+  {
+   "name": "On the wrist",
+   "options": [
+    "a rope mark on the wrist",
+    "a gold watch on the wrist",
+    "a paper band on the wrist"
+   ]
+  },
+  {
+   "name": "In the bag",
+   "options": [
+    "a map in the bag",
+    "a fish in the bag",
+    "a wig in the bag"
+   ]
+  },
+  {
+   "name": "Smell",
+   "options": [
+    "a smell of petrol",
+    "a smell of roses",
+    "a smell of onions"
+   ]
+  }
+ ]
+}

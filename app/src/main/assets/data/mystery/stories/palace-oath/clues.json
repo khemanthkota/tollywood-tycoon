@@ -1,0 +1,26 @@
+{
+ "texts": {
+  "cleared": "True.",
+  "guestsWin": "The curse is broken!",
+  "villainsWin": "The revenge is complete!"
+ },
+ "clues": {
+  "omen": [
+   "The smoke makes a shape. The curse is coming for one of these: {names}.",
+   "The old book opens by itself. One of these names glows: {names}.",
+   "A cold wind blows out the candles of {names}. It wants one of them.",
+   "The bell rings once for each of these, and one of them is chosen: {names}.",
+   "The parrot repeats these names: {names}. It is one of them."
+  ],
+  "saved": [
+   "{name} slept in the light of your lamps. The curse turned away.",
+   "The shadow stood at {name}’s door, saw the light, and left.",
+   "{name} is safe. In the morning, the lamps were still warm."
+  ],
+  "struck": [
+   "{name}’s lamp went out. A seal on the palace door cracked.",
+   "{name} woke up with a gray hand print on the pillow. One seal is gone.",
+   "The curse found {name} alone in the dark. A seal broke."
+  ]
+ }
+}

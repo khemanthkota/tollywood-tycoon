@@ -1,0 +1,28 @@
+{
+ "id": "hotel-of-doubles",
+ "title": "The Hotel of Doubles",
+ "opening": "Two guests signed the book with the same face.",
+ "ending": "The hotel still keeps one room for a face without a name.",
+ "places": [
+  {
+   "icon": "🛎️",
+   "name": "the Lobby"
+  },
+  {
+   "icon": "🛗",
+   "name": "the Lift"
+  },
+  {
+   "icon": "🍽️",
+   "name": "the Dining Room"
+  },
+  {
+   "icon": "🧖",
+   "name": "the Spa"
+  },
+  {
+   "icon": "🚪",
+   "name": "Room Thirteen"
+  }
+ ]
+}

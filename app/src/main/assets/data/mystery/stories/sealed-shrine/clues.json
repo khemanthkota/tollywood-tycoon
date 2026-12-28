@@ -1,0 +1,39 @@
+{
+ "texts": {
+  "cleared": "True.",
+  "guestsWin": "The shrine is open!",
+  "villainsWin": "The door is closed forever!"
+ },
+ "clues": {
+  "at": [
+   "{a} is the {place} stone.",
+   "The {place} place belongs to {a}.",
+   "The old song says it: {place} comes {a}."
+  ],
+  "notAt": [
+   "{a} is not the {place} stone.",
+   "Do not press {a} as the {place} stone.",
+   "A monk warned: never {a} in the {place} place."
+  ],
+  "before": [
+   "Press {a} some time before {b}.",
+   "{a} comes earlier than {b}.",
+   "First {a}, and later {b}. Maybe not directly."
+  ],
+  "next": [
+   "{a} and {b} are neighbors.",
+   "{a} and {b} stand side by side, in one order or the other.",
+   "Nothing stands between {a} and {b}."
+  ],
+  "apart": [
+   "{a} and {b} are not neighbors.",
+   "At least one stone stands between {a} and {b}.",
+   "{a} and {b} never touch."
+  ],
+  "after1": [
+   "Directly after {a} comes {b}.",
+   "{b} follows {a} at once.",
+   "Press {a}, and the very next stone is {b}."
+  ]
+ }
+}

@@ -1,0 +1,82 @@
+{
+ "id": "missing-hour",
+ "kind": "alibi",
+ "title": "The Missing Hour",
+ "type": "Hidden crime · break a false alibi",
+ "tagline": "Everybody has an alibi. One is a lie.",
+ "objective": "Find the person whose alibi is false.",
+ "min": 5,
+ "max": 12,
+ "how": [
+  "🕰️ Your phone knows where you were, hour by hour.",
+  "📢 Hour after hour, everybody says where they were. The culprit has to lie.",
+  "🗳️ Were you there and did not see them? Speak up, then vote!"
+ ],
+ "words": {
+  "icon": "⏰",
+  "who": "the culprit",
+  "one": "One of you did it, and has to lie about one hour.",
+  "many": "{n} of you did it together, and have to lie about one hour.",
+  "ask": "Whose alibi is false?",
+  "was": "did it! 🚨",
+  "innocent": "was honest. 💔",
+  "caught": "ALIBI BROKEN!",
+  "wrong": "WRONG PERSON!",
+  "win": "THE PERFECT ALIBI!",
+  "face": "🕵️",
+  "villain": "🚨 Culprit",
+  "guest": "🕰️ Honest",
+  "card": "Police note",
+  "crew": "🤝 Your partner"
+ },
+ "lines": {
+  "caught": [
+   {
+    "say": "Naa alibi pagilipoyindi… nene chesanu!",
+    "means": "My alibi is broken… I did it!"
+   },
+   {
+    "say": "Okka ganta… aa okka ganta nannu pattinchindi!",
+    "means": "One hour… that one hour gave me away!"
+   },
+   {
+    "say": "Inkokka abaddham cheppi unte baagundedi…",
+    "means": "If only I had told one more lie…"
+   }
+  ],
+  "innocent": [
+   {
+    "say": "Nenu kaadu ra babu! Meeru tappu chesaru!",
+    "means": "It was not me! You made a mistake!"
+   },
+   {
+    "say": "Naa maata evaru vinaledu…",
+    "means": "Nobody listened to me…"
+   },
+   {
+    "say": "Nijam inka ikkade daagi undi…",
+    "means": "The truth is still hiding right here…"
+   }
+  ],
+  "tie": [
+   {
+    "say": "Godava padandi… naaku ade kavali!",
+    "means": "Keep fighting… that is just what I want!"
+   },
+   {
+    "say": "Meelo meeke nammakam ledu…",
+    "means": "You do not even trust each other…"
+   }
+  ],
+  "won": [
+   {
+    "say": "Meeru gadiyaram chusaru… nannu chudaledu!",
+    "means": "You looked at the clock… you did not look at me!"
+   },
+   {
+    "say": "Naa abaddham mee nijam kante baagundi!",
+    "means": "My lie was better than your truth!"
+   }
+  ]
+ }
+}

@@ -1,0 +1,78 @@
+{
+ "id": "puppet-hour",
+ "title": "The Puppet Hour",
+ "opening": "A children’s show, at midnight. The puppets know your names.",
+ "ending": "The puppets waved, and the strings fell down.",
+ "places": [
+  {
+   "icon": "🎠",
+   "name": "at the fair"
+  },
+  {
+   "icon": "🎂",
+   "name": "at the bakery"
+  },
+  {
+   "icon": "📚",
+   "name": "in the library"
+  },
+  {
+   "icon": "🚌",
+   "name": "on the bus"
+  }
+ ],
+ "events": [
+  {
+   "icon": "🎭",
+   "name": "a mask is stolen"
+  },
+  {
+   "icon": "🧨",
+   "name": "a loud bang"
+  },
+  {
+   "icon": "🐒",
+   "name": "monkeys take over"
+  },
+  {
+   "icon": "🧴",
+   "name": "the paint spills"
+  }
+ ],
+ "placeSigns": [
+  {
+   "icon": "🐰",
+   "name": "the rabbit"
+  },
+  {
+   "icon": "🎀",
+   "name": "the ribbon"
+  },
+  {
+   "icon": "🪁",
+   "name": "the kite"
+  },
+  {
+   "icon": "🍎",
+   "name": "the apple"
+  }
+ ],
+ "eventSigns": [
+  {
+   "icon": "🥁",
+   "name": "the drum"
+  },
+  {
+   "icon": "🧩",
+   "name": "the puzzle"
+  },
+  {
+   "icon": "🪄",
+   "name": "the wand"
+  },
+  {
+   "icon": "🐌",
+   "name": "the snail"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "id": "theater-of-echoes",
+ "title": "The Theater of Echoes",
+ "opening": "The play has six roles. Seven people bow at the end.",
+ "ending": "The seventh actor only ever wanted applause.",
+ "places": [
+  {
+   "icon": "🎭",
+   "name": "the Stage"
+  },
+  {
+   "icon": "💡",
+   "name": "the Light Room"
+  },
+  {
+   "icon": "👗",
+   "name": "the Dressing Room"
+  },
+  {
+   "icon": "🎟️",
+   "name": "the Ticket Hall"
+  },
+  {
+   "icon": "🎻",
+   "name": "the Orchestra Pit"
+  }
+ ]
+}

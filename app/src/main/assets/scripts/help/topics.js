@@ -752,6 +752,14 @@ window.CinemaHelpTopics = {
   {
    "game": "party",
    "group": "Host buttons",
+   "q": "How do I choose another mystery?",
+   "a": "Open Cinema Mystery and tap 📖 Choose another story. There are ten, each with different rules. You see how many players each one needs. The rules are on the start screen of every phone.",
+   "k": "stories missing hour three faces witness shrine case oath broadcast forgotten studio mirror",
+   "control": "switchGame"
+  },
+  {
+   "game": "party",
+   "group": "Host buttons",
    "q": "Can I run the party from the TV?",
    "a": "Yes. Choose 🎮 Host menu on the TV. Your phone asks if you allow it. Then the TV remote can change games, settings and rounds. Keep the host phone on and the game open.",
    "k": "television remote control host menu"

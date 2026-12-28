@@ -22,6 +22,7 @@ test('every listed story is complete: ten different scenarios and more than fift
   const folder = new URL('../app/src/main/assets/data/mystery/stories/', import.meta.url);
   for (const row of index) {
     const story = stories[row.id]; assert.equal(story.scenarios.length, 10); assert.deepEqual(readdirSync(new URL(row.id + '/scenarios/', folder)).sort(), row.scenarios.map(x => x + '.json').sort());
+    if (story.kind) { for (const key of ['title', 'opening', 'ending']) assert.equal(new Set(story.scenarios.map(x => x[key])).size, 10, row.id + ' scenarios share a ' + key); assert.equal(story.how.length, 3); assert.equal(story.min, row.min); assert.equal(story.max, row.max); continue; }
     for (const key of ['sign', 'title', 'opening', 'ending']) assert.equal(new Set(story.scenarios.map(x => x[key])).size, 10, 'scenarios share a ' + key);
     const clues = Object.entries(story.clues).filter(([k]) => k !== 'forged').flatMap(([, v]) => v); assert.ok(clues.length >= 50); assert.equal(new Set(clues).size, clues.length);
     for (const s of story.scenarios) { assert.equal(new Set(s.rooms.map(r => r.id)).size, 6); assert.ok(s.taken.length >= 3 && s.taken.every(t => t.includes('{name}'))); }

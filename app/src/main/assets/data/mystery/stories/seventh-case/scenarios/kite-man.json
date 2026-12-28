@@ -1,0 +1,98 @@
+{
+ "id": "kite-man",
+ "title": "The Kite Man",
+ "opening": "A red kite hung over every house that was robbed.",
+ "ending": "He only wanted to see the roofs.",
+ "sign": "a red kite on the roof",
+ "other": "a lost umbrella",
+ "traits": [
+  {
+   "name": "Ride",
+   "values": [
+    {
+     "icon": "🛵",
+     "text": "Scooter",
+     "clue": "left on a scooter"
+    },
+    {
+     "icon": "🚲",
+     "text": "Bicycle",
+     "clue": "left on a bicycle"
+    },
+    {
+     "icon": "🛺",
+     "text": "Auto",
+     "clue": "left in an auto"
+    }
+   ]
+  },
+  {
+   "name": "Head",
+   "values": [
+    {
+     "icon": "🧢",
+     "text": "Cap",
+     "clue": "wore a cap"
+    },
+    {
+     "icon": "🎩",
+     "text": "Tall hat",
+     "clue": "wore a tall hat"
+    },
+    {
+     "icon": "🧣",
+     "text": "Scarf",
+     "clue": "wore a scarf"
+    }
+   ]
+  },
+  {
+   "name": "Pet",
+   "values": [
+    {
+     "icon": "🐈",
+     "text": "Cat",
+     "clue": "had cat hair on the coat"
+    },
+    {
+     "icon": "🐕",
+     "text": "Dog",
+     "clue": "had a dog that barked"
+    },
+    {
+     "icon": "🦜",
+     "text": "Parrot",
+     "clue": "had a parrot that talked"
+    }
+   ]
+  },
+  {
+   "name": "Snack",
+   "values": [
+    {
+     "icon": "🍌",
+     "text": "Banana",
+     "clue": "dropped a banana peel"
+    },
+    {
+     "icon": "🥜",
+     "text": "Peanuts",
+     "clue": "dropped peanut shells"
+    },
+    {
+     "icon": "🍬",
+     "text": "Sweets",
+     "clue": "dropped sweet wrappers"
+    }
+   ]
+  }
+ ],
+ "files": [
+  "the Tall House",
+  "the Beach",
+  "the Mill Road",
+  "the Hilltop",
+  "the Village",
+  "the New Tower"
+ ]
+}

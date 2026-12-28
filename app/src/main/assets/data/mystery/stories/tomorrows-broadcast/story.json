@@ -1,0 +1,78 @@
+{
+ "id": "tomorrows-broadcast",
+ "kind": "broadcast",
+ "title": "Tomorrow’s Broadcast",
+ "type": "Supernatural predictions · decode the signs",
+ "tagline": "The TV already knows tomorrow. Do you?",
+ "objective": "Decode the broadcast before it comes true.",
+ "min": 5,
+ "max": 12,
+ "how": [
+  "📺 A strange TV shows two signs: a place and an event of tomorrow.",
+  "📻 Your phone knows what some signs mean. Put it together!",
+  "🎯 Choose the right place and event together, and stop it."
+ ],
+ "words": {
+  "icon": "📺",
+  "who": "the insider",
+  "one": "One of you is an insider who wants it to come true.",
+  "many": "{n} of you are insiders who want it to come true.",
+  "ask": "What will happen tomorrow?",
+  "was": "was the insider! 📡",
+  "innocent": "was honest. 💔",
+  "caught": "FUTURE SAVED!",
+  "wrong": "WRONG PERSON!",
+  "win": "IT CAME TRUE!",
+  "face": "📺",
+  "villain": "📡 Insider",
+  "guest": "📻 Viewer",
+  "card": "Broadcast",
+  "crew": "📡 Your team"
+ },
+ "lines": {
+  "caught": [
+   {
+    "say": "Repu maarindi… meeru daanni marcharu!",
+    "means": "Tomorrow has changed… you changed it!"
+   },
+   {
+    "say": "Signal poyindi… naa kathi aipoyindi!",
+    "means": "The signal is gone… and so is my game!"
+   }
+  ],
+  "innocent": [
+   {
+    "say": "Nenu kaadu ra babu! Meeru tappu chesaru!",
+    "means": "It was not me! You made a mistake!"
+   },
+   {
+    "say": "Naa maata evaru vinaledu…",
+    "means": "Nobody listened to me…"
+   },
+   {
+    "say": "Nijam inka ikkade daagi undi…",
+    "means": "The truth is still hiding right here…"
+   }
+  ],
+  "tie": [
+   {
+    "say": "Godava padandi… naaku ade kavali!",
+    "means": "Keep fighting… that is just what I want!"
+   },
+   {
+    "say": "Meelo meeke nammakam ledu…",
+    "means": "You do not even trust each other…"
+   }
+  ],
+  "won": [
+   {
+    "say": "Nenu mundhe cheppanu… meeru vinaledu!",
+    "means": "I told you before… you did not listen!"
+   },
+   {
+    "say": "Repati vaarthalu ee roje raasanu!",
+    "means": "I wrote tomorrow’s news today!"
+   }
+  ]
+ }
+}

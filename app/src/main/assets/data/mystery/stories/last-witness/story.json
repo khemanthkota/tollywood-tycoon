@@ -1,0 +1,82 @@
+{
+ "id": "last-witness",
+ "kind": "testimony",
+ "title": "The Last Witness",
+ "type": "False testimony · find the liar",
+ "tagline": "They all saw it. They did not all tell the truth.",
+ "objective": "Find a false witness.",
+ "min": 5,
+ "max": 12,
+ "how": [
+  "👁️ You saw some of what happened. Your phone remembers it.",
+  "📢 The TV asks. Everybody answers at the same time. False witnesses must lie twice.",
+  "🗳️ Compare the answers and vote for a false witness."
+ ],
+ "words": {
+  "icon": "👁️",
+  "who": "the false witness",
+  "one": "One of you is a false witness.",
+  "many": "{n} of you are false witnesses.",
+  "ask": "Who is a false witness?",
+  "was": "was a false witness! 🤥",
+  "innocent": "told the truth. 💔",
+  "caught": "LIAR FOUND!",
+  "wrong": "HONEST WITNESS!",
+  "win": "THE LIE WINS!",
+  "face": "🤥",
+  "villain": "🤥 False witness",
+  "guest": "👁️ Witness",
+  "card": "Proof",
+  "crew": "🤝 Your partners"
+ },
+ "lines": {
+  "caught": [
+   {
+    "say": "Rendu abaddhalu cheppanu… rendu dorikipoyayi!",
+    "means": "I told two lies… and both were caught!"
+   },
+   {
+    "say": "Naa saakshyam abaddham… naa bhayam nijam!",
+    "means": "My testimony was false… my fear was real!"
+   },
+   {
+    "say": "Inka daachalenu… nijam cheptanu!",
+    "means": "I cannot hide it any more… I will tell the truth!"
+   }
+  ],
+  "innocent": [
+   {
+    "say": "Nenu kaadu ra babu! Meeru tappu chesaru!",
+    "means": "It was not me! You made a mistake!"
+   },
+   {
+    "say": "Naa maata evaru vinaledu…",
+    "means": "Nobody listened to me…"
+   },
+   {
+    "say": "Nijam inka ikkade daagi undi…",
+    "means": "The truth is still hiding right here…"
+   }
+  ],
+  "tie": [
+   {
+    "say": "Godava padandi… naaku ade kavali!",
+    "means": "Keep fighting… that is just what I want!"
+   },
+   {
+    "say": "Meelo meeke nammakam ledu…",
+    "means": "You do not even trust each other…"
+   }
+  ],
+  "won": [
+   {
+    "say": "Meeru nijanni vinnaru… kaani nammaledu!",
+    "means": "You heard the truth… but you did not believe it!"
+   },
+   {
+    "say": "Court lo gelichedi nijam kaadu… nammakam!",
+    "means": "What wins in court is not the truth… it is confidence!"
+   }
+  ]
+ }
+}

@@ -1,0 +1,98 @@
+{
+ "id": "paper-crane",
+ "title": "The Paper Crane",
+ "opening": "Six old files, one new crime, and a small paper bird on the table.",
+ "ending": "The birds were a message for one police officer.",
+ "sign": "a folded paper crane",
+ "other": "a torn playing card",
+ "traits": [
+  {
+   "name": "Ride",
+   "values": [
+    {
+     "icon": "🛵",
+     "text": "Scooter",
+     "clue": "left on a scooter"
+    },
+    {
+     "icon": "🚲",
+     "text": "Bicycle",
+     "clue": "left on a bicycle"
+    },
+    {
+     "icon": "🛺",
+     "text": "Auto",
+     "clue": "left in an auto"
+    }
+   ]
+  },
+  {
+   "name": "Shoes",
+   "values": [
+    {
+     "icon": "🥾",
+     "text": "Boots",
+     "clue": "wore heavy boots"
+    },
+    {
+     "icon": "👟",
+     "text": "Sneakers",
+     "clue": "wore sneakers"
+    },
+    {
+     "icon": "🩴",
+     "text": "Sandals",
+     "clue": "wore sandals"
+    }
+   ]
+  },
+  {
+   "name": "Drink",
+   "values": [
+    {
+     "icon": "☕",
+     "text": "Coffee",
+     "clue": "left a coffee cup behind"
+    },
+    {
+     "icon": "🍵",
+     "text": "Tea",
+     "clue": "left a tea glass behind"
+    },
+    {
+     "icon": "🥥",
+     "text": "Coconut",
+     "clue": "left a coconut behind"
+    }
+   ]
+  },
+  {
+   "name": "Pet",
+   "values": [
+    {
+     "icon": "🐈",
+     "text": "Cat",
+     "clue": "had cat hair on the coat"
+    },
+    {
+     "icon": "🐕",
+     "text": "Dog",
+     "clue": "had a dog that barked"
+    },
+    {
+     "icon": "🦜",
+     "text": "Parrot",
+     "clue": "had a parrot that talked"
+    }
+   ]
+  }
+ ],
+ "files": [
+  "the Bank",
+  "the Museum",
+  "the Pier",
+  "the School",
+  "the Bakery",
+  "the Post Office"
+ ]
+}

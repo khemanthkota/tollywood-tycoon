@@ -1,0 +1,13 @@
+{
+ "id": "double-hero",
+ "title": "The Double Hero",
+ "opening": "The hero is on the set, and also in Chennai.",
+ "ending": "The double got his own film in the end.",
+ "scenes": [
+  "the twin scene",
+  "the horse ride",
+  "the hospital",
+  "the train roof",
+  "the mirror"
+ ]
+}

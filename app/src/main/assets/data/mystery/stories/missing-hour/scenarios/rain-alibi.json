@@ -1,0 +1,35 @@
+{
+ "id": "rain-alibi",
+ "title": "The Rain Alibi",
+ "opening": "It rained the whole evening. One pair of shoes is dry.",
+ "ending": "Dry shoes tell more than wet ones.",
+ "what": "the family ring vanished",
+ "places": [
+  {
+   "icon": "🚪",
+   "name": "the Veranda"
+  },
+  {
+   "icon": "🌳",
+   "name": "the Garden"
+  },
+  {
+   "icon": "🛶",
+   "name": "the Boat House"
+  },
+  {
+   "icon": "📺",
+   "name": "the TV Room"
+  },
+  {
+   "icon": "🌃",
+   "name": "the Roof"
+  }
+ ],
+ "hours": [
+  "7 pm",
+  "8 pm",
+  "9 pm",
+  "10 pm"
+ ]
+}

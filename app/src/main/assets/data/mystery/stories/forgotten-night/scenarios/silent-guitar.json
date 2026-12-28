@@ -1,0 +1,32 @@
+{
+ "id": "silent-guitar",
+ "title": "The Silent Guitar",
+ "opening": "The guitar has no strings. The neighbors look happy.",
+ "ending": "The strings came back by post, with a thank-you card.",
+ "memories": [
+  {
+   "name": "In the pocket",
+   "options": [
+    "a guitar string in the pocket",
+    "a ring box in the pocket",
+    "a tomato in the pocket"
+   ]
+  },
+  {
+   "name": "On the hands",
+   "options": [
+    "a red line on the hands",
+    "nail polish on the hands",
+    "glue on the hands"
+   ]
+  },
+  {
+   "name": "Last words",
+   "options": [
+    "these last words: “Enough of this noise!”",
+    "these last words: “I love this part”",
+    "these last words: “Is it my turn?”"
+   ]
+  }
+ ]
+}

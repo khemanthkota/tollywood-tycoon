@@ -1,0 +1,13 @@
+{
+ "id": "last-film",
+ "title": "The Last Film",
+ "opening": "The studio closes tomorrow. One film can save it, if nobody ruins it.",
+ "ending": "The film ran for a hundred days in one very small cinema.",
+ "scenes": [
+  "the rain song",
+  "the train fight",
+  "the wedding",
+  "the courtroom",
+  "the final dance"
+ ]
+}

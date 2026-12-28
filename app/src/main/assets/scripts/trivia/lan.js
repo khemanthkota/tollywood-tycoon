@@ -139,6 +139,7 @@
       `Question ${s.index+1} of ${s.total} · ${answered} answered`;
     $('visualClue').classList.toggle('hidden', !s.visual || s.finished);
     $('visualClue').textContent = s.visual || '';
+    $('game').toggleAttribute?.('data-long', !s.finished && ((s.question || '').length > 75 || (s.options || []).some(o => String(o).length > 32)));
     $('question').textContent = s.finished ? 'Final leaderboard' : s.question || (host || partyContext?.hostPlaying ? 'Tap “Start round” when everyone is here' : 'Waiting for the host to start');
     $('hostControls').classList.toggle('hidden', !host);
     $('next').textContent = s.index < 0 ? 'Start round' : s.index+1 === s.total ? 'See final scores' : 'Next question';

@@ -1,0 +1,28 @@
+{
+ "id": "lotus-door",
+ "title": "The Lotus Door",
+ "opening": "The lake is dry for one night. Under it, there is a door.",
+ "ending": "Behind the door there was a second lake, full of stars.",
+ "stones": [
+  {
+   "icon": "🪷",
+   "name": "Lotus"
+  },
+  {
+   "icon": "🌙",
+   "name": "Moon"
+  },
+  {
+   "icon": "🐘",
+   "name": "Elephant"
+  },
+  {
+   "icon": "🔔",
+   "name": "Bell"
+  },
+  {
+   "icon": "🔥",
+   "name": "Flame"
+  }
+ ]
+}

@@ -1,3 +1,10 @@
+## Cinema Mystery: all ten stories
+
+Branch `feature/cinema-mystery`, also on `feature/online-party` and its live test server. Ten stories with ten different sets of rules and ten scenarios each, original art, Telugu lines, awards and posters. See [docs/CINEMA-MYSTERY.md](docs/CINEMA-MYSTERY.md).
+
+- Passed: all ten played in browsers by six phones and a TV on the Wi-Fi server and an online server; 1,350 simulated games of the nine new ones in the tests; every story is solvable from its true clues; 6,812 drawn screens up to 20 players.
+- Not done: real people, phones and TVs. Difficulty of the nine new stories is a first guess. On a small phone, some screens need up to about three screens of scrolling. A native speaker should check the Telugu lines.
+
 ## Cinema Mystery: film titles, suspense, spoken lines, prizes and poster (unmerged)
 
 Branch `feature/cinema-mystery`, after the merge into `feature/online-party`.

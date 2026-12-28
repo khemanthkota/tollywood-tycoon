@@ -1,0 +1,35 @@
+{
+ "id": "last-train-home",
+ "title": "The Last Train Home",
+ "opening": "Everybody missed the last train. The station master’s watch stopped at a strange time.",
+ "ending": "The watch was stopped by hand, to buy one hour.",
+ "what": "the ticket money was stolen",
+ "places": [
+  {
+   "icon": "☎️",
+   "name": "the Office"
+  },
+  {
+   "icon": "🚪",
+   "name": "the Veranda"
+  },
+  {
+   "icon": "🧺",
+   "name": "the Store Room"
+  },
+  {
+   "icon": "📺",
+   "name": "the TV Room"
+  },
+  {
+   "icon": "🚗",
+   "name": "the Garage"
+  }
+ ],
+ "hours": [
+  "9 pm",
+  "10 pm",
+  "11 pm",
+  "12 pm"
+ ]
+}

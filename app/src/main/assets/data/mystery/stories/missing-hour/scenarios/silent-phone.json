@@ -1,0 +1,35 @@
+{
+ "id": "silent-phone",
+ "title": "The Silent Phone",
+ "opening": "Somebody cut the phone line, and only one person did not complain.",
+ "ending": "The call that never came would have told everything.",
+ "what": "the phone line was cut",
+ "places": [
+  {
+   "icon": "☎️",
+   "name": "the Office"
+  },
+  {
+   "icon": "🛏️",
+   "name": "the Guest Room"
+  },
+  {
+   "icon": "🚪",
+   "name": "the Veranda"
+  },
+  {
+   "icon": "🌳",
+   "name": "the Garden"
+  },
+  {
+   "icon": "🧺",
+   "name": "the Store Room"
+  }
+ ],
+ "hours": [
+  "9 pm",
+  "10 pm",
+  "11 pm",
+  "12 pm"
+ ]
+}

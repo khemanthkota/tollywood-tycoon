@@ -1,0 +1,45 @@
+/* Plays every Cinema Mystery story once with six phones and a TV: node scripts/mystery-stories-e2e.cjs wifi|online [picture folder]
+   The players tap at random, so this checks that each story runs, ends, and keeps its secrets, not how clever the players are. */
+const assert = require('node:assert/strict'), path = require('node:path'), p = require('puppeteer-core'), { readFileSync } = require('node:fs');
+const MODE = process.argv[2] || 'online', SHOTS = process.argv[3], online = MODE === 'online', ORIGIN = online ? process.env.PARTY_ORIGIN || 'http://127.0.0.1:8795' : 'http://127.0.0.1:8080', ASSETS = 'file://' + path.resolve(__dirname, '../app/src/main/assets') + '/';
+const json = x => JSON.parse(readFileSync(path.resolve(__dirname, '../app/src/main/assets/data/mystery/stories', x), 'utf8')), index = json('index.json').stories, bundle = JSON.stringify({ stories: index.map(r => ({ story: json(r.id + '/story.json'), roles: json(r.id + '/roles.json'), clues: json(r.id + '/clues.json'), scenarios: r.scenarios.map(x => json(r.id + '/scenarios/' + x + '.json')) })) });
+const sleep = ms => new Promise(r => setTimeout(r, ms)), problems = [], heard = [];
+const wait = async (f, fn, what, ...a) => { for (let i = 0; i < 130; i++) { try { if (await f.evaluate(fn, ...a)) return; } catch (e) {} await sleep(150); } throw Error('Timed out waiting for: ' + what); };
+const frame = async (page, id) => { for (let i = 0; i < 80; i++) { const h = await page.$('#' + id), f = h && await h.contentFrame(); if (f && /mystery\.html\?/.test(f.url())) return f; await sleep(150); } throw Error('No game view ' + id); };
+(async () => {
+  const browser = await p.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--allow-file-access-from-files'] });
+  const open = async (name, width = 360, height = 640) => { const g = await (await browser.createBrowserContext()).newPage(); await g.setViewport({ width, height }); g.on('pageerror', e => problems.push(name + ': ' + e.message)); const cdp = await g.createCDPSession(); await cdp.send('Network.enable'); cdp.on('Network.webSocketFrameReceived', e => { if (name !== 'host') heard.push([name, e.response.payloadData]); }); return g; };
+  const shot = async (g, name) => { if (SHOTS) await g.screenshot({ path: path.join(SHOTS, MODE + '-' + name + '.png') }); };
+  const host = await open('host'); await host.evaluateOnNewDocument(`window.CinemaMysteryStories={load:()=>${JSON.stringify(bundle)}};window.CinemaLocalParty={start:()=>'127.0.0.1',address:()=>'127.0.0.1',savedParty:()=>'',networkDiagnostics:()=>'{"addresses":["127.0.0.1"],"hotspotAddresses":[]}',qr:()=>'data:image/gif;base64,R0lGODlhAQABAAAAACw=',discoverTvs:()=>'{"devices":[]}',setPartyActive(){},openHotspotSettings(){},copyPartyLink(){},onlineOrigin:()=>${JSON.stringify(ORIGIN)}}`);
+  await host.goto(ASSETS + 'party-modes.html' + (online ? '?online=1' : '')); await host.evaluate(() => { hostPlayerName.value = 'Hemanth'; create.click(); }); await wait(host, () => /^\d{6}$/.test(partyCode.textContent), 'party'); const code = await host.$eval('#partyCode', e => e.textContent), pages = { Hemanth: host };
+  for (const name of ['Ravi', 'Sita', 'Kiran', 'Meena', 'Anu']) { const g = pages[name] = await open(name); await g.goto(ORIGIN + (online ? '/' : '/party-modes.html?code=') + code); await g.evaluate(n => { document.querySelector('#name').value = n; join.click(); }, name); await wait(g, () => /Party connected/.test(document.querySelector('#status').textContent), name + ' joins'); }
+  const tv = await open('tv', 1280, 720); await tv.goto(ORIGIN + (online ? '/tv?code=' : '/tv.html?mode=party&code=') + code); await wait(tv, () => /Ravi/.test(document.body.innerText), 'TV');
+  await host.evaluate(() => document.querySelector('#gameMenu [data-game=mystery]').click()); const desk = await frame(host, 'frame'), views = { Hemanth: await frame(host, 'playerFrame') }; for (const n of Object.keys(pages)) if (n !== 'Hemanth') views[n] = await frame(pages[n], 'frame');
+  const click = (f, text) => f.evaluate(t => { const b = [...document.querySelectorAll('#scene button')].find(x => !x.disabled && x.textContent.includes(t)); if (!b) throw Error('No button ' + t); b.click(); }, text), phase = f => f.evaluate(() => document.body.dataset.phase);
+  /** One tap of a player who does whatever the phone asks. */
+  const play = f => f.evaluate(() => {
+    const q = x => [...document.querySelectorAll('#scene ' + x)], tap = b => { if (b && !b.disabled) { b.click(); return true; } return false; }, now = document.body.dataset.phase;
+    if (now === 'roles') { if (tap(q('.cover')[0])) return tap(q('.big')[0]); return tap(q('.big')[0]); }
+    if (now === 'discussion' || now === 'investigate' && !q('.person').length) return tap(q('.big')[0]);
+    if (now === 'night') { tap(q('.room')[Math.floor(Math.random() * 3)]); const x = q('.person'); return tap(x[Math.floor(Math.random() * x.length)]); }
+    for (let i = 0; i < 8; i++) { const big = q('.big')[0]; if (!big) return false; if (!big.disabled) return tap(big); const groups = q('.people,.rooms,.lines').filter(g => g.querySelector('button')); const g = groups[i % groups.length]; if (!g) return false; const free = [...g.querySelectorAll('button')].filter(b => b.getAttribute('aria-pressed') !== 'true'); if (groups.length > 1 && g.querySelector('[aria-pressed=true]')) continue; tap(free[Math.floor(Math.random() * free.length)]); }
+    return false;
+  });
+  for (const story of index) {
+    await wait(desk, () => document.body.dataset.phase === 'lobby' && document.querySelector('#stories'), 'start screen'); await desk.evaluate(() => { if (document.querySelector('#stories')) document.querySelector('#stories').click(); }); if (story.id === 'silent-mirror') await shot(host, 'host-stories'); await click(desk, story.title);
+    await wait(desk, t => document.querySelector('#scene h1').textContent.includes(t) && document.querySelector('#stories'), 'story ' + story.title, story.title); if (story.id !== 'silent-mirror') await wait(tv, t => document.querySelector('#mysteryView').innerText.includes(t), 'story on TV', story.title); await shot(tv, story.id + '-lobby'); await click(desk, 'Quick'); heard.length = 0; await click(desk, 'Start the mystery'); await wait(tv, () => /my-phase-roles/.test(mysteryView.className), story.title + ' starts');
+    assert.ok(await tv.evaluate(id => id === 'silent-mirror' || mysteryView.style.backgroundImage.includes(id), story.id), 'own picture'); const seen = new Set(); let guard = 0;
+    while (await phase(desk) !== 'reveal') {
+      assert.ok(guard++ < 160, story.title + ' did not end, at ' + await phase(desk)); const now = await phase(desk), key = now + (now === 'task' ? await tv.evaluate(() => (document.querySelector('.my-heading h1') || {}).textContent) : '');
+      if (!seen.has(now)) { seen.add(now); await sleep(400); await shot(tv, story.id + '-' + now); await shot(pages.Ravi, story.id + '-phone-' + now); }
+      if (['news', 'morning', 'verdict'].includes(now)) { if (now === 'verdict') { await wait(tv, w => document.querySelector('.my-shout') || /Nobody leaves/.test(mysteryView.innerText), 'the truth'); await shot(tv, story.id + '-truth'); } await sleep(150); await click(desk, 'Go on now').catch(() => {}); await sleep(200); continue; }
+      for (const f of Object.values(views)) if (await phase(f) === now) await play(f).catch(() => {}); await sleep(120); void key;
+    }
+    await wait(tv, () => /my-phase-reveal/.test(mysteryView.className) && document.querySelector('.my-truth'), 'the end on TV'); await shot(tv, story.id + '-end'); for (const [n, f] of Object.entries(views)) await wait(f, () => document.body.dataset.phase === 'reveal' && [...document.querySelectorAll('button')].some(b => /movie poster/.test(b.textContent)), n + ' sees the end');
+    await views.Sita.evaluate(() => [...document.querySelectorAll('button')].find(b => /movie poster/.test(b.textContent)).click()); await wait(views.Sita, () => (document.querySelector('.poster') || {}).naturalWidth === 1080, 'poster'); await shot(pages.Sita, story.id + '-poster'); await views.Sita.evaluate(() => [...document.querySelectorAll('#sheet button')].at(-1).click());
+    // Nothing that reached the TV before the end tells a role, and no phone was told the role of somebody else.
+    for (const [who, text] of heard) { let m; try { m = JSON.parse(text); } catch (e) { continue; } const open = m.type === 'mystery_state' ? m.public : m.display || {}; if (open.phase && open.phase !== 'reveal') assert.ok(!/"role"|"notes"|"form"|forged|"first"/.test(JSON.stringify(m.type === 'mystery_state' ? m.public : m)), story.id + ': ' + who); if (who === 'tv') assert.ok(!m.me, 'private view on TV'); }
+    assert.deepEqual(problems, []); console.log(MODE, story.title, '· phases:', [...seen].join(' ')); await click(desk, 'New mystery');
+  }
+  console.log(MODE, 'PASS all', index.length, 'stories'); await browser.close();
+})().catch(e => { console.log(MODE, 'FAIL', e); console.log(problems); process.exit(1); });

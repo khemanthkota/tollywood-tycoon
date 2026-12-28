@@ -1,0 +1,98 @@
+{
+ "id": "number-seven",
+ "title": "The Number Seven",
+ "opening": "A seven was painted on the wall, very neatly.",
+ "ending": "The painter had only ever been good at one number.",
+ "sign": "a painted number seven",
+ "other": "a chalk arrow",
+ "traits": [
+  {
+   "name": "Shoes",
+   "values": [
+    {
+     "icon": "🥾",
+     "text": "Boots",
+     "clue": "wore heavy boots"
+    },
+    {
+     "icon": "👟",
+     "text": "Sneakers",
+     "clue": "wore sneakers"
+    },
+    {
+     "icon": "🩴",
+     "text": "Sandals",
+     "clue": "wore sandals"
+    }
+   ]
+  },
+  {
+   "name": "Bag",
+   "values": [
+    {
+     "icon": "🎒",
+     "text": "Backpack",
+     "clue": "carried a backpack"
+    },
+    {
+     "icon": "👜",
+     "text": "Handbag",
+     "clue": "carried a handbag"
+    },
+    {
+     "icon": "🧳",
+     "text": "Suitcase",
+     "clue": "carried a suitcase"
+    }
+   ]
+  },
+  {
+   "name": "Pet",
+   "values": [
+    {
+     "icon": "🐈",
+     "text": "Cat",
+     "clue": "had cat hair on the coat"
+    },
+    {
+     "icon": "🐕",
+     "text": "Dog",
+     "clue": "had a dog that barked"
+    },
+    {
+     "icon": "🦜",
+     "text": "Parrot",
+     "clue": "had a parrot that talked"
+    }
+   ]
+  },
+  {
+   "name": "Drink",
+   "values": [
+    {
+     "icon": "☕",
+     "text": "Coffee",
+     "clue": "left a coffee cup behind"
+    },
+    {
+     "icon": "🍵",
+     "text": "Tea",
+     "clue": "left a tea glass behind"
+    },
+    {
+     "icon": "🥥",
+     "text": "Coconut",
+     "clue": "left a coconut behind"
+    }
+   ]
+  }
+ ],
+ "files": [
+  "the Bus Depot",
+  "the Mill",
+  "the Stadium",
+  "the Lab",
+  "the Farm",
+  "the Harbor"
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "id": "cricket-final",
+ "title": "The Cricket Final",
+ "opening": "The cup was on the table at tea. After tea, the table was gone too.",
+ "ending": "The cup went home with the team that lost.",
+ "questions": [
+  {
+   "short": "Team",
+   "ask": "Which shirt did you see?",
+   "options": [
+    "yellow",
+    "blue",
+    "red"
+   ]
+  },
+  {
+   "short": "Van",
+   "ask": "What was on the van?",
+   "options": [
+    "a fish",
+    "a crown",
+    "a number"
+   ]
+  },
+  {
+   "short": "Over",
+   "ask": "Which over was it?",
+   "options": [
+    "the 10th",
+    "the 15th",
+    "the last"
+   ]
+  },
+  {
+   "short": "Hand",
+   "ask": "What did the person hold?",
+   "options": [
+    "a bat",
+    "a towel",
+    "a flag"
+   ]
+  },
+  {
+   "short": "Gate",
+   "ask": "Which gate did they use?",
+   "options": [
+    "A",
+    "B",
+    "C"
+   ]
+  }
+ ]
+}

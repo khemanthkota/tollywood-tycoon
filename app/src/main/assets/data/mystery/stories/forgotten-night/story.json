@@ -1,0 +1,82 @@
+{
+ "id": "forgotten-night",
+ "kind": "forgotten",
+ "title": "The Forgotten Night",
+ "type": "Missing memories · it could be you",
+ "tagline": "Everybody forgot last night. Somebody did it. Maybe you.",
+ "objective": "Put the memories together, and find out who did it.",
+ "min": 5,
+ "max": 15,
+ "how": [
+  "💭 Nobody remembers their own night. You only remember the others!",
+  "🔎 The TV shows three proofs, one after another.",
+  "🗳️ Who has all three? It could be YOU. Then hide it, or confess."
+ ],
+ "words": {
+  "icon": "💭",
+  "who": "the person who did it",
+  "one": "One of you did it, and does not know it yet.",
+  "many": "One of you did it, and does not know it yet.",
+  "ask": "Who has all three proofs?",
+  "was": "did it, and forgot! 😱",
+  "innocent": "only slept badly. 💔",
+  "caught": "MEMORY FOUND!",
+  "wrong": "WRONG PERSON!",
+  "win": "FORGOTTEN FOREVER!",
+  "face": "😱",
+  "villain": "😱 Did it",
+  "guest": "💭 Slept",
+  "card": "Proof",
+  "crew": ""
+ },
+ "lines": {
+  "caught": [
+   {
+    "say": "Nenaa?! Naaku emi gurtu ledu!",
+    "means": "Me?! I do not remember anything!"
+   },
+   {
+    "say": "Oh… ippudu gurtu vachindi…",
+    "means": "Oh… now I remember…"
+   },
+   {
+    "say": "Aa meka naadena?!",
+    "means": "That goat was mine?!"
+   }
+  ],
+  "innocent": [
+   {
+    "say": "Nenu kaadu ra babu! Meeru tappu chesaru!",
+    "means": "It was not me! You made a mistake!"
+   },
+   {
+    "say": "Naa maata evaru vinaledu…",
+    "means": "Nobody listened to me…"
+   },
+   {
+    "say": "Nijam inka ikkade daagi undi…",
+    "means": "The truth is still hiding right here…"
+   }
+  ],
+  "tie": [
+   {
+    "say": "Godava padandi… naaku ade kavali!",
+    "means": "Keep fighting… that is just what I want!"
+   },
+   {
+    "say": "Meelo meeke nammakam ledu…",
+    "means": "You do not even trust each other…"
+   }
+  ],
+  "won": [
+   {
+    "say": "Meeru marchipoyaru… nenu kooda!",
+    "means": "You forgot… and so did I!"
+   },
+   {
+    "say": "Aa raatri evariki gurtu raadu!",
+    "means": "Nobody will ever remember that night!"
+   }
+  ]
+ }
+}

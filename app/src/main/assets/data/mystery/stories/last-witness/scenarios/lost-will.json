@@ -1,0 +1,53 @@
+{
+ "id": "lost-will",
+ "title": "The Lost Will",
+ "opening": "The old lady wrote two letters. Only one was found.",
+ "ending": "The second letter only said thank you.",
+ "questions": [
+  {
+   "short": "Pen",
+   "ask": "What color was the ink?",
+   "options": [
+    "blue",
+    "green",
+    "purple"
+   ]
+  },
+  {
+   "short": "Seal",
+   "ask": "What was on the seal?",
+   "options": [
+    "an owl",
+    "a ship",
+    "a tree"
+   ]
+  },
+  {
+   "short": "Guest",
+   "ask": "Who came to tea?",
+   "options": [
+    "the doctor",
+    "the nephew",
+    "the teacher"
+   ]
+  },
+  {
+   "short": "Cup",
+   "ask": "How many cups were there?",
+   "options": [
+    "two",
+    "three",
+    "four"
+   ]
+  },
+  {
+   "short": "Cat",
+   "ask": "Where did the cat sleep?",
+   "options": [
+    "on the desk",
+    "on the bed",
+    "in the box"
+   ]
+  }
+ ]
+}

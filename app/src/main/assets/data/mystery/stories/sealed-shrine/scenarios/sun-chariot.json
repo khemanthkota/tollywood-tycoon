@@ -1,0 +1,28 @@
+{
+ "id": "sun-chariot",
+ "title": "The Sun Chariot",
+ "opening": "The stone wheels have not moved for a thousand years. Tonight they are warm.",
+ "ending": "The chariot moved one hand’s width. The mountain did the rest.",
+ "stones": [
+  {
+   "icon": "☀️",
+   "name": "Sun"
+  },
+  {
+   "icon": "🐎",
+   "name": "Horse"
+  },
+  {
+   "icon": "🛞",
+   "name": "Wheel"
+  },
+  {
+   "icon": "🏹",
+   "name": "Arrow"
+  },
+  {
+   "icon": "⛰️",
+   "name": "Mountain"
+  }
+ ]
+}

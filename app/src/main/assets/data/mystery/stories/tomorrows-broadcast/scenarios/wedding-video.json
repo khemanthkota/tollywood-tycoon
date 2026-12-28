@@ -1,0 +1,78 @@
+{
+ "id": "wedding-video",
+ "title": "The Wedding Video",
+ "opening": "The video shows a wedding. The wedding is tomorrow.",
+ "ending": "They laughed about it for forty years.",
+ "places": [
+  {
+   "icon": "💒",
+   "name": "at the wedding hall"
+  },
+  {
+   "icon": "🚤",
+   "name": "on the lake"
+  },
+  {
+   "icon": "🍨",
+   "name": "at the ice cream shop"
+  },
+  {
+   "icon": "✈️",
+   "name": "at the airport"
+  }
+ ],
+ "events": [
+  {
+   "icon": "💍",
+   "name": "the ring is lost"
+  },
+  {
+   "icon": "🎂",
+   "name": "the cake falls"
+  },
+  {
+   "icon": "🐎",
+   "name": "the horse runs away"
+  },
+  {
+   "icon": "🥁",
+   "name": "the drummer is late"
+  }
+ ],
+ "placeSigns": [
+  {
+   "icon": "🌼",
+   "name": "the garland"
+  },
+  {
+   "icon": "🪷",
+   "name": "the lotus"
+  },
+  {
+   "icon": "🧣",
+   "name": "the scarf"
+  },
+  {
+   "icon": "🕊️",
+   "name": "the dove"
+  }
+ ],
+ "eventSigns": [
+  {
+   "icon": "🍇",
+   "name": "the grapes"
+  },
+  {
+   "icon": "🎁",
+   "name": "the gift"
+  },
+  {
+   "icon": "🪈",
+   "name": "the flute"
+  },
+  {
+   "icon": "🧸",
+   "name": "the bear"
+  }
+ ]
+}

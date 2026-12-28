@@ -1,0 +1,17 @@
+{
+ "villain": {
+  "title": "You do not remember",
+  "icon": "💭",
+  "goal": "Nobody knows who did it. It could be you."
+ },
+ "guest": {
+  "title": "You do not remember",
+  "icon": "💭",
+  "goal": "You remember the others, but not yourself. It could be you! Ask what they saw."
+ },
+ "ghost": {
+  "title": "You are out",
+  "icon": "🌫️",
+  "goal": "Watch how it ends."
+ }
+}

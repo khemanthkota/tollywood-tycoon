@@ -1,0 +1,78 @@
+{
+ "id": "empty-studio",
+ "kind": "studio",
+ "title": "The Empty Studio",
+ "type": "Criminal conspiracy · trust the right crew",
+ "tagline": "A secret group is inside the crew.",
+ "objective": "Finish enough good scenes before the conspiracy ruins the film.",
+ "min": 6,
+ "max": 20,
+ "how": [
+  "🎬 Every round, a director chooses a small crew to film a scene.",
+  "💥 Secret conspirators in the crew can ruin the scene. Nobody sees who did it.",
+  "🌟 Get enough good scenes, and the studio is saved!"
+ ],
+ "words": {
+  "icon": "🎬",
+  "who": "the conspiracy",
+  "one": "One of you belongs to a secret conspiracy.",
+  "many": "{n} of you belong to a secret conspiracy.",
+  "ask": "Who do you trust?",
+  "was": "was a conspirator! 💥",
+  "innocent": "was honest. 💔",
+  "caught": "STUDIO SAVED!",
+  "wrong": "WRONG PERSON!",
+  "win": "THE STUDIO IS EMPTY!",
+  "face": "💥",
+  "villain": "💥 Conspirator",
+  "guest": "🌟 Honest crew",
+  "card": "From the set",
+  "crew": "💥 Your group"
+ },
+ "lines": {
+  "caught": [
+   {
+    "say": "Cut! Naa scene aipoyindi!",
+    "means": "Cut! My scene is over!"
+   },
+   {
+    "say": "Ee cinema ni nenu aapalekapoyanu!",
+    "means": "I could not stop this film!"
+   }
+  ],
+  "innocent": [
+   {
+    "say": "Nenu kaadu ra babu! Meeru tappu chesaru!",
+    "means": "It was not me! You made a mistake!"
+   },
+   {
+    "say": "Naa maata evaru vinaledu…",
+    "means": "Nobody listened to me…"
+   },
+   {
+    "say": "Nijam inka ikkade daagi undi…",
+    "means": "The truth is still hiding right here…"
+   }
+  ],
+  "tie": [
+   {
+    "say": "Godava padandi… naaku ade kavali!",
+    "means": "Keep fighting… that is just what I want!"
+   },
+   {
+    "say": "Meelo meeke nammakam ledu…",
+    "means": "You do not even trust each other…"
+   }
+  ],
+  "won": [
+   {
+    "say": "Lights off! Ee studio ippudu maadhe!",
+    "means": "Lights off! This studio is ours now!"
+   },
+   {
+    "say": "Mee crew lo unna shatruvu ni meere ennukunnaru!",
+    "means": "You chose the enemy into your crew yourselves!"
+   }
+  ]
+ }
+}

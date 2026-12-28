@@ -1,0 +1,13 @@
+{
+ "id": "insurance-fire",
+ "title": "The Insurance Fire",
+ "opening": "The studio is worth more as ashes. Somebody has read the contract.",
+ "ending": "The contract had a second page.",
+ "scenes": [
+  "the explosion",
+  "the escape",
+  "the candle dinner",
+  "the office",
+  "the rescue"
+ ]
+}

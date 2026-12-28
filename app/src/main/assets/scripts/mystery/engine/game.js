@@ -4,8 +4,8 @@
  * personalView(); nothing else ever leaves the host.
  */
 (function (root, make) {
-  if (typeof module === 'object' && module.exports) module.exports = make(require('./clues.js')); else root.CinemaMysteryGame = make(root.CinemaMysteryClues);
-})(typeof self !== 'undefined' ? self : this, function (Clues) {
+  if (typeof module === 'object' && module.exports) module.exports = make(require('./clues.js'), require('./cases.js')); else root.CinemaMysteryGame = make(root.CinemaMysteryClues, root.CinemaMysteryCases);
+})(typeof self !== 'undefined' ? self : this, function (Clues, makeCases) {
   'use strict';
   const { fill, list, pick, shuffle, holds, suspects } = Clues;
   class MysteryError extends Error {}
@@ -17,6 +17,8 @@
   const SHAPES = ['round', 'square', 'diamond', 'arch'];
   const SYMBOLS = ['🌙', '⭐', '🌹', '🔔', '🔑', '👑', '🐘', '🐯', '🐟', '🌴', '⚓', '🍎', '🎵', '💎', '🌻', '🐝', '🐢', '🌵', '🍄', '🎈'];
   const badge = i => ({ shape: SHAPES[i % 4], symbol: SYMBOLS[i], color: i % 5 });
+  /** How a story talks about its secret player. A story can bring its own words. */
+  const WORDS = { icon: '🪞', who: 'the spirit', one: 'One guest is hiding a spirit.', many: '{n} guests are hiding a spirit.', ask: 'Who is the spirit?', was: 'was the spirit! 👻', innocent: 'was innocent. 💔', caught: 'SPIRIT CAUGHT!', wrong: 'WRONG GUEST!', win: 'THE SPIRIT WINS!', face: '👻', villain: '👻 Spirit', investigator: '🔍 Investigator', guest: '🕯️ Guest', card: 'Palace clue', crew: '👻 Your team' };
   const villainCount = n => n < 8 ? 1 : n < 12 ? 2 : n < 16 ? 3 : 4;
   const roomCount = n => n < 8 ? 3 : n < 12 ? 4 : n < 16 ? 5 : 6;
   const DEFAULTS = { story: 'silent-mirror', scenario: '', mode: 'quick', difficulty: 'easy', talk: 120 };
@@ -34,7 +36,7 @@
   function create(settings) { return { version: 1, settings: clean(settings || {}, DEFAULTS), phase: 'lobby', roster: [], players: [], played: [], step: 0, until: 0, pausedLeft: null }; }
   function clean(next, old) {
     const out = Object.assign({}, old);
-    if (typeof next.story === 'string') out.story = next.story.slice(0, 40);
+    if (typeof next.story === 'string' && next.story !== out.story) { out.story = next.story.slice(0, 40); out.scenario = ''; }
     if (typeof next.scenario === 'string') out.scenario = next.scenario.slice(0, 40);
     if (next.mode === 'quick' || next.mode === 'classic') out.mode = next.mode;
     if (['easy', 'medium', 'hard'].indexOf(next.difficulty) >= 0) out.difficulty = next.difficulty;
@@ -54,17 +56,28 @@
 
   // ---------------------------------------------------------------- Phases
   function enter(s, phase, seconds, now) { s.phase = phase; s.step++; s.length = seconds * 1000; s.until = seconds ? now + seconds * 1000 : 0; s.pausedLeft = null; s.players.forEach(p => { p.done = false; p.act = null; }); }
+  /** The rules of a story that has its own game, or null for the possessed guest. */
+  const kindOf = story => story && story.kind ? cases.kinds[story.kind] : null;
+  const kind = (s, ctx) => kindOf(ctx.stories[s.settings.story]);
+  function beginCase(s, ctx, story, scene, rules, seats, now) {
+    const bad = new Set(shuffle(s.roster, ctx.random).slice(0, rules.bad(s.roster.length)).map(p => p.id));
+    s.players = s.roster.map((p, i) => { const role = bad.has(p.id) ? 'villain' : 'guest'; return { id: p.id, name: p.name, badge: badge(seats[i]), role, first: role, alive: true, out: null, done: false, act: null, notes: [], hinted: true, checked: false, shares: 0, points: 0 }; });
+    s.rooms = []; s.night = 0; s.tv = []; s.facts = []; s.history = []; s.where = null; s.result = null; s.last = null; s.runoff = null; s.verdict = null; s.noteId = 0; s.used = {}; s.head = null; s.forms = {}; s.mirror = null;
+    rules.begin(s, ctx);
+    enter(s, 'roles', SECONDS.roles, now);
+  }
   function begin(s, ctx, now) {
     const story = storyOf(s, ctx), n = s.roster.length;
     if (n < Math.max(MIN, story.min)) fail('This mystery needs at least ' + Math.max(MIN, story.min) + ' players. ' + n + ' joined.');
     if (n > Math.min(MAX, story.max)) fail('This mystery is for up to ' + Math.min(MAX, story.max) + ' players.');
     const fresh = story.scenarios.filter(x => s.played.indexOf(x.id) < 0), wanted = story.scenarios.filter(x => x.id === s.settings.scenario)[0];
     const scene = wanted || pick(fresh.length ? fresh : story.scenarios, ctx.random);
-    s.scenario = scene.id; s.played = s.played.filter(id => id !== scene.id).concat(scene.id).slice(-(story.scenarios.length - 1));
+    s.scenario = scene.id; s.played = s.played.filter(id => id !== scene.id && (story.scenarios.some(x => x.id === id) || s.played.length < 90)).concat(scene.id); while (s.played.filter(id => story.scenarios.some(x => x.id === id)).length > story.scenarios.length - 1) s.played.splice(s.played.findIndex(id => story.scenarios.some(x => x.id === id)), 1);
     const order = shuffle(s.roster, ctx.random), bad = villainCount(n), seats = shuffle(order.map((_, i) => i), ctx.random);
+    const rules = kindOf(story); if (rules) { beginCase(s, ctx, story, scene, rules, seats, now); return; }
     const roles = {}; order.forEach((p, i) => { roles[p.id] = i < bad ? 'villain' : i === bad ? 'investigator' : 'guest'; });
     s.players = s.roster.map((p, i) => ({ id: p.id, name: p.name, badge: badge(seats[i]), role: roles[p.id], first: roles[p.id], alive: true, out: null, done: false, act: null, notes: [], hinted: false, checked: false, shares: 0 }));
-    s.rooms = scene.rooms.slice(0, roomCount(n)); s.night = 0; s.tv = []; s.facts = []; s.history = []; s.where = null; s.result = null; s.last = null; s.runoff = null; s.verdict = null; s.noteId = 0; s.used = {};
+    s.k = null; s.forms = {}; s.rooms = scene.rooms.slice(0, roomCount(n)); s.night = 0; s.tv = []; s.facts = []; s.history = []; s.where = null; s.result = null; s.last = null; s.runoff = null; s.verdict = null; s.noteId = 0; s.used = {};
     enter(s, 'roles', SECONDS.roles, now);
   }
   function text(s, ctx, kind, values) {
@@ -200,33 +213,41 @@
     return bad === 0 ? 'guests' : bad >= good ? 'villains' : null;
   }
   /** Fun prizes for the end, one for each player at most. Votes are secret, so no prize says how somebody voted. */
-  function awards(s) {
+  function awards(s, ctx, won) {
     const got = {}, out = [], votes = {}, count = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
     s.history.forEach(h => h.totals.forEach(t => { votes[t.id] = (votes[t.id] || 0) + t.votes; }));
     const most = (list, value) => { const free = list.filter(p => !got[p.id] && value(p) > 0), top = Math.max(0, ...free.map(value)); return free.filter(p => value(p) === top)[0]; };
     const give = (p, icon, title, text) => { if (p) { got[p.id] = true; out.push({ id: p.id, icon, title, text }); } };
     const bad = villains(s).slice().sort((a, b) => Number(b.alive) - Number(a.alive) || (votes[a.id] || 0) - (votes[b.id] || 0))[0], good = s.players.filter(p => p.role !== 'villain');
-    give(bad, '🎭', 'Best Liar', votes[bad.id] ? (votes[bad.id] < 3 ? 'Only ' : '') + count(votes[bad.id], 'vote') + ' against the spirit.' : 'Not one vote against the spirit!');
+    const rules = kind(s, ctx), w = words(s, ctx);
+    if (!rules || !rules.blind) give(bad, '🎭', 'Best Liar', !s.history.length ? (won === 'villains' ? 'Fooled everybody to the very end!' : 'Almost got away with it.') : votes[bad.id] ? (votes[bad.id] < 3 ? 'Only ' : '') + count(votes[bad.id], 'vote') + ' against ' + w.who + '.' : 'Not one vote against ' + w.who + '!');
     const poor = most(good, p => votes[p.id] || 0); if (poor) give(poor, '😇', 'Most Suspected Innocent', count(votes[poor.id], 'vote') + ', and all of them wrong!');
+    const sharp = most(good, p => p.points || 0); if (sharp) { give(sharp, '🧠', 'Sharpest Mind', count(sharp.points, 'right choice') + ' tonight.'); give(good.filter(p => !got[p.id] && !p.points)[0], '🌫️', 'Lost in the Fog', 'Not one right choice tonight!'); }
     give(most(good, p => p.found || 0), '🦅', 'Eagle Eye', 'Looked straight at the spirit.');
     give(most(good, p => p.found ? 0 : p.looked || 0), '🙈', 'Worst Detective', 'Checked everybody except the spirit.');
     const loud = most(good, p => p.told || 0); if (loud) give(loud, '📢', 'Star Witness', 'Put ' + count(loud.told, 'clue') + ' on the TV.');
     give(most(good, p => p.hinted ? 1 : 0), '🌫️', 'Helpful Ghost', 'Kept helping from the other side.');
     return out.slice(0, 4);
   }
+  function words(s, ctx) { const story = ctx.stories[s.settings.story]; return Object.assign({}, WORDS, story && story.words); }
   function finish(s, ctx, won, now) {
+    if (s.k) s.players.forEach(p => { p.first = p.role; });
     const bad = villains(s), t = storyOf(s, ctx).texts, seen = new Set();
     // Which clues pointed where, in the order they appeared.
-    const why = s.facts.filter(f => f.shown && !seen.has(f.text) && seen.add(f.text)).map(f => {
+    const why = s.k ? s.k.why.slice(0, 40) : s.facts.filter(f => f.shown && !seen.has(f.text) && seen.add(f.text)).map(f => {
       const guilty = bad.filter(p => s.facts.some(g => g.shown && g.text === f.text && g.set.indexOf(p.id) >= 0 && g.n > 0));
       return { text: f.text, means: guilty.length ? list(guilty.map(label)) + (guilty.length > 1 ? ' were there.' : ' was the one.') : t.cleared };
     });
-    s.result = { winner: won, title: won === 'guests' ? t.guestsWin : t.villainsWin, why: why.slice(-6), ending: sceneOf(s, ctx).ending, villains: bad.map(p => p.id), line: won === 'guests' && s.verdict && s.verdict.line || line(s, ctx, won === 'guests' ? 'caught' : 'won'), awards: awards(s) };
+    s.result = { winner: won, title: won === 'guests' ? t.guestsWin : t.villainsWin, why: why.slice(-6), ending: sceneOf(s, ctx).ending, villains: bad.map(p => p.id), line: won === 'guests' && s.verdict && s.verdict.line || line(s, ctx, won === 'guests' ? 'caught' : 'won'), awards: awards(s, ctx, won) };
     enter(s, 'reveal', 0, now);
   }
 
   /** Moves on when time is up, or when everybody who can act has acted. */
   function advance(s, ctx, now) {
+    const rules = kind(s, ctx);
+    if (rules && s.phase === 'roles') { rules.start(s, ctx, now); return; }
+    if (rules && ['task', 'news', 'discussion'].indexOf(s.phase) >= 0) { rules.step(s, ctx, now); return; }
+    if (rules && s.phase === 'verdict') { finish(s, ctx, s.verdict.villain ? 'guests' : 'villains', now); return; }
     if (s.phase === 'roles') enter(s, 'night', SECONDS.night, now);
     else if (s.phase === 'night') resolveNight(s, ctx, now);
     else if (s.phase === 'morning') { const won = winner(s); if (won) finish(s, ctx, won, now); else startInvestigation(s, ctx, now); }
@@ -238,7 +259,7 @@
       if (won) finish(s, ctx, won, now); else enter(s, 'night', SECONDS.night, now);
     }
   }
-  const WAITING = ['roles', 'night', 'investigate', 'discussion', 'vote', 'runoff'];
+  const WAITING = ['roles', 'task', 'night', 'investigate', 'discussion', 'vote', 'runoff'];
   function settle(s, ctx, now) { if (WAITING.indexOf(s.phase) >= 0 && living(s).every(p => p.done)) advance(s, ctx, now); }
   function tick(s, ctx, now) {
     if (!s.until || s.pausedLeft !== null || now < s.until) return false;
@@ -261,6 +282,7 @@
     if (m.do === 'check') return check(s, p, m);
     if (p.done) fail('You have already chosen.');
     if (s.phase === 'roles' && m.do === 'ready' || s.phase === 'discussion' && m.do === 'ready') p.done = true;
+    else if (s.phase === 'task' && m.do === 'task') cases.submit(s, p, m);
     else if (s.phase === 'night' && m.do === 'night') {
       if (!s.rooms.some(r => r.id === m.room)) fail('Choose a room.');
       other(s, p, m.person); if (p.role === 'villain' && player(s, m.person).role === 'villain') fail('Choose a guest, not your own team.');
@@ -270,7 +292,7 @@
       if (two.length !== 2 || two[0] === two[1]) fail('Choose two players.');
       p.act = { people: two.map(x => other(s, p, x)) }; p.done = true;
     } else if ((s.phase === 'vote' || s.phase === 'runoff') && m.do === 'vote') {
-      p.act = { person: m.person ? other(s, p, m.person, s.runoff) : null }; p.done = true;
+      p.act = { person: m.person ? (kind(s, ctx) && kind(s, ctx).self && m.person === p.id && (!s.runoff || s.runoff.indexOf(p.id) >= 0) ? p.id : other(s, p, m.person, s.runoff)) : null }; p.done = true;
     } else fail('That is not possible now.');
     settle(s, ctx, now);
   }
@@ -319,7 +341,7 @@
       case 'resume': if (s.pausedLeft === null) fail('The game is not paused.'); s.until = now + Math.max(3000, s.pausedLeft); s.pausedLeft = null; break;
       case 'extend': if (s.phase !== 'discussion') fail('More time is for the discussion.'); if (s.pausedLeft === null) s.until += EXTRA; else s.pausedLeft += EXTRA; break;
       case 'next': if (!running) fail('Nothing to skip.'); s.pausedLeft = null; advance(s, ctx, now); break;
-      case 'again': case 'stop': if (s.phase === 'lobby') fail('Already in the lobby.'); s.phase = 'lobby'; s.step++; s.until = 0; s.pausedLeft = null; s.players = []; s.result = null; break;
+      case 'again': case 'stop': if (s.phase === 'lobby') fail('Already in the lobby.'); s.phase = 'lobby'; s.step++; s.until = 0; s.pausedLeft = null; s.players = []; s.result = null; s.k = null; s.forms = {}; break;
       default: fail('Unknown host action.');
     }
   }
@@ -327,13 +349,15 @@
   // ---------------------------------------------------------------- What leaves the host
   const face = p => ({ id: p.id, name: p.name, badge: p.badge, alive: p.alive, out: p.out ? p.out.how : '' });
   function publicView(s, ctx, now) {
-    const story = ctx.stories[s.settings.story], base = { type: 'mystery_state', phase: s.phase, step: s.step, settings: s.settings, story: story && { id: story.id, title: story.title, tagline: story.tagline, min: story.min, max: story.max },
+    const story = ctx.stories[s.settings.story], base = { type: 'mystery_state', phase: s.phase, step: s.step, settings: s.settings, story: story && { id: story.id, title: story.title, tagline: story.tagline, min: story.min, max: story.max, how: story.how || null, type: story.type || '' }, words: words(s, ctx),
       total: s.length || null, paused: s.pausedLeft !== null, left: s.pausedLeft !== null ? s.pausedLeft : s.until ? Math.max(0, s.until - now) : null };
-    if (s.phase === 'lobby') return Object.assign(base, { players: s.roster.map(p => ({ id: p.id, name: p.name })) });
-    const scene = sceneOf(s, ctx), alive = living(s), quiet = ['roles', 'night', 'investigate', 'discussion', 'vote', 'runoff'].indexOf(s.phase) >= 0;
+    if (s.phase === 'lobby') return Object.assign(base, { stories: Object.keys(ctx.stories).map(id => { const x = ctx.stories[id]; return { id, title: x.title, type: x.type || '', icon: x.words ? x.words.icon : WORDS.icon, min: x.min, max: x.max }; }), players: s.roster.map(p => ({ id: p.id, name: p.name })) });
+    const scene = sceneOf(s, ctx), alive = living(s), quiet = ['roles', 'task', 'night', 'investigate', 'discussion', 'vote', 'runoff'].indexOf(s.phase) >= 0;
+    const rules = kind(s, ctx), acting = s.phase === 'task' ? alive.filter(p => s.forms[p.id]) : alive;
     const out = Object.assign(base, { night: s.night, scene: { title: scene.title, opening: scene.opening }, rooms: s.rooms.map(r => ({ id: r.id, name: r.name, icon: r.icon })),
-      players: s.players.map(face), villains: villains(s).length, done: quiet ? alive.filter(p => p.done).length : 0, of: alive.length,
+      players: s.players.map(face), villains: villains(s).length, done: quiet ? acting.filter(p => p.done).length : 0, of: acting.length,
       board: s.tv.map(t => ({ id: t.id, night: t.night, kind: t.kind, sign: t.sign || '', text: t.text, from: t.from || '', people: t.people || [] })) });
+    if (rules && ['task', 'news', 'discussion', 'vote', 'runoff'].indexOf(s.phase) >= 0) out.stage = Object.assign({ head: s.head }, rules.view(s, ctx));
     if (s.phase === 'morning') out.morning = s.last;
     if (s.phase === 'runoff') out.runoff = s.runoff;
     if (s.phase === 'verdict') out.verdict = s.verdict;
@@ -341,19 +365,22 @@
     return out;
   }
   function personalView(s, ctx, id, now) {
+    const rules = kind(s, ctx);
     const p = player(s, id);
     if (s.phase === 'lobby' || !p) return { watching: s.phase !== 'lobby' };
-    const story = storyOf(s, ctx), role = story.roles[p.role], me = { role: p.role, title: role.title, icon: role.icon, goal: role.goal, alive: p.alive, done: p.done,
+    const story = storyOf(s, ctx), shown = rules && rules.blind ? 'guest' : p.role, role = story.roles[shown], me = { role: shown, title: role.title, icon: role.icon, goal: role.goal, alive: p.alive, done: p.done,
       notes: p.notes.map(n => ({ id: n.id, night: n.night, icon: n.icon, text: n.text, shared: !!n.shared, forged: !!n.forged, proof: !!n.proof })), shares: Math.max(0, 2 - p.shares) };
     if (!p.alive) { me.title = story.roles.ghost.title; me.icon = story.roles.ghost.icon; me.goal = story.roles.ghost.goal; if (canHint(s, p)) me.hints = hints(s, ctx, p).map(h => ({ id: h.id, text: h.text })); me.hinted = p.hinted; return me; }
-    if (p.role === 'villain') me.team = villains(s).filter(x => x !== p).map(x => ({ id: x.id, name: x.name, alive: x.alive, picked: s.phase === 'night' && x.act ? x.act.person : '' }));
+    if (s.phase === 'task') me.form = p.done ? null : s.forms[p.id] || null;
+    if (p.role === 'villain' && (!rules || rules.team !== false)) me.team = villains(s).filter(x => x !== p).map(x => ({ id: x.id, name: x.name, alive: x.alive, picked: s.phase === 'night' && x.act ? x.act.person : '' }));
     if (s.phase === 'night') { me.ask = role.night; me.choices = living(s).filter(x => x !== p && !(p.role === 'villain' && x.role === 'villain')).map(x => x.id); }
     if (s.phase === 'investigate') { me.ask = p.role === 'investigator' && s.second ? story.texts.askHand : story.texts.askCompare; me.choices = living(s).filter(x => x !== p).map(x => x.id); }
-    if (s.phase === 'vote' || s.phase === 'runoff') me.choices = living(s).filter(x => x !== p && (!s.runoff || s.runoff.indexOf(x.id) >= 0)).map(x => x.id);
+    if (s.phase === 'vote' || s.phase === 'runoff') me.choices = living(s).filter(x => (x !== p || rules && rules.self) && (!s.runoff || s.runoff.indexOf(x.id) >= 0)).map(x => x.id);
     if (s.phase === 'discussion') { me.canShare = p.shares < 2; me.canCheck = s.settings.difficulty === 'hard' && !p.checked; }
     if (p.act && p.done) me.chose = { room: p.act.room || '', person: p.act.person || '', people: p.act.people || [] };
     return me;
   }
+  const cases = makeCases({ enter, note, show, text, finish, living, villains, player, nameOf, fail, scene: sceneOf, SECONDS });
   const inProgress = s => s.phase !== 'lobby' && s.phase !== 'reveal';
 
   /** Joins a story's data files. Only listed scenarios are playable. */

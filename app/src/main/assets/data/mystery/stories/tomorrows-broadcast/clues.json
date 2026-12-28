@@ -1,0 +1,29 @@
+{
+ "texts": {
+  "cleared": "True.",
+  "guestsWin": "Tomorrow is saved!",
+  "villainsWin": "Everything came true!"
+ },
+ "clues": {
+  "means": [
+   "{sign} means: {thing}.",
+   "When you see {sign}, it is about this: {thing}.",
+   "An old viewer wrote it down: {sign} is {thing}."
+  ],
+  "not": [
+   "{sign} does not mean: {thing}.",
+   "{sign} has nothing to do with this: {thing}.",
+   "Forget one idea. {sign} is not: {thing}."
+  ],
+  "stopped": [
+   "You were there first: {event}, {place}. Nothing bad happened.",
+   "The police waited in the right spot. {event}, {place}: stopped.",
+   "The screen flickers. {event}, {place}: not any more."
+  ],
+  "happened": [
+   "Breaking news: {event}, {place}.",
+   "It came true, just like on TV: {event}, {place}.",
+   "The same picture as last night: {event}, {place}."
+  ]
+ }
+}

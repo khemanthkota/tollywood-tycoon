@@ -1,0 +1,78 @@
+{
+ "id": "channel-zero",
+ "title": "Channel Zero",
+ "opening": "The old TV turns itself on. It shows tomorrow’s news.",
+ "ending": "The last program was a weather report. It was wrong.",
+ "places": [
+  {
+   "icon": "🌉",
+   "name": "at the bridge"
+  },
+  {
+   "icon": "🏫",
+   "name": "at the school"
+  },
+  {
+   "icon": "🛒",
+   "name": "at the market"
+  },
+  {
+   "icon": "🚉",
+   "name": "at the station"
+  }
+ ],
+ "events": [
+  {
+   "icon": "🔥",
+   "name": "a fire"
+  },
+  {
+   "icon": "⚡",
+   "name": "a power cut"
+  },
+  {
+   "icon": "🐘",
+   "name": "an elephant runs loose"
+  },
+  {
+   "icon": "💰",
+   "name": "a robbery"
+  }
+ ],
+ "placeSigns": [
+  {
+   "icon": "🐦",
+   "name": "the crow"
+  },
+  {
+   "icon": "🧵",
+   "name": "the red thread"
+  },
+  {
+   "icon": "🕰️",
+   "name": "the old clock"
+  },
+  {
+   "icon": "🥚",
+   "name": "the egg"
+  }
+ ],
+ "eventSigns": [
+  {
+   "icon": "🔔",
+   "name": "the bell"
+  },
+  {
+   "icon": "🎈",
+   "name": "the balloon"
+  },
+  {
+   "icon": "🧊",
+   "name": "the ice"
+  },
+  {
+   "icon": "🪶",
+   "name": "the feather"
+  }
+ ]
+}

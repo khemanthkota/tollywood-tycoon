@@ -1,0 +1,32 @@
+{
+ "id": "statue-in-the-room",
+ "title": "The Statue in the Room",
+ "opening": "There is a statue in the room. It was in the town square yesterday.",
+ "ending": "The mayor said it looks better there.",
+ "memories": [
+  {
+   "name": "On the clothes",
+   "options": [
+    "stone dust on the clothes",
+    "lipstick on the clothes",
+    "ketchup on the clothes"
+   ]
+  },
+  {
+   "name": "In the hand",
+   "options": [
+    "a rope in the hand",
+    "a flag in the hand",
+    "a menu in the hand"
+   ]
+  },
+  {
+   "name": "Last seen",
+   "options": [
+    "a photo in the town square",
+    "a photo at the tea stall",
+    "a photo on the roof"
+   ]
+  }
+ ]
+}

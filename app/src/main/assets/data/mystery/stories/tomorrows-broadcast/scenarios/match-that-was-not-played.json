@@ -1,0 +1,78 @@
+{
+ "id": "match-that-was-not-played",
+ "title": "The Match That Was Not Played",
+ "opening": "You see the last goal. The match is tomorrow.",
+ "ending": "The match ended with a draw, and a very confused reporter.",
+ "places": [
+  {
+   "icon": "🏟️",
+   "name": "at the stadium"
+  },
+  {
+   "icon": "🅿️",
+   "name": "in the car park"
+  },
+  {
+   "icon": "🚇",
+   "name": "in the metro"
+  },
+  {
+   "icon": "🏪",
+   "name": "at the corner shop"
+  }
+ ],
+ "events": [
+  {
+   "icon": "🏆",
+   "name": "the cup is stolen"
+  },
+  {
+   "icon": "🌫️",
+   "name": "thick fog"
+  },
+  {
+   "icon": "🩹",
+   "name": "a player falls"
+  },
+  {
+   "icon": "📸",
+   "name": "a camera falls"
+  }
+ ],
+ "placeSigns": [
+  {
+   "icon": "👟",
+   "name": "the shoe"
+  },
+  {
+   "icon": "🧢",
+   "name": "the cap"
+  },
+  {
+   "icon": "🚩",
+   "name": "the flag"
+  },
+  {
+   "icon": "🥅",
+   "name": "the net"
+  }
+ ],
+ "eventSigns": [
+  {
+   "icon": "📣",
+   "name": "the whistle call"
+  },
+  {
+   "icon": "🟨",
+   "name": "the yellow card"
+  },
+  {
+   "icon": "🧃",
+   "name": "the juice"
+  },
+  {
+   "icon": "🔋",
+   "name": "the battery"
+  }
+ ]
+}

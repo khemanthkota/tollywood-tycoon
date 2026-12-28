@@ -1,0 +1,28 @@
+{
+ "id": "school-reunion",
+ "title": "The School Reunion",
+ "opening": "Everybody remembers the quiet student. Nobody remembers the same face.",
+ "ending": "The quiet student had been everybody, once.",
+ "places": [
+  {
+   "icon": "🏫",
+   "name": "the Classroom"
+  },
+  {
+   "icon": "🏀",
+   "name": "the Court"
+  },
+  {
+   "icon": "📚",
+   "name": "the Book Room"
+  },
+  {
+   "icon": "🍱",
+   "name": "the Canteen"
+  },
+  {
+   "icon": "🔬",
+   "name": "the Lab"
+  }
+ ]
+}

@@ -1,0 +1,98 @@
+{
+ "id": "chess-player",
+ "title": "The Chess Player",
+ "opening": "The safe was empty, except for one white pawn.",
+ "ending": "The game had been going on for eleven years.",
+ "sign": "a white chess pawn",
+ "other": "a broken pencil",
+ "traits": [
+  {
+   "name": "Bag",
+   "values": [
+    {
+     "icon": "🎒",
+     "text": "Backpack",
+     "clue": "carried a backpack"
+    },
+    {
+     "icon": "👜",
+     "text": "Handbag",
+     "clue": "carried a handbag"
+    },
+    {
+     "icon": "🧳",
+     "text": "Suitcase",
+     "clue": "carried a suitcase"
+    }
+   ]
+  },
+  {
+   "name": "Drink",
+   "values": [
+    {
+     "icon": "☕",
+     "text": "Coffee",
+     "clue": "left a coffee cup behind"
+    },
+    {
+     "icon": "🍵",
+     "text": "Tea",
+     "clue": "left a tea glass behind"
+    },
+    {
+     "icon": "🥥",
+     "text": "Coconut",
+     "clue": "left a coconut behind"
+    }
+   ]
+  },
+  {
+   "name": "Shoes",
+   "values": [
+    {
+     "icon": "🥾",
+     "text": "Boots",
+     "clue": "wore heavy boots"
+    },
+    {
+     "icon": "👟",
+     "text": "Sneakers",
+     "clue": "wore sneakers"
+    },
+    {
+     "icon": "🩴",
+     "text": "Sandals",
+     "clue": "wore sandals"
+    }
+   ]
+  },
+  {
+   "name": "Head",
+   "values": [
+    {
+     "icon": "🧢",
+     "text": "Cap",
+     "clue": "wore a cap"
+    },
+    {
+     "icon": "🎩",
+     "text": "Tall hat",
+     "clue": "wore a tall hat"
+    },
+    {
+     "icon": "🧣",
+     "text": "Scarf",
+     "clue": "wore a scarf"
+    }
+   ]
+  }
+ ],
+ "files": [
+  "the Chess Club",
+  "the Embassy",
+  "the Library",
+  "the Boat",
+  "the Tower",
+  "the Market"
+ ]
+}

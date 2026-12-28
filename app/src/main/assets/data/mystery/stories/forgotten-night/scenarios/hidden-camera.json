@@ -1,0 +1,32 @@
+{
+ "id": "hidden-camera",
+ "title": "The Hidden Camera",
+ "opening": "The video shows everybody except one.",
+ "ending": "Somebody has to hold the camera.",
+ "memories": [
+  {
+   "name": "Around the neck",
+   "options": [
+    "a camera strap around the neck",
+    "a tie around the neck",
+    "a tag around the neck"
+   ]
+  },
+  {
+   "name": "In the bag",
+   "options": [
+    "an empty tape in the bag",
+    "a banana in the bag",
+    "a hammer in the bag"
+   ]
+  },
+  {
+   "name": "Last words",
+   "options": [
+    "these last words: “Smile!”",
+    "these last words: “Who are you?”",
+    "these last words: “I can fly”"
+   ]
+  }
+ ]
+}

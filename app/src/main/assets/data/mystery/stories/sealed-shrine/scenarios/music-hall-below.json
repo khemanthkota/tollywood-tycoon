@@ -1,0 +1,28 @@
+{
+ "id": "music-hall-below",
+ "title": "The Music Hall Below",
+ "opening": "Tap the pillar, and it sings. Tap the wrong one, and it stops.",
+ "ending": "The last note has not ended yet.",
+ "stones": [
+  {
+   "icon": "🎵",
+   "name": "Song"
+  },
+  {
+   "icon": "🪕",
+   "name": "Strings"
+  },
+  {
+   "icon": "🪈",
+   "name": "Flute"
+  },
+  {
+   "icon": "👏",
+   "name": "Clap"
+  },
+  {
+   "icon": "💃",
+   "name": "Dancer"
+  }
+ ]
+}

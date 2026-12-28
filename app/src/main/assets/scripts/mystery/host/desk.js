@@ -6,7 +6,7 @@
 window.CinemaMysteryDesk = (() => {
   'use strict';
   const KEY = 'cinema-mystery-settings';
-  let kit, view = null, relay = null, ending = false;
+  let kit, view = null, relay = null, ending = false, choosing = false;
   const saved = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error('The game did not load. Try again.')); document.body.appendChild(s); });
 
@@ -51,23 +51,26 @@ window.CinemaMysteryDesk = (() => {
   // ---------------------------------------------------------------- Screen
   const MODES = [['quick', '⚡ Quick', 'One night, one vote'], ['classic', '🏰 Classic', 'Play until one side wins']], LEVELS = [['easy', 'Easy'], ['medium', 'Medium'], ['hard', 'Hard']], TALK = [[60, '1 min'], [120, '2 min'], [180, '3 min'], [240, '4 min'], [300, '5 min']];
   const LEVEL_TEXT = { easy: 'Clues name people. The investigator always gets a second look.', medium: 'Clues name people. Fewer extra clues.', hard: 'Clues only give numbers, and the spirit can show a fake card. Everybody can check one seal.' };
+  const SHORT = [['quick', '⚡ Quick', 'Fewer rounds'], ['classic', '🏰 Classic', 'More rounds']], OWN_TEXT = { easy: 'More clues, and clear ones.', medium: 'Fewer clear clues.', hard: 'Few clues, and tricky ones.' };
+  const own = () => view.settings.story !== 'silent-mirror';
   function choice(options, value, key) {
     return kit.el('div.choice', options.map(([id, name, note]) => { const b = kit.el('button' + (String(id) === String(value) ? '.on' : ''), [kit.el('b', name), note && kit.el('small', note)], { onclick: () => command({ do: 'set', [key]: id }) }); b.setAttribute('aria-pressed', String(String(id) === String(value))); return b; }));
   }
-  const enough = () => view.players.length >= view.story.min && view.players.length <= view.story.max;
+  const enough = () => !!view.story && view.players.length >= view.story.min && view.players.length <= view.story.max;
   function render(next) {
     view = next; const { el, root } = kit, s = view.settings, top = root.scrollTop, step = root.dataset.step; let parts;
     if (view.phase === 'lobby') {
       const n = view.players.length;
-      parts = [el('div.title', [el('h1', '🪞 ' + view.story.title), el('p', view.story.tagline + ' For ' + view.story.min + ' to ' + view.story.max + ' players.')]),
-        choice(MODES, s.mode, 'mode'), choice(LEVELS, s.difficulty, 'difficulty'), el('p.hint-text', LEVEL_TEXT[s.difficulty]), el('h2', 'Time to talk'), choice(TALK, s.talk, 'talk'),
+      const list = () => el('div.stories', view.stories.map(x => { const fits = n >= x.min && n <= x.max, b = el('button.story' + (x.id === s.story ? '.on' : '') + (fits ? '' : '.off'), [el('span', x.icon), el('div', [el('b', x.title), el('small', x.type), el('small', x.min + ' to ' + x.max + ' players' + (n >= 5 && !fits ? ' · not for ' + n : ''))])], { onclick: () => { choosing = false; command({ do: 'set', story: x.id }); render(view); } }); b.setAttribute('aria-pressed', String(x.id === s.story)); return b; }));
+      parts = choosing ? [el('div.title', [el('h1', '📖 Choose a story')]), list(), el('button.quiet', '← Back', { onclick: () => { choosing = false; render(view); } })] : [el('div.title', [el('h1', view.words.icon + ' ' + view.story.title), el('p', view.story.type), el('p', view.story.tagline + ' For ' + view.story.min + ' to ' + view.story.max + ' players.')]),
+        el('button.quiet', '📖 Choose another story (' + view.stories.length + ')', { id: 'stories', onclick: () => { choosing = true; render(view); root.scrollTop = 0; } }), choice(own() ? SHORT : MODES, s.mode, 'mode'), choice(LEVELS, s.difficulty, 'difficulty'), el('p.hint-text', (own() ? OWN_TEXT : LEVEL_TEXT)[s.difficulty]), el('h2', 'Time to talk'), choice(TALK, s.talk, 'talk'),
         el('button.big', '🌙 Start the mystery', { id: 'start', disabled: !enough(), onclick: () => command({ do: 'start' }) }),
-        el('p.center', n + (n === 1 ? ' player is here.' : ' players are here.') + (n < view.story.min ? ' You need ' + (view.story.min - n) + ' more.' : ''))];
+        el('p.center', n + (n === 1 ? ' player is here.' : ' players are here.') + (n < view.story.min ? ' You need ' + (view.story.min - n) + ' more.' : n > view.story.max ? ' This story is for up to ' + view.story.max + '. Choose another one.' : ''))];
     } else if (view.phase === 'reveal') {
-      parts = [el('div.title', [el('h1', view.result.title), el('p', view.result.ending)]), el('button.big', '🔁 New mystery, new roles', { onclick: () => command({ do: 'again' }) }), el('p.center', 'Or tap 🎮 Games to play something else. Everybody stays in the party.')];
+      parts = [el('div.title', [el('h1', view.result.title), el('p', view.result.ending)]), el('button.big', '🔁 New mystery', { onclick: () => command({ do: 'again' }) }), el('p.center', 'You can choose another story there.'), el('p.center', 'Or tap 🎮 Games to play something else. Everybody stays in the party.')];
     } else {
       const button = (name, m, more) => el('button', name, Object.assign({ onclick: () => command(m) }, more)), gone = view.players.filter(p => !p.alive).length;
-      parts = [el('div.title', [el('h1', view.scene.title), el('p', (view.phase === 'morning' || view.phase === 'verdict' ? 'Everybody is reading' : view.done + ' of ' + view.of + ' ready') + (gone ? ' · ' + gone + (gone === 1 ? ' ghost' : ' ghosts') : ''))]),
+      parts = [el('div.title', [el('h1', view.scene.title), el('p', (view.phase === 'news' || view.phase === 'morning' || view.phase === 'verdict' ? 'Everybody is reading' : view.done + ' of ' + view.of + ' ready') + (gone ? ' · ' + gone + (gone === 1 ? ' ghost' : ' ghosts') : ''))]),
         el('div.controls', [view.paused ? button('▶️ Continue', { do: 'resume' }) : button('⏸️ Pause', { do: 'pause' }), button('➕ 1 more minute', { do: 'extend' }, { disabled: view.phase !== 'discussion' }), button('⏭️ Go on now', { do: 'next' }),
           el('button.end', ending ? 'Tap again to stop this mystery' : '⏹️ Stop this mystery', { onclick: () => { if (ending) { ending = false; command({ do: 'stop' }); } else { ending = true; render(view); setTimeout(() => { if (ending) { ending = false; if (view.phase !== 'lobby') render(view); } }, 4000); } } })]),
         el('p.center', 'You see no secrets here. Tap Play for your own role.')];
@@ -77,21 +80,21 @@ window.CinemaMysteryDesk = (() => {
   }
   /** The one button the host needs next. The party page also shows it on the Play view. */
   function share() {
-    const next = view.paused ? ['resume', '▶️ Continue'] : view.phase === 'lobby' ? (enough() ? ['start', '🌙 Start the mystery'] : ['', '']) : view.phase === 'reveal' ? ['again', '🔁 New mystery'] : view.phase === 'discussion' ? ['next', '🗳️ Vote now'] : ['', ''];
+    const next = view.paused ? ['resume', '▶️ Continue'] : view.phase === 'lobby' ? (enough() ? ['start', '🌙 Start the mystery'] : ['', '']) : view.phase === 'reveal' ? ['again', '🔁 New mystery'] : view.phase === 'discussion' ? ['next', view.stage ? '⏭️ Go on now' : '🗳️ Vote now'] : ['', ''];
     const running = view.phase !== 'lobby' && view.phase !== 'reveal', actions = running
-      ? [view.paused ? ['resume', '▶️ Continue'] : ['pause', '⏸️ Pause'], ['next', view.phase === 'discussion' ? '🗳️ Vote now' : '⏭️ Go on now'], view.phase === 'discussion' && ['extend', '➕ 1 more minute'], ['stop', '⏹️ Stop this mystery', 'Stop this mystery? Nobody wins.']].filter(Boolean)
+      ? [view.paused ? ['resume', '▶️ Continue'] : ['pause', '⏸️ Pause'], ['next', view.phase === 'discussion' && !view.stage ? '🗳️ Vote now' : '⏭️ Go on now'], view.phase === 'discussion' && ['extend', '➕ 1 more minute'], ['stop', '⏹️ Stop this mystery', 'Stop this mystery? Nobody wins.']].filter(Boolean)
       : next[0] ? [next] : [];
     const row = (id, label, options) => ({ id, label, value: view.settings[id], options: options.map(o => [o[0], o[1]]) });
-    kit.post({ type: 'cinema_host_action', id: next[0], label: next[1], actions: actions.map(([id, label, ask]) => ({ id, label, ask: ask || '' })), settings: [row('mode', 'Game', MODES), row('difficulty', 'Difficulty', LEVELS), row('talk', 'Time to talk', TALK)] });
+    kit.post({ type: 'cinema_host_action', id: next[0], label: next[1], actions: actions.map(([id, label, ask]) => ({ id, label, ask: ask || '' })), settings: (view.stories ? [row('story', 'Story', view.stories.map(x => [x.id, x.icon + ' ' + x.title]))] : []).concat([row('mode', 'Game', MODES), row('difficulty', 'Difficulty', LEVELS), row('talk', 'Time to talk', TALK)]) });
   }
   return {
     saved, message, render, press: id => { if (['resume', 'start', 'again', 'next', 'pause', 'extend', 'stop'].indexOf(id) >= 0) command({ do: id }); },
-    choose: (id, value) => { if (['mode', 'difficulty', 'talk'].indexOf(id) >= 0) command({ do: 'set', [id]: value }); },
+    choose: (id, value) => { if (['story', 'mode', 'difficulty', 'talk'].indexOf(id) >= 0) command({ do: 'set', [id]: value }); },
     async open(tools) {
       kit = tools;
       if (kit.party.socketUrl) return;
       if (!window.CinemaMysteryStories) throw Error('Host this game from the Android app.');
-      await load('scripts/mystery/engine/clues.js'); await load('scripts/mystery/engine/game.js');
+      await load('scripts/mystery/engine/clues.js'); await load('scripts/mystery/engine/cases.js'); await load('scripts/mystery/engine/game.js');
     }
   };
 })();

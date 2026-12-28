@@ -1,0 +1,28 @@
+{
+ "id": "masked-ball",
+ "title": "The Masked Ball",
+ "opening": "At midnight everybody takes off their mask. One mask does not want to come off.",
+ "ending": "The mask was lonely in its box. Now it has met everybody.",
+ "places": [
+  {
+   "icon": "💃",
+   "name": "the Dance Hall"
+  },
+  {
+   "icon": "🌳",
+   "name": "the Rose Garden"
+  },
+  {
+   "icon": "🍹",
+   "name": "the Bar"
+  },
+  {
+   "icon": "🪜",
+   "name": "the Balcony"
+  },
+  {
+   "icon": "🎹",
+   "name": "the Piano Room"
+  }
+ ]
+}

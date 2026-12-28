@@ -1,0 +1,28 @@
+{
+ "id": "mirror-maze",
+ "title": "The Mirror Maze",
+ "opening": "You see yourself ten times. One of them blinks late.",
+ "ending": "The late one is still inside, practicing.",
+ "places": [
+  {
+   "icon": "🪞",
+   "name": "the Mirror Hall"
+  },
+  {
+   "icon": "🌀",
+   "name": "the Spiral"
+  },
+  {
+   "icon": "🚧",
+   "name": "the Dead End"
+  },
+  {
+   "icon": "🔦",
+   "name": "the Dark Corner"
+  },
+  {
+   "icon": "🏁",
+   "name": "the Exit"
+  }
+ ]
+}
