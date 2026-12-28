@@ -167,8 +167,9 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                 }
                 Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { padding ->
                     BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).background(backdrop)) {
-                        val heroHeight = (maxHeight * .27f).coerceIn(120.dp, 240.dp)
-                        val tileHeight = (maxHeight * .205f).coerceIn(114.dp, 190.dp)
+                        val heroHeight = (maxHeight * .2f).coerceIn(110.dp, 240.dp)
+                        val tileHeight = (maxHeight * .18f).coerceIn(114.dp, 190.dp)
+                        val mysteryHeight = (maxHeight * .15f).coerceIn(104.dp, 170.dp)
                         val compact = maxWidth < 360.dp
                         Column(
                             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -202,6 +203,7 @@ class CombinedGameSelectionActivity : ComponentActivity() {
                                 FilmCityTile(Modifier.weight(1f), tileHeight, R.drawable.film_city_trivia, "Trivia Break", "Test your movie IQ", Color(0xFF007F89)) { legacy("trivia.html") }
                                 FilmCityTile(Modifier.weight(1f), tileHeight, R.drawable.film_city_codewords, "Cinema Codewords", "Give clues. Guess words.", Color(0xFFC23750)) { legacy("cinema-codewords.html") }
                             }
+                            FilmCityTile(Modifier.fillMaxWidth(), mysteryHeight, R.drawable.film_city_mystery, "Cinema Mystery", "Ten stories. You against computer players.", Color(0xFF3B1F78)) { legacy("mystery.html?solo=1") }
                             PlayHeading("👥 PLAY TOGETHER")
                             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 PartyCard(Modifier.weight(1f), "📶", "Wi-Fi / Hotspot / TV Party", "Friends in the same room",

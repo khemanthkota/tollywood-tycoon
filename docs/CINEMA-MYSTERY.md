@@ -14,6 +14,16 @@ A social deduction party game for 5 to 20 phones and an optional TV. It uses the
 | Online | `online-party/party.mjs`, engine passed in by `worker.mjs` |
 | Tests | `mystery/`, `scripts/mystery-party-e2e.cjs`, `scripts/mystery-layout.cjs`, `PartyResumeTest.kt`, `online-party/party.test.mjs` |
 
+## Single player
+
+`mystery.html?solo=1`, opened by the Cinema Mystery card on the home screen. `scripts/mystery/solo/solo.js` runs the same engine inside the page, and `engine/bots.js` plays the 4 to 9 other people. No party, server or internet.
+
+- **Fair:** an honest computer player uses its own clues, what everybody can see and what somebody said. It never reads hidden roles or private clues; `mystery/solo.test.mjs` swaps those and expects the same moves. Hidden players know their team and lie.
+- Clue notes carry `d`, the same fact as data. `personalView` never sends it to a phone.
+- **For beginners:** no clock, 💡 Help me choose (not on Hard; it uses only what the person knows), Say who you suspect, Continue after leaving.
+- A new story kind needs an entry in `forms`, in `talk`, and in `suspicion` if it has a vote.
+- Checks: `node mystery/simulate-solo.mjs 200` prints how often honest players win; `scripts/mystery-solo-e2e.cjs` plays all ten in a phone-sized browser.
+
 ## Who knows the secrets
 
 - **Wi-Fi:** the host's page is the referee. The Android server checks who is speaking and passes each private view to its owner only. A host who inspects the page's memory could find the roles. The host screen never shows them.

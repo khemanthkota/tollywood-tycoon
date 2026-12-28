@@ -23,6 +23,7 @@ jobs:
       - run: node mystery/simulate.mjs 480
       - run: npm install --no-save --prefix /tmp/e2e puppeteer-core@24 && NODE_PATH=/tmp/e2e/node_modules CHROME_PATH=/usr/bin/google-chrome node scripts/mystery-layout.cjs
       - run: NODE_PATH=/tmp/e2e/node_modules CHROME_PATH=/usr/bin/google-chrome node scripts/tv-side-layout.cjs
+      - run: NODE_PATH=/tmp/e2e/node_modules CHROME_PATH=/usr/bin/google-chrome node scripts/mystery-solo-e2e.cjs
       - run: node trivia/simulate.mjs 14000
       - run: npm ci && npm test
         working-directory: online-party

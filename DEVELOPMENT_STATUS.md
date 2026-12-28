@@ -1,3 +1,10 @@
+## Cinema Mystery: single player and home screen card (unmerged)
+
+Branch `feature/cinema-mystery`, not on the live test server. A Cinema Mystery card on the home screen opens all ten stories against 4 to 9 computer players, offline. See [docs/CINEMA-MYSTERY.md](docs/CINEMA-MYSTERY.md).
+
+- Passed: 1,800 simulated games in the tests, a check that honest computer players cannot see secrets, all ten stories played in phone-sized browsers, including leaving and continuing.
+- Not done: a real phone and a real beginner. Honest players win between about 35% and 100% of simulated games, depending on the story; The Palace Oath on Hard with 9 others is very hard (about 17%).
+
 ## Cinema Mystery: all ten stories
 
 Branch `feature/cinema-mystery`, also on `feature/online-party` and its live test server. Ten stories with ten different sets of rules and ten scenarios each, original art, Telugu lines, awards and posters. See [docs/CINEMA-MYSTERY.md](docs/CINEMA-MYSTERY.md).

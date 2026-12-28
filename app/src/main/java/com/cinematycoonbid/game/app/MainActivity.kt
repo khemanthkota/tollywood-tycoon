@@ -494,7 +494,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val page = intent.getStringExtra("game_page")
-            ?.takeIf { it in setOf("index.html", "trivia.html", "cinema-codewords.html", "party-modes.html", "party-modes.html?online=1", "privacy.html", "how-to-play.html") }
+            ?.takeIf { it in setOf("index.html", "trivia.html", "cinema-codewords.html", "mystery.html?solo=1", "party-modes.html", "party-modes.html?online=1", "privacy.html", "how-to-play.html") }
             ?: "index.html"
         val restartUrl = bundledGameUrl(savedInstanceState?.getString("last_game_url")) ?: "file:///android_asset/$page"
         val history = savedInstanceState?.getBundle("web_history")

@@ -100,9 +100,10 @@
           if (s.phase === 'task') {
             const got = answers(s, r), where = {}; Object.keys(got).forEach(id => { where[id] = Number(got[id].room[0]); });
             s.players.forEach(p => { const others = s.players.filter(q => q !== p && where[q.id] === where[p.id]).map(q => q.name); note(s, p, '👣', 'Night ' + k.night + ': you were in ' + k.places[where[p.id]].name + (others.length ? ' with ' + list(others) + '.' : '. Nobody else came.')); });
+            (k.trail = k.trail || []).push(where);
             const holders = villains(s).map(p => p.id), next = [], moved = [];
             holders.forEach(id => { const free = s.players.filter(p => holders.indexOf(p.id) < 0 && next.indexOf(p.id) < 0 && where[p.id] === where[id]); if (free.length) { next.push(pick(free, r).id); moved.push(where[id]); } else next.push(id); });
-            holders.filter(id => next.indexOf(id) < 0).forEach(id => { const p = player(s, id); p.role = 'guest'; note(s, p, '😌', 'The mask left your face in ' + k.places[where[id]].name + '. You did not see who has it now. You play for the guests again!', { proof: true }); });
+            holders.filter(id => next.indexOf(id) < 0).forEach(id => { const p = player(s, id); p.role = 'guest'; note(s, p, '😌', 'The mask left your face in ' + k.places[where[id]].name + '. You did not see who has it now. You play for the guests again!', { proof: true, d: { left: k.night, group: s.players.filter(q => q !== p && where[q.id] === where[id]).map(q => q.id) } }); });
             next.filter(id => holders.indexOf(id) < 0).forEach(id => { const p = player(s, id); p.role = 'villain'; note(s, p, '🎭', 'Night ' + k.night + ': the mask is on YOUR face now! Hide it.', { proof: true }); });
             holders.forEach((id, i) => why(s, 'Night ' + k.night + ', ' + k.places[where[id]].name, next[i] === id ? 'The mask stayed with ' + nameOf(s, id) + '.' : 'The mask went from ' + nameOf(s, id) + ' to ' + nameOf(s, next[i]) + '.'));
             k.path.push(next);
@@ -175,9 +176,9 @@
           let left = this.orders(size), key = [], ats = 0;
           for (const c of truths) { if (left.length === 1) break; if (c.kind === 'at' && ats >= direct) continue; const next = left.filter(o => this.fits(c, o)); if (next.length < left.length) { left = next; key.push(c); if (c.kind === 'at') ats++; } }
           const good = shuffle(s.players.filter(p => p.role !== 'villain'), r), spare = shuffle(truths.filter(c => key.indexOf(c) < 0 && c.kind !== 'at'), r), deal = key.concat(spare.slice(0, Math.max(0, good.length - key.length)));
-          deal.forEach((c, i) => { note(s, good[i % good.length], '📜', this.words(s, ctx, c)); });
+          deal.forEach((c, i) => { note(s, good[i % good.length], '📜', this.words(s, ctx, c), { d: { c } }); });
           key.forEach(c => why(s, this.words(s, ctx, c), 'True.'));
-          villains(s).forEach(p => { note(s, p, '📜', this.words(s, ctx, pick(spare, r))); const lie = pick(this.rules(size).filter(c => c.kind !== 'notAt' && !this.fits(c, order)), r), words = this.words(s, ctx, lie); note(s, p, '🎭', words, { forged: true }); note(s, p, '🤫', 'The real order is ' + order.map(i => s.k.stones[i].icon).join(' ') + '. Do not let them find it!', { proof: true }); why(s, p.name + ' had: ' + words, 'A fake card!'); });
+          villains(s).forEach(p => { { const c = pick(spare, r); note(s, p, '📜', this.words(s, ctx, c), { d: { c } }); } const lie = pick(this.rules(size).filter(c => c.kind !== 'notAt' && !this.fits(c, order)), r), words = this.words(s, ctx, lie); note(s, p, '🎭', words, { forged: true, d: { c: lie } }); note(s, p, '🤫', 'The real order is ' + order.map(i => s.k.stones[i].icon).join(' ') + '. Do not let them find it!', { proof: true }); why(s, p.name + ' had: ' + words, 'A fake card!'); });
         },
         discuss(s, now) { const left = s.k.max - s.k.tries.length; talk(s, now, { title: 'In which order do the stones go?', sub: 'Everybody has a piece of the rule. ' + (left === 1 ? 'This is the last try!' : left + ' tries are left.') }, s.k.tries.length ? .6 : 1); },
         start(s, ctx, now) { this.discuss(s, now); },
@@ -215,8 +216,8 @@
           const k = s.k, r = ctx.random; k.round++; s.night = k.round;
           const pages = []; range(6).forEach(f => { if (f % 2 === (k.round - 1) % 2 || k.round > 2) pages.push(['sign', f]); }); range(6).forEach(f => { if (f % 2 === k.round % 2 || k.round > 2) pages.push(['trait', f]); });
           const good = shuffle(s.players.filter(p => p.role !== 'villain'), r), order = good.concat(villains(s)), stack = shuffle(pages, r);
-          stack.forEach((x, i) => note(s, good[i % good.length], '🗂️', this[x[0]](s, ctx, x[1])));
-          order.slice(stack.length).concat(stack.length < good.length ? [] : villains(s)).filter((p, i, all) => all.indexOf(p) === i).forEach(p => { const x = pick(stack, r); note(s, p, '🗂️', this[x[0]](s, ctx, x[1])); });
+          stack.forEach((x, i) => note(s, good[i % good.length], '🗂️', this[x[0]](s, ctx, x[1]), { d: { t: x[0], f: x[1] } }));
+          order.slice(stack.length).concat(stack.length < good.length ? [] : villains(s)).filter((p, i, all) => all.indexOf(p) === i).forEach(p => { const x = pick(stack, r); note(s, p, '🗂️', this[x[0]](s, ctx, x[1]), { d: { t: x[0], f: x[1] } }); });
           task(s, now, { title: 'Which file do we open?', sub: 'Round ' + k.round + ' of ' + k.rounds + '. The file with the most votes opens for everybody.' }, () => ({ title: 'Which file do we open?', text: 'Case 7 had this sign: ' + k.sign + '. Look for files with the same sign.', parts: [choose('file', '', range(6).filter(f => k.open.indexOf(f) < 0).map(f => option(f, '🗂️', 'File ' + (f + 1) + ': ' + k.names[f])))], button: 'Open it' }));
         },
         start(s, ctx, now) { this.deal(s, ctx, now); },
@@ -247,8 +248,8 @@
           const k = s.k, r = ctx.random, bad = villains(s).map(p => p.id);
           if (s.phase === 'task' && !k.target) {
             const got = answers(s, r); k.target = most(bad.map(id => got[id].who[0]), r);
-            s.players.filter(p => p.role !== 'villain').forEach(p => { const who = got[p.id].who[0], hit = who === k.target, cold = hit || bad.indexOf(who) >= 0; note(s, p, '🪔', level(s) === 'hard' ? 'You watched ' + nameOf(s, who) + '. ' + (cold ? 'It felt ice cold. The curse is near this person, or IN this person.' : 'It felt warm and safe.') : 'You watched ' + nameOf(s, who) + '. ' + (hit ? 'The curse IS coming for this person tonight!' : 'The curse is not coming for this person tonight.')); });
-            const n = s.players.length, size = Math.max(3, Math.round(n * (level(s) === 'easy' ? .34 : level(s) === 'medium' ? .5 : .6))), others = shuffle(s.players.filter(p => p.id !== k.target).map(p => p.id), r).slice(0, size - 1), set = shuffle(others.concat(k.target), r);
+            s.players.filter(p => p.role !== 'villain').forEach(p => { const who = got[p.id].who[0], hit = who === k.target, cold = hit || bad.indexOf(who) >= 0; note(s, p, '🪔', level(s) === 'hard' ? 'You watched ' + nameOf(s, who) + '. ' + (cold ? 'It felt ice cold. The curse is near this person, or IN this person.' : 'It felt warm and safe.') : 'You watched ' + nameOf(s, who) + '. ' + (hit ? 'The curse IS coming for this person tonight!' : 'The curse is not coming for this person tonight.'), { d: { who, hot: level(s) === 'hard' ? cold : hit, night: k.night } }); });
+            const n = s.players.length, size = Math.max(3, Math.round(n * (level(s) === 'easy' ? .34 : level(s) === 'medium' ? .45 : .5))), others = shuffle(s.players.filter(p => p.id !== k.target).map(p => p.id), r).slice(0, size - 1), set = shuffle(others.concat(k.target), r);
             k.omen = text(s, ctx, 'omen', { names: names(s, set) }); clue(s, k.omen, set);
             talk(s, now, { title: 'Who is in danger tonight?', sub: 'You can protect ' + (k.lamps === 1 ? 'one person' : k.lamps + ' people') + '. Somebody here wants you to be wrong.' }, .6); return;
           }
@@ -274,11 +275,11 @@
         show(s, ctx, now) {
           const k = s.k, r = ctx.random, [p, e] = k.plan[k.round]; k.round++; k.last = null; s.night = k.round;
           const means = (part, sign, x) => text(s, ctx, 'means', { sign: (part ? k.es : k.ps)[sign].icon + ' ' + (part ? k.es : k.ps)[sign].name, thing: (part ? k.events : k.places)[x].name }), not = (part, sign, x) => text(s, ctx, 'not', { sign: (part ? k.es : k.ps)[sign].icon + ' ' + (part ? k.es : k.ps)[sign].name, thing: (part ? k.events : k.places)[x].name });
-          const nots = [].concat(range(4).filter(x => x !== k.pm[p]).map(x => not(0, p, x)), range(4).filter(x => x !== k.em[e]).map(x => not(1, e, x))), half = r(2), good = shuffle(s.players.filter(x => x.role !== 'villain'), r);
-          const deck = (level(s) === 'easy' ? [means(0, p, k.pm[p]), means(1, e, k.em[e])] : level(s) === 'medium' ? [half ? means(1, e, k.em[e]) : means(0, p, k.pm[p])] : []).concat(level(s) === 'medium' ? shuffle(nots.slice(half ? 0 : 3, half ? 3 : 6), r).concat(shuffle(nots.slice(half ? 3 : 0, half ? 6 : 3), r)) : shuffle(nots, r));
-          range(Math.max(good.length, Math.min(6, deck.length))).forEach(i => note(s, good[i % good.length], '📻', deck[i % deck.length]));
-          const wrong = r(2), x = wrong ? (k.em[e] + 1 + r(3)) % 4 : (k.pm[p] + 1 + r(3)) % 4, fake = means(wrong, wrong ? e : p, x);
-          villains(s).forEach(v => { note(s, v, '🎭', fake, { forged: true }); note(s, v, '🤫', 'The truth: ' + k.events[k.em[e]].name + ', ' + k.places[k.pm[p]].name + '. Make them believe something else!', { proof: true }); });
+          const card = (yes, part, sign, x) => ({ text: (yes ? means : not)(part, sign, x), d: { part, sign, x, yes } }), nots = [].concat(range(4).filter(x => x !== k.pm[p]).map(x => card(false, 0, p, x)), range(4).filter(x => x !== k.em[e]).map(x => card(false, 1, e, x))), half = r(2), good = shuffle(s.players.filter(x => x.role !== 'villain'), r);
+          const deck = (level(s) === 'easy' ? [card(true, 0, p, k.pm[p]), card(true, 1, e, k.em[e])] : level(s) === 'medium' ? [half ? card(true, 1, e, k.em[e]) : card(true, 0, p, k.pm[p])] : []).concat(level(s) === 'medium' ? shuffle(nots.slice(half ? 0 : 3, half ? 3 : 6), r).concat(shuffle(nots.slice(half ? 3 : 0, half ? 6 : 3), r)) : shuffle(nots, r));
+          range(Math.max(good.length, Math.min(6, deck.length))).forEach(i => note(s, good[i % good.length], '📻', deck[i % deck.length].text, { d: deck[i % deck.length].d }));
+          const wrong = r(2), x = wrong ? (k.em[e] + 1 + r(3)) % 4 : (k.pm[p] + 1 + r(3)) % 4, fake = card(true, wrong, wrong ? e : p, x);
+          villains(s).forEach(v => { note(s, v, '🎭', fake.text, { forged: true, d: fake.d }); note(s, v, '🤫', 'The truth: ' + k.events[k.em[e]].name + ', ' + k.places[k.pm[p]].name + '. Make them believe something else!', { proof: true }); });
           talk(s, now, { title: 'Broadcast ' + k.round + ': ' + k.ps[p].icon + ' and ' + k.es[e].icon, sub: 'Where will it happen, and what? Your phones know some of the signs.' }, .6);
         },
         start(s, ctx, now) { this.show(s, ctx, now); },
@@ -307,13 +308,13 @@
         say(s, ctx, id, j) { return text(s, ctx, 'memory', { name: nameOf(s, id), thing: s.k.slots[j].options[s.k.facts[id][j]] }); },
         remember(s, ctx, now) {
           const k = s.k, j = k.round++, n = k.ring.length; s.night = k.round;
-          k.ring.forEach((id, i) => { [1, 2].forEach(d => note(s, player(s, id), '💭', this.say(s, ctx, k.ring[(i + d * (j + 1)) % n === i ? (i + d) % n : (i + d * (j + 1)) % n], j))); });
+          k.ring.forEach((id, i) => { [1, 2].forEach(d => { const about = k.ring[(i + d * (j + 1)) % n === i ? (i + d) % n : (i + d * (j + 1)) % n]; note(s, player(s, id), '💭', this.say(s, ctx, about, j), { d: { id: about, j } }); }); });
           task(s, now, { title: 'Memory ' + k.round + ' of 3: ' + k.slots[j].name, sub: 'Nobody remembers their own night. Others remember you.' }, p => ({ title: 'Who do you try to remember?', text: 'You get one more memory about this person. You cannot remember yourself.', parts: [people('who', '', s.players.filter(q => q !== p).map(q => q.id))], button: 'Remember' }));
         },
         start(s, ctx, now) { this.remember(s, ctx, now); },
         step(s, ctx, now) {
           const k = s.k, r = ctx.random, j = k.round - 1;
-          if (s.phase === 'task') { const got = answers(s, r); Object.keys(got).forEach(id => { const words = this.say(s, ctx, got[id].who[0], j), p = player(s, id); if (got[id].who[0] === k.culprit) point(p); note(s, p, '💡', words, { proof: true }); });
+          if (s.phase === 'task') { const got = answers(s, r); Object.keys(got).forEach(id => { const words = this.say(s, ctx, got[id].who[0], j), p = player(s, id); if (got[id].who[0] === k.culprit) point(p); note(s, p, '💡', words, { proof: true, d: { id: got[id].who[0], j } }); });
             const thing = k.slots[j].options[k.key[j]]; clue(s, text(s, ctx, 'proof', { thing })); why(s, nameOf(s, k.culprit) + ' had ' + thing + '.', 'It fits the person who did it.'); news(s, now, { title: 'A new proof!', sub: 'The person who did it had ' + thing + '.' }, 13); return; }
           if (s.phase === 'news') { if (k.round < 3 && quick(s)) { this.remember(s, ctx, now); return; } talk(s, now, { title: k.round < 3 ? 'What do you remember about each other?' : 'Who has all three proofs?', sub: 'It could be you! Ask what the others remember about you.' }, k.round < 3 ? .5 : 1); return; }
           if (k.round < 3) this.remember(s, ctx, now); else vote(s, now);

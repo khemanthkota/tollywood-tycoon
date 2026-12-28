@@ -13,11 +13,11 @@
   }
   const badge = p => el('span.badge', p.badge ? p.badge.symbol : String(p.name || '?').charAt(0).toUpperCase(), { data: { shape: p.badge ? p.badge.shape : 'round', color: p.badge ? p.badge.color : 0 } });
   const status = text => { $('status').textContent = text; $('status').hidden = !text; };
-  let party = null, ws = null, retry = 0, view = null, me = {}, myId = '', draft = {}, step = -1, deadline = 0, left = null, sheet = '', roleOpen = false, noticeTimer = 0;
+  let talkLines = 0, party = null, ws = null, retry = 0, view = null, me = {}, myId = '', draft = {}, step = -1, deadline = 0, left = null, sheet = '', roleOpen = false, noticeTimer = 0, solo = null;
   const live = () => !!ws && ws.readyState === 1;
   const post = message => parent.postMessage(Object.assign({ round: party.round, attempt: party.attempt }, message), location.protocol === 'file:' ? '*' : location.origin);
   function send(message) { if (live()) ws.send(JSON.stringify(message)); else notice('Reconnecting…'); }
-  function act(action) { send({ type: 'mystery_act', action: Object.assign({ step: view.step }, action) }); }
+  function act(action) { if (solo) { solo.act(Object.assign({ step: view.step }, action)); return; } send({ type: 'mystery_act', action: Object.assign({ step: view.step }, action) }); }
   function notice(text) { status(text); clearTimeout(noticeTimer); noticeTimer = setTimeout(() => status(''), 3500); }
   const who = id => view.players.filter(p => p.id === id)[0] || { name: '' };
   const room = id => (view.rooms || []).filter(r => r.id === id)[0] || { name: '', icon: '' };
@@ -64,7 +64,7 @@
   function clock() {
     if (view && view.phase === 'verdict' && truthIsOut() !== truth) { truth = !truth; render(); if (truth && !party.host) buzz(view.verdict.villain ? [80, 60, 80, 60, 300] : [400]); }
     const millis = !view || view.left === null ? null : view.paused ? left : Math.max(0, deadline - performance.now());
-    const text = millis === null ? '' : view.paused ? '⏸️' : Math.floor(Math.ceil(millis / 1000) / 60) + ':' + String(Math.ceil(millis / 1000) % 60).padStart(2, '0');
+    const text = millis === null || solo ? '' : view.paused ? '⏸️' : Math.floor(Math.ceil(millis / 1000) / 60) + ':' + String(Math.ceil(millis / 1000) % 60).padStart(2, '0');
     if ($('clock').textContent !== text) $('clock').textContent = text;
     $('clock').classList.toggle('soon', millis !== null && !view.paused && millis < 10000);
   }
@@ -91,6 +91,7 @@
       v.slots && el('div.slots', v.slots.map(x => el('span' + (x.on ? '.on' : ''), [el('i', x.icon), x.text]))),
       t && el('table', [el('tr', [el('th'), ...t.head.map(h => el('th', h))]), ...t.rows.map(r => el('tr', [el('td', r.id ? who(r.id).name : r.label), ...r.cells.map(c => el('td', c))]))]), t && t.key && el('p.key', t.key.join('  '))]);
   }
+  const SHOW = () => solo ? '📓 My clues · show one to everybody' : '📓 All my clues · put a clue on the TV';
   const waiting = (icon, text) => el('div.waiting', [el('div.icon', icon), el('p', text), el('small', view.done + ' of ' + view.of + ' ready')]);
   const names = { task: '✏️ Your turn', news: '📺 News', roles: '🎭 Secret roles', night: '🌙 Night', morning: '🌅 Morning', investigate: '🔍 Look for proof', discussion: '💬 Talk', vote: '🗳️ Secret vote', runoff: '🗳️ Vote again', verdict: '⚖️ The result', reveal: '✨ The truth' };
 
@@ -138,9 +139,9 @@
     },
     discussion() {
       const fresh = me.notes.filter(n => n.night === view.night).slice(-3);
-      if (view.stage) return [head(), ...own(6).map(noteCard), el('button.quiet', '📓 All my clues · put a clue on the TV', { onclick: () => openSheet('notes') }),
+      if (view.stage) return [head(), ...own(6).map(noteCard), el('button.quiet', SHOW(), { onclick: () => openSheet('notes') }),
         me.done ? el('p.center', '✓ You are ready. ' + view.done + ' of ' + view.of + ' ready.') : el('button.big', '✓ I am ready', { onclick: () => act({ do: 'ready' }) }), boardOf(view.stage)];
-      return [title(view.words.ask, 'Talk out loud. Ask where everybody was.'), ...fresh.map(noteCard), el('button.quiet', '📓 All my clues · put a clue on the TV', { onclick: () => openSheet('notes') }),
+      return [title(view.words.ask, solo ? 'Read what everybody says. Somebody lies.' : 'Talk out loud. Ask where everybody was.'), ...fresh.map(noteCard), el('button.quiet', SHOW(), { onclick: () => openSheet('notes') }),
         me.done ? el('p.center', '✓ Ready to vote. ' + view.done + ' of ' + view.of + ' ready.') : el('button.big', '🗳️ I am ready to vote', { onclick: () => act({ do: 'ready' }) })];
     },
     vote() {
@@ -152,7 +153,7 @@
     },
     verdict() {
       const v = view.verdict, p = v.id && who(v.id);
-      if (!truth) return [el('div.waiting', [el('div.icon', '🥁'), el('p', 'The votes are being counted…'), el('small', 'Look at the TV')])];
+      if (!truth) return [el('div.waiting', [el('div.icon', '🥁'), el('p', 'The votes are being counted…'), !solo && el('small', 'Look at the TV')])];
       return p ? [el('div.gone', [badge(p), el('h1', p.name), el('p', v.villain ? view.words.was : view.words.innocent)]), speech(v.line)] : [title('Nobody leaves', v.tie ? 'The vote was a tie again.' : 'Nobody was chosen.'), speech(v.line)];
     },
     reveal() {
@@ -168,7 +169,7 @@
   function ghost() {
     const out = [title('🌫️ You are a ghost', me.goal)];
     if (me.hints) out.push(el('p.center', 'Choose one hint for the living. All three are true.'), ...me.hints.map(h => el('button.hint', h.text, { onclick: () => act({ do: 'hint', hint: h.id }) })));
-    else if (me.role !== 'villain') out.push(el('p.center', me.hinted ? 'Your hint is on the TV. Watch and enjoy!' : 'You can send a hint when the morning is over.'));
+    else if (me.role !== 'villain') out.push(el('p.center', me.hinted ? (solo ? 'Everybody sees your hint. Watch and enjoy!' : 'Your hint is on the TV. Watch and enjoy!') : 'You can send a hint when the morning is over.'));
     return out.concat(view.board.slice(-3).map(clueCard));
   }
   function roleCard() {
@@ -184,10 +185,11 @@
     const close = el('button.big', sheet === 'role' ? '🙈 Hide' : 'Close', { onclick: closeSheet });
     if (sheet === 'poster') { if (!box.querySelector('.poster')) { const picture = window.CinemaMysteryPoster.draw(view); box.replaceChildren(el('div', [el('img.poster', undefined, { src: picture, alt: 'Movie poster of this mystery' }), el('button.big', '📤 Share it', { onclick: () => window.CinemaMysteryPoster.share(picture, view.scene.title).then(ok => { if (!ok) notice('Press and hold the poster to save it.'); }) }), el('p.center', 'Or press and hold the poster to save it.'), el('button.quiet', 'Close', { onclick: closeSheet })])); } return; }
     if (sheet === 'role') { box.replaceChildren(el('div', [roleCard(), close])); return; }
+    const special = solo && solo.sheet(sheet, close); if (special) { box.replaceChildren(special); return; }
     const canShare = me.alive && me.canShare && view.phase === 'discussion' && !(view.stage && !me.alive), cards = view.board.slice().reverse();
     box.replaceChildren(el('div', [close, el('h2', '📓 Only you see these'), !me.notes.length && el('p', 'Your clues come soon.'),
-      ...me.notes.slice().reverse().map(n => el('div.card.note' + (n.proof ? '.proof' : '') + (n.forged ? '.forged' : ''), [el('small', (view.stage ? '' : 'Night ' + n.night) + (n.forged ? (view.stage ? '' : ' · ') + 'a FAKE card for you to show' : '')), el('p', n.icon + ' ' + n.text), n.shared ? el('small', '📺 On the TV') : canShare && el('button.quiet', '📺 Put it on the TV', { onclick: () => act({ do: 'share', note: n.id }) })])),
-      el('h2', '📺 Everybody sees these'), !cards.length && el('p', 'Nothing yet.'),
+      ...me.notes.slice().reverse().map(n => el('div.card.note' + (n.proof ? '.proof' : '') + (n.forged ? '.forged' : ''), [el('small', (view.stage ? '' : 'Night ' + n.night) + (n.forged ? (view.stage ? '' : ' · ') + 'a FAKE card for you to show' : '')), el('p', n.icon + ' ' + n.text), n.shared ? el('small', solo ? '📌 Everybody sees it' : '📺 On the TV') : canShare && el('button.quiet', solo ? '📌 Show it to everybody' : '📺 Put it on the TV', { onclick: () => act({ do: 'share', note: n.id }) })])),
+      el('h2', (solo ? '📌' : '📺') + ' Everybody sees these'), !cards.length && el('p', 'Nothing yet.'),
       ...cards.map(c => { const card = clueCard(c); if (me.alive && me.canCheck && c.kind === 'shared' && c.from !== myId) card.append(el('button.quiet', '🔏 Is it real? (once)', { onclick: () => act({ do: 'check', card: c.id }) })); return card; })]));
   }
   $('roleButton').onclick = () => openSheet('role');
@@ -201,11 +203,23 @@
     $('tools').hidden = !playing || over || view.phase === 'roles';
     const parts = me.watching && !over ? [title('The story has started', 'You are watching. You play in the next one.'), ...view.board.slice(-4).map(clueCard)]
       : playing && !me.alive && !over && view.phase !== 'morning' && view.phase !== 'verdict' ? ghost() : screens[view.phase]();
+    if (solo) solo.dress(view, me, parts);
     if (view.paused) parts.unshift(el('p.paused', '⏸️ The host paused the game'));
     const top = root.scrollTop; root.replaceChildren(...parts.filter(Boolean)); root.scrollTop = root.dataset.step === String(view.step) ? top : 0; root.dataset.step = view.step;
+    const lines = solo && $('talk') ? $('talk').childElementCount : 0; if (lines > talkLines && talkLines) $('talk').lastElementChild.scrollIntoView({ block: 'center' }); talkLines = lines;
     if (sheet) renderSheet();
   }
 
+  // One person against computer players: this page is the whole game.
+  if (new URLSearchParams(location.search).get('solo') === '1') {
+    party = { solo: true };
+    const script = document.createElement('script'); script.src = 'scripts/mystery/solo/solo.js'; script.onerror = () => status('The game did not load. Go back and open it again.');
+    script.onload = () => { const page = window.CinemaMysterySolo; $('leave').hidden = false; $('leave').onclick = () => page.stop();
+      page.open({ el, badge, root, receive, notice, render, people, who, openSheet, closeSheet, draft: () => draft, truth: () => truth,
+        idle() { view = null; step = -1; closeSheet(); $('bar').hidden = $('tools').hidden = true; status(''); document.body.dataset.phase = 'lobby'; document.body.dataset.scene = ''; document.body.style.removeProperty('background-image'); }
+      }).then(() => { solo = page; }, error => status(error.message)); };
+    document.body.appendChild(script); return;
+  }
   if (new URLSearchParams(location.search).get('party') !== '1' || parent === window) { status('Open Cinema Mystery from a party: choose it in the game menu.'); return; }
   const search = new URLSearchParams(location.search), round = Number(search.get('round')), attempt = Number(search.get('attempt'));
   window.addEventListener('message', event => {

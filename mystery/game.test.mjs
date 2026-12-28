@@ -90,7 +90,7 @@ test('on Hard a fake card looks real on the TV, and one seal check exposes it', 
   const easy = new Table(6, { difficulty: 'easy' }); easy.ready(); easy.night(); assert.ok(easy.s.players.every(p => !p.notes.some(n => n.forged)));
 });
 test('two shared clues a day, and sharing never shows a role', () => {
-  const t = new Table(); t.ready(); t.night(); t.toTalk(); const id = t.good()[0], notes = t.me(id).notes; t.act(id, { do: 'share', note: notes[0].id }); t.refused(id, { do: 'share', note: notes[0].id }, /already on the TV/); t.act(id, { do: 'share', note: notes[1].id }); if (notes[2]) t.refused(id, { do: 'share', note: notes[2].id }, /two clues/); assert.ok(!/nvestigator|Spirit|"role"/.test(JSON.stringify(t.tv().board)));
+  const t = new Table(); t.ready(); t.night(); t.toTalk(); const id = t.good()[0], notes = t.me(id).notes; t.act(id, { do: 'share', note: notes[0].id }); t.refused(id, { do: 'share', note: notes[0].id }, /already sees this clue/); t.act(id, { do: 'share', note: notes[1].id }); if (notes[2]) t.refused(id, { do: 'share', note: notes[2].id }, /two clues/); assert.ok(!/nvestigator|Spirit|"role"/.test(JSON.stringify(t.tv().board)));
 });
 test('the clock: time-outs move on, pause holds, one more minute, and a host who was away', () => {
   const t = new Table(); while (t.s.phase !== 'discussion') { t.now = t.s.until; assert.ok(Game.tick(t.s, t.ctx, t.now)); } assert.equal(living(t.s).length, 5, 'the spirit acted although nobody tapped');

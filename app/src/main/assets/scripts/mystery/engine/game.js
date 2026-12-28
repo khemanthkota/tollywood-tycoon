@@ -225,7 +225,7 @@
     const sharp = most(good, p => p.points || 0); if (sharp) { give(sharp, '🧠', 'Sharpest Mind', count(sharp.points, 'right choice') + ' tonight.'); give(good.filter(p => !got[p.id] && !p.points)[0], '🌫️', 'Lost in the Fog', 'Not one right choice tonight!'); }
     give(most(good, p => p.found || 0), '🦅', 'Eagle Eye', 'Looked straight at the spirit.');
     give(most(good, p => p.found ? 0 : p.looked || 0), '🙈', 'Worst Detective', 'Checked everybody except the spirit.');
-    const loud = most(good, p => p.told || 0); if (loud) give(loud, '📢', 'Star Witness', 'Put ' + count(loud.told, 'clue') + ' on the TV.');
+    const loud = most(good, p => p.told || 0); if (loud) give(loud, '📢', 'Star Witness', 'Showed ' + count(loud.told, 'clue') + ' to everybody.');
     give(most(good, p => p.hinted ? 1 : 0), '🌫️', 'Helpful Ghost', 'Kept helping from the other side.');
     return out.slice(0, 4);
   }
@@ -299,7 +299,7 @@
   function share(s, p, m) {
     if (s.phase !== 'discussion') fail('Share clues during the discussion.');
     const n = p.notes.filter(x => x.id === m.note)[0] || fail('Clue not found.');
-    if (n.shared) fail('This clue is already on the TV.');
+    if (n.shared) fail('Everybody already sees this clue.');
     if (p.shares >= 2) fail('You can share two clues a day.');
     n.shared = true; p.shares++; p.told = (p.told || 0) + 1;
     show(s, { kind: 'shared', from: p.id, text: '“' + n.text + '”', forged: !!n.forged, note: n.id });
@@ -386,5 +386,5 @@
   /** Joins a story's data files. Only listed scenarios are playable. */
   function assemble(files) { return Object.assign({}, files.story, { roles: files.roles, clues: files.clues.clues, texts: files.clues.texts, scenarios: files.scenarios }); }
   return { create, seat, unseat, act, command, tick, restore, publicView, personalView, inProgress, assemble, villainCount, roomCount, MysteryError, MIN, MAX,
-    inside: { pool, holds, villains, living, player } };
+    inside: { pool, holds, villains, living, player, cases: cases.kinds } };
 });
