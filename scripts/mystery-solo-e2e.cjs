@@ -31,6 +31,7 @@ const bundle = JSON.stringify({ stories: index.map(row => ({ story: json(row.id 
         if (big && phase !== 'vote') return tap(big); if (one('#help') && !one('.person.on')) return tap(one('#help')); if (big) return tap(big);
         const free = [...document.querySelectorAll('#scene .person:not(.on),#scene .room:not(.on)')]; if (free.length) return tap(free[Math.floor(Math.random() * free.length)]); const skip = [...document.querySelectorAll('.quiet')].find(b => /Skip/.test(b.textContent)); return skip ? tap(skip) : '';
       }, phase, accused); if (did === 'suspect') { accused++; await wide('suspect'); } if (did === 'help') helped++;
+      if (did === 'help' && await page.evaluate(() => { const s = document.getElementById('status'), top = () => document.getElementById('scene').getBoundingClientRect().top, was = s.hidden; s.hidden = false; const a = top(); s.hidden = true; const b = top(); s.hidden = was; return a !== b; })) errors.push(story + ': a message moves the buttons');
     }
     await wide('reveal'); const end = await page.evaluate(() => ({ text: document.querySelector('#scene h1').innerText, saved: localStorage.getItem('cinema-mystery-solo-game') })); assert.equal(end.saved, null); assert.ok(resumed, story + ': no discussion seen');
     await page.click('#other'); await page.waitForSelector('#start'); await page.click('#stories'); await wide('choose'); assert.equal((await page.$$('.story')).length, 10);

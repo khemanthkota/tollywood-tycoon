@@ -65,3 +65,5 @@ body.mystery::before{display:none!important}
 .mystery .say.mine{flex-direction:row-reverse;border-radius:14px 4px 14px 14px;background:#6a3fb0}.mystery .say.clue{border-left:5px solid #7fc8ff}.mystery .typing{text-align:center;font-size:26px;line-height:1}
 .mystery #name{width:100%;min-height:48px;padding:8px 12px;font:inherit;color:#fff4dc;border:2px solid #7c66c4;border-radius:14px;background:#1d1548}.mystery .big.green{color:#fff;border-color:#b9f5cf;background:linear-gradient(#2f9a62,#1c6a42)}
 .mystery .mineend{font-size:20px;font-weight:800}
+/* A short message floats over the title bar. It never moves the buttons, so a tap cannot land on the wrong one. */
+.mystery main{position:relative}.mystery[data-phase] #status{position:absolute;z-index:30;top:4px;left:8px;right:70px;border-radius:12px;pointer-events:none}
