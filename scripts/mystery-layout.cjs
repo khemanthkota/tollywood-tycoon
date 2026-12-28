@@ -22,16 +22,19 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     }
     keep('reveal'); return out;
   }
+  /** The pictures that change with time: film titles, the vote count, the truth. */
+  const moments = s => s.name === 'roles' ? [100, 4000, 8000, 20000].map(t => ({ name: s.name, t })) : s.name === 'verdict' ? [100, 5900, 7000, 12000].map(t => ({ name: s.name, t })) : s.name === 'reveal' ? [0, 1, 2].map(page => ({ name: s.name, page })) : [{ name: s.name }];
   const browser = await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--allow-file-access-from-files']}), errors = [], notes = []; let checked = 0;
   for (const count of [6, 12, 20]) {
     const list = scenes(count);
     for (const [w, h] of [[1920, 1080], [1280, 720], [960, 540], [640, 360]]) for (const [wide, side] of [[false, true], [true, true], [true, false]]) { // televisions use different fonts; the join code is beside the story
       const page = await browser.newPage(); await page.setViewport({ width: w, height: h }); page.on('pageerror', e => errors.push(e.message)); await page.goto(at + '/tv.html');
       await page.evaluate((wide, side) => { document.getElementById('setup').classList.add('hidden'); document.getElementById('display').classList.remove('hidden'); document.body.classList.add('tv-mystery'); document.body.classList.toggle('tv-side', side); document.getElementById('tvSide').classList.toggle('hidden', !side); const s = document.createElement('style'); s.textContent = '*{animation:none!important;transition:none!important}' + (wide ? '.my-tv,.my-tv *{font-family:"DejaVu Sans",Verdana,sans-serif!important}' : ''); document.head.appendChild(s); }, wide, side);
-      for (const [i, scene] of list.entries()) {
-        const bad = await page.evaluate(tv => { window.CinemaMysteryTv.render(tv); const head = document.querySelector('#display>.header').getBoundingClientRect().bottom, out = []; document.querySelectorAll('.my-stage *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.bottom > innerHeight + 1 || r.right > document.getElementById('mysteryView').getBoundingClientRect().right + 1 || r.left < -1 || r.top < head - 1)) out.push(e.className + ' "' + e.textContent.slice(0, 30) + '" ' + Math.round(r.top) + '-' + Math.round(r.bottom)); }); const c = document.getElementById('mysteryClock').getBoundingClientRect(); document.querySelectorAll('.my-stage h1,.my-stage p,.my-stage b').forEach(e => { const g = document.createRange(); g.selectNodeContents(e); for (const r of g.getClientRects()) if (c.width && r.width && r.right > c.left && r.left < c.right && r.top < c.bottom && r.bottom > c.top) out.push('under the clock: ' + e.textContent.slice(0, 30)); }); return out; }, scene.tv);
+      for (const [i, base] of list.entries()) for (const moment of moments(base)) {
+        const scene = { name: base.name + (moment.t !== undefined ? '-' + moment.t : '') + (moment.page !== undefined ? '-' + moment.page : ''), tv: moment.t !== undefined ? { ...base.tv, left: base.tv.total - moment.t } : base.tv, page: moment.page };
+        const bad = await page.evaluate((tv, page) => { window.CinemaMysteryTv.render(tv); if (page !== undefined) window.CinemaMysteryTv.page(page); const head = document.querySelector('#display>.header').getBoundingClientRect().bottom, out = []; document.querySelectorAll('.my-stage *').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.bottom > innerHeight + 1 || r.right > document.getElementById('mysteryView').getBoundingClientRect().right + 1 || r.left < -1 || r.top < head - 1)) out.push(e.className + ' "' + e.textContent.slice(0, 30) + '" ' + Math.round(r.top) + '-' + Math.round(r.bottom)); }); const c = document.getElementById('mysteryClock').getBoundingClientRect(); document.querySelectorAll('.my-stage h1,.my-stage p,.my-stage b').forEach(e => { const g = document.createRange(); g.selectNodeContents(e); for (const r of g.getClientRects()) if (c.width && r.width && r.right > c.left && r.left < c.right && r.top < c.bottom && r.bottom > c.top) out.push('under the clock: ' + e.textContent.slice(0, 30)); }); return out; }, scene.tv, scene.page);
         checked++; if (bad.length) errors.push(`TV ${w}x${h}${wide ? ' wide font' : ''} ${count}p ${scene.name}: ${bad.length} · ${bad[0]}`);
-        if (SHOTS && !wide && w === 1280 && list.findIndex(x => x.name === scene.name) === i) await page.screenshot({ path: path.join(SHOTS, `tv-${count}-${scene.name}.png`) });
+        if (SHOTS && !wide && w === 1280 && list.findIndex(x => x.name === base.name) === i) await page.screenshot({ path: path.join(SHOTS, `tv-${count}-${scene.name}.png`) });
       }
       await page.close();
     }
@@ -43,11 +46,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       for (const [i, scene] of list.entries()) {
         const me = scene.me[role]; if (!me) continue;
         const r = await frame.evaluate(m => { window.__socket.onmessage({ data: JSON.stringify(m) }); const s = document.getElementById('scene'), over = [...document.querySelectorAll('#mystery *')].filter(e => { const b = e.getBoundingClientRect(); return b.width && !e.closest('[hidden]') && (b.right > innerWidth + 1 || b.left < -1); }); const small = [...document.querySelectorAll('#mystery button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 40).length; return { text: s.innerText.length, over: over.length ? over[0].className + ' ' + over[0].textContent.slice(0, 30) : '', small, screens: s.scrollHeight / s.clientHeight }; }, { type: 'mystery_state', public: scene.tv, me });
-        checked++; const label = `phone ${w}x${h} ${count}p ${role} ${scene.name}`; if (!r.text) errors.push(label + ': empty'); if (r.over) errors.push(label + ': too wide · ' + r.over); if (r.small) errors.push(label + ': a button is too small to tap'); if (r.screens > 1.6 && scene.name !== 'reveal') notes.push(`${label}: ${r.screens.toFixed(1)} screens`);
+        checked++; if (['roles', 'verdict'].includes(scene.name)) scene.tv = { ...scene.tv, left: scene.tv.total - 12000 }; const label = `phone ${w}x${h} ${count}p ${role} ${scene.name}`; if (!r.text) errors.push(label + ': empty'); if (r.over) errors.push(label + ': too wide · ' + r.over); if (r.small) errors.push(label + ': a button is too small to tap'); if (r.screens > 1.6 && scene.name !== 'reveal') notes.push(`${label}: ${r.screens.toFixed(1)} screens`);
         if (SHOTS && w === 360 && list.findIndex(x => x.name === scene.name) === i) await page.screenshot({ path: path.join(SHOTS, `phone-${count}-${role}-${scene.name}.png`) });
       }
       await page.close();
     }
   }
   await browser.close(); server.close(); console.log(checked + ' screens checked'); if (notes.length) console.log('Longer than one and a half phone screens:\n' + notes.join('\n')); assert.deepEqual(errors, []); console.log('PASS');
-})().catch(e => { console.error(e.message || e); process.exit(1); });
+})().catch(e => { console.error(e.stack || e); process.exit(1); });

@@ -47,7 +47,7 @@ test('nobody receives a secret: not on the TV, and not on another phone', () => 
         for (const other of t.s.players) if (other !== p) for (const n of other.notes) if (!n.shared) { assert.ok(!tv.includes(n.id + '"')); if (!p.notes.some(x => x.text === n.text)) assert.ok(!mine.includes(n.text), 'a private clue leaked'); }
         if (p.role !== 'villain') assert.ok(!mine.includes('"team"') && !mine.includes('"villain"')); else assert.deepEqual(t.me(p.id).team?.map(x => x.id) ?? [], p.alive ? t.bad().filter(x => x !== p.id) : []);
       }
-      for (const p of [...living(t.s)]) { const v = t.me(p.id); if (t.s.phase === 'night') t.act(p.id, { do: 'night', room: t.s.rooms[0].id, person: v.choices[0] }); else if (t.s.phase === 'vote' || t.s.phase === 'runoff') { t.act(p.id, { do: 'vote', person: v.choices[0] }); assert.ok(!JSON.stringify(t.tv()).includes('"votes"') || t.s.phase === 'reveal', 'votes stay secret'); } else break; if (!['night', 'vote', 'runoff'].includes(t.s.phase)) break; }
+      for (const p of [...living(t.s)]) { const v = t.me(p.id); if (t.s.phase === 'night') t.act(p.id, { do: 'night', room: t.s.rooms[0].id, person: v.choices[0] }); else if (t.s.phase === 'vote' || t.s.phase === 'runoff') { t.act(p.id, { do: 'vote', person: v.choices[0] }); assert.ok(!/"votes"|"tally"/.test(JSON.stringify(t.tv())) || t.s.phase === 'verdict' || t.s.phase === 'reveal', 'votes stay secret'); } else break; if (!['night', 'vote', 'runoff'].includes(t.s.phase)) break; }
       if (t.s.phase !== 'reveal') t.host('next');
     }
     const end = t.tv(); assert.equal(end.phase, 'reveal'); assert.equal(end.result.roles.length, count); assert.ok(end.result.why.length > 0); assert.ok(!/"by"|"voter"/.test(JSON.stringify(end)), 'even at the end, only totals');
@@ -105,4 +105,13 @@ test('ten mysteries in a row use ten different scenarios', () => {
 });
 test('clues are whole sentences: no small letter after a full stop, no empty place', () => {
   for (let seed = 0; seed < 60; seed++) { const t = new Table(5 + seed % 16, { mode: 'classic', difficulty: ['easy', 'medium', 'hard'][seed % 3] }, seed); t.ready(); t.night(undefined, Object.fromEntries(t.s.players.map((p, i) => [p.id, i]))); t.host('next'); for (const f of [...t.s.facts.filter(f => f.text), ...t.s.players.flatMap(p => p.notes)]) assert.doesNotMatch(f.text, /[.!?] +[a-z]|^[a-z]|\{|undefined|  /, f.text); }
+});
+test('the big words, the vote count and the prizes are complete, and no prize tells how somebody voted', () => {
+  for (const { id } of index) for (const kind of ['caught', 'innocent', 'tie', 'won']) { const list = stories[id].lines[kind]; assert.ok(list.length >= 2); for (const l of list) assert.ok(l.say && l.means); }
+  for (const right of [true, false]) {
+    const t = new Table(); t.ready(); t.night(); t.toTalk(); t.ready(); const spirit = t.bad()[0], wrong = t.good()[0], aim = right ? spirit : wrong, voters = living(t.s).length; t.vote(id => id === aim ? t.good().find(x => x !== id) : aim);
+    const v = t.tv().verdict; assert.equal(v.id, aim); assert.deepEqual(v.tally.map(x => x.n).sort(), [1, voters - 1]); assert.ok(stories['silent-mirror'].lines[right ? 'caught' : 'innocent'].some(l => l.say === v.line.say)); assert.equal(t.tv().total, 20000);
+    t.host('next'); const r = t.tv().result; assert.ok(r.line.say); assert.ok(r.awards.length >= 2 && r.awards.length <= 4); assert.equal(new Set(r.awards.map(a => a.id)).size, r.awards.length); assert.equal(r.awards[0].id, spirit); assert.equal(r.awards[0].title, 'Best Liar'); if (!right) assert.equal(r.awards[1].id, wrong);
+    assert.doesNotMatch(JSON.stringify(r.awards), /voted (for|wrong|right)/);
+  }
 });

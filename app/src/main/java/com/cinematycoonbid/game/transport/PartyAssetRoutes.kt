@@ -49,6 +49,8 @@ internal object PartyAssetRoutes {
         "/scripts/mystery/player/player.js" -> "scripts/mystery/player/player.js"
         "/scripts/mystery/host/desk.js" -> "scripts/mystery/host/desk.js"
         "/scripts/mystery/tv/scene.js" -> "scripts/mystery/tv/scene.js"
+        "/scripts/mystery/tv/sound.js" -> "scripts/mystery/tv/sound.js"
+        "/scripts/mystery/player/poster.js" -> "scripts/mystery/player/poster.js"
         "/styles/mystery/phone.css" -> "styles/mystery/phone.css"
         "/styles/mystery/tv.css" -> "styles/mystery/tv.css"
         "/images/mystery/silent-mirror/night.webp" -> "images/mystery/silent-mirror/night.webp"

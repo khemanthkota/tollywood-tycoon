@@ -230,6 +230,15 @@ class MainActivity : ComponentActivity() {
                 try { startActivity(Intent.createChooser(send, "Invite friends")) } catch (_: Exception) { copyInvite(link) }
             }
         }
+        /** The movie poster of a finished mystery, drawn by the game page. */
+        @JavascriptInterface fun sharePoster(jpeg: String, title: String) {
+            if (jpeg.length > 4_000_000) return
+            val picture = try { android.util.Base64.decode(jpeg, android.util.Base64.DEFAULT).let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) } } catch (_: Exception) { null } ?: return
+            runOnUiThread {
+                try { startActivity(com.khemanthkota.tollywoodtycoon.empire.PosterSharing.shareIntent(this@MainActivity, picture, "Cinema Mystery " + title.take(60))) }
+                catch (_: Exception) { android.widget.Toast.makeText(this@MainActivity, "Could not share the poster", android.widget.Toast.LENGTH_SHORT).show() }
+            }
+        }
         @JavascriptInterface fun copyTvLink(mode: String, code: String) {
             val host = localParty?.address() ?: return
             copyTvAddress(mode, code, host)

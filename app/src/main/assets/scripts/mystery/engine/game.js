@@ -13,7 +13,7 @@
 
   const MIN = 5, MAX = 20, EXTRA = 60000;
   const TALK = [60, 120, 180, 240, 300];
-  const SECONDS = { roles: 90, night: 60, morning: 16, investigate: 50, vote: 45, runoff: 35, verdict: 12 };
+  const SECONDS = { roles: 90, night: 60, morning: 16, investigate: 50, vote: 45, runoff: 35, verdict: 20 };
   const SHAPES = ['round', 'square', 'diamond', 'arch'];
   const SYMBOLS = ['🌙', '⭐', '🌹', '🔔', '🔑', '👑', '🐘', '🐯', '🐟', '🌴', '⚓', '🍎', '🎵', '💎', '🌻', '🐝', '🐢', '🌵', '🍄', '🎈'];
   const badge = i => ({ shape: SHAPES[i % 4], symbol: SYMBOLS[i], color: i % 5 });
@@ -49,8 +49,11 @@
   }
   function unseat(s, id) { const n = s.roster.length; s.roster = s.roster.filter(p => p.id !== id); return s.roster.length !== n; }
 
+  /** What a character says at a big moment. The words are ours, not from any film. */
+  function line(s, ctx, kind) { const lines = (storyOf(s, ctx).lines || {})[kind]; return lines && lines.length ? pick(lines, ctx.random) : null; }
+
   // ---------------------------------------------------------------- Phases
-  function enter(s, phase, seconds, now) { s.phase = phase; s.step++; s.until = seconds ? now + seconds * 1000 : 0; s.pausedLeft = null; s.players.forEach(p => { p.done = false; p.act = null; }); }
+  function enter(s, phase, seconds, now) { s.phase = phase; s.step++; s.length = seconds * 1000; s.until = seconds ? now + seconds * 1000 : 0; s.pausedLeft = null; s.players.forEach(p => { p.done = false; p.act = null; }); }
   function begin(s, ctx, now) {
     const story = storyOf(s, ctx), n = s.roster.length;
     if (n < Math.max(MIN, story.min)) fail('This mystery needs at least ' + Math.max(MIN, story.min) + ' players. ' + n + ' joined.');
@@ -61,7 +64,7 @@
     const order = shuffle(s.roster, ctx.random), bad = villainCount(n), seats = shuffle(order.map((_, i) => i), ctx.random);
     const roles = {}; order.forEach((p, i) => { roles[p.id] = i < bad ? 'villain' : i === bad ? 'investigator' : 'guest'; });
     s.players = s.roster.map((p, i) => ({ id: p.id, name: p.name, badge: badge(seats[i]), role: roles[p.id], first: roles[p.id], alive: true, out: null, done: false, act: null, notes: [], hinted: false, checked: false, shares: 0 }));
-    s.rooms = scene.rooms.slice(0, roomCount(n)); s.night = 0; s.tv = []; s.facts = []; s.history = []; s.where = null; s.result = null; s.last = null; s.runoff = null; s.noteId = 0; s.used = {};
+    s.rooms = scene.rooms.slice(0, roomCount(n)); s.night = 0; s.tv = []; s.facts = []; s.history = []; s.where = null; s.result = null; s.last = null; s.runoff = null; s.verdict = null; s.noteId = 0; s.used = {};
     enter(s, 'roles', SECONDS.roles, now);
   }
   function text(s, ctx, kind, values) {
@@ -166,6 +169,7 @@
     const bad = new Set(villains(s).map(x => x.id));
     living(s).forEach(p => {
       const two = p.act && p.act.people; if (!two) return;
+      p.looked = (p.looked || 0) + 1; if (two.some(id => bad.has(id))) p.found = (p.found || 0) + 1;
       if (p.role === 'investigator' && s.second) {
         const n = two.filter(id => bad.has(id)).length, t = storyOf(s, ctx).texts;
         learn(s, { set: two, op: '=', n }, { known: true, holder: p.id });
@@ -186,13 +190,29 @@
     s.runoff = null;
     const out = first.length === 1 ? player(s, first[0]) : null;
     if (out) { out.alive = false; out.out = { how: 'vote', night: s.night }; }
-    s.verdict = { id: out ? out.id : null, villain: !!out && out.role === 'villain', tie: first.length > 1 };
+    s.verdict = { id: out ? out.id : null, villain: !!out && out.role === 'villain', tie: first.length > 1, tally: s.history[s.history.length - 1].totals.map(t => ({ id: t.id, n: t.votes })) };
+    s.verdict.line = line(s, ctx, !out ? 'tie' : s.verdict.villain ? 'caught' : 'innocent');
     s.history[s.history.length - 1].out = s.verdict.id;
     enter(s, 'verdict', SECONDS.verdict, now);
   }
   function winner(s) {
     const bad = living(s).filter(p => p.role === 'villain').length, good = living(s).length - bad;
     return bad === 0 ? 'guests' : bad >= good ? 'villains' : null;
+  }
+  /** Fun prizes for the end, one for each player at most. Votes are secret, so no prize says how somebody voted. */
+  function awards(s) {
+    const got = {}, out = [], votes = {}, count = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
+    s.history.forEach(h => h.totals.forEach(t => { votes[t.id] = (votes[t.id] || 0) + t.votes; }));
+    const most = (list, value) => { const free = list.filter(p => !got[p.id] && value(p) > 0), top = Math.max(0, ...free.map(value)); return free.filter(p => value(p) === top)[0]; };
+    const give = (p, icon, title, text) => { if (p) { got[p.id] = true; out.push({ id: p.id, icon, title, text }); } };
+    const bad = villains(s).slice().sort((a, b) => Number(b.alive) - Number(a.alive) || (votes[a.id] || 0) - (votes[b.id] || 0))[0], good = s.players.filter(p => p.role !== 'villain');
+    give(bad, '🎭', 'Best Liar', votes[bad.id] ? (votes[bad.id] < 3 ? 'Only ' : '') + count(votes[bad.id], 'vote') + ' against the spirit.' : 'Not one vote against the spirit!');
+    const poor = most(good, p => votes[p.id] || 0); if (poor) give(poor, '😇', 'Most Suspected Innocent', count(votes[poor.id], 'vote') + ', and all of them wrong!');
+    give(most(good, p => p.found || 0), '🦅', 'Eagle Eye', 'Looked straight at the spirit.');
+    give(most(good, p => p.found ? 0 : p.looked || 0), '🙈', 'Worst Detective', 'Checked everybody except the spirit.');
+    const loud = most(good, p => p.told || 0); if (loud) give(loud, '📢', 'Star Witness', 'Put ' + count(loud.told, 'clue') + ' on the TV.');
+    give(most(good, p => p.hinted ? 1 : 0), '🌫️', 'Helpful Ghost', 'Kept helping from the other side.');
+    return out.slice(0, 4);
   }
   function finish(s, ctx, won, now) {
     const bad = villains(s), t = storyOf(s, ctx).texts, seen = new Set();
@@ -201,7 +221,7 @@
       const guilty = bad.filter(p => s.facts.some(g => g.shown && g.text === f.text && g.set.indexOf(p.id) >= 0 && g.n > 0));
       return { text: f.text, means: guilty.length ? list(guilty.map(label)) + (guilty.length > 1 ? ' were there.' : ' was the one.') : t.cleared };
     });
-    s.result = { winner: won, title: won === 'guests' ? t.guestsWin : t.villainsWin, why: why.slice(-6), ending: sceneOf(s, ctx).ending, villains: bad.map(p => p.id) };
+    s.result = { winner: won, title: won === 'guests' ? t.guestsWin : t.villainsWin, why: why.slice(-6), ending: sceneOf(s, ctx).ending, villains: bad.map(p => p.id), line: won === 'guests' && s.verdict && s.verdict.line || line(s, ctx, won === 'guests' ? 'caught' : 'won'), awards: awards(s) };
     enter(s, 'reveal', 0, now);
   }
 
@@ -259,7 +279,7 @@
     const n = p.notes.filter(x => x.id === m.note)[0] || fail('Clue not found.');
     if (n.shared) fail('This clue is already on the TV.');
     if (p.shares >= 2) fail('You can share two clues a day.');
-    n.shared = true; p.shares++;
+    n.shared = true; p.shares++; p.told = (p.told || 0) + 1;
     show(s, { kind: 'shared', from: p.id, text: '“' + n.text + '”', forged: !!n.forged, note: n.id });
   }
   /** Hard only: one look at the wax seal of a shared card. */
@@ -308,7 +328,7 @@
   const face = p => ({ id: p.id, name: p.name, badge: p.badge, alive: p.alive, out: p.out ? p.out.how : '' });
   function publicView(s, ctx, now) {
     const story = ctx.stories[s.settings.story], base = { type: 'mystery_state', phase: s.phase, step: s.step, settings: s.settings, story: story && { id: story.id, title: story.title, tagline: story.tagline, min: story.min, max: story.max },
-      paused: s.pausedLeft !== null, left: s.pausedLeft !== null ? s.pausedLeft : s.until ? Math.max(0, s.until - now) : null };
+      total: s.length || null, paused: s.pausedLeft !== null, left: s.pausedLeft !== null ? s.pausedLeft : s.until ? Math.max(0, s.until - now) : null };
     if (s.phase === 'lobby') return Object.assign(base, { players: s.roster.map(p => ({ id: p.id, name: p.name })) });
     const scene = sceneOf(s, ctx), alive = living(s), quiet = ['roles', 'night', 'investigate', 'discussion', 'vote', 'runoff'].indexOf(s.phase) >= 0;
     const out = Object.assign(base, { night: s.night, scene: { title: scene.title, opening: scene.opening }, rooms: s.rooms.map(r => ({ id: r.id, name: r.name, icon: r.icon })),

@@ -1,3 +1,13 @@
+## Cinema Mystery: film titles, suspense, spoken lines, prizes and poster (unmerged)
+
+Branch `feature/cinema-mystery`, after the merge into `feature/online-party`.
+
+- TV: film titles with the players as the cast, votes shown one at a time, drum roll, big words with an original Telugu line and English below, then prizes and the clues in turn. Sounds are made in the browser and need one button press on the TV; the host menu can switch them off.
+- Phone: short buzz at big moments, waits for the drum roll, prizes, and a poster to share. `sharePoster` in the app; the share list or press-and-hold in a browser.
+- Votes stay secret: only totals are shown, and no prize says how anybody voted.
+- New permission: `VIBRATE` (no question to the player).
+- Checks: 2,198 drawn screens, complete parties on both servers. Not tried: a real TV's sound, a real phone's buzz and share list. The Telugu lines need a check by a native speaker.
+
 ## Host menu on the TV, side join code, settings per game, host takeover (unmerged)
 
 Branch `feature/cinema-mystery`.

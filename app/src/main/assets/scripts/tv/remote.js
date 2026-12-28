@@ -54,7 +54,7 @@
   else if(panel.game!=='lobby'&&!panel.finished)parts.push(el('p','tvp-text',panel.ready?'The players are busy on their phones.':'Opening the game…'));
   parts.push(el('h3','',panel.game==='lobby'?'Games':'Change game'));
   parts.push(row('tvp-games',games.map(function(g){var b=button(g[1],function(){if(g[0]===panel.game)close();else change(g[0]);},g[0]===panel.game?'on':'','game:'+g[0]);b.setAttribute('aria-pressed',String(g[0]===panel.game));return b;})));
-  parts.push(row('',[panel.settings.length?button('⚙ Settings',function(){go('settings');}):null,panel.game!=='lobby'?button(panel.finished?'↻ Play again':'↻ Restart',function(){change(panel.game,true);}):null,panel.game!=='lobby'?button('🎉 Party lobby',function(){change('lobby');}):null,button('Close',close)].filter(Boolean)));
+  parts.push(row('',[panel.settings.length?button('⚙ Settings',function(){go('settings');}):null,panel.game!=='lobby'?button(panel.finished?'↻ Play again':'↻ Restart',function(){change(panel.game,true);}):null,panel.game==='mystery'&&window.CinemaMysterySound?button(window.CinemaMysterySound.isOn()?'🔊 Sound on':'🔇 Sound off',function(){window.CinemaMysterySound.toggle();draw();},'','sound'):null,panel.game!=='lobby'?button('🎉 Party lobby',function(){change('lobby');}):null,button('Close',close)].filter(Boolean)));
   return parts;
  }
  function buttons(){return Array.prototype.slice.call(root.querySelectorAll('button'));}

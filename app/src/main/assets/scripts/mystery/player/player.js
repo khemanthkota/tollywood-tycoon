@@ -48,7 +48,7 @@
   function receive(next, mine) {
     if (!next) return;
     const before = view; view = next; me = mine;
-    if (view.step !== step) { step = view.step; draft = {}; if (sheet !== 'notes') closeSheet(); roleOpen = false; }
+    if (view.step !== step) { if (!party.host && ['roles', 'morning', 'vote', 'runoff'].indexOf(view.phase) >= 0) buzz(view.phase === 'morning' ? [200, 100, 200] : 60); step = view.step; draft = {}; if (sheet !== 'notes') closeSheet(); roleOpen = false; }
     left = view.left; deadline = view.left === null || view.paused ? 0 : performance.now() + view.left;
     if ($('status').textContent === 'Reconnecting…' || !before) status('');
     render();
@@ -56,7 +56,13 @@
       if (view.phase === 'reveal') window.CinemaFeedback.show(root, 'victory'); else if (view.phase === 'morning' || view.phase === 'verdict') window.CinemaFeedback.show(root, 'reveal');
     }
   }
+  /** A short buzz for the big moments, so the phone in the hand joins in. */
+  function buzz(pattern) { try { const saved = JSON.parse(localStorage.getItem('cinema-game-feedback-v1') || 'null'); if (navigator.vibrate && !document.hidden && (!saved || saved.haptics !== false)) navigator.vibrate(pattern); } catch (e) {} }
+  /** The phone waits for the drum roll, so it never spoils the TV. */
+  const truthIsOut = () => !view.total || view.left === null || view.total - (view.paused ? left : Math.max(0, deadline - performance.now())) >= 9000 || (!view.verdict.id && !(view.verdict.tally || []).length);
+  let truth = false;
   function clock() {
+    if (view && view.phase === 'verdict' && truthIsOut() !== truth) { truth = !truth; render(); if (truth && !party.host) buzz(view.verdict.villain ? [80, 60, 80, 60, 300] : [400]); }
     const millis = !view || view.left === null ? null : view.paused ? left : Math.max(0, deadline - performance.now());
     const text = millis === null ? '' : view.paused ? '⏸️' : Math.floor(Math.ceil(millis / 1000) / 60) + ':' + String(Math.ceil(millis / 1000) % 60).padStart(2, '0');
     if ($('clock').textContent !== text) $('clock').textContent = text;
@@ -74,6 +80,7 @@
     const from = c.from && who(c.from);
     return el('div.card.' + c.kind, [el('small', c.kind === 'ghost' ? '🌫️ ' + from.name + '’s ghost' : c.kind === 'shared' ? '📌 ' + from.name + ' shares' : '✨ Palace clue'), el('p', c.text), c.people.length && el('div.faces', c.people.map(id => el('span', [badge(who(id)), who(id).name])))]);
   }
+  const speech = line => line && el('div.speech', [el('p', '“' + line.say + '”'), el('small', line.means)]);
   const waiting = (icon, text) => el('div.waiting', [el('div.icon', icon), el('p', text), el('small', view.done + ' of ' + view.of + ' ready')]);
   const names = { roles: '🎭 Secret roles', night: '🌙 Night', morning: '🌅 Morning', investigate: '🔍 Look for proof', discussion: '💬 Talk', vote: '🗳️ Secret vote', runoff: '🗳️ Vote again', verdict: '⚖️ The result', reveal: '🪞 The truth' };
 
@@ -120,11 +127,13 @@
     },
     verdict() {
       const v = view.verdict, p = v.id && who(v.id);
-      return p ? [el('div.gone', [badge(p), el('h1', p.name), el('p', v.villain ? 'was the spirit! 👻' : 'was innocent. 💔')])] : [title('Nobody leaves', v.tie ? 'The vote was a tie again.' : 'Nobody was chosen.')];
+      if (!truth) return [el('div.waiting', [el('div.icon', '🥁'), el('p', 'The votes are being counted…'), el('small', 'Look at the TV')])];
+      return p ? [el('div.gone', [badge(p), el('h1', p.name), el('p', v.villain ? 'was the spirit! 👻' : 'was innocent. 💔')]), speech(v.line)] : [title('Nobody leaves', v.tie ? 'The vote was a tie again.' : 'Nobody was chosen.'), speech(v.line)];
     },
     reveal() {
       const r = view.result, spirit = r.villains.map(who);
-      return [title((r.winner === 'guests' ? '🎉 ' : '👻 ') + r.title), el('div.faces.large', spirit.map(p => el('span', [badge(p), p.name]))), el('p.center', r.ending),
+      return [title((r.winner === 'guests' ? '🎉 ' : '👻 ') + r.title), el('div.faces.large', spirit.map(p => el('span', [badge(p), p.name]))), speech(r.line), el('button.big', '📸 Our movie poster', { onclick: () => openSheet('poster') }), el('p.center', r.ending),
+        (r.awards || []).length && el('h2', '🏆 Tonight’s awards'), ...(r.awards || []).map(a => el('div.card.award', [el('span', a.icon), el('p', [el('b', who(a.id).name + ' · ' + a.title), el('small', a.text)])])),
         el('h2', 'How the clues fit'), ...r.why.map(w => el('div.card', [el('p', w.text), el('small', '→ ' + w.means)])),
         el('h2', 'Everybody'), el('div.roles', r.roles.map(x => el('span', [badge(who(x.id)), el('b', who(x.id).name), { villain: '👻 Spirit', investigator: '🔍 Investigator', guest: '🕯️ Guest' }[x.role]]))),
         ...r.votes.map(v => el('p.votes', (v.runoff ? 'Second vote' : 'Vote ' + v.night) + ': ' + (v.totals.map(t => who(t.id).name + ' ' + t.votes).join(' · ') || 'no votes')))];
@@ -144,10 +153,11 @@
 
   // ---------------------------------------------------------------- Role and notebook, on top of the game
   function openSheet(kind) { sheet = kind; roleOpen = false; renderSheet(); }
-  function closeSheet() { sheet = ''; $('sheet').hidden = true; }
+  function closeSheet() { sheet = ''; $('sheet').hidden = true; $('sheet').replaceChildren(); }
   function renderSheet() {
     const box = $('sheet'); box.hidden = !sheet; if (!sheet) return;
     const close = el('button.big', sheet === 'role' ? '🙈 Hide' : 'Close', { onclick: closeSheet });
+    if (sheet === 'poster') { if (!box.querySelector('.poster')) { const picture = window.CinemaMysteryPoster.draw(view); box.replaceChildren(el('div', [el('img.poster', undefined, { src: picture, alt: 'Movie poster of this mystery' }), el('button.big', '📤 Share it', { onclick: () => window.CinemaMysteryPoster.share(picture, view.scene.title).then(ok => { if (!ok) notice('Press and hold the poster to save it.'); }) }), el('p.center', 'Or press and hold the poster to save it.'), el('button.quiet', 'Close', { onclick: closeSheet })])); } return; }
     if (sheet === 'role') { box.replaceChildren(el('div', [roleCard(), close])); return; }
     const canShare = me.alive && me.canShare && view.phase === 'discussion', cards = view.board.slice().reverse();
     box.replaceChildren(el('div', [close, el('h2', '📓 Only you see these'), !me.notes.length && el('p', 'Your clues come after the first night.'),
